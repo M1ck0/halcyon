@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # The actions CI uses (checkout, the HACS and hassfest checks)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "CI"
