@@ -571,7 +571,9 @@
       const other = [...(box?.children || [])].map((x) => x.localName).find((n) => n.endsWith("-theme-menu") && n !== "halcyon-theme-menu")
         || [...document.querySelectorAll("script[src]")].map((x) => (x.src.match(/\/([a-z0-9-]+-theme-menu)(\.m?js)?([?#]|$)/) || [])[1]).find((n) => n && n !== "halcyon-theme-menu");
       const mine = this._h.selectedTheme?.theme || this._h.themes?.default_theme || "";
-      const tag = other && !mine.startsWith("Halcyon ") ? other : "halcyon-theme-menu";
+      // only a custom element's name, never markup: anything else gets Halcyon's own menu
+      let tag = "halcyon-theme-menu";
+      if (other && !mine.startsWith("Halcyon ") && /^[a-z][a-z0-9]*(-[a-z0-9]+)*-theme-menu$/.test(other)) tag = other;
       if (!el) {
         el = document.createElement("div"); el.className = "phead"; el.dataset.keep = "";
         el.innerHTML = `<div class="pt"><small></small><h1 class="disp"></h1></div><span class="pm"></span>
@@ -1198,7 +1200,7 @@
   const MEDIA_INFO = { data: null, busy: new Set(), bad: new Set() }; // bad: pictures that did not load, left out after that
   const mediaLookup = async (x) => {
     const j = (u) => fetch(u, { referrerPolicy: "no-referrer" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const strip = (h) => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const strip = (h) => String(h || "").replace(/<[^>]*>?/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim() // text only, no tag left behind, norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const ep = String(x.sub || "").match(/S(\d+)\s*[:.]?\s*E(\d+)/i);
     try {
       if (x.kind === "series") {
