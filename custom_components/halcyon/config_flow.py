@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 
-from .const import CONF_POPUPS, DOMAIN
+from .const import CONF_POPUPS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -38,5 +38,8 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_POPUPS, False)
-        return self.async_show_form(step_id="init", data_schema=vol.Schema({vol.Optional(CONF_POPUPS, default=current): bool}))
+        opts = self.config_entry.options
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
+            vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
+        }))

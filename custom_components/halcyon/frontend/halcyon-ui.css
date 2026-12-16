@@ -10,10 +10,14 @@ ha-tab-group::part(base), ha-tab-group::part(nav) { height: auto !important; wid
 ha-tab-group::part(nav) { display: flex; }
 ha-tab-group::part(tabs) { box-sizing: border-box; height: 52px; width: fit-content !important; flex: 0 0 auto !important; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--halcyon-surface); border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
 ha-tab-group-tab { height: 42px !important; min-height: 0 !important; display: flex !important; align-items: center; }
+ha-tab-group-tab.hide-tab { display: none !important; } /* subviews and hidden views stay out of the bar, as Home Assistant has them */
 ha-tab-group-tab::part(base) { box-sizing: border-box; height: 42px; padding: 0 20px !important; display: flex; align-items: center; justify-content: center; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-muted); transition: background .2s, color .2s; }
 ha-tab-group-tab:hover::part(base) { color: var(--halcyon-text); background: color-mix(in srgb, var(--halcyon-hi) 4%, transparent); }
 ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); box-shadow: var(--halcyon-nav-on-shadow, none); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
 ha-tab-group-tab ha-icon { --mdc-icon-size: 20px; }
+/* A page with an icon shows its name in the bar (Home Assistant shows the icon alone); phones show the icon alone, in the bar at the bottom */
+ha-tab-group ha-tab-group-tab ha-icon[title] { display: inline-flex; align-items: center; gap: 0; --mdc-icon-size: 0px; }
+ha-tab-group ha-tab-group-tab ha-icon[title]::after { content: attr(title); font-size: 15px; line-height: 1; }
 ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); }
 .action-items { margin-inline-start: auto !important; display: flex !important; align-items: center; gap: 10px; }
 .action-items ha-icon-button { --mdc-icon-button-size: 50px !important; --mdc-icon-size: 21px; width: 50px !important; height: 50px !important; color: var(--halcyon-text-2); background: var(--halcyon-surface); border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: var(--halcyon-circle, 50%); transition: background .2s, color .2s; }
@@ -27,15 +31,28 @@ ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyo
   .action-items { gap: 6px; }
   .action-items ha-icon-button { --mdc-icon-button-size: 44px !important; width: 44px !important; height: 44px !important; }
 }
-/* Built-in Energy page, Summary tab: 2 columns instead of 3 (Home Assistant derives the count from this width), so its 4 cards pair up. CSS only. (2026-12-15) */
+/* Phones: when the pages have icons, their tabs float at the bottom as a bar of icons, in reach of a thumb */
+@media (max-width: 640px) {
+  ha-tab-group:has(ha-icon[title]) { position: fixed !important; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; display: flex !important; justify-content: center; }
+  ha-tab-group ha-tab-group-tab ha-icon[title]::after { display: none; }
+  ha-tab-group ha-tab-group-tab ha-icon[title] { --mdc-icon-size: 24px; }
+  ha-tab-group:has(ha-icon[title])::part(base), ha-tab-group:has(ha-icon[title])::part(nav) { width: 100% !important; max-width: 420px; margin: 0 auto; }
+  ha-tab-group:has(ha-icon[title])::part(nav) { display: grid !important; } /* a grid stretches the unnamed wrapper inside to the full width */
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab { flex: 1; } ha-tab-group ha-tab-group-tab ha-icon { --mdc-icon-size: 24px; }
+  ha-tab-group:has(ha-icon[title])::part(tabs) { width: 100% !important; justify-content: space-between; height: 64px; max-width: 420px; overflow-x: auto; scrollbar-width: none; padding: 6px; gap: 4px; background: color-mix(in srgb, var(--halcyon-surface-2, var(--halcyon-surface)) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab, ha-tab-group:has(ha-icon[title]) ha-tab-group-tab::part(base) { height: 52px !important; }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab::part(base) { width: 100%; padding: 0 !important; }
+  .header:has(ha-tab-group ha-icon[title]) ~ hui-view-container { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+}
+/* Built-in Energy page, Summary tab: 2 columns instead of 3 (Home Assistant derives the count from this width), so its 4 cards pair up. CSS only. */
 /* :host([halcyon-energy]) is only the Energy panel's frame (set in halcyon-ui.js), never a dashboard of your own */
 :host([halcyon-energy]) div:has(ha-tab-group-tab[data-path="overview"][active]) hui-sections-view { --ha-view-sections-column-min-width: 560px; }
-/* Energy page: room under the cards for the floating date bar (2026-12-15) */
+/* Energy page: room under the cards for the floating date bar */
 :host([halcyon-energy]) div:has(ha-tab-group-tab[data-path="electricity"]) hui-sections-view { padding-bottom: 96px; display: block; }
 /* From the former card-mod theme (card-mod-sidebar) */
 /*@ ha-sidebar */
 /* Collapsed sidebar = the mockup's icon rail: a rounded inset panel, square icon buttons, the current page in periwinkle.
-   CSS only (2026-12-15): it fits Home Assistant's own 56 px rail width, so no script widens the page and nothing jumps on reload. The expanded sidebar keeps rounded text pills. */
+   CSS only: it fits Home Assistant's own 56 px rail width, so no script widens the page and nothing jumps on reload. The expanded sidebar keeps rounded text pills. */
 :host { background: transparent !important; border-right: 0 !important; }
 .menu { border-bottom: 0 !important; background: transparent !important; height: 80px !important; box-sizing: border-box; }
 .title { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
@@ -48,7 +65,7 @@ ha-list-item-button.selected::before { display: none !important; }
 .divider, .spacer { border: 0 !important; }
 
 :host(:not([expanded]):not([narrow])) { border-right: 0 !important; }
-/* no inset panel or border behind the rail icons (owner, 2026-12-15) */
+/* no inset panel or border behind the rail icons */
 :host(:not([expanded]):not([narrow])) .menu { position: relative; width: 56px !important; height: 72px !important; padding: 0 !important; display: flex; justify-content: center; align-items: center; }
 :host(:not([expanded]):not([narrow])) .menu ha-icon-button { --mdc-icon-button-size: 40px; width: 40px; height: 40px; border-radius: calc(14px * var(--halcyon-round, 1)); background: var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); display: flex !important; align-items: center; justify-content: center; }
 :host(:not([expanded]):not([narrow])) .title { display: none !important; }
@@ -65,7 +82,7 @@ ha-list-item-button.selected::before { display: none !important; }
 :host(:not([expanded]):not([narrow])) ha-list-item-button:hover ha-icon, :host(:not([expanded]):not([narrow])) ha-list-item-button:hover ha-svg-icon { color: var(--halcyon-text); }
 :host(:not([expanded]):not([narrow])) ha-list-item-button.selected::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); }
 :host(:not([expanded]):not([narrow])) ha-list-item-button.selected ha-icon, :host(:not([expanded]):not([narrow])) ha-list-item-button.selected ha-svg-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; }
-:host(:not([expanded]):not([narrow])) .badge[slot="start"] { position: absolute !important; left: 22px !important; top: 2px !important; background: var(--halcyon-badge) !important; color: var(--halcyon-strong) !important; }
+:host(:not([expanded]):not([narrow])) .badge[slot="start"] { position: absolute !important; left: 22px !important; top: 2px !important; background: var(--halcyon-badge) !important; color: var(--halcyon-badge-ink, #fff) !important; }
 :host(:not([expanded]):not([narrow])) ha-user-badge { width: 30px; height: 30px; }
 :host(:not([expanded]):not([narrow])) .after-spacer { position: relative; padding: 0 0 14px 0; }
 /* From the former card-mod theme (card-mod-card) */
@@ -106,7 +123,7 @@ ha-card {
     border-color: color-mix(in srgb, var(--halcyon-accent) 22%, transparent);
   }
 }
-/* Built-in Energy page cards look like the Home card (2026-12-15). Titles inside ha-card use the size variable. */
+/* Built-in Energy page cards look like the Home card. Titles inside ha-card use the size variable. */
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card, hui-energy-compare-card, hui-energy-date-selection-card, hui-energy-self-sufficiency-gauge-card, hui-energy-grid-neutrality-gauge-card, hui-energy-solar-consumed-gauge-card, hui-energy-solar-graph-card, hui-energy-gas-graph-card, hui-energy-water-graph-card)) ha-card {
   --ha-card-background: var(--halcyon-surface);
   --ha-card-header-font-size: 19px;
@@ -118,7 +135,7 @@ ha-card {
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card, hui-energy-compare-card, hui-energy-date-selection-card, hui-energy-self-sufficiency-gauge-card, hui-energy-grid-neutrality-gauge-card, hui-energy-solar-consumed-gauge-card, hui-energy-solar-graph-card, hui-energy-gas-graph-card, hui-energy-water-graph-card)) .card-header { font-size: 19px !important; font-weight: calc(620 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
 :host(hui-energy-sankey-card) ha-sankey-chart { background: transparent !important; }
 :host(hui-energy-date-selection-card) ha-card { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
-/* Energy page, Home-card details (2026-12-15): bold titles everywhere, quiet table, pill chips */
+/* Energy page, Home-card details: bold titles everywhere, quiet table, pill chips */
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card { --ha-font-weight-normal: 620; --ha-card-header-color: var(--halcyon-text); }
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card > * { --ha-font-weight-normal: 400; }
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-content { padding: 4px 24px 22px !important; }
@@ -133,13 +150,13 @@ ha-card {
 :host(hui-energy-sources-table-card) .mdc-data-table__row td.mdc-data-table__cell--numeric { font-weight: calc(620 + var(--halcyon-weight-shift, 0)); }
 :host(hui-energy-sources-table-card) .bullet { width: 10px !important; height: 10px !important; border-radius: 50% !important; border: 0 !important; background: var(--halcyon-accent) !important; margin: 0 auto; }
 :host(hui-energy-usage-graph-card) .chips hui-energy-graph-chip, :host(hui-energy-usage-graph-card) .chips > * { --ha-card-border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
-/* Halcyon UI v1 (2026-12-15): Home Assistant's own pages in the Home card style.
+/* Halcyon UI: Home Assistant's own pages in the Home card style.
    Loaded by /halcyon_static/halcyon-ui.js. Each block starts with a marker naming the elements whose shadow root it goes into.
    Colours come from the Halcyon Modern theme (halcyon-surface, halcyon-line, halcyon-ink, halcyon-muted); the fallbacks are the dark values.
    Every rule here is CSS only: if a Home Assistant update renames a part, that part just falls back to the stock look. */
 
 /*@ home-assistant-main */
-/* One continuous light behind every page: the time-of-day background from halcyon-ambient.js, not flat grey */
+/* One continuous background behind every page (the dashboard background), not flat grey */
 partial-panel-resolver { background: var(--lovelace-background, var(--primary-background-color)); --header-height: 64px; }
 /* Cards on built-in pages (not dashboards, not the Energy page that already has its own look) */
 partial-panel-resolver > :not(ha-panel-lovelace, ha-panel-energy) {
@@ -224,6 +241,8 @@ wa-input { --wa-form-control-border-radius: calc(var(--halcyon-pill, 999px) * va
 ha-list-item-button { margin: 2px 8px; border-radius: calc(16px * var(--halcyon-round, 1)); overflow: hidden; }
 
 /*@ ha-config-dashboard */
+/* Phone: Home Assistant pulls the list up 42px to sit under its own header strip; with the inset cards below that put the first card under the top bar */
+:host([narrow]) ha-config-section { margin-top: 0 !important; }
 ha-card { overflow: hidden; }
 /* Phone: inset rounded cards instead of edge-to-edge strips */
 :host([narrow]) ha-card { --ha-card-border-radius: calc(24px * var(--halcyon-round, 1)); border-radius: calc(24px * var(--halcyon-round, 1)) !important; margin: 0 12px 14px !important; width: calc(100% - 24px) !important; box-sizing: border-box; border: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
@@ -242,7 +261,7 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 /* Filter, group and sort chips: pills */
 div, button { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
 
-/* ===== Popups (more-info and every other dialog), v2 2026-12-15: the Home card sheet look =====
+/* ===== Popups (more-info and every other dialog): the Home card sheet look =====
    Sheet surface #151922 with a hairline edge and a deep shadow, 28 px corners, round header buttons,
    the state as a big bold number, controls and charts on #1c212b tiles. */
 
@@ -298,10 +317,18 @@ state-card-content { display: block; background: var(--halcyon-surface-2); borde
 /* Plus and minus: filled round tiles instead of outlined rings */
 ha-button::part(base) { border: 0 !important; background: var(--halcyon-surface-2) !important; }
 
+/*@ ha-state-control-climate-temperature, ha-state-control-water_heater-temperature, ha-state-control-humidifier-humidity */
+/* A low and high target: Home Assistant fades the one you are not changing. Fade it less, so its unit stays readable */
+.target-button:not(.selected) { opacity: .88 !important; }
+
+/*@ ha-config-dashboard, ha-config-section, ha-config-system-navigation */
+/* Links in tips (forums, blog and the like) sit in the page, not in the tip: the theme's readable accent */
+ha-tip a { color: var(--halcyon-accent-text, var(--primary-color)) !important; }
+
 /*@ ha-big-number */
 /* Climate and humidifier target: bold like the Home card numbers */
 .value { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.value .unit, .value .decimal { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing: 0; color: var(--halcyon-muted); }
+.value .unit, .value .decimal { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing: 0; color: var(--halcyon-text-2, var(--halcyon-muted)); }
 
 /*@ ha-more-info-logbook */
 .header .title, .header h2 { font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
@@ -320,7 +347,7 @@ ha-button::part(base) { border: 0 !important; background: var(--halcyon-surface-
 /*@ ha-labels-picker */
 ha-chip-set { background-color: var(--ha-color-form-background, var(--halcyon-surface-2)) !important; border-bottom: 0 !important; border-radius: calc(14px * var(--halcyon-round, 1)) !important; }
 
-/* ===== v3 2026-12-15: TV / media player popup and the notifications panel ===== */
+/* ===== TV / media player popup and the notifications panel ===== */
 
 /*@ more-info-media_player */
 /* Cover: rounded with a deep shadow; with no artwork a smaller soft tile instead of a big dark square */
@@ -333,6 +360,8 @@ ha-chip-set { background-color: var(--ha-color-form-background, var(--halcyon-su
 .media-info-row { margin: 0 !important; align-items: center; text-align: center; }
 .media-title { font-size: 22px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; }
 .media-artist { font-size: 15px !important; color: var(--halcyon-muted) !important; }
+/* Elapsed and total time: the theme's muted text, not Home Assistant's fixed grey */
+.position-time { color: var(--halcyon-muted) !important; opacity: 1 !important; }
 .bottom-controls { gap: 22px !important; }
 /* Transport: tile circles, the main one (play or pause) filled with the accent */
 .main-controls ha-icon-button { --ha-icon-button-size: 46px; --mdc-icon-button-size: 46px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); }
@@ -392,16 +421,30 @@ ha-card .header { font-size: 16px !important; font-weight: calc(650 + var(--halc
 .time { justify-content: flex-start !important; margin-top: 8px !important; font-size: 12.5px; }
 ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent); color: var(--halcyon-accent-text); padding-inline: 14px; }
 
-/* ===== v4 2026-12-15: dashboard edit mode ===== */
+/* ===== dashboard edit mode ===== */
 
 /*@ hui-root */
+/* While editing, Home Assistant colours the top bar's text for a dark slate bar (white). The bar here stays the page colour,
+   so the dashboard's name, the pencil, the tabs and a greyed Undo or Redo take the theme's text colour instead */
+:host { --app-header-edit-text-color: var(--halcyon-text, var(--primary-text-color)); --app-header-edit-background-color: var(--sidebar-background-color, var(--halcyon-bg)); }
 /* "Done" as a filled accent pill the same height as the round header chips */
 .exit-edit-mode { --ha-button-height: 38px; }
 .exit-edit-mode::part(base) { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 18px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
 /* On phones the dashboard top bar is hidden for the bottom nav; while editing it comes back so "Done" and the menu stay reachable */
 @media (max-width: 640px) {
+  /* a dashboard with halcyon: { phone_nav } (halcyon-ui.js marks it, from the first frame): no top bar, room for the bottom bar */
+  :host([halcyon-phone-nav]) { --header-height: 0px !important; }
+  :host([halcyon-phone-nav]) div:not(.edit-mode) > .header { display: none !important; }
+  :host([halcyon-phone-nav]) div:not(.edit-mode) > hui-view-container { padding-top: env(safe-area-inset-top) !important; padding-bottom: calc(92px + max(0px, env(safe-area-inset-bottom) - 22px)) !important; }
   .edit-mode .header { display: block !important; }
   .edit-mode hui-view-container { padding-top: calc(116px + env(safe-area-inset-top)) !important; }
+  /* Pages in the bottom bar: "+" (add a page) is a round button at the bar's end, the pair centred, instead of alone on a second row at the top */
+  .edit-mode .tab-bar:has(ha-icon[title]) { --halcyon-nav-w: min(420px, calc(100vw - 108px)); height: 0 !important; min-height: 0 !important; }
+  .edit-mode ha-tab-group:has(ha-icon[title]) { left: calc((100vw - var(--halcyon-nav-w) - 72px) / 2); right: auto; width: var(--halcyon-nav-w); }
+  .edit-mode .tab-bar:has(ha-icon[title]) #add-view { position: fixed; z-index: 6; left: calc((100vw + var(--halcyon-nav-w) - 72px) / 2 + 8px); bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 64px; height: 64px; --mdc-icon-button-size: 64px; --ha-icon-button-size: 64px; --mdc-icon-size: 26px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-text);
+    background: color-mix(in srgb, var(--halcyon-surface-2, var(--halcyon-surface)) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
+  .edit-mode:has(.tab-bar ha-icon[title]) hui-view-container { padding-top: calc(76px + env(safe-area-inset-top)) !important; }
 }
 
 /*@ hui-section-edit-mode */
@@ -414,6 +457,10 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 .edit-overlay:before { background: color-mix(in srgb, var(--halcyon-bg-2) 70%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 35%, transparent) !important; }
 
 /*@ hui-grid-section */
+/* Phones: a welcome card with its own header (phone_head) and the devices card are as tall as what they show */
+/* A tablet: the player with its remote underneath grows the card to fit, instead of cutting the remote off */
+.card:has(> hui-card > halcyon-welcome-card[np][narrow]) { grid-row: auto !important; height: auto !important; }
+@media (max-width: 640px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
 /* "+" add-card tile */
 .add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 6%, transparent) !important; color: color-mix(in srgb, var(--halcyon-accent-text) 82%, var(--halcyon-accent)) !important; border-radius: calc(18px * var(--halcyon-round, 1)) !important; }
 .add:hover { background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 70%, transparent) !important; }
@@ -435,7 +482,9 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 
 /*@ hui-card-edit-mode, hui-badge-edit-mode */
 /* Card hover: a dark glass veil with an accent outline, the pencil as an accent circle, the menu as a round chip */
-.control-overlay { background: color-mix(in srgb, var(--halcyon-bg-2) 58%, transparent) !important; opacity: 1 !important; border: 1.5px solid color-mix(in srgb, var(--halcyon-accent) 55%, transparent) !important; backdrop-filter: blur(calc(3px * var(--halcyon-blur, 1))) saturate(.8); -webkit-backdrop-filter: blur(calc(3px * var(--halcyon-blur, 1))) saturate(.8); }
+/* a light veil, so you still see which card you are about to edit; its corners follow the card's own */
+.control-overlay { background: color-mix(in srgb, var(--halcyon-bg-2, var(--primary-background-color)) 30%, transparent) !important; opacity: 1 !important; border: 2px solid color-mix(in srgb, var(--halcyon-accent) 60%, transparent) !important;
+  border-radius: var(--ha-card-border-radius, calc(28px * var(--halcyon-round, 1))) !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .control ha-svg-icon { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; padding: 11px !important; --mdc-icon-size: 20px; box-shadow: 0 10px 24px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
 .more ha-icon-button { --ha-icon-button-size: 34px !important; top: 8px !important; right: 8px !important; inset-inline-end: 8px !important;
   background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 8px 18px color-mix(in srgb, var(--halcyon-lo) 40%, transparent); }
@@ -445,7 +494,7 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
 ha-tab-group::part(base), ha-tab-group::part(nav) { background: none !important; border: 0 !important; }
 ha-tab-group::part(nav) { display: flex; justify-content: center; }
-ha-tab-group::part(tabs) { box-sizing: border-box; width: min(380px, calc(100% - 24px)) !important; flex: 0 0 auto !important; margin: 4px auto 8px; display: flex; gap: 2px; padding: 4px; height: 46px;
+ha-tab-group::part(tabs) { box-sizing: border-box; width: max-content !important; min-width: min(380px, calc(100vw - 72px)); /* sized from the screen, since the box around it shrinks to fit */ flex: 0 0 auto !important; margin: 4px auto 8px; display: flex; gap: 2px; padding: 4px; height: 46px;
   background: var(--halcyon-surface-2); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
 ha-tab-group-tab { flex: 1; }
 ha-tab-group-tab::part(base) { height: 38px; padding: 0 16px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
@@ -471,7 +520,7 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 :host { background: transparent !important; color: var(--halcyon-muted) !important; font-size: 12.5px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; padding-top: 14px !important; }
 
 
-/* ===== v5 2026-12-15: the full menu (expanded sidebar on desktop, the drawer on phones) =====
+/* ===== the full menu (expanded sidebar on desktop, the drawer on phones) =====
    The collapsed 56 px icon rail keeps the owner's design from the theme (card-mod-sidebar); everything here is scoped to [expanded]. */
 
 /*@ ha-sidebar */
@@ -495,11 +544,11 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 :host([expanded]) ha-list-nav.after-spacer { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line); margin: 6px 16px 10px !important; padding-top: 8px !important; }
 :host([expanded]) ha-list-nav.after-spacer ha-list-item-button { width: 100% !important; margin: 2px 0 !important; }
 /* Notification count: the same orange as on the rail */
-.badge { background: var(--halcyon-badge) !important; color: #fff !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
+.badge { background: var(--halcyon-badge) !important; color: var(--halcyon-badge-ink, #fff) !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
 :host([expanded]) .badge[slot=end] { min-width: 22px; height: 22px; line-height: 22px; padding: 0 7px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; font-size: 12px; text-align: center; box-sizing: border-box; }
 :host([expanded]) ha-user-badge { width: 30px !important; height: 30px !important; }
 
-/* ===== v6 2026-12-15: History, Activity and Media pages ===== */
+/* ===== History, Activity and Media pages ===== */
 
 /*@ ha-panel-logbook, ha-panel-history */
 /* Filters and results as two rounded panels on the page background, no divider lines */
@@ -536,7 +585,7 @@ ha-filter-pane { border-inline-end: 0 !important; border-radius: calc(24px * var
 .time, .time-chip { font-size: 12.5px !important; font-variant-numeric: tabular-nums; color: var(--halcyon-muted) !important; }
 .subject, .primary > .subject, .cause-entity { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
 .secondary { color: var(--halcyon-muted) !important; }
-.arrow { color: var(--halcyon-faint) !important; }
+.arrow { color: var(--halcyon-muted) !important; }
 .entry.clickable { border-radius: calc(14px * var(--halcyon-round, 1)); }
 /* Phone list layout: the name on its own line, the message under it, left-aligned and full width */
 .entry.layout-list .primary { flex-wrap: wrap; row-gap: 2px; }
@@ -602,25 +651,20 @@ body { font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif); }
 @container style(--halcyon-style: dot) {
   body { font-variation-settings: "wght" 900, "ROND" 100; }
 }
-/* v8: the phone nav (made by halcyon-ambient.js) uses the theme's nav colours; without them it keeps the accent as before */
-#halcyon-nav button.on { background: var(--halcyon-nav-on, var(--halcyon-accent, #8e9dff)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink, #0f1222)); }
-@container style(--halcyon-kit: 2) {
-  #halcyon-nav button.on { box-shadow: var(--halcyon-nav-on-shadow); }
-}
 
 /*@ :root */
-/* colours switch instantly, movement still animates (v9) */
+/* colours switch instantly, movement still animates */
 *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
 
 /*@ ha-card, ha-sidebar, hui-root, ha-tab-group-tab, ha-list-item-button, ha-tile-icon, hui-tile-card, ha-button, ha-icon-button, ha-control-button */
 :host, *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
 
 /*@ * */
-/* every component: colours and sizes switch instantly, only movement and fades animate (v9) */
+/* every component: colours and sizes switch instantly, only movement and fades animate */
 :host, *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
 
 /*@ :root */
-/* wall panel without the Kiosk Mode plugin (v9): halcyon-ui.js names the open dashboard on <html>.
+/* wall panel without the Kiosk Mode plugin: halcyon-ui.js names the open dashboard on <html>.
    No sidebar, no menu button, no header buttons (search, Assist, edit, add, overflow); the view tabs stay. */
 html[data-halcyon-kiosk] { --halcyon-kiosk: 1; }
 /*@ home-assistant-main */
@@ -636,14 +680,8 @@ html[data-halcyon-kiosk] { --halcyon-kiosk: 1; }
 @container style(--halcyon-kiosk: 1) { .toolbar > ha-menu-button, .toolbar > .action-items { display: none !important; } }
 
 /*@ :root */
-/* time-of-day background (v9): only themes with halcyon-ambient 1 (Halcyon Modern dark); halcyon-ambient.js sets the part of the day */
-html[data-halcyon-daypart="morning"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 20% -20%, rgba(120, 170, 220, 0.18) 0%, transparent 65%),radial-gradient(900px 600px at 105% 110%, rgba(255, 180, 140, 0.05) 0%, transparent 60%), #080a0d; }
-html[data-halcyon-daypart="day"] { --halcyon-daypart-bg: radial-gradient(1500px 760px at 50% -22%, rgba(90, 175, 220, 0.20) 0%, transparent 66%),radial-gradient(900px 600px at 105% 110%, rgba(90, 110, 200, 0.07) 0%, transparent 60%), #07090c; }
-html[data-halcyon-daypart="evening"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 50% -20%, rgba(70, 130, 200, 0.15) 0%, transparent 65%),radial-gradient(1000px 650px at 105% 110%, rgba(130, 100, 220, 0.10) 0%, transparent 60%), #07080c; }
-html[data-halcyon-daypart="night"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 50% -20%, rgba(60, 100, 170, 0.10) 0%, transparent 65%), #050609; }
-@container style(--halcyon-ambient: 1) { html[data-halcyon-daypart] home-assistant { --lovelace-background: var(--halcyon-daypart-bg); } }
 
-/* ===== v9c 2026-12-15: Glass style ===== */
+/* ===== Glass style ===== */
 /*@ :root */
 @container style(--halcyon-style: glass) { home-assistant { --lovelace-background: radial-gradient(70% 60% at 4% 6%, color-mix(in srgb, var(--halcyon-accent) 60%, transparent) 0%, color-mix(in srgb, var(--halcyon-accent) 30%, transparent) 45%, transparent 100%), radial-gradient(60% 60% at 98% 10%, color-mix(in srgb, var(--halcyon-purple) 55%, transparent) 0%, color-mix(in srgb, var(--halcyon-purple) 27%, transparent) 45%, transparent 100%), radial-gradient(65% 55% at 45% 55%, color-mix(in srgb, var(--halcyon-cyan) 35%, transparent) 0%, color-mix(in srgb, var(--halcyon-cyan) 17%, transparent) 45%, transparent 100%), radial-gradient(70% 65% at 96% 92%, color-mix(in srgb, var(--halcyon-orange) 42%, transparent) 0%, color-mix(in srgb, var(--halcyon-orange) 21%, transparent) 45%, transparent 100%), radial-gradient(70% 65% at 6% 98%, color-mix(in srgb, var(--halcyon-teal) 50%, transparent) 0%, color-mix(in srgb, var(--halcyon-teal) 25%, transparent) 45%, transparent 100%), linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent) 16%, var(--halcyon-bg)), var(--halcyon-bg) 55%, color-mix(in srgb, var(--halcyon-teal) 14%, var(--halcyon-bg))); } }
 /*@ hui-view-background */
@@ -658,19 +696,19 @@ html[data-halcyon-daypart="night"] { --halcyon-daypart-bg: radial-gradient(1400p
 /*@ ha-card */
 @container style(--halcyon-style: glass) { :host { -webkit-backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))) saturate(1.6); backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))) saturate(1.6); } }
 
-/* ===== v9d 2026-12-15: Glass pop-ups ===== */
+/* ===== Glass pop-ups ===== */
 /*@ ha-dialog */
-@container style(--halcyon-style: glass) { wa-dialog::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-dialog::part(dialog)::backdrop {  } }
+@container style(--halcyon-style: glass) { wa-dialog::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-dialog::part(dialog)::backdrop {  } }
 /*@ ha-bottom-sheet */
-@container style(--halcyon-style: glass) { wa-drawer::part(body) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-drawer::part(dialog)::backdrop {  } }
+@container style(--halcyon-style: glass) { wa-drawer::part(body) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-drawer::part(dialog)::backdrop {  } }
 /*@ ha-drawer */
-@container style(--halcyon-style: glass) { :host([type=modal]) wa-drawer::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } :host([type=modal]) wa-drawer::part(dialog)::backdrop {  } }
+@container style(--halcyon-style: glass) { :host([type=modal]) wa-drawer::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } :host([type=modal]) wa-drawer::part(dialog)::backdrop {  } }
 /* Every native dialog in HA (dialogs, drawers, bottom sheets): frosted panel only */
 /*@ :root, * */
 @container style(--halcyon-style: glass) { dialog::backdrop {  } dialog[open] { backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.5) !important; -webkit-backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.5) !important; } }
 /* The Halcyon cards move their pop-up sheets to the top of the app, so they are styled from there */
 /*@ home-assistant */
-@container style(--halcyon-style: glass) { .sheet-scroll > .sheet { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } .sheet-bg {  } }
+@container style(--halcyon-style: glass) { .sheet-scroll > .sheet { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } .sheet-bg {  } }
 /* No scrollbars anywhere: scrolling still works by wheel, touch and keys, only the bar is hidden */
 /*@ :root, * */
 *, *::before, *::after { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
@@ -692,7 +730,7 @@ html.wa-scroll-lock, html.halcyon-lock { overscroll-behavior: none !important; }
 .toolbar { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /*@ ha-panel-tools, ha-panel-developer-tools */
 .header { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-/* ===== Sidebar v2 ===== */
+/* ===== Sidebar ===== */
 /*@ ha-sidebar */
 :host, :host([expanded]) { background: var(--halcyon-chrome, var(--sidebar-background-color)) !important; }
 ha-list-item-button [slot=start] { --mdc-icon-size: 20px !important; width: 20px !important; height: 20px !important; min-width: 20px; display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
@@ -713,12 +751,7 @@ ha-list-item-button [slot=start] ha-svg-icon { width: 20px; height: 20px; }
 :host([expanded]) ha-list-item-button:hover:not(.selected)::part(base) { background: color-mix(in srgb, var(--halcyon-text) 7%, transparent) !important; }
 /* Glass: dropdown menus frosted like the pop-ups */
 /*@ ha-dropdown, wa-dropdown */
-@container style(--halcyon-style: glass) { [part=menu] { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } }
-/* Phone bottom bar: solid, or frosted glass in Glass (it was see-through with no blur) */
-/*@ :root */
-#halcyon-nav { background: color-mix(in srgb, var(--halcyon-chrome, var(--halcyon-bg)) 94%, transparent) !important; -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); align-items: center; }
-@container style(--halcyon-style: glass) { #halcyon-nav { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 12%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 50%), color-mix(in srgb, var(--halcyon-bg) 40%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-hi, #fff) 18%, transparent) !important; -webkit-backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.8); backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.8); } }
-#halcyon-nav button { flex: none; }
+@container style(--halcyon-style: glass) { [part=menu] { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } }
 /*@ ha-drawer */
 :host([type=modal]:not(.type-notification-drawer)) wa-drawer::part(dialog), :host(.type-notification-drawer) wa-drawer::part(dialog) { top: calc(12px + env(safe-area-inset-top, 0px)) !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; }
 /* Edge fades on sideways scrollers: animatable lengths */
@@ -726,7 +759,7 @@ ha-list-item-button [slot=start] ha-svg-icon { width: 20px; height: 20px; }
 @property --o-fl { syntax:"<length>"; inherits:false; initial-value:0px; }
 @property --o-fr { syntax:"<length>"; inherits:false; initial-value:0px; }
 
-/* ===== 2026-12-16: the dashboard editor ===== */
+/* ===== the dashboard editor ===== */
 /* One rule for corners in the editor: panels 24, fields and tiles 16, pills round. Tabs are the pill switch used elsewhere. */
 /*@ hui-card-element-editor, hui-badge-element-editor, hui-section-settings-editor, hui-view-editor, hui-dialog-edit-view, hui-dialog-edit-section */
 ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
@@ -758,9 +791,9 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 .preview .selected { border-radius: calc(16px * var(--halcyon-round, 1)) !important; }
 .preview table, .preview td { border-color: color-mix(in srgb, var(--halcyon-accent) 18%, transparent) !important; }
 .precise { border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); }
-/* Glass: everything behind an open dialog is frosted, not only the panel itself */
+/* Glass: the page behind an open dialog stays sharp under a light shade; set halcyon-scrim-filter (for example blur(14px)) in your theme to frost it */
 /*@ :root, * */
-@container style(--halcyon-style: glass) { dialog[open]::backdrop { background: color-mix(in srgb, var(--halcyon-scrim, #000) 34%, transparent) !important; -webkit-backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))) saturate(1.2) !important; backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))) saturate(1.2) !important; } }
+@container style(--halcyon-style: glass) { dialog[open]::backdrop { background: color-mix(in srgb, var(--halcyon-scrim, #000) 34%, transparent) !important; -webkit-backdrop-filter: var(--halcyon-scrim-filter, none) !important; backdrop-filter: var(--halcyon-scrim-filter, none) !important; } }
 /*@ hui-card-edit-mode, hui-badge-edit-mode */
 /* the card menu: icons the same size as in the other menus */
 ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
@@ -770,6 +803,7 @@ ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px;
   border-radius: calc(16px * var(--halcyon-round, 1)) !important; margin: 6px 0 !important; padding-inline: 14px !important; top: 56px !important; }
 @container style(--halcyon-style: glass) { .cards-container-header { background: color-mix(in srgb, var(--halcyon-bg) 38%, transparent) !important; } }
 /*@ ha-code-editor */
+.cm-scroller { max-height: var(--code-mirror-max-height, none); }
 /* The YAML editor: one rounded box with its toolbar, a hairline beside the line numbers instead of an accent bar */
 :host(.in-dialog) { display: block; border-radius: calc(16px * var(--halcyon-round, 1)); overflow: hidden; box-shadow: inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line); }
 .cm-editor, .code-editor-toolbar { background: var(--halcyon-surface-2) !important; border-radius: 0 !important; }
@@ -778,6 +812,35 @@ ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px;
 .cm-activeLine, .cm-activeLineGutter { background: color-mix(in srgb, var(--halcyon-accent) 7%, transparent) !important; }
 .code-editor-toolbar { border-bottom: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
 @container style(--halcyon-style: glass) { .cm-editor, .code-editor-toolbar { background: color-mix(in srgb, var(--halcyon-lo, #000) 14%, transparent) !important; } }
+/*@ hui-dialog-edit-card, hui-dialog-edit-badge */
+/* A tablet (700 to 999px): the form and the live preview side by side, as on a wide screen, the preview staying in view
+   while the form scrolls. Home Assistant stacks them below 1000px, which puts the preview a screen or more under the form */
+@media (min-width: 700px) and (max-width: 999px) {
+  .content { flex-direction: row !important; align-items: flex-start; gap: 4px; }
+  .content > .element-editor { flex: 1 1 0; min-width: 0; }
+  .content > .element-preview { flex: 1 1 0; min-width: 0; position: sticky; top: 0; margin-top: 0 !important; }
+}
+/*@ hui-root */
+/* A tablet, editing: the current page's tab holds a drag handle and a pencil, so the tabs get tighter to fit in the bar,
+   and the arrow to the tabs past the edge is a round chip instead of a thin sliver */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .edit-mode ha-tab-group-tab::part(base) { padding: 0 13px !important; font-size: 14.5px; }
+  .edit-mode ha-tab-group-tab .handle { padding: 4px !important; --mdc-icon-size: 18px; width: auto !important; }
+  .edit-mode ha-tab-group-tab ha-icon-button.edit-icon:not(.move) { --mdc-icon-button-size: 32px; --ha-icon-button-size: 32px; --mdc-icon-size: 18px; width: 32px; height: 32px; }
+}
+.edit-mode ha-tab-group::part(scroll-button) { align-self: center; width: 34px; height: 34px; margin: 0 4px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2, var(--halcyon-surface)) !important;
+  color: var(--halcyon-text); box-shadow: 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line), 0 6px 16px color-mix(in srgb, var(--halcyon-lo, #000) 25%, transparent); }
+/*@ ha-form-expandable */
+/* Fold-out groups in the card editors ("Now playing", "Blocks"): a rounded frame with a hairline, the icon in the accent colour */
+ha-expansion-panel { border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)) !important; border-radius: calc(18px * var(--halcyon-round, 1)) !important; --expansion-panel-summary-padding: 2px 14px; --expansion-panel-content-padding: 0; }
+ha-expansion-panel ha-icon[slot=leading-icon] { color: var(--halcyon-accent-text, var(--primary-color)); --mdc-icon-size: 20px; margin-inline-end: 6px; }
+[slot=header] { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+.content { padding: 4px 14px 14px !important; }
+/*@ ha-expansion-panel */
+.top { border-radius: inherit !important; }
+/*@ ha-selector-template */
+/* A long template in a card editor scrolls inside its box instead of making the form a screen tall */
+ha-code-editor { --code-mirror-max-height: 260px; }
 /*@ ha-picker-combo-box */
 /* Picker lists: the highlighted row is a rounded tile inside the list, and the type ("Climate") sits level with the name */
 ha-list-item-option::part(base), ha-list-item-option::part(ripple) { border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
@@ -785,6 +848,8 @@ ha-list-item-option::part(base) { margin-inline: 6px; }
 ha-list-item-option { border: 0 !important; }
 .domain, [slot=trailing-supporting-text] { align-self: center !important; font-size: 12px; color: var(--halcyon-muted) !important; }
 /*@ hui-dialog-edit-card, hui-dialog-edit-badge, hui-dialog-create-card, hui-dialog-edit-section, hui-dialog-edit-view */
+/* Save before anything changed: a faint pill that still reads as a button, instead of white on grey */
+ha-button[disabled]::part(base) { background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 7%, transparent) !important; color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 40%, transparent) !important; border-color: transparent !important; }
 /* a long title ends in "…" instead of being cut mid-word */
 [slot=headerTitle], .title-enlargeable { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /*@ hui-root */
@@ -801,7 +866,7 @@ ha-list-item-option { border: 0 !important; }
 wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
 
 /*@ *-card */
-/* Condensed (2026-12-16): less padding, spacing and rounding inside every Halcyon card, the welcome card's badges included */
+/* Condensed: less padding, spacing and rounding inside every Halcyon card, the welcome card's badges included */
 @container style(--halcyon-style: condensed) {
   .wrap, .tk, .fr, .rm, .ctl, .page, .large { gap: 8px !important; }
   .row, .grid, .large .grid, .chips, .dd { gap: 6px !important; }
@@ -823,8 +888,8 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
   :host(halcyon-media-card) .bar { margin: 4px 0 0 !important; }
   :host(halcyon-media-card) .info > .row { margin-top: 2px !important; }
 }
-/* Minimal (2026-12-16): shows less. No icons where a name already says it, no descriptions, room or count lines */
-@container style(--halcyon-style: minimal) {
+/* Show less (halcyon-less: on in a theme of your own): no icons where a name already says it, no descriptions, room or count lines */
+@container style(--halcyon-less: on) {
   .dev .dt .bubble, .tog .bubble, .m .bubble, :host(halcyon-welcome-card) .chip ha-state-icon, .ph ha-icon, :host(halcyon-weather-card) .big { display: none !important; }
   .dev .dt { justify-content: flex-end !important; }
   .dd, .mt small, :host(halcyon-devices-card) .head > span, .pp, .px .pa, :host(halcyon-weather-card) .d ha-state-icon, :host(halcyon-weather-card) .d ha-icon { display: none !important; }
@@ -834,7 +899,7 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
   :host(halcyon-control-card) .chips button ha-icon, :host(halcyon-control-card) .wb .art { display: none !important; }
 }
 
-/* Dot (2026-12-16): every slider and bar is a row of round dots. Dots are laid out with "space", so the edges and
+/* Dot: every slider and bar is a row of round dots. Dots are laid out with "space", so the edges and
    corners never cut one; the lit part shows the value, the dim dots the rest, and numbers sit on a plate so they stay readable */
 @container style(--halcyon-style: dot) {
   /* light brightness */
@@ -947,4 +1012,4 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
 
 /*@ hui-view-badges */
 @container style(--halcyon-style: condensed) { .badges { gap: 4px !important; } }
-@container style(--halcyon-style: minimal) { ha-badge, hui-badge { --ha-badge-icon-size: 0px; } }
+@container style(--halcyon-less: on) { ha-badge, hui-badge { --ha-badge-icon-size: 0px; } }

@@ -8,7 +8,7 @@ You can build it without writing any YAML. It takes about five minutes.
 
 ## Before you start
 
-- Install Halcyon and add the integration (see the [readme](../README.md#install)).
+- Install Halcyon and add the integration (see [Install](../README.md#install) in the readme).
 - Give your devices an area under **Settings > Areas, labels & zones**. The device tiles show the room under each name.
 - For the Modes card, make a dropdown helper under **Settings > Devices & services > Helpers**, for example "House mode" with Home, Movie, Good night and Away. The layout finds a helper with "mode" in its name and lights up the current option. Without one, it uses your scenes and scripts.
 
@@ -27,8 +27,8 @@ Press the pencil at the top right. You get a short form:
 - **Title** for the browser tab and the sidebar
 - **Columns on a wide screen**: 3 matches the screenshots, 4 suits a big monitor
 - **Name in the greeting**, if you'd rather it said "Good evening, Sam" than the signed-in user's name
-- **Rooms to show**, in the order you want the tabs
-- **Leave out these devices** for the ones you never touch
+- **Rooms**, in the order you want the tabs
+- **Leave out** for the devices you never touch
 
 ![The layout's settings](guide/3-layout-settings.webp)
 
@@ -44,18 +44,30 @@ Halcyon writes its layout into a normal dashboard, card by card. It stops updati
 
 ## 4. Edit any card
 
-In edit mode, press a card to open its settings. Every Halcyon card has a form, so you don't need YAML here either. The Devices card, for example, lets you pick which devices to show, choose large or compact tiles, turn the room tabs and the search field on or off, and choose how many tiles go in a row.
+In edit mode, pointing at a card lays a light veil over it, so you can see which one you're about to open. Press a card to open its settings.
+
+![Edit mode on a computer, with the pointer over the welcome card](screenshots/edit-mode-desktop-light.webp)
+
+Every Halcyon card has a form, so you don't need YAML here either. Each option has a short name with a line of help under it, and options that belong together fold away in groups, such as **Now playing** on the Welcome card. The Devices card, for example, lets you pick which devices to show, choose large or compact tiles, turn the room tabs and the search field on or off, and choose how many tiles go in a row.
+
+![The Devices card's settings](guide/6-card-editor.webp)
 
 A few settings worth knowing for this layout:
 
-- **Welcome**: pick players under **Players for the panel on the right** to list what's playing or paused, and rename the panel, for example to "Continue watching". **Background picture** takes a link to your own photo.
-- **Weather**: turn off **Show the next five days** for the compact line. It takes a background picture too.
-- **Modes**: **A line under each button** takes one line per button, such as "TV on, lights dim".
-- **Energy**: add the energy sensors of single devices to list what used the most, and a price per kWh to see the cost.
-- **Camera**: a **Title** puts the picture in a frame with a heading.
-- **Security**: add what you want to watch, a second line, and one button for the bottom, such as a switch or a lock.
+- **Welcome**: open **Now playing** and pick players under **Players** to list what's playing or paused. **Panel title** renames that panel, for example to "Continue watching". Under **Background**, **Background picture** takes a link to your own photo.
+- **Weather**: turn off **Next five days** for the compact line. It takes a **Background picture** too.
+- **Modes**: **Line under each button** takes one line per button, such as "TV on, lights dim".
+- **Energy**: add the energy sensors of single devices under **Devices** to list what used the most, and a **Price per kWh** to see the cost.
+- **Camera**: **Title above the picture** puts the picture in a frame with a heading.
+- **Security**: add what you want to watch under **What to watch**, a **Second line**, and a **Button at the bottom**, such as a switch or a lock.
 
-![The Devices card's settings](guide/6-card-editor.webp)
+On a tablet, from 700 px wide, the form and the live preview sit side by side, and the preview stays in view while you scroll.
+
+<details><summary>The Welcome card's settings on a tablet</summary>
+
+![The Welcome card's settings on a tablet, with the form beside the preview](screenshots/editor-tablet-light.webp)
+
+</details>
 
 The **Layout** tab sets the card's width and height. You can also drag cards between columns.
 
@@ -70,7 +82,7 @@ css: |                      # your own styles for this card
 
 ## 5. Add more cards
 
-Press **Add card** in a column and type "Halcyon" in the search field. You'll see all eighteen cards with a live preview. Home Assistant's own cards fit in fine next to them.
+Press **Add card** in a column and type "Halcyon" in the search field. You'll see all nineteen cards with a live preview. Home Assistant's own cards fit in fine next to them.
 
 ## Rebuild the layout by hand
 
@@ -102,4 +114,28 @@ strategy:
     security: { message: Everyone is home, action: lock.front_door }
 ```
 
-The [readme](../README.md#the-halcyon-dashboard) lists the other blocks you can use under `sections`.
+### Every option
+
+`custom:halcyon-home` gives you the Home layout and `custom:halcyon` the other one. Both take the same options:
+
+```yaml
+strategy:
+  type: custom:halcyon
+  title: Home
+  columns: 3                   # 2 to 4
+  areas: [Living room, Kitchen, Bedroom]   # only these rooms, in this order
+  hide: [light.hallway_night]  # leave these out
+  cards:                       # options for the cards it makes
+    welcome: { clock: true, name: Sam }
+    rooms: { color: "#7cc4ff" }
+  sections:                    # your own arrangement
+    - { blocks: [welcome, modes], span: 2 }
+    - { blocks: [weather, { climate: { count: 2 } }] }
+    - { heading: Rooms, blocks: [rooms], span: 2 }
+    - { blocks: [media, { type: tile, entity: switch.coffee }] }   # any card fits in
+  extra:                       # more cards at the end, any kind
+    - type: custom:halcyon-sensor-card
+      entity: sensor.office_co2
+```
+
+The blocks are `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy` and `agenda`. A normal card works as a block too.
