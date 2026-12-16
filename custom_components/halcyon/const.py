@@ -1,7 +1,7 @@
 """Constants for Halcyon."""
 
 DOMAIN = "halcyon"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 URL_BASE = "/halcyon_static"
 # Loaded on every page: the UI layer (styles Home Assistant's own pages), the theme menu in the dashboard header,
 # and the Halcyon cards (they appear in "Add card")
