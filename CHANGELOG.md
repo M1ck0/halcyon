@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+## 1.3.0 (2026-12-16)
+
 ### Easier to read
 
 - **Easier to read in every theme.** Text now meets the WCAG AA contrast level (4.5:1 for normal text, 3:1 for large text) in all ten themes, light and dark, on dashboards, Home Assistant's own pages, the Halcyon pop-up and Home Assistant's dialogs.
