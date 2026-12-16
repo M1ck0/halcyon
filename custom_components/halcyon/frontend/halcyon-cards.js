@@ -1200,7 +1200,9 @@
   const MEDIA_INFO = { data: null, busy: new Set(), bad: new Set() }; // bad: pictures that did not load, left out after that
   const mediaLookup = async (x) => {
     const j = (u) => fetch(u, { referrerPolicy: "no-referrer" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const strip = (h) => String(h || "").replace(/<[^>]*>?/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim() // text only, no tag left behind, norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    // text only: everything from each "<" to the next ">" goes, so no "<" can be left behind
+    const strip = (h) => String(h || "").split("<").map((p, i) => (i ? p.slice(p.indexOf(">") + 1 || p.length) : p)).join("").replace(/>/g, "").replace(/\s+/g, " ").trim();
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const ep = String(x.sub || "").match(/S(\d+)\s*[:.]?\s*E(\d+)/i);
     try {
       if (x.kind === "series") {
