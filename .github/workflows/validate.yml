@@ -11,7 +11,7 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
@@ -31,7 +31,7 @@ jobs:
       matrix:
         tag: [stable, beta]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the install test
         run: |
           mkdir -p cfg/.storage cfg/custom_components
