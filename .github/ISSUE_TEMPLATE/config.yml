@@ -1,5 +1,14 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
+  - name: Ask a question
+    url: https://github.com/M1ck0/halcyon/discussions/new?category=q-a
+    about: Setup, themes, cards or anything you're not sure about. Issues are for things that are broken.
+  - name: Suggest an idea
+    url: https://github.com/M1ck0/halcyon/discussions/new?category=ideas
+    about: A new card, theme, device panel or option you'd like to see.
+  - name: Show your dashboard
+    url: https://github.com/M1ck0/halcyon/discussions/new?category=show-and-tell
+    about: Share a screenshot of what you built, or a theme of your own.
   - name: How to report a card problem
     url: https://github.com/M1ck0/halcyon/blob/main/docs/reporting-problems.md
     about: The two-minute guide to collecting what we need for a fix.
