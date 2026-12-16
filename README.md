@@ -44,13 +44,13 @@ The themes and the restyled pages apply only while a Halcyon theme is selected. 
 
 From the Marketplace (Home Assistant 2026.12 or newer):
 
-1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect GitHub.
+1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account. Halcyon is waiting to join the Marketplace catalog; once it's in, you can search for it there and you won't need GitHub.
 2. Open **Halcyon** in the Marketplace and download it.
 3. Restart Home Assistant.
 4. Go to **Settings > Devices & services > Add integration > Halcyon**.
 5. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
 
-To install by hand, copy `custom_components/halcyon` into the `custom_components` folder of your config, restart, then follow steps 4 and 5.
+To install without a GitHub account, download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart, then follow steps 4 and 5.
 
 ## Ten themes
 
@@ -282,7 +282,19 @@ The blocks are `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to:
 
 ## Make your own
 
-**A theme.** Every Halcyon look comes from the same named settings, called tokens. Copy one theme's blocks from `custom_components/halcyon/themes/halcyon.yaml` into your own themes, rename them and change the values. Halcyon styles Home Assistant's pages for any theme whose name starts with "Halcyon ". The main tokens:
+**A theme.** Every Halcyon look comes from the same named settings, called tokens. A theme of your own names a Halcyon theme to start from and sets only what it changes. Add it to your themes, the same way as any Home Assistant theme:
+
+```yaml
+Halcyon Sunset:
+  halcyon-extends: Modern        # any Halcyon theme, including one of your own
+  halcyon-accent: "#ff7a59"      # applies in light and dark
+  halcyon-round: "0.6"
+  modes:
+    light:
+      halcyon-bg: "#fff4ee"      # light only
+```
+
+Halcyon fills in everything else from the theme it extends, in light and dark. Home Assistant's own colours that copy a token, such as `primary-color` from the accent, follow your change. Name it "Halcyon " and something, and it shows up in the theme menu after the ten built-in themes, and Halcyon styles Home Assistant's pages with it. After you edit it, run **Reload themes** in Developer tools. The main tokens:
 
 | Tokens | What they set |
 | --- | --- |

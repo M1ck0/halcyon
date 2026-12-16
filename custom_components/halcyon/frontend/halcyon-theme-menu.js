@@ -29,6 +29,9 @@ button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-str
 .list button { display:flex; align-items:center; gap:9px; height:38px; padding:0 10px; border-radius:calc(12px * var(--halcyon-round, 1)); text-align:left; }
 .list button:hover { background:var(--halcyon-surface-2); }
 .list button.on { background:var(--halcyon-on, var(--halcyon-accent)); color:var(--halcyon-on-ink, var(--halcyon-ink)); font-weight:600; }
+[popover] { max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
+.list button { min-width:0; }
+.list span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .note { font-size:12px; color:var(--halcyon-muted); padding:2px 4px 0; }
 .list i { flex:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
 `;
@@ -88,10 +91,12 @@ class HalcyonThemeMenu extends HTMLElement {
     const cur = this._pick || (sel.theme && all[sel.theme] ? sel.theme : t.default_theme);
     const fixed = (() => { const md = all[cur]?.modes || {}; return !(md.light && md.dark); })();
     const mode = sel.dark === true ? "dark" : sel.dark === false ? "light" : "auto";
-    const styles = NAMES.map((n) => [n, "Halcyon " + n]).filter(([, id]) => all[id]).map(([n, id]) => {
+    // the ten built-in looks first, then any theme of your own whose name starts with "Halcyon ", A to Z
+    const own = Object.keys(all).filter((id) => id.startsWith("Halcyon ") && !NAMES.includes(id.slice(8))).sort((x, y) => x.localeCompare(y));
+    const styles = [...NAMES.map((n) => "Halcyon " + n).filter((id) => all[id]), ...own].map((id) => [id.slice(8), id]).map(([n, id]) => {
       const md = all[id].modes || {};
       const m = md[dm ? "dark" : "light"] || md.dark || md.light || all[id];
-      return `<button class="${id === cur ? "on" : ""}" role="radio" aria-checked="${id === cur}" data-style="${esc(id)}"><i style="--sa:${esc(m["halcyon-surface"] || "#888")};--sb:${esc(m["halcyon-swatch"] || m["halcyon-accent"] || "#888")}"></i>${esc(n)}</button>`;
+      return `<button class="${id === cur ? "on" : ""}" role="radio" aria-checked="${id === cur}" data-style="${esc(id)}"><i style="--sa:${esc(m["halcyon-surface"] || "#888")};--sb:${esc(m["halcyon-swatch"] || m["halcyon-accent"] || "#888")}"></i><span>${esc(n)}</span></button>`;
     }).join("");
     this._p.innerHTML = `<div class="h">Light or dark</div><div class="seg" role="radiogroup">${MODES.map(([k, l]) =>
       `<button class="${k === mode && !fixed ? "on" : ""}" data-mode="${k}" ${fixed ? "disabled" : ""}>${l}</button>`).join("")}</div>

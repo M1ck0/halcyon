@@ -1,16 +1,15 @@
 # Halcyon themes (v8, 2026-12-15). Every look is drawn from the same named settings ("tokens"); only the values differ.
 # One theme per style, each with a light and a dark mode: pick light or dark under Profile > Theme, or with Auto / Light / Dark
-# in the theme menu of a dashboard header (both are this device's choice; Auto follows the device).
+# in the theme menu of a dashboard header. Both are each person's own and follow them to every device they sign in on.
 #   Halcyon Modern  = the original Halcyon look
 #   Halcyon Mono    = off-white and black with butter-yellow selection, flat, the Figtree font
 #   Halcyon Mission = near-black panels with hairline frames, lime, every letter in JetBrains Mono
 #   Halcyon Tactile = soft raised surfaces, pressed-in wells, orange, the Nunito font
 #   Halcyon Dot     = white cards, coral red, every letter in the Doto dot-matrix font, dotted bars
 #   Halcyon Night   = pure black and dimmer, dark only, for night or a wall tablet
-# Picking a style in the theme menu sets the house default for every device (admins only).
 #
-# HOW TO MAKE A NEW LOOK: copy one style's three blocks
-# (for example the three "Halcyon Dot" blocks), rename them, and change the values. Everything Halcyon draws reads these tokens:
+# HOW TO MAKE A NEW LOOK: in your own themes, add a theme named "Halcyon <something>" with halcyon-extends: <a Halcyon theme>
+# and only the tokens you change (see the README). Or copy a whole block and change the values. Everything Halcyon draws reads these tokens:
 # the Halcyon cards and pop-up (/halcyon_static/halcyon-cards.js), Home Assistant's own pages
 # (/halcyon_static/halcyon-ui.js reads /halcyon_static/halcyon-ui.css). No card-mod needed.
 #   Colours  halcyon-bg, halcyon-bg-2 (page, recessed wells)  halcyon-surface (panels)  halcyon-surface-2 (tiles)  halcyon-surface-3 (hover, raised)
