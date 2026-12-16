@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Halcyon",
+        "description": "Adds the Halcyon themes and restyles Home Assistant's own pages to match. Pick a Halcyon theme in your profile afterwards."
+      }
+    },
+    "abort": {
+      "already_configured": "Halcyon is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Halcyon",
+        "description": "Refresh your browser after saving.",
+        "data": {
+          "popups_everywhere": "Use Halcyon pop-ups everywhere"
+        },
+        "data_description": {
+          "popups_everywhere": "Every card opens the Halcyon pop-up instead of Home Assistant's. Home Assistant's own pop-up stays one tap away, under History and settings."
+        }
+      }
+    }
+  }
+}

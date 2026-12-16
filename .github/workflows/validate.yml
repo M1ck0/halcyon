@@ -1,0 +1,44 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    # HACS can only check public repositories
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  install:
+    # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [stable, beta]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the install test
+        run: |
+          mkdir -p cfg/.storage cfg/custom_components
+          cp -r custom_components/halcyon cfg/custom_components/
+          cp tests/install_test.py cfg/
+          printf 'homeassistant:\n  name: Halcyon test\nhttp:\n  server_port: 8199\nfrontend:\n  themes:\n    Mine:\n      primary-color: "#ff0000"\n' > cfg/configuration.yaml
+          echo '{"version":4,"minor_version":1,"key":"onboarding","data":{"done":["user","core_config","analytics","integration"]}}' > cfg/.storage/onboarding
+          img=ghcr.io/home-assistant/home-assistant:${{ matrix.tag }}
+          docker run --rm -v "$PWD/cfg:/cfg" -w /cfg --entrypoint python3 $img /cfg/install_test.py
+          docker run --rm -v "$PWD/cfg:/cfg" -w /cfg --entrypoint python3 $img /cfg/install_test.py restart

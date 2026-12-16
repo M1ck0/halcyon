@@ -1,0 +1,171 @@
+"""Halcyon: calm themes and a matching look for Home Assistant's own pages.
+
+What this integration does, all in memory (Home Assistant's own files are never changed):
+- serves the Halcyon front-end files at /halcyon_static and loads them on every page,
+- adds the Halcyon themes (no configuration.yaml edits), and keeps them after "Reload themes",
+- paints the loading screen in the theme's colours, so a light theme does not flash dark on refresh.
+
+Everything here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
+leaves that part stock instead of breaking startup.
+"""
+from __future__ import annotations
+
+import gzip
+import logging
+from pathlib import Path
+from typing import Any
+
+import jinja2
+
+from homeassistant.components import frontend
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_THEMES_UPDATED
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.util.yaml import load_yaml_dict
+
+from .const import CONF_POPUPS, DOMAIN, MODULES, URL_BASE, VERSION
+from .start_page import SNIPPET, MARK
+
+_LOGGER = logging.getLogger(__name__)
+
+HERE = Path(__file__).parent
+THEMES_FILE = HERE / "themes" / "halcyon.yaml"
+
+# Home Assistant's own keys for loaded themes and the house default (homeassistant/components/frontend/helpers.py)
+DATA_THEMES = "frontend_themes"
+DATA_THEMES_STORE = "frontend_themes_store"
+DATA_DEFAULT_THEME = "frontend_default_theme"
+DATA_DEFAULT_DARK_THEME = "frontend_default_dark_theme"
+DEFAULT_THEME = "default"
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set Halcyon up from its config entry."""
+    state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
+
+    # The static path can only be registered once per run, even if the entry is reloaded
+    if not state.get("static"):
+        await hass.async_add_executor_job(_compress, HERE / "frontend")
+        # Every address carries ?v=VERSION, so browsers may keep the files: an update changes the address
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(URL_BASE, str(HERE / "frontend"), True)]
+        )
+        state["static"] = True
+
+    # The cards module reads its options from its own address (Halcyon pop-ups everywhere)
+    popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
+    urls = [f"{URL_BASE}/{name}?v={VERSION}" + (popups if name == "halcyon-cards.js" else "") for name in MODULES]
+    for url in urls:
+        frontend.add_extra_js_url(hass, url)
+
+    themes = await hass.async_add_executor_job(load_yaml_dict, str(THEMES_FILE))
+    unsub = await _async_setup_themes(hass, themes)
+    await _async_patch_start_page(hass)
+
+    @callback
+    def _unload() -> None:
+        unsub()
+        for url in urls:
+            frontend.remove_extra_js_url(hass, url)
+
+    entry.async_on_unload(_unload)
+    return True
+
+
+def _compress(folder: Path) -> None:
+    """Keep a gzip copy next to each script; Home Assistant sends it to browsers that accept gzip.
+
+    The cards file goes from about 136 KB to 34 KB. Contents are compared, not dates (an update can unpack files
+    with old dates), and a copy is written only when it differs. If the folder cannot be written, the files are sent
+    as they are. The style sheet is left out: it can be edited without a restart, and a stale copy would hide the edit.
+    """
+    for src in folder.glob("*.js"):
+        if src.name.startswith("."):  # hidden files, such as the ._ copies macOS leaves next to files
+            continue
+        dst = src.with_name(src.name + ".gz")
+        try:
+            data = gzip.compress(src.read_bytes(), 9, mtime=0)
+            if dst.exists() and dst.read_bytes() == data:
+                continue
+            tmp = dst.with_name(dst.name + ".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(dst)
+        except OSError:
+            _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload Halcyon. Its themes stay until the next restart or "Reload themes"."""
+    return True
+
+
+async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any]):
+    """Add our themes next to the user's own, and keep a Halcyon house default working.
+
+    Home Assistant checks the saved house default before integrations load, and "Reload themes" swaps the theme
+    list for the one in configuration.yaml. Either way a Halcyon default would silently fall back to "default",
+    so the default is put back whenever our themes are (re)added.
+    """
+    remembered: dict[str, str | None] = {}
+
+    store = hass.data.get(DATA_THEMES_STORE)
+    saved = await store.async_load() if store else None
+    if isinstance(saved, dict):
+        remembered["light"] = saved.get(DATA_DEFAULT_THEME)
+        remembered["dark"] = saved.get(DATA_DEFAULT_DARK_THEME)
+
+    @callback
+    def _ensure(_event: Event | None = None) -> None:
+        current = hass.data.get(DATA_THEMES)
+        if current is None:
+            return
+        changed = False
+        # ours replace any older copy, so reloading Halcyon after an update brings the new values without a restart
+        for name, theme in themes.items():
+            if current.get(name) is not theme:
+                current[name] = theme
+                changed = True
+        light, dark = remembered.get("light"), remembered.get("dark")
+        if light in themes and hass.data.get(DATA_DEFAULT_THEME) == DEFAULT_THEME:
+            hass.data[DATA_DEFAULT_THEME] = light
+            changed = True
+        if dark in themes and not hass.data.get(DATA_DEFAULT_DARK_THEME):
+            hass.data[DATA_DEFAULT_DARK_THEME] = dark
+            changed = True
+        # remember a Halcyon default the user picks later, so a reload can bring it back
+        if hass.data.get(DATA_DEFAULT_THEME) in themes:
+            remembered["light"] = hass.data[DATA_DEFAULT_THEME]
+        if hass.data.get(DATA_DEFAULT_DARK_THEME) in themes:
+            remembered["dark"] = hass.data[DATA_DEFAULT_DARK_THEME]
+        if changed:
+            hass.bus.async_fire(EVENT_THEMES_UPDATED)
+
+    _ensure()
+    return hass.bus.async_listen(EVENT_THEMES_UPDATED, _ensure)
+
+
+async def _async_patch_start_page(hass: HomeAssistant) -> None:
+    """Add the loading-screen snippet to the start page template Home Assistant keeps in memory."""
+    try:
+        view = next(
+            (r for r in hass.http.app.router.resources() if isinstance(r, frontend.IndexView)), None
+        )
+        if view is None:
+            _LOGGER.warning("Halcyon: Home Assistant's start page was not found, left as is")
+            return
+
+        def _read() -> str:
+            with (frontend._frontend_root(view.repo_path) / "index.html").open(encoding="utf8") as file:
+                return file.read()
+
+        text = await hass.async_add_executor_job(_read)
+        if MARK in text:
+            return
+        if text.count("<head>") != 1:
+            _LOGGER.warning("Halcyon: unexpected start page layout, left as is")
+            return
+        view._template_cache = jinja2.Template(text.replace("<head>", "<head>" + SNIPPET, 1))
+        frontend._async_render_index_cached.cache_clear()
+    except Exception:  # noqa: BLE001  internal API: never break startup over a cosmetic patch
+        _LOGGER.warning("Halcyon: could not patch the start page, left as is", exc_info=True)

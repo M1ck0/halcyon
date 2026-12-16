@@ -1,0 +1,101 @@
+"""Install Halcyon into a fresh Home Assistant through its setup screen and check what it promises.
+
+Run inside the Home Assistant container with the config folder at /cfg (see .github/workflows/validate.yml).
+Pass "restart" for the second boot, which checks that a Halcyon house default survives a restart.
+"""
+import asyncio
+import sys
+
+import aiohttp
+
+from homeassistant import bootstrap
+from homeassistant.runner import RuntimeConfig
+
+CFG = "/cfg"
+PORT = 8199
+results = {}
+
+
+def check(name, ok, detail=""):
+    results[name] = bool(ok)
+    print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
+
+
+async def main():
+    hass = await bootstrap.async_setup_hass(RuntimeConfig(config_dir=CFG, skip_pip=True, safe_mode=False, recovery_mode=False, verbose=False, log_rotate_days=None, log_file=None, log_no_color=True, debug=False, open_ui=False))
+    await hass.async_start()
+    await hass.async_block_till_done()
+
+    if len(sys.argv) > 1 and sys.argv[1] == "restart":
+        # second boot: the entry exists and the saved house default is a Halcyon theme
+        check("after restart: default is Halcyon Glass", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
+        check("after restart: dark default is Halcyon Glass", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
+        await hass.async_stop()
+        failed = [k for k, v in results.items() if not v]
+        print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
+        sys.exit(1 if failed else 0)
+
+    flow = await hass.config_entries.flow.async_init("halcyon", context={"source": "user"})
+    check("setup form shown", flow.get("type") == "form", flow.get("type"))
+    done = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    check("entry created", done.get("type") == "create_entry", done.get("type"))
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries("halcyon")[0]
+    check("entry loaded", entry.state.value == "loaded", entry.state.value)
+
+    again = await hass.config_entries.flow.async_init("halcyon", context={"source": "user"})
+    check("only one instance", again.get("type") == "abort", again.get("reason"))
+
+    themes = hass.data["frontend_themes"]
+    halcyon = sorted(t for t in themes if t.startswith("Halcyon "))
+    check("10 Halcyon themes added", len(halcyon) == 10, ", ".join(halcyon))
+    check("user's own theme kept", "Mine" in themes)
+    check("themes have light and dark", all("modes" in themes[t] for t in halcyon))
+
+    urls = [u for u in hass.data["frontend_extra_module_url"].urls]
+    check("UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
+
+    async with aiohttp.ClientSession() as s:
+        for path in ("halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "fonts/figtree/figtree-latin.woff2"):
+            async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
+                body = await r.read()
+                check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
+        async with s.get(f"http://127.0.0.1:{PORT}/", allow_redirects=False) as r:
+            html = await r.text()
+            check("start page patched", "halcyon_start" in html and "halcyon-start-bg" in html)
+
+    # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
+    await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
+    await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass", "mode": "dark"}, blocking=True)
+    await hass.async_block_till_done()
+    check("house default set", hass.data["frontend_default_theme"] == "Halcyon Glass")
+    await hass.services.async_call("frontend", "reload_themes", {}, blocking=True)
+    await hass.async_block_till_done()
+    themes = hass.data["frontend_themes"]
+    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 10 and "Mine" in themes)
+    check("default kept after reload", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
+    check("dark default kept after reload", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
+
+    # the option "Use Halcyon pop-ups everywhere" reaches the cards module through its address
+    of = await hass.config_entries.options.async_init(entry.entry_id)
+    check("options form shown", of.get("type") == "form", of.get("type"))
+    await hass.config_entries.options.async_configure(of["flow_id"], {"popups_everywhere": True})
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries("halcyon")[0]
+    urls = [u for u in hass.data["frontend_extra_module_url"].urls]
+    check("pop-ups option reaches the cards", any("halcyon-cards.js" in u and "popups=all" in u for u in urls), str(urls))
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    urls = [u for u in hass.data["frontend_extra_module_url"].urls]
+    check("unload removes the page scripts", not any("halcyon" in u for u in urls), str(urls))
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
+
+    await hass.async_stop()
+    failed = [k for k, v in results.items() if not v]
+    print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
+    sys.exit(1 if failed else 0)
+
+
+asyncio.run(main())

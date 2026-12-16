@@ -1,0 +1,55 @@
+name: Card or page problem
+description: A Halcyon card, the pop-up or a restyled Home Assistant page doesn't work or looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The steps in [When a card doesn't work](https://github.com/M1ck0/halcyon/blob/main/docs/reporting-problems.md) take about two minutes and make a fix much more likely.
+  - type: input
+    id: card
+    attributes:
+      label: Which card or page
+      placeholder: Halcyon Climate, the pop-up, Settings > Devices
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you expected and what you see
+      placeholder: The dial shows 0° while the thermostat is at 21°.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: The device and its integration
+      placeholder: Daikin Perfera, through the Daikin integration
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Halcyon.report()
+      description: Open the dashboard, open the browser console, run `Halcyon.report()` and paste here. Tokens, keys, passwords and locations are already removed.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Console errors
+      description: Red lines in the console that mention halcyon, if any.
+      render: text
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshot
+      description: Drag an image here. Crop it to the card if you like.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - label: I reloaded without the cache and use the newest Halcyon version.
+          required: true
+        - label: The report and screenshot hold no stream addresses or links with token= in them.
+          required: true

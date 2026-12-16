@@ -1,0 +1,950 @@
+/* From the former card-mod theme (card-mod-root) */
+/*@ hui-root */
+/* Dashboard header: transparent, view tabs as one centred pill bar, actions as round buttons (like the Home card) */
+:host { --header-height: 80px; }
+.header { background: var(--sidebar-background-color, var(--halcyon-bg)) !important; border: 0 !important; box-shadow: none !important; }
+.toolbar { height: 80px !important; padding: 0 28px !important; border-bottom: 0 !important; background: transparent !important; display: flex !important; align-items: center !important; gap: 12px; }
+ha-menu-button { margin-right: 4px; align-self: center !important; }
+ha-tab-group { flex: 0 1 auto !important; height: auto !important; align-self: center !important; margin: 0 !important; min-width: 0; --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
+ha-tab-group::part(base), ha-tab-group::part(nav) { height: auto !important; width: auto !important; background: none !important; border: 0 !important; }
+ha-tab-group::part(nav) { display: flex; }
+ha-tab-group::part(tabs) { box-sizing: border-box; height: 52px; width: fit-content !important; flex: 0 0 auto !important; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--halcyon-surface); border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+ha-tab-group-tab { height: 42px !important; min-height: 0 !important; display: flex !important; align-items: center; }
+ha-tab-group-tab::part(base) { box-sizing: border-box; height: 42px; padding: 0 20px !important; display: flex; align-items: center; justify-content: center; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-muted); transition: background .2s, color .2s; }
+ha-tab-group-tab:hover::part(base) { color: var(--halcyon-text); background: color-mix(in srgb, var(--halcyon-hi) 4%, transparent); }
+ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); box-shadow: var(--halcyon-nav-on-shadow, none); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+ha-tab-group-tab ha-icon { --mdc-icon-size: 20px; }
+ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); }
+.action-items { margin-inline-start: auto !important; display: flex !important; align-items: center; gap: 10px; }
+.action-items ha-icon-button { --mdc-icon-button-size: 50px !important; --mdc-icon-size: 21px; width: 50px !important; height: 50px !important; color: var(--halcyon-text-2); background: var(--halcyon-surface); border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: var(--halcyon-circle, 50%); transition: background .2s, color .2s; }
+.action-items ha-icon-button:hover { background: var(--halcyon-surface-2); color: var(--halcyon-strong); }
+@media (max-width: 600px) {
+  :host { --header-height: 68px; }
+  .toolbar { height: 68px !important; padding: 0 12px !important; gap: 8px; }
+  ha-tab-group::part(tabs) { height: 46px; padding: 4px; }
+  ha-tab-group-tab, ha-tab-group-tab::part(base) { height: 38px !important; }
+  ha-tab-group-tab::part(base) { padding: 0 13px !important; }
+  .action-items { gap: 6px; }
+  .action-items ha-icon-button { --mdc-icon-button-size: 44px !important; width: 44px !important; height: 44px !important; }
+}
+/* Built-in Energy page, Summary tab: 2 columns instead of 3 (Home Assistant derives the count from this width), so its 4 cards pair up. CSS only. (2026-12-15) */
+/* :host([halcyon-energy]) is only the Energy panel's frame (set in halcyon-ui.js), never a dashboard of your own */
+:host([halcyon-energy]) div:has(ha-tab-group-tab[data-path="overview"][active]) hui-sections-view { --ha-view-sections-column-min-width: 560px; }
+/* Energy page: room under the cards for the floating date bar (2026-12-15) */
+:host([halcyon-energy]) div:has(ha-tab-group-tab[data-path="electricity"]) hui-sections-view { padding-bottom: 96px; display: block; }
+/* From the former card-mod theme (card-mod-sidebar) */
+/*@ ha-sidebar */
+/* Collapsed sidebar = the mockup's icon rail: a rounded inset panel, square icon buttons, the current page in periwinkle.
+   CSS only (2026-12-15): it fits Home Assistant's own 56 px rail width, so no script widens the page and nothing jumps on reload. The expanded sidebar keeps rounded text pills. */
+:host { background: transparent !important; border-right: 0 !important; }
+.menu { border-bottom: 0 !important; background: transparent !important; height: 80px !important; box-sizing: border-box; }
+.title { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
+:host([expanded]) ha-list-item-button { margin: 2px 10px; border-radius: calc(16px * var(--halcyon-round, 1)); --ha-list-item-hover-color: transparent; }
+:host([expanded]) ha-list-item-button::part(base) { border-radius: calc(16px * var(--halcyon-round, 1)); transition: background .2s, color .2s; }
+:host([expanded]) ha-list-item-button:hover::part(base) { background: var(--halcyon-surface-2); }
+:host([expanded]) ha-list-item-button.selected::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); }
+:host([expanded]) ha-list-item-button.selected, :host([expanded]) ha-list-item-button.selected ha-icon, :host([expanded]) ha-list-item-button.selected ha-svg-icon, :host([expanded]) ha-list-item-button.selected .item-text { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+ha-list-item-button.selected::before { display: none !important; }
+.divider, .spacer { border: 0 !important; }
+
+:host(:not([expanded]):not([narrow])) { border-right: 0 !important; }
+/* no inset panel or border behind the rail icons (owner, 2026-12-15) */
+:host(:not([expanded]):not([narrow])) .menu { position: relative; width: 56px !important; height: 72px !important; padding: 0 !important; display: flex; justify-content: center; align-items: center; }
+:host(:not([expanded]):not([narrow])) .menu ha-icon-button { --mdc-icon-button-size: 40px; width: 40px; height: 40px; border-radius: calc(14px * var(--halcyon-round, 1)); background: var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); display: flex !important; align-items: center; justify-content: center; }
+:host(:not([expanded]):not([narrow])) .title { display: none !important; }
+:host(:not([expanded]):not([narrow])) .panels-list { position: relative; padding: 0 !important; }
+:host(:not([expanded]):not([narrow])) .fade-top, :host(:not([expanded]):not([narrow])) .fade-bottom { display: none !important; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button { width: 40px !important; height: 40px !important; min-height: 40px; margin: 4px auto !important; border-radius: calc(14px * var(--halcyon-round, 1)); overflow: hidden; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(base) { height: 40px; padding: 0 !important; display: flex; align-items: center; justify-content: center; border-radius: calc(14px * var(--halcyon-round, 1)); position: relative; transition: background .2s; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(start) { margin: 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(control) { position: absolute; inset: 0; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(content) { opacity: 0; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(end) { display: none !important; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button ha-icon, :host(:not([expanded]):not([narrow])) ha-list-item-button ha-svg-icon { color: var(--halcyon-muted); --mdc-icon-size: 20px; transition: color .2s; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button:hover::part(base) { background: color-mix(in srgb, var(--halcyon-surface-3) 60%, var(--halcyon-surface-2)); }
+:host(:not([expanded]):not([narrow])) ha-list-item-button:hover ha-icon, :host(:not([expanded]):not([narrow])) ha-list-item-button:hover ha-svg-icon { color: var(--halcyon-text); }
+:host(:not([expanded]):not([narrow])) ha-list-item-button.selected::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); }
+:host(:not([expanded]):not([narrow])) ha-list-item-button.selected ha-icon, :host(:not([expanded]):not([narrow])) ha-list-item-button.selected ha-svg-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; }
+:host(:not([expanded]):not([narrow])) .badge[slot="start"] { position: absolute !important; left: 22px !important; top: 2px !important; background: var(--halcyon-badge) !important; color: var(--halcyon-strong) !important; }
+:host(:not([expanded]):not([narrow])) ha-user-badge { width: 30px; height: 30px; }
+:host(:not([expanded]):not([narrow])) .after-spacer { position: relative; padding: 0 0 14px 0; }
+/* From the former card-mod theme (card-mod-card) */
+/*@ *-card */
+ha-card {
+  font-variant-numeric: tabular-nums;
+}
+/* Tiles that are on: a faint wash of their own colour, a thin coloured edge and a soft icon glow */
+:host(hui-tile-card) ha-card.active {
+  border-color: color-mix(in srgb, var(--tile-color) 30%, rgba(160, 200, 255, 0.06));
+  background:
+    radial-gradient(140% 160% at 0% 0%, color-mix(in srgb, var(--tile-color) 9%, transparent) 0%, transparent 55%),
+    var(--ha-card-background);
+}
+:host(hui-tile-card) ha-card.active ha-tile-icon {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tile-color) 50%, transparent));
+}
+/* Press feedback on tappable cards */
+:host(hui-tile-card) ha-card,
+:host(mushroom-template-card) ha-card,
+:host(mushroom-legacy-template-card) ha-card,
+:host(mushroom-media-player-card) ha-card {
+  transition: border-color .18s ease, background .3s ease, transform .14s cubic-bezier(.2, .8, .2, 1);
+}
+:host(hui-tile-card) ha-card:active:not(:has(hui-card-features:hover)),
+:host(mushroom-template-card) ha-card:active,
+:host(mushroom-legacy-template-card) ha-card:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  ha-card { transition: none !important; transform: none !important; }
+}
+@media (hover: hover) {
+  :host(hui-tile-card) ha-card:hover,
+  :host(mushroom-template-card) ha-card:hover,
+  :host(mushroom-legacy-template-card) ha-card:hover,
+  :host(mushroom-media-player-card) ha-card:hover {
+    border-color: color-mix(in srgb, var(--halcyon-accent) 22%, transparent);
+  }
+}
+/* Built-in Energy page cards look like the Home card (2026-12-15). Titles inside ha-card use the size variable. */
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card, hui-energy-compare-card, hui-energy-date-selection-card, hui-energy-self-sufficiency-gauge-card, hui-energy-grid-neutrality-gauge-card, hui-energy-solar-consumed-gauge-card, hui-energy-solar-graph-card, hui-energy-gas-graph-card, hui-energy-water-graph-card)) ha-card {
+  --ha-card-background: var(--halcyon-surface);
+  --ha-card-header-font-size: 19px;
+  background: var(--halcyon-surface) !important;
+  border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent) !important;
+  border-radius: calc(28px * var(--halcyon-round, 1)) !important;
+  box-shadow: none !important;
+}
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card, hui-energy-compare-card, hui-energy-date-selection-card, hui-energy-self-sufficiency-gauge-card, hui-energy-grid-neutrality-gauge-card, hui-energy-solar-consumed-gauge-card, hui-energy-solar-graph-card, hui-energy-gas-graph-card, hui-energy-water-graph-card)) .card-header { font-size: 19px !important; font-weight: calc(620 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
+:host(hui-energy-sankey-card) ha-sankey-chart { background: transparent !important; }
+:host(hui-energy-date-selection-card) ha-card { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
+/* Energy page, Home-card details (2026-12-15): bold titles everywhere, quiet table, pill chips */
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card { --ha-font-weight-normal: 620; --ha-card-header-color: var(--halcyon-text); }
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card > * { --ha-font-weight-normal: 400; }
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-content { padding: 4px 24px 22px !important; }
+:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-header { padding: 22px 24px 10px !important; }
+:host(hui-energy-distribution-card) .circle { background: var(--halcyon-surface-2) !important; border-width: 2px !important; color: var(--halcyon-text) !important; }
+:host(hui-energy-distribution-card) .circle .consumption { font-weight: calc(620 + var(--halcyon-weight-shift, 0)); font-size: 13px; }
+:host(hui-energy-distribution-card) .label { color: var(--halcyon-muted) !important; font-size: 13px; }
+:host(hui-energy-sources-table-card) .mdc-data-table { background: transparent !important; border: 0 !important; padding: 0 12px 14px; }
+:host(hui-energy-sources-table-card) .mdc-data-table__header-cell { color: var(--halcyon-muted) !important; font-size: 13px !important; font-weight: calc(500 + var(--halcyon-weight-shift, 0)) !important; border-bottom: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 6%, transparent) !important; }
+:host(hui-energy-sources-table-card) .mdc-data-table__cell, :host(hui-energy-sources-table-card) th.mdc-data-table__cell { font-size: 15px !important; border-top: 0 !important; }
+:host(hui-energy-sources-table-card) .mdc-data-table__row { border-top: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 4%, transparent) !important; }
+:host(hui-energy-sources-table-card) .mdc-data-table__row td.mdc-data-table__cell--numeric { font-weight: calc(620 + var(--halcyon-weight-shift, 0)); }
+:host(hui-energy-sources-table-card) .bullet { width: 10px !important; height: 10px !important; border-radius: 50% !important; border: 0 !important; background: var(--halcyon-accent) !important; margin: 0 auto; }
+:host(hui-energy-usage-graph-card) .chips hui-energy-graph-chip, :host(hui-energy-usage-graph-card) .chips > * { --ha-card-border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+/* Halcyon UI v1 (2026-12-15): Home Assistant's own pages in the Home card style.
+   Loaded by /halcyon_static/halcyon-ui.js. Each block starts with a marker naming the elements whose shadow root it goes into.
+   Colours come from the Halcyon Modern theme (halcyon-surface, halcyon-line, halcyon-ink, halcyon-muted); the fallbacks are the dark values.
+   Every rule here is CSS only: if a Home Assistant update renames a part, that part just falls back to the stock look. */
+
+/*@ home-assistant-main */
+/* One continuous light behind every page: the time-of-day background from halcyon-ambient.js, not flat grey */
+partial-panel-resolver { background: var(--lovelace-background, var(--primary-background-color)); --header-height: 64px; }
+/* Cards on built-in pages (not dashboards, not the Energy page that already has its own look) */
+partial-panel-resolver > :not(ha-panel-lovelace, ha-panel-energy) {
+  --ha-card-background: var(--halcyon-surface);
+  --card-background-color: var(--halcyon-surface);
+  --ha-card-border-radius: calc(24px * var(--halcyon-round, 1));
+  --ha-card-border-color: var(--halcyon-line);
+  --data-table-background-color: transparent;
+  --ha-data-table-background: transparent;
+  --sidebar-background-color: transparent;
+}
+
+/*@ ha-top-app-bar-fixed, ha-top-app-bar */
+.top-app-bar { background: transparent !important; color: var(--primary-text-color) !important; }
+.top-app-bar.scrolled:not(.pane-header) { box-shadow: 0 1px 0 var(--halcyon-line) !important; }
+.title { font-size: 21px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; }
+#navigation ::slotted(ha-icon-button-arrow-prev), #navigation ::slotted(ha-icon-button),
+#actions ::slotted(ha-icon-button), #actions ::slotted(ha-dropdown), #actions ::slotted(ha-button-menu) {
+  --mdc-icon-button-size: 40px; --mdc-icon-size: 20px;
+  border-radius: var(--halcyon-circle, 50%); margin-inline-start: 8px; color: var(--halcyon-text-2);
+  background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px var(--halcyon-line);
+}
+#navigation ::slotted(ha-icon-button-arrow-prev) { margin-inline: 12px 0; }
+
+/*@ hass-subpage */
+:host { background: transparent !important; }
+.toolbar { background: transparent !important; border-bottom: 0 !important; }
+.main-title { font-size: 21px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; color: var(--primary-text-color) !important; }
+ha-icon-button-arrow-prev, ::slotted([slot=toolbar-icon]) { --mdc-icon-button-size: 40px; --mdc-icon-size: 20px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-text-2); background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px var(--halcyon-line); }
+
+/*@ hass-tabs-subpage */
+/* Header: no bar or line; the page tabs become one centred pill like the dashboard tabs */
+:host { background: transparent !important; }
+.toolbar { background: transparent !important; border-bottom: 0 !important; }
+.main-title { font-size: 21px; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing: -.015em; color: var(--primary-text-color); }
+ha-icon-button-arrow-prev, ha-menu-button { --mdc-icon-button-size: 40px; --mdc-icon-size: 20px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-text-2); background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px var(--halcyon-line); margin-inline-start: 8px; }
+#tabbar:not(.bottom-bar) {
+  flex: 0 1 auto; margin: 0 auto; height: 48px; box-sizing: border-box; padding: 4px; gap: 2px; align-items: center;
+  background: var(--halcyon-surface); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); box-shadow: inset 0 0 0 1px var(--halcyon-line);
+}
+#tabbar:not(.bottom-bar) > a { max-width: none; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+/* Phone: the bottom tab bar is a frosted strip */
+#tabbar.bottom-bar { background: color-mix(in srgb, var(--halcyon-bg-2) 82%, transparent); -webkit-backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))); backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))); border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line); }
+.pane { border-inline-end: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; border-right: 0 !important; }
+
+/*@ ha-tab */
+:host(:not([narrow])) div { height: 40px !important; padding: 0 18px !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); border-bottom: 0 !important; transition: background .2s, color .2s; }
+:host(:not([narrow])) div:before, :host(:not([narrow])) div:after { display: none !important; }
+:host(:not([narrow])) { color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); }
+:host(:not([narrow]):hover) div { background: color-mix(in srgb, var(--halcyon-hi) 4%, transparent); color: var(--primary-text-color); }
+:host(:not([narrow])[active]) { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); }
+:host(:not([narrow])[active]) div { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+
+/*@ hass-tabs-subpage-data-table */
+.table-header { background: transparent !important; border-bottom: 0 !important; height: 64px !important; }
+ha-data-table { --data-table-row-height: 56px; }
+
+/*@ ha-data-table */
+/* Lists (automations, devices, entities...): each row is a rounded card on the page light. The gaps are transparent
+   borders, so row heights stay what the virtual scroller expects. */
+.mdc-data-table { background: transparent !important; border: 0 !important; }
+.mdc-data-table__header-row { border-bottom: 0 !important; border-inline: 16px solid transparent; box-sizing: border-box; height: 44px !important; }
+.mdc-data-table__header-cell { color: var(--halcyon-muted) !important; font-size: 12.5px !important; font-weight: calc(560 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: .02em; }
+.mdc-data-table__row {
+  border: 3px solid transparent !important; border-inline-width: 16px !important; border-radius: calc(19px * var(--halcyon-round, 1));
+  background: var(--halcyon-surface) padding-box !important; box-shadow: none;
+  transition: background-color .15s;
+}
+.mdc-data-table__row.clickable:not(.mdc-data-table__row--selected):hover { background: var(--halcyon-surface-2) padding-box !important; }
+.mdc-data-table__row--selected { background: color-mix(in srgb, var(--primary-color) 14%, var(--halcyon-surface)) padding-box !important; }
+.mdc-data-table__row:has(.group-header), .mdc-data-table__row.empty-row { background: transparent !important; }
+.group-header { color: var(--halcyon-muted); font-size: 13px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing: .02em; padding-top: 14px; }
+.mdc-data-table__cell { font-size: 14.5px !important; }
+
+/*@ ha-input-search */
+wa-input::part(base) { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
+wa-input { --wa-form-control-border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+
+/*@ ha-config-navigation-list */
+/* Settings list: icons in soft rounded squares, rows with rounded hover */
+.icon-background { border-radius: calc(12px * var(--halcyon-round, 1)) !important; padding: 7px !important; }
+ha-list-item-button { margin: 2px 8px; border-radius: calc(16px * var(--halcyon-round, 1)); overflow: hidden; }
+
+/*@ ha-config-dashboard */
+ha-card { overflow: hidden; }
+/* Phone: inset rounded cards instead of edge-to-edge strips */
+:host([narrow]) ha-card { --ha-card-border-radius: calc(24px * var(--halcyon-round, 1)); border-radius: calc(24px * var(--halcyon-round, 1)) !important; margin: 0 12px 14px !important; width: calc(100% - 24px) !important; box-sizing: border-box; border: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
+
+/*@ ha-panel-tools, ha-panel-developer-tools */
+/* Tools page (Settings > Developer tools) tabs: the same centred pill bar as the dashboards */
+ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
+ha-tab-group::part(base), ha-tab-group::part(nav) { width: auto !important; background: none !important; border: 0 !important; }
+ha-tab-group::part(nav) { display: flex; justify-content: center; }
+ha-tab-group::part(tabs) { box-sizing: border-box; height: 48px; width: fit-content !important; flex: 0 0 auto !important; margin: 4px auto; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--halcyon-surface); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); box-shadow: inset 0 0 0 1px var(--halcyon-line); }
+ha-tab-group-tab::part(base) { height: 40px; padding: 0 18px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); }
+ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+.header, .toolbar { background: transparent !important; border-bottom: 0 !important; }
+
+/*@ ha-assist-chip */
+/* Filter, group and sort chips: pills */
+div, button { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
+
+/* ===== Popups (more-info and every other dialog), v2 2026-12-15: the Home card sheet look =====
+   Sheet surface #151922 with a hairline edge and a deep shadow, 28 px corners, round header buttons,
+   the state as a big bold number, controls and charts on #1c212b tiles. */
+
+/*@ ha-dialog */
+wa-dialog::part(dialog) {
+  background: var(--halcyon-surface) !important; border-radius: calc(28px * var(--halcyon-round, 1)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 30px 80px color-mix(in srgb, var(--halcyon-lo) 50%, transparent) !important;
+}
+wa-dialog::part(dialog)::backdrop { background: radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--halcyon-scrim) 62%, transparent), color-mix(in srgb, var(--halcyon-scrim) 82%, transparent)) !important; }
+
+/*@ ha-bottom-sheet */
+/* Phone: the popup is a bottom sheet with the same surface and a soft grab handle */
+wa-drawer::part(body) { background: var(--halcyon-surface) !important; border-top-left-radius: calc(28px * var(--halcyon-round, 1)) !important; border-top-right-radius: calc(28px * var(--halcyon-round, 1)) !important; box-shadow: 0 -1px 0 color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 -20px 60px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
+.handle-wrapper .handle:after { background: color-mix(in srgb, var(--halcyon-hi) 22%, transparent) !important; width: 40px !important; height: 5px !important; border-radius: calc(5px * var(--halcyon-round, 1)) !important; }
+
+/*@ ha-dialog-header */
+.header-bar { padding-top: 6px; padding-bottom: 2px; }
+
+/*@ ha-more-info-dialog */
+/* Header: close, history, settings and menu as round chips; area name small and muted above the bold entity name */
+ha-icon-button[slot=headerNavigationIcon], ha-icon-button-arrow-prev[slot=headerNavigationIcon], ha-icon-button-prev[slot=headerNavigationIcon], ha-icon-button[slot=headerActionItems], ha-dropdown[slot=headerActionItems] {
+  --mdc-icon-button-size: 38px; --mdc-icon-size: 19px; --ha-icon-button-size: 38px;
+  border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); margin-inline-start: 6px;
+}
+ha-icon-button[slot=headerNavigationIcon], ha-icon-button-arrow-prev[slot=headerNavigationIcon], ha-icon-button-prev[slot=headerNavigationIcon] { margin-inline: 2px 4px; }
+ha-dropdown[slot=headerActionItems] { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center; }
+.title .breadcrumb { font-size: 12.5px !important; color: var(--halcyon-muted) !important; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); }
+.title .main, .title p { font-size: 20px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; }
+
+/*@ ha-more-info-state-header */
+/* The state as the hero: big, bold, tight */
+.state { font-size: 52px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.04em; line-height: 1.05 !important; font-variant-numeric: tabular-nums; }
+.last-changed { font-size: 13px !important; font-weight: calc(500 + var(--halcyon-weight-shift, 0)) !important; color: var(--halcyon-muted) !important; margin-top: 4px; }
+
+/*@ ha-more-info-info */
+/* Sensors: the name and value row sits on a tile */
+state-card-content { display: block; background: var(--halcyon-surface-2); border-radius: calc(18px * var(--halcyon-round, 1)); padding: 8px 14px; }
+
+/*@ ha-more-info-history */
+.header h2 { font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
+.header-secondary { color: var(--halcyon-muted) !important; font-size: 12.5px !important; }
+.header a { color: var(--halcyon-accent-text) !important; font-size: 13px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); text-decoration: none !important; padding: 7px 13px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent); }
+
+/*@ ha-control-select-menu */
+/* Mode, fan and swing pickers: flat tiles */
+.select-anchor { border-radius: calc(16px * var(--halcyon-round, 1)) !important; background: var(--halcyon-surface-2); transition: background-color .15s; }
+.select-anchor:before { opacity: 0 !important; }
+.select-anchor:hover { background: var(--halcyon-surface-3); }
+.label { color: var(--halcyon-muted); }
+.content .value { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+
+/*@ ha-outlined-icon-button */
+/* Plus and minus: filled round tiles instead of outlined rings */
+ha-button::part(base) { border: 0 !important; background: var(--halcyon-surface-2) !important; }
+
+/*@ ha-big-number */
+/* Climate and humidifier target: bold like the Home card numbers */
+.value { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.value .unit, .value .decimal { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing: 0; color: var(--halcyon-muted); }
+
+/*@ ha-more-info-logbook */
+.header .title, .header h2 { font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
+.header a { color: var(--halcyon-accent-text) !important; font-size: 13px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); text-decoration: none !important; padding: 7px 13px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent); }
+
+/*@ ha-input */
+/* Text fields (popup settings and every form): rounded filled tiles, no underline */
+.input::part(base) { border-radius: calc(14px * var(--halcyon-round, 1)) !important; background-color: var(--halcyon-surface-2) !important; box-shadow: none !important; }
+.input::part(base)::after, .input::part(base)::before { display: none !important; }
+
+/*@ ha-picker-field */
+/* Pickers (icon, area, labels...): the same rounded filled tile as text fields */
+.field { border-radius: calc(14px * var(--halcyon-round, 1)) !important; box-shadow: none !important; }
+.field::after, .field::before { display: none !important; }
+
+/*@ ha-labels-picker */
+ha-chip-set { background-color: var(--ha-color-form-background, var(--halcyon-surface-2)) !important; border-bottom: 0 !important; border-radius: calc(14px * var(--halcyon-round, 1)) !important; }
+
+/* ===== v3 2026-12-15: TV / media player popup and the notifications panel ===== */
+
+/*@ more-info-media_player */
+/* Cover: rounded with a deep shadow; with no artwork a smaller soft tile instead of a big dark square */
+.cover-image { border-radius: calc(24px * var(--halcyon-round, 1)) !important; box-shadow: 0 20px 50px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); overflow: hidden; }
+.cover-container:has(.empty-cover) { height: 190px !important; }
+.empty-cover { width: 150px !important; height: 150px !important; border-radius: calc(40px * var(--halcyon-round, 1)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent) !important;
+  background: radial-gradient(120% 120% at 30% 15%, color-mix(in srgb, var(--halcyon-faint) 10%, var(--halcyon-surface-3)) 0%, color-mix(in srgb, var(--halcyon-surface-2) 38%, var(--halcyon-surface)) 70%) !important; color: color-mix(in srgb, var(--halcyon-muted) 47%, var(--halcyon-faint)) !important; }
+.empty-cover ha-svg-icon { --mdc-icon-size: 54px; width: 54px; height: 54px; }
+/* Title centred and bold, the app or artist muted below */
+.media-info-row { margin: 0 !important; align-items: center; text-align: center; }
+.media-title { font-size: 22px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; }
+.media-artist { font-size: 15px !important; color: var(--halcyon-muted) !important; }
+.bottom-controls { gap: 22px !important; }
+/* Transport: tile circles, the main one (play or pause) filled with the accent */
+.main-controls ha-icon-button { --ha-icon-button-size: 46px; --mdc-icon-button-size: 46px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); }
+ha-button.center-control { --ha-button-height: 60px; }
+ha-button.center-control::part(base) { background: var(--halcyon-surface-2) !important; color: var(--primary-text-color) !important; border-radius: var(--halcyon-circle, 50%) !important; }
+ha-button.center-control:only-of-type::part(base),
+ha-button.center-control:first-of-type:nth-last-of-type(2)::part(base),
+ha-button.center-control:nth-of-type(2):nth-last-of-type(2)::part(base) { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; }
+/* Volume: one pill group */
+.volume { width: fit-content; margin: 0 auto; padding: 4px 6px !important; gap: 2px !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: var(--halcyon-surface-2); }
+.volume ha-icon-button { --ha-icon-button-size: 40px !important; --mdc-icon-size: 19px !important; color: var(--halcyon-text-2); }
+.volume:has(ha-slider) { width: auto; border-radius: calc(22px * var(--halcyon-round, 1)); padding: 4px 12px !important; }
+/* Browse media and power: tile circles */
+.controls-row ha-icon-button { --ha-icon-button-size: 50px; --mdc-icon-button-size: 50px; background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; }
+.controls-row ha-svg-icon { color: var(--halcyon-text-2) !important; }
+
+/*@ notification-drawer */
+/* Notifications: a floating rounded sheet like the Home card sheets, each notification on its own tile */
+ha-drawer { --ha-sidebar-width: min(400px, calc(100vw - 24px)); }
+ha-header-bar { border-bottom: 0 !important; --app-header-background-color: transparent; --mdc-theme-primary: transparent; --app-header-text-color: var(--primary-text-color); }
+[slot=title] { font-size: 20px; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing: -.015em; }
+ha-icon-button-prev[slot=actionItems] { --mdc-icon-button-size: 38px; --ha-icon-button-size: 38px; --mdc-icon-size: 19px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); margin-inline-end: 10px; }
+.notifications { background: transparent !important; }
+.list-container { padding-top: 6px !important; }
+.notification { padding: 0 14px 10px !important; box-sizing: border-box; }
+.notification-actions { border-top: 0 !important; padding: 10px 14px 16px !important; }
+.notification-actions ha-button::part(base) { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: var(--halcyon-surface-2); }
+.empty { color: var(--halcyon-muted); padding: 48px 16px !important; }
+
+/*@ ha-drawer */
+:host(.type-notification-drawer) wa-drawer::part(dialog) {
+  top: 12px !important; bottom: 12px !important; left: 12px !important; inset-inline-start: 12px !important;
+  height: auto !important; max-height: calc(100% - 24px) !important; border-radius: calc(28px * var(--halcyon-round, 1)) !important; overflow: hidden;
+  background: var(--halcyon-surface) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 30px 80px color-mix(in srgb, var(--halcyon-lo) 50%, transparent) !important;
+}
+:host(.type-notification-drawer) wa-drawer::part(dialog)::backdrop { background: radial-gradient(120% 90% at 0% 50%, color-mix(in srgb, var(--halcyon-scrim) 55%, transparent), color-mix(in srgb, var(--halcyon-scrim) 80%, transparent)) !important; }
+:host(.type-notification-drawer) wa-drawer::part(body) { background: transparent !important; }
+/* Main menu: no divider line next to the sidebar on desktop (rail or expanded) */
+.sidebar-shell { border-inline-end: 0 !important; }
+/* Main menu on phones (the drawer behind the menu button): the same floating sheet as the notifications panel */
+:host([type=modal]:not(.type-notification-drawer)) wa-drawer { --size: min(300px, calc(100vw - 24px)); }
+:host([type=modal]:not(.type-notification-drawer)) wa-drawer::part(dialog) {
+  top: 12px !important; bottom: 12px !important; left: 12px !important; inset-inline-start: 12px !important;
+  height: auto !important; max-height: calc(100% - 24px) !important; border-radius: calc(28px * var(--halcyon-round, 1)) !important; overflow: hidden;
+  background: var(--halcyon-surface) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 30px 80px color-mix(in srgb, var(--halcyon-lo) 50%, transparent) !important;
+}
+:host([type=modal]:not(.type-notification-drawer)) wa-drawer::part(dialog)::backdrop { background: radial-gradient(120% 90% at 0% 50%, color-mix(in srgb, var(--halcyon-scrim) 55%, transparent), color-mix(in srgb, var(--halcyon-scrim) 80%, transparent)) !important; }
+:host([type=modal]:not(.type-notification-drawer)) wa-drawer::part(body) { background: transparent !important; }
+
+/*@ notification-item-template */
+ha-card { --ha-card-background: var(--halcyon-surface-2); --ha-card-border-radius: calc(20px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2) !important; border: 0 !important; box-shadow: none !important; border-radius: calc(20px * var(--halcyon-round, 1)) !important; }
+ha-card .header { font-size: 16px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; padding: 14px 16px 0 !important; }
+.contents { padding: 6px 16px 8px !important; font-size: 14px; line-height: 1.45; color: var(--halcyon-text-2); }
+.actions { border-top: 0 !important; padding: 0 12px 12px !important; }
+
+/*@ persistent-notification-item */
+.time { justify-content: flex-start !important; margin-top: 8px !important; font-size: 12.5px; }
+ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent); color: var(--halcyon-accent-text); padding-inline: 14px; }
+
+/* ===== v4 2026-12-15: dashboard edit mode ===== */
+
+/*@ hui-root */
+/* "Done" as a filled accent pill the same height as the round header chips */
+.exit-edit-mode { --ha-button-height: 38px; }
+.exit-edit-mode::part(base) { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 18px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+/* On phones the dashboard top bar is hidden for the bottom nav; while editing it comes back so "Done" and the menu stay reachable */
+@media (max-width: 640px) {
+  .edit-mode .header { display: block !important; }
+  .edit-mode hui-view-container { padding-top: calc(116px + env(safe-area-inset-top)) !important; }
+}
+
+/*@ hui-section-edit-mode */
+/* Section frame: soft accent outline with all corners round, actions as a floating pill */
+.section-wrapper { border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-accent) 28%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 2.5%, transparent); padding: 10px !important; }
+.section-header { height: 44px !important; }
+.section-actions { bottom: 6px !important; inset-inline-end: 10px !important; height: 34px !important; padding: 0 3px; gap: 0; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important;
+  background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent), 0 8px 20px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); --ha-icon-button-size: 30px; --mdc-icon-size: 18px; }
+.handle { padding: 6px !important; --mdc-icon-size: 18px; }
+.edit-overlay:before { background: color-mix(in srgb, var(--halcyon-bg-2) 70%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 35%, transparent) !important; }
+
+/*@ hui-grid-section */
+/* "+" add-card tile */
+.add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 6%, transparent) !important; color: color-mix(in srgb, var(--halcyon-accent-text) 82%, var(--halcyon-accent)) !important; border-radius: calc(18px * var(--halcyon-round, 1)) !important; }
+.add:hover { background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 70%, transparent) !important; }
+.add:focus-visible { border-style: solid !important; }
+.sortable-ghost { border-radius: calc(20px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 14%, transparent) !important; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--halcyon-accent) 60%, transparent); }
+
+/*@ hui-sections-view */
+/* "Create section" and drop target */
+.create-section, .drop-helper { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 40%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 5%, transparent) !important; color: color-mix(in srgb, var(--halcyon-accent-text) 82%, var(--halcyon-accent)) !important; }
+.create-section:hover, .drop-helper:hover { background: color-mix(in srgb, var(--halcyon-accent) 10%, transparent) !important; }
+.sortable-ghost { border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 10%, transparent) !important; }
+
+/*@ hui-view-header, hui-view-footer, hui-view-badges */
+/* "Add title", "Add badge", "Add footer" as soft pills; the header frame matches the sections */
+.add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 7%, transparent) !important; color: var(--halcyon-accent-text) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 16px !important; }
+.add:hover { background: color-mix(in srgb, var(--halcyon-accent) 14%, transparent) !important; }
+.container.edit-mode { border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-accent) 28%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; }
+.actions { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent), 0 8px 20px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); }
+
+/*@ hui-card-edit-mode, hui-badge-edit-mode */
+/* Card hover: a dark glass veil with an accent outline, the pencil as an accent circle, the menu as a round chip */
+.control-overlay { background: color-mix(in srgb, var(--halcyon-bg-2) 58%, transparent) !important; opacity: 1 !important; border: 1.5px solid color-mix(in srgb, var(--halcyon-accent) 55%, transparent) !important; backdrop-filter: blur(calc(3px * var(--halcyon-blur, 1))) saturate(.8); -webkit-backdrop-filter: blur(calc(3px * var(--halcyon-blur, 1))) saturate(.8); }
+.control ha-svg-icon { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; padding: 11px !important; --mdc-icon-size: 20px; box-shadow: 0 10px 24px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
+.more ha-icon-button { --ha-icon-button-size: 34px !important; top: 8px !important; right: 8px !important; inset-inline-end: 8px !important;
+  background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 8px 18px color-mix(in srgb, var(--halcyon-lo) 40%, transparent); }
+
+/*@ hui-dialog-create-card, hui-dialog-edit-card, hui-dialog-create-badge, hui-dialog-edit-badge, hui-dialog-edit-view, hui-dialog-edit-section */
+/* Editor dialogs: tabs as the same centred pill switch as the dashboards */
+ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
+ha-tab-group::part(base), ha-tab-group::part(nav) { background: none !important; border: 0 !important; }
+ha-tab-group::part(nav) { display: flex; justify-content: center; }
+ha-tab-group::part(tabs) { box-sizing: border-box; width: min(380px, calc(100% - 24px)) !important; flex: 0 0 auto !important; margin: 4px auto 8px; display: flex; gap: 2px; padding: 4px; height: 46px;
+  background: var(--halcyon-surface-2); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+ha-tab-group-tab { flex: 1; }
+ha-tab-group-tab::part(base) { height: 38px; padding: 0 16px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
+ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+
+/*@ hui-card-picker */
+/* Card catalogue: previews on soft tiles with the title on the left, an accent outline on hover */
+.cards-container-header { font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; padding: 14px 6px 10px !important; }
+.cards-container { gap: 12px !important; }
+.card { background: var(--halcyon-surface-2) !important; border: 0 !important; border-radius: calc(22px * var(--halcyon-round, 1)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 5%, transparent); }
+.card:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--halcyon-accent) 60%, transparent), 0 10px 26px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); }
+.card-header { text-align: start !important; padding: 14px 52px 6px 16px !important; font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
+.preview.description { color: var(--halcyon-muted) !important; font-size: 13px; text-align: start !important; padding-inline: 16px !important; }
+.favorite { top: 6px !important; right: 6px !important; color: var(--halcyon-muted); }
+
+/*@ hui-suggestion-picker */
+.sidebar { border-inline-end: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
+.content-empty h2 { font-size: 20px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; }
+.content-empty p { color: var(--halcyon-muted) !important; }
+.browse-card { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 10%, transparent) !important; padding: 8px 16px !important; border: 0 !important; }
+
+/*@ ha-section-title */
+:host { background: transparent !important; color: var(--halcyon-muted) !important; font-size: 12.5px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; padding-top: 14px !important; }
+
+
+/* ===== v5 2026-12-15: the full menu (expanded sidebar on desktop, the drawer on phones) =====
+   The collapsed 56 px icon rail keeps the owner's design from the theme (card-mod-sidebar); everything here is scoped to [expanded]. */
+
+/*@ ha-sidebar */
+:host([expanded]) { background: transparent !important; border: 0 !important; }
+:host([expanded]) .menu { height: 76px !important; padding: 0 14px 0 16px !important; gap: 12px; display: flex; align-items: center; border: 0 !important; }
+:host([expanded]) .menu ha-icon-button { --mdc-icon-button-size: 40px; --ha-icon-button-size: 40px; --mdc-icon-size: 20px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); flex: none; }
+:host([expanded]) .title { font-size: 20px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; color: var(--primary-text-color); margin: 0 !important; padding: 0 !important; }
+:host([narrow][expanded]) .title { padding-inline-start: 6px !important; }
+:host([expanded]) .fade-top, :host([expanded]) .fade-bottom { display: none !important; }
+:host([expanded]) ha-list-nav { margin-block: 4px !important; }
+/* Rows: 44 px pills inset from both edges, so the current page never touches the edge */
+:host([expanded]) ha-list-item-button { width: calc(100% - 24px) !important; margin: 2px 12px !important; border-radius: calc(14px * var(--halcyon-round, 1)) !important; --ha-row-item-min-height: 44px; --ha-row-item-padding-inline: 12px; --ha-list-item-hover-color: transparent; }
+:host([expanded]) ha-list-item-button::part(base) { border-radius: calc(14px * var(--halcyon-round, 1)) !important; }
+:host([expanded]) ha-list-item-button:hover::part(base) { background: var(--halcyon-surface-2) !important; }
+:host([expanded]) ha-list-item-button .item-text { font-size: 14.5px !important; font-weight: calc(550 + var(--halcyon-weight-shift, 0)) !important; color: var(--halcyon-text-2); letter-spacing: -.005em; }
+:host([expanded]) ha-list-item-button ha-icon[slot=start], :host([expanded]) ha-list-item-button ha-svg-icon[slot=start] { color: var(--halcyon-muted); --mdc-icon-size: 20px; }
+:host([expanded]) ha-list-item-button.selected::part(base) { background: var(--halcyon-nav-on, var(--primary-color)) !important; }
+:host([expanded]) ha-list-item-button.selected .item-text { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
+:host([expanded]) ha-list-item-button.selected ha-icon[slot=start], :host([expanded]) ha-list-item-button.selected ha-svg-icon[slot=start] { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; }
+/* Settings, notifications and you: set apart by a hairline */
+:host([expanded]) ha-list-nav.after-spacer { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line); margin: 6px 16px 10px !important; padding-top: 8px !important; }
+:host([expanded]) ha-list-nav.after-spacer ha-list-item-button { width: 100% !important; margin: 2px 0 !important; }
+/* Notification count: the same orange as on the rail */
+.badge { background: var(--halcyon-badge) !important; color: #fff !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
+:host([expanded]) .badge[slot=end] { min-width: 22px; height: 22px; line-height: 22px; padding: 0 7px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; font-size: 12px; text-align: center; box-sizing: border-box; }
+:host([expanded]) ha-user-badge { width: 30px !important; height: 30px !important; }
+
+/* ===== v6 2026-12-15: History, Activity and Media pages ===== */
+
+/*@ ha-panel-logbook, ha-panel-history */
+/* Filters and results as two rounded panels on the page background, no divider lines */
+.main { gap: 14px; padding: 2px 14px 14px; box-sizing: border-box; }
+ha-filter-pane { border-inline-end: 0 !important; border-radius: calc(24px * var(--halcyon-round, 1)); overflow: hidden; background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 5%, transparent); }
+.filters { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
+.content-column { border-radius: calc(24px * var(--halcyon-round, 1)); overflow: hidden; background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 5%, transparent); --card-background-color: var(--halcyon-surface); }
+.toolbar { border-bottom: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; height: 60px !important; padding: 0 14px !important; }
+.zoom-bar { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; --ha-card-border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+@media (max-width: 870px) { .main { padding: 2px 8px 8px; } }
+
+/*@ ha-filter-pane */
+.header { border-bottom: 0 !important; height: 60px !important; padding: 0 14px !important; }
+
+/*@ ha-sources-picker */
+.description { border-radius: calc(18px * var(--halcyon-round, 1)) !important; background: var(--halcyon-surface-2) !important; color: var(--halcyon-muted) !important; min-height: 76px !important; margin: 4px 14px 0 !important; }
+
+/*@ ha-date-range-nav */
+/* Date range: one pill with round arrows */
+.date-range-inputs { border: 0 !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: var(--halcyon-surface-2) !important; padding: 2px 3px; align-items: center; }
+.range { border-inline: 0 !important; --ha-assist-chip-container-shape: 999px !important; }
+.step { --ha-icon-button-size: 34px !important; color: var(--halcyon-text-2); }
+
+/*@ ha-logbook-renderer */
+.date { font-size: 13px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; color: var(--halcyon-muted); letter-spacing: .01em; padding: 12px 18px 8px !important; margin: 0 !important; }
+.floating-date { background: color-mix(in srgb, var(--halcyon-surface) 90%, transparent) !important; backdrop-filter: blur(calc(10px * var(--halcyon-blur, 1))); -webkit-backdrop-filter: blur(calc(10px * var(--halcyon-blur, 1))); }
+.no-entries { padding: 40px 16px; }
+
+/*@ ha-logbook-entry */
+/* Activity rows: icons on rounded-square tiles, a quiet rail, bold names, muted times */
+.node-glyph { border-radius: calc(12px * var(--halcyon-round, 1)) !important; background-color: var(--halcyon-surface-2) !important; width: 34px !important; height: 34px !important; }
+.node:before, .node:after { background-color: color-mix(in srgb, var(--halcyon-hi) 7%, transparent) !important; }
+.body { border-bottom-color: color-mix(in srgb, var(--halcyon-hi) 5%, transparent) !important; }
+.time, .time-chip { font-size: 12.5px !important; font-variant-numeric: tabular-nums; color: var(--halcyon-muted) !important; }
+.subject, .primary > .subject, .cause-entity { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
+.secondary { color: var(--halcyon-muted) !important; }
+.arrow { color: var(--halcyon-faint) !important; }
+.entry.clickable { border-radius: calc(14px * var(--halcyon-round, 1)); }
+/* Phone list layout: the name on its own line, the message under it, left-aligned and full width */
+.entry.layout-list .primary { flex-wrap: wrap; row-gap: 2px; }
+.entry.layout-list .primary > .subject { flex-basis: 100%; white-space: normal; }
+.entry.layout-list .value { text-align: start !important; max-width: 100% !important; flex: 1 1 100%; color: var(--halcyon-text-2); }
+.entry.clickable:hover { background-color: color-mix(in srgb, var(--halcyon-accent) 5%, transparent) !important; }
+
+/*@ state-history-charts */
+.entry-container:not(:first-child) { border-top: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 6%, transparent) !important; }
+
+/*@ ha-media-player-browse */
+/* Media sources: rounded tiles with the icon in the accent, the title bold at the bottom */
+.child ha-card { background: var(--halcyon-surface) !important; border: 0 !important; border-radius: calc(24px * var(--halcyon-round, 1)) !important; overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 5%, transparent) !important; transition: transform .2s ease, box-shadow .2s ease; }
+.child ha-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--halcyon-accent) 55%, transparent), 0 14px 30px color-mix(in srgb, var(--halcyon-lo) 35%, transparent) !important; }
+.child .icon { color: var(--primary-color) !important; --mdc-icon-size: 30%; filter: drop-shadow(0 10px 26px color-mix(in srgb, var(--halcyon-accent) 35%, transparent)); }
+.child .folder { color: var(--halcyon-muted) !important; }
+.child ha-card .title { font-size: 14.5px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; padding: 0 16px !important; margin-bottom: 16px !important; }
+.child .title { font-size: 14.5px !important; font-weight: calc(600 + var(--halcyon-weight-shift, 0)) !important; }
+/* The picture or logo sits on its own rounded well inside the tile */
+.children ha-card .thumbnail { width: calc(100% - 20px) !important; padding-bottom: calc(100% - 20px) !important; margin: 10px 10px 12px; border-radius: calc(18px * var(--halcyon-round, 1)); overflow: hidden; background: var(--halcyon-surface-2); }
+.portrait ha-card .thumbnail { padding-bottom: calc(150% - 30px) !important; }
+ha-card .image { border-radius: calc(18px * var(--halcyon-round, 1)) !important; }
+.child .play:not(.can_expand) { background-color: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; box-shadow: 0 12px 30px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
+.header { background: transparent !important; border-bottom: 0 !important; }
+.breadcrumb .title { font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.02em; }
+.header-content .img { border-radius: calc(20px * var(--halcyon-round, 1)) !important; }
+
+/*@ ha-bar-media-player */
+/* Player bar: a floating rounded bar instead of a strip glued to the bottom */
+:host { border-top: 0 !important; border-radius: calc(24px * var(--halcyon-round, 1)); background: var(--halcyon-surface) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 7%, transparent), 0 18px 44px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); height: 84px !important; }
+:host([narrow]) { height: 60px !important; border-radius: calc(20px * var(--halcyon-round, 1)); }
+/* Phone: the thin progress line sits inside the rounded bar instead of poking out above it */
+:host([narrow]) ha-slider.progress-slider { top: 9px !important; inset-inline: 18px !important; left: 18px !important; width: calc(100% - 36px) !important; min-width: 0 !important; }
+.player-label { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+
+/*@ ha-panel-media-browser */
+/* Float the player bar 12 px from the edges (8 px on phones) */
+ha-bar-media-player { bottom: calc(12px + var(--safe-area-inset-bottom, 0px)) !important; margin-inline-start: 12px; width: calc(var(--ha-top-app-bar-width, 100%) - 24px - var(--safe-area-inset-right, 0px)) !important; }
+:host([narrow]) ha-bar-media-player { bottom: calc(8px + var(--safe-area-inset-bottom, 0px)) !important; margin-inline-start: 8px; width: calc(var(--ha-top-app-bar-width, 100%) - 16px - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)) !important; }
+
+/*@ fp3d-view3d */
+/* the 3D house labels use the theme's font too (they had their own, Figtree) */
+:host { --fp3d-font: var(--ha-font-family-body, "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); --fp3d-title-font: var(--ha-font-family-heading, var(--fp3d-font)); }
+
+/*@ :root */
+/* Doto, the dot-matrix font of the Halcyon Dot themes: hosted here (OFL licence in /halcyon_static/fonts/doto/OFL.txt), declared once for every page */
+@font-face { font-family: "Doto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/halcyon_static/fonts/doto/doto-latin-ext.woff2?v=1) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Doto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/halcyon_static/fonts/doto/doto-latin.woff2?v=1) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* JetBrains Mono, the font of the Halcyon Mission themes: hosted here (OFL licence in /halcyon_static/fonts/jetbrains-mono/OFL.txt) */
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/halcyon_static/fonts/jetbrains-mono/jetbrains-mono-cyrillic.woff2?v=1) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/halcyon_static/fonts/jetbrains-mono/jetbrains-mono-latin-ext.woff2?v=1) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/halcyon_static/fonts/jetbrains-mono/jetbrains-mono-latin.woff2?v=1) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Figtree, the font of the Halcyon Mono themes: hosted here (OFL licence in /halcyon_static/fonts/figtree/OFL.txt) */
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url(/halcyon_static/fonts/figtree/figtree-latin-ext.woff2?v=1) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url(/halcyon_static/fonts/figtree/figtree-latin.woff2?v=1) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Nunito, the font of the Halcyon Tactile themes: hosted here (OFL licence in /halcyon_static/fonts/nunito/OFL.txt) */
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 200 1000; font-display: swap; src: url(/halcyon_static/fonts/nunito/nunito-cyrillic.woff2?v=1) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 200 1000; font-display: swap; src: url(/halcyon_static/fonts/nunito/nunito-latin-ext.woff2?v=1) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 200 1000; font-display: swap; src: url(/halcyon_static/fonts/nunito/nunito-latin.woff2?v=1) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Home Assistant's start page fixes the body font to Roboto, and the sidebar inherits it: follow the theme's font instead */
+body { font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif); }
+/* Halcyon Dot: every letter in round, full dots (Doto's weight and roundness axes); it inherits into every page and card */
+@container style(--halcyon-style: dot) {
+  body { font-variation-settings: "wght" 900, "ROND" 100; }
+}
+/* v8: the phone nav (made by halcyon-ambient.js) uses the theme's nav colours; without them it keeps the accent as before */
+#halcyon-nav button.on { background: var(--halcyon-nav-on, var(--halcyon-accent, #8e9dff)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink, #0f1222)); }
+@container style(--halcyon-kit: 2) {
+  #halcyon-nav button.on { box-shadow: var(--halcyon-nav-on-shadow); }
+}
+
+/*@ :root */
+/* colours switch instantly, movement still animates (v9) */
+*, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
+
+/*@ ha-card, ha-sidebar, hui-root, ha-tab-group-tab, ha-list-item-button, ha-tile-icon, hui-tile-card, ha-button, ha-icon-button, ha-control-button */
+:host, *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
+
+/*@ * */
+/* every component: colours and sizes switch instantly, only movement and fades animate (v9) */
+:host, *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
+
+/*@ :root */
+/* wall panel without the Kiosk Mode plugin (v9): halcyon-ui.js names the open dashboard on <html>.
+   No sidebar, no menu button, no header buttons (search, Assist, edit, add, overflow); the view tabs stay. */
+html[data-halcyon-kiosk] { --halcyon-kiosk: 1; }
+/*@ home-assistant-main */
+@container style(--halcyon-kiosk: 1) {
+  :host { --ha-sidebar-width: 0px !important; }
+  partial-panel-resolver { --mdc-top-app-bar-width: 100% !important; }
+  ha-drawer > ha-sidebar { display: none !important; }
+  .header { width: 100% !important; }
+}
+/*@ ha-drawer */
+@container style(--halcyon-kiosk: 1) { wa-drawer, .sidebar-shell { display: none !important; } }
+/*@ hui-root */
+@container style(--halcyon-kiosk: 1) { .toolbar > ha-menu-button, .toolbar > .action-items { display: none !important; } }
+
+/*@ :root */
+/* time-of-day background (v9): only themes with halcyon-ambient 1 (Halcyon Modern dark); halcyon-ambient.js sets the part of the day */
+html[data-halcyon-daypart="morning"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 20% -20%, rgba(120, 170, 220, 0.18) 0%, transparent 65%),radial-gradient(900px 600px at 105% 110%, rgba(255, 180, 140, 0.05) 0%, transparent 60%), #080a0d; }
+html[data-halcyon-daypart="day"] { --halcyon-daypart-bg: radial-gradient(1500px 760px at 50% -22%, rgba(90, 175, 220, 0.20) 0%, transparent 66%),radial-gradient(900px 600px at 105% 110%, rgba(90, 110, 200, 0.07) 0%, transparent 60%), #07090c; }
+html[data-halcyon-daypart="evening"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 50% -20%, rgba(70, 130, 200, 0.15) 0%, transparent 65%),radial-gradient(1000px 650px at 105% 110%, rgba(130, 100, 220, 0.10) 0%, transparent 60%), #07080c; }
+html[data-halcyon-daypart="night"] { --halcyon-daypart-bg: radial-gradient(1400px 700px at 50% -20%, rgba(60, 100, 170, 0.10) 0%, transparent 65%), #050609; }
+@container style(--halcyon-ambient: 1) { html[data-halcyon-daypart] home-assistant { --lovelace-background: var(--halcyon-daypart-bg); } }
+
+/* ===== v9c 2026-12-15: Glass style ===== */
+/*@ :root */
+@container style(--halcyon-style: glass) { home-assistant { --lovelace-background: radial-gradient(70% 60% at 4% 6%, color-mix(in srgb, var(--halcyon-accent) 60%, transparent) 0%, color-mix(in srgb, var(--halcyon-accent) 30%, transparent) 45%, transparent 100%), radial-gradient(60% 60% at 98% 10%, color-mix(in srgb, var(--halcyon-purple) 55%, transparent) 0%, color-mix(in srgb, var(--halcyon-purple) 27%, transparent) 45%, transparent 100%), radial-gradient(65% 55% at 45% 55%, color-mix(in srgb, var(--halcyon-cyan) 35%, transparent) 0%, color-mix(in srgb, var(--halcyon-cyan) 17%, transparent) 45%, transparent 100%), radial-gradient(70% 65% at 96% 92%, color-mix(in srgb, var(--halcyon-orange) 42%, transparent) 0%, color-mix(in srgb, var(--halcyon-orange) 21%, transparent) 45%, transparent 100%), radial-gradient(70% 65% at 6% 98%, color-mix(in srgb, var(--halcyon-teal) 50%, transparent) 0%, color-mix(in srgb, var(--halcyon-teal) 25%, transparent) 45%, transparent 100%), linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent) 16%, var(--halcyon-bg)), var(--halcyon-bg) 55%, color-mix(in srgb, var(--halcyon-teal) 14%, var(--halcyon-bg))); } }
+/*@ hui-view-background */
+/* the field is drawn once, pinned to the screen under every page (partial-panel-resolver::before), so the dashboard does not draw its own */
+@container style(--halcyon-style: glass) { :host { display: none !important; } }
+/*@ home-assistant-main */
+/* the page container shows the field on one layer pinned to the screen, for every page (a plain background would scroll and leave a hard edge) */
+@container style(--halcyon-style: glass) { partial-panel-resolver { background: transparent !important; } partial-panel-resolver::before { content: ""; position: fixed; inset: -140px; z-index: -1; pointer-events: none; background: var(--lovelace-background, var(--halcyon-bg)); filter: blur(70px); } }
+/*@ ha-sidebar */
+/* the field runs under the whole page, so the sidebar gets its own solid colour (same as the header) */
+@container style(--halcyon-style: glass) { :host(ha-sidebar) { background: var(--sidebar-background-color, var(--halcyon-bg)) !important; } }
+/*@ ha-card */
+@container style(--halcyon-style: glass) { :host { -webkit-backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))) saturate(1.6); backdrop-filter: blur(calc(18px * var(--halcyon-blur, 1))) saturate(1.6); } }
+
+/* ===== v9d 2026-12-15: Glass pop-ups ===== */
+/*@ ha-dialog */
+@container style(--halcyon-style: glass) { wa-dialog::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-dialog::part(dialog)::backdrop {  } }
+/*@ ha-bottom-sheet */
+@container style(--halcyon-style: glass) { wa-drawer::part(body) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } wa-drawer::part(dialog)::backdrop {  } }
+/*@ ha-drawer */
+@container style(--halcyon-style: glass) { :host([type=modal]) wa-drawer::part(dialog) { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } :host([type=modal]) wa-drawer::part(dialog)::backdrop {  } }
+/* Every native dialog in HA (dialogs, drawers, bottom sheets): frosted panel only */
+/*@ :root, * */
+@container style(--halcyon-style: glass) { dialog::backdrop {  } dialog[open] { backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.5) !important; -webkit-backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.5) !important; } }
+/* The Halcyon cards move their pop-up sheets to the top of the app, so they are styled from there */
+/*@ home-assistant */
+@container style(--halcyon-style: glass) { .sheet-scroll > .sheet { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } .sheet-bg {  } }
+/* No scrollbars anywhere: scrolling still works by wheel, touch and keys, only the bar is hidden */
+/*@ :root, * */
+*, *::before, *::after { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* No page scroll behind an open pop-up */
+/*@ :root */
+html.halcyon-lock body { overflow: hidden !important; }
+html.wa-scroll-lock, html.halcyon-lock { overscroll-behavior: none !important; }
+/* Monochrome: HA cards in greyscale */
+/*@ ha-card */
+@container style(--halcyon-style: monochrome) { :host { filter: grayscale(1); } }
+/* Page headers: solid, the same colour as the sidebar. Pages reset --sidebar-background-color, so it is captured once at the top as --halcyon-chrome */
+/*@ :root */
+:root { --halcyon-chrome: var(--sidebar-background-color, var(--halcyon-bg)); }
+/*@ ha-top-app-bar-fixed, ha-top-app-bar */
+.top-app-bar { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/*@ hass-subpage */
+.toolbar { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/*@ hass-tabs-subpage */
+.toolbar { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/*@ ha-panel-tools, ha-panel-developer-tools */
+.header { background: var(--halcyon-chrome, var(--halcyon-bg)) !important; border-bottom: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* ===== Sidebar v2 ===== */
+/*@ ha-sidebar */
+:host, :host([expanded]) { background: var(--halcyon-chrome, var(--sidebar-background-color)) !important; }
+ha-list-item-button [slot=start] { --mdc-icon-size: 20px !important; width: 20px !important; height: 20px !important; min-width: 20px; display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+ha-list-item-button [slot=start] ha-svg-icon { width: 20px; height: 20px; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button { margin: 3px auto !important; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(base) { justify-content: center !important; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button::part(start) { width: 40px; height: 40px; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button:hover::part(base) { background: color-mix(in srgb, var(--halcyon-text) 8%, transparent) !important; }
+:host(:not([expanded]):not([narrow])) ha-list-item-button.selected::part(base) { box-shadow: var(--halcyon-nav-on-shadow, none), 0 4px 14px color-mix(in srgb, var(--halcyon-nav-on, var(--halcyon-accent)) 28%, transparent) !important; }
+:host(:not([expanded]):not([narrow])) .menu ha-icon-button { background: color-mix(in srgb, var(--halcyon-text) 7%, transparent) !important; color: var(--halcyon-text-2) !important; box-shadow: none !important; }
+:host(:not([expanded]):not([narrow])) ha-list-nav.after-spacer { position: relative; padding-top: 10px !important; }
+:host(:not([expanded]):not([narrow])) ha-list-nav.after-spacer::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; height: var(--halcyon-line-width, 1px); background: var(--halcyon-line); }
+:host(:not([expanded]):not([narrow])) ha-user-badge { margin: 0 auto; }
+:host([expanded]) ha-list-item-button.selected::part(base) { box-shadow: var(--halcyon-nav-on-shadow, none), 0 4px 14px color-mix(in srgb, var(--halcyon-nav-on, var(--halcyon-accent)) 24%, transparent) !important; }
+:host([expanded]) ha-list-nav.after-spacer { margin: 6px 0 10px !important; padding-top: 8px !important; border-top: 0 !important; position: relative; }
+:host([expanded]) ha-list-nav.after-spacer::before { content: ""; position: absolute; top: 0; left: 24px; right: 24px; height: var(--halcyon-line-width, 1px); background: var(--halcyon-line); }
+:host([expanded]) ha-list-nav.after-spacer ha-list-item-button { width: calc(100% - 24px) !important; margin: 2px 12px !important; }
+:host([expanded]) ha-list-item-button:hover:not(.selected)::part(base) { background: color-mix(in srgb, var(--halcyon-text) 7%, transparent) !important; }
+/* Glass: dropdown menus frosted like the pop-ups */
+/*@ ha-dropdown, wa-dropdown */
+@container style(--halcyon-style: glass) { [part=menu] { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) 22%, transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } }
+/* Phone bottom bar: solid, or frosted glass in Glass (it was see-through with no blur) */
+/*@ :root */
+#halcyon-nav { background: color-mix(in srgb, var(--halcyon-chrome, var(--halcyon-bg)) 94%, transparent) !important; -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); align-items: center; }
+@container style(--halcyon-style: glass) { #halcyon-nav { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 12%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 50%), color-mix(in srgb, var(--halcyon-bg) 40%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-hi, #fff) 18%, transparent) !important; -webkit-backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.8); backdrop-filter: blur(calc(30px * var(--halcyon-blur, 1))) saturate(1.8); } }
+#halcyon-nav button { flex: none; }
+/*@ ha-drawer */
+:host([type=modal]:not(.type-notification-drawer)) wa-drawer::part(dialog), :host(.type-notification-drawer) wa-drawer::part(dialog) { top: calc(12px + env(safe-area-inset-top, 0px)) !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; }
+/* Edge fades on sideways scrollers: animatable lengths */
+/*@ :root */
+@property --o-fl { syntax:"<length>"; inherits:false; initial-value:0px; }
+@property --o-fr { syntax:"<length>"; inherits:false; initial-value:0px; }
+
+/* ===== 2026-12-16: the dashboard editor ===== */
+/* One rule for corners in the editor: panels 24, fields and tiles 16, pills round. Tabs are the pill switch used elsewhere. */
+/*@ hui-card-element-editor, hui-badge-element-editor, hui-section-settings-editor, hui-view-editor, hui-dialog-edit-view, hui-dialog-edit-section */
+ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
+ha-tab-group::part(base), ha-tab-group::part(nav) { background: none !important; border: 0 !important; }
+ha-tab-group::part(nav) { display: flex; justify-content: center; }
+ha-tab-group::part(tabs) { box-sizing: border-box; width: 100% !important; flex: 0 0 auto !important; margin: 2px 0 14px; display: flex; gap: 2px; padding: 4px; height: 46px;
+  background: var(--halcyon-surface-2); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+ha-tab-group-tab { flex: 1; }
+ha-tab-group-tab::part(base) { height: 38px; padding: 0 14px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
+ha-tab-group-tab:hover::part(base) { color: var(--halcyon-text); }
+ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); box-shadow: var(--halcyon-nav-on-shadow, none); }
+/*@ hui-dialog-edit-card, hui-dialog-edit-badge, hui-dialog-create-card, hui-dialog-create-badge, hui-dialog-edit-section, hui-dialog-edit-view */
+/* The live preview: a rounded panel with room around it, the page colour showing through a little, instead of a square slab against the edge */
+.element-preview { margin: 0 12px 12px 4px !important; padding: 14px !important; box-sizing: border-box; border-radius: calc(24px * var(--halcyon-round, 1)) !important;
+  background: color-mix(in srgb, var(--halcyon-bg) 72%, transparent) !important; box-shadow: inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line); }
+.element-editor { padding-inline: 6px 14px !important; }
+/* the dialog keeps its height when you switch tabs */
+@media (min-width: 900px) { .content { min-height: min(560px, calc(100dvh - 220px)); } }
+@container style(--halcyon-style: glass) { .element-preview { background: color-mix(in srgb, var(--halcyon-lo, #000) 16%, transparent) !important; } }
+/*@ ha-grid-layout-slider */
+/* Card size sliders: round ends, theme colours, a pill handle */
+.track { overflow: hidden; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; }
+.background { background: color-mix(in srgb, var(--halcyon-text, currentColor) 12%, transparent) !important; }
+.active { background: var(--halcyon-accent) !important; }
+.handle::after { width: 6px !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: var(--halcyon-strong, var(--halcyon-text)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-bg) 70%, transparent); }
+:host([vertical]) .handle::after { width: auto !important; height: 6px !important; }
+.tooltip { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: var(--halcyon-strong, var(--halcyon-text)) !important; color: var(--halcyon-bg) !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+/*@ ha-grid-size-picker */
+.preview .selected { border-radius: calc(16px * var(--halcyon-round, 1)) !important; }
+.preview table, .preview td { border-color: color-mix(in srgb, var(--halcyon-accent) 18%, transparent) !important; }
+.precise { border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2); color: var(--halcyon-text-2); }
+/* Glass: everything behind an open dialog is frosted, not only the panel itself */
+/*@ :root, * */
+@container style(--halcyon-style: glass) { dialog[open]::backdrop { background: color-mix(in srgb, var(--halcyon-scrim, #000) 34%, transparent) !important; -webkit-backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))) saturate(1.2) !important; backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))) saturate(1.2) !important; } }
+/*@ hui-card-edit-mode, hui-badge-edit-mode */
+/* the card menu: icons the same size as in the other menus */
+ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
+/*@ hui-card-picker */
+/* Group titles stay on top while you scroll, as a rounded frosted bar instead of a solid band */
+.cards-container-header { background: color-mix(in srgb, var(--halcyon-surface) 82%, transparent) !important; -webkit-backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))); backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1)));
+  border-radius: calc(16px * var(--halcyon-round, 1)) !important; margin: 6px 0 !important; padding-inline: 14px !important; top: 56px !important; }
+@container style(--halcyon-style: glass) { .cards-container-header { background: color-mix(in srgb, var(--halcyon-bg) 38%, transparent) !important; } }
+/*@ ha-code-editor */
+/* The YAML editor: one rounded box with its toolbar, a hairline beside the line numbers instead of an accent bar */
+:host(.in-dialog) { display: block; border-radius: calc(16px * var(--halcyon-round, 1)); overflow: hidden; box-shadow: inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line); }
+.cm-editor, .code-editor-toolbar { background: var(--halcyon-surface-2) !important; border-radius: 0 !important; }
+.cm-editor.cm-focused { outline: none !important; }
+.cm-gutters { background: transparent !important; border-right: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; color: var(--halcyon-muted) !important; }
+.cm-activeLine, .cm-activeLineGutter { background: color-mix(in srgb, var(--halcyon-accent) 7%, transparent) !important; }
+.code-editor-toolbar { border-bottom: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
+@container style(--halcyon-style: glass) { .cm-editor, .code-editor-toolbar { background: color-mix(in srgb, var(--halcyon-lo, #000) 14%, transparent) !important; } }
+/*@ ha-picker-combo-box */
+/* Picker lists: the highlighted row is a rounded tile inside the list, and the type ("Climate") sits level with the name */
+ha-list-item-option::part(base), ha-list-item-option::part(ripple) { border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
+ha-list-item-option::part(base) { margin-inline: 6px; }
+ha-list-item-option { border: 0 !important; }
+.domain, [slot=trailing-supporting-text] { align-self: center !important; font-size: 12px; color: var(--halcyon-muted) !important; }
+/*@ hui-dialog-edit-card, hui-dialog-edit-badge, hui-dialog-create-card, hui-dialog-edit-section, hui-dialog-edit-view */
+/* a long title ends in "…" instead of being cut mid-word */
+[slot=headerTitle], .title-enlargeable { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/*@ hui-root */
+/* Phone, editing a dashboard: smaller round buttons so the dashboard's name still fits */
+@media (max-width: 600px) {
+  .edit-mode .action-items { gap: 4px; }
+  .edit-mode .action-items ha-icon-button { --mdc-icon-button-size: 38px !important; width: 38px !important; height: 38px !important; --mdc-icon-size: 19px; }
+  .edit-mode .exit-edit-mode { --ha-button-height: 34px; }
+  .edit-mode .exit-edit-mode::part(base) { padding-inline: 12px !important; }
+  .edit-mode halcyon-theme-menu { display: none; }
+}
+/*@ ha-dialog */
+/* long forms fade out above the buttons instead of stopping at a hard line */
+wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+
+/*@ *-card */
+/* Condensed (2026-12-16): less padding, spacing and rounding inside every Halcyon card, the welcome card's badges included */
+@container style(--halcyon-style: condensed) {
+  .wrap, .tk, .fr, .rm, .ctl, .page, .large { gap: 8px !important; }
+  .row, .grid, .large .grid, .chips, .dd { gap: 6px !important; }
+  .m, .row.cols .m { gap: 8px !important; padding: 8px 10px !important; min-height: 48px !important; }
+  .dev, .tog, .more, .panel { padding: 10px !important; }
+  .dn { margin-top: 6px !important; } .dd { margin-top: 8px !important; }
+  /* the welcome card's badges: one line of smaller badges */
+  :host(halcyon-welcome-card) .chips { max-height: 40px !important; }
+  :host(halcyon-welcome-card) .chip { height: 40px !important; padding: 4px 12px 4px 4px !important; gap: 8px !important; }
+  :host(halcyon-welcome-card) .chip ha-state-icon { width: 30px !important; height: 30px !important; }
+  :host(halcyon-welcome-card) .chip b { font-size: 14px !important; line-height: 1.2 !important; }
+  :host(halcyon-welcome-card) .chip small { font-size: 11.5px !important; line-height: 1.2 !important; }
+  :host(halcyon-welcome-card) .chip > span { min-width: 0; }
+  :host(halcyon-welcome-card) .chip b, :host(halcyon-welcome-card) .chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bubble { width: 34px !important; height: 34px !important; --mdc-icon-size: 18px !important; }
+  h1 { margin: 2px 0 6px !important; }
+  /* short cards keep their padding: a slimmer brightness slider, and the player's bar and buttons closer together */
+  :host(halcyon-light-card) .slider { min-height: 44px !important; }
+  :host(halcyon-media-card) .bar { margin: 4px 0 0 !important; }
+  :host(halcyon-media-card) .info > .row { margin-top: 2px !important; }
+}
+/* Minimal (2026-12-16): shows less. No icons where a name already says it, no descriptions, room or count lines */
+@container style(--halcyon-style: minimal) {
+  .dev .dt .bubble, .tog .bubble, .m .bubble, :host(halcyon-welcome-card) .chip ha-state-icon, .ph ha-icon, :host(halcyon-weather-card) .big { display: none !important; }
+  .dev .dt { justify-content: flex-end !important; }
+  .dd, .mt small, :host(halcyon-devices-card) .head > span, .pp, .px .pa, :host(halcyon-weather-card) .d ha-state-icon, :host(halcyon-weather-card) .d ha-icon { display: none !important; }
+  :host(halcyon-welcome-card) .chip { padding: 10px 18px !important; }
+  .m, .row.cols .m { min-height: 0 !important; justify-content: center !important; }
+  /* device panels: buttons and tiles keep their words, not their icons */
+  :host(halcyon-control-card) .chips button ha-icon, :host(halcyon-control-card) .wb .art { display: none !important; }
+}
+
+/* Dot (2026-12-16): every slider and bar is a row of round dots. Dots are laid out with "space", so the edges and
+   corners never cut one; the lit part shows the value, the dim dots the rest, and numbers sit on a plate so they stay readable */
+@container style(--halcyon-style: dot) {
+  /* light brightness */
+  :host(halcyon-light-card) .slider { background: none !important; border-radius: 0 !important; overflow: visible !important;
+    --dots: radial-gradient(circle closest-side, #000 72%, transparent 82%) 0 0 / calc(100% / var(--n, 20)) 13px repeat space; }
+  :host(halcyon-light-card) .slider::before, :host(halcyon-control-card) .vol > .bar::before { content: ""; position: absolute; inset: 0;
+    background: color-mix(in srgb, currentColor 20%, transparent); -webkit-mask: var(--dots); mask: var(--dots); }
+  :host(halcyon-light-card) .slider i, :host(halcyon-control-card) .vol > .bar i { width: 100% !important; opacity: 1 !important;
+    -webkit-mask: none; mask: var(--dots), linear-gradient(90deg, #000 var(--q, var(--p)), transparent var(--q, var(--p))); mask-composite: intersect; }
+  /* the number leaves the dots and sits at the right of the header row, so no dot is covered */
+  :host(halcyon-light-card) .slider b { left: auto !important; right: 0; top: auto !important; bottom: calc(100% + 36px); transform: translateY(50%) !important;
+    font-size: 17px !important; color: var(--primary-text-color) !important; font-variant-numeric: tabular-nums; }
+  /* device panel volume */
+  :host(halcyon-control-card) .vol > .bar { background: none !important; border-radius: 0 !important; overflow: visible !important;
+    --dots: radial-gradient(circle closest-side, #000 72%, transparent 82%) 0 0 / calc(100% / var(--n, 14)) 11px repeat space; }
+  :host(halcyon-control-card) .vol > .bar span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: auto; z-index: 1;
+    padding: 3px 10px; border-radius: 10px; background: var(--ha-card-background, var(--card-background-color, #fff)); }
+  /* playback progress: one row of small dots */
+  :host(halcyon-media-card) .bar, :host(halcyon-control-card) .prog { height: 6px !important; border-radius: 0 !important;
+    -webkit-mask: radial-gradient(circle closest-side, #000 78%, transparent 92%) 0 50% / 9px 6px space; mask: radial-gradient(circle closest-side, #000 78%, transparent 92%) 0 50% / 9px 6px space; }
+  :host(halcyon-media-card) .bar { background: color-mix(in srgb, currentColor 25%, transparent) !important; }
+  :host(halcyon-media-card) .bar i, :host(halcyon-control-card) .prog i { border-radius: 0 !important; }
+  /* media card volume: the input stays a real slider (drag, click, keys); only its look changes */
+  :host(halcyon-media-card) input.vol { -webkit-appearance: none; appearance: none; color: inherit;
+    background: linear-gradient(90deg, currentColor var(--q, var(--p)), color-mix(in srgb, currentColor 25%, transparent) var(--q, var(--p))) !important;
+    -webkit-mask: radial-gradient(circle closest-side, #000 72%, transparent 84%) 0 50% / calc(100% / var(--n, 16)) 10px repeat no-repeat;
+    mask: radial-gradient(circle closest-side, #000 72%, transparent 84%) 0 50% / calc(100% / var(--n, 16)) 10px repeat no-repeat; }
+  :host(halcyon-media-card) input.vol:focus-visible { outline: none;
+    -webkit-mask: radial-gradient(circle closest-side, #000 96%, transparent) 0 50% / calc(100% / var(--n, 16)) 10px repeat no-repeat;
+    mask: radial-gradient(circle closest-side, #000 96%, transparent) 0 50% / calc(100% / var(--n, 16)) 10px repeat no-repeat; }
+  :host(halcyon-media-card) input.vol::-webkit-slider-runnable-track { background: none; height: 36px; }
+  :host(halcyon-media-card) input.vol::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 36px; background: transparent; }
+  :host(halcyon-media-card) input.vol::-moz-range-track { background: none; }
+  :host(halcyon-media-card) input.vol::-moz-range-thumb { width: 10px; height: 36px; background: transparent; border: 0; }
+  /* climate: the arc and the ring of ticks as dots */
+  :host(halcyon-climate-card) .dial .track, :host(halcyon-climate-card) .dial .val { stroke-width: 9; stroke-dasharray: 0 var(--g); }
+  :host(halcyon-climate-card) .dial .val { stroke-dashoffset: var(--o); }
+  :host(halcyon-climate-card) .td line { stroke-width: 6; stroke-dasharray: 0 100; }
+  /* energy: each bar a column of whole dots */
+  :host(halcyon-energy-card) .bar i { border-radius: 0 !important; --t: 10px;
+    -webkit-mask: radial-gradient(circle closest-side, #000 76%, transparent 88%) 50% 100% / min(var(--t), 100%) var(--t) space repeat;
+    mask: radial-gradient(circle closest-side, #000 76%, transparent 88%) 50% 100% / min(var(--t), 100%) var(--t) space repeat; }
+  :host(halcyon-energy-card) .bar.none i { border: 0 !important; background: color-mix(in srgb, currentColor 14%, transparent) !important; }
+  /* the labels sit in the column's padding, so a bar's height is measured against the room the bars really have */
+  :host(halcyon-energy-card) .bar { position: relative; padding-bottom: 20px; }
+  :host(halcyon-energy-card) .bars:not(.day) .bar { padding-top: 19px; }
+  :host(halcyon-energy-card) .bar span { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  :host(halcyon-energy-card) .bar i { flex-shrink: 0; }
+}
+/* whole rows of dots: a bar's height snaps to the dot grid where the browser can round */
+@supports (height: round(nearest, 10%, 10px)) {
+  @container style(--halcyon-style: dot) { :host(halcyon-energy-card) .bar i { height: max(var(--t), round(down, var(--h), var(--t))) !important; } }
+  /* the lit part of a slider ends between two dots: any value above 0 lights at least one column */
+  @container style(--halcyon-style: dot) {
+    :host(halcyon-light-card) .slider, :host(halcyon-control-card) .vol > .bar, :host(halcyon-media-card) input.vol { --q: round(up, var(--p), calc(100% / var(--n, 20))); }
+    /* the volume label sits in a gap exactly seven whole columns wide in the middle of the dots */
+    :host(halcyon-control-card) .vol > .bar { --l: calc(100% / var(--n, 14) * round(down, (var(--n, 14) - 7) / 2, 1)); --r: calc(var(--l) + 700% / var(--n, 14));
+      --hole: linear-gradient(90deg, #000 var(--l), transparent var(--l), transparent var(--r), #000 var(--r)); }
+    :host(halcyon-control-card) .vol > .bar::before { mask: var(--dots), var(--hole); mask-composite: intersect; }
+    :host(halcyon-control-card) .vol > .bar i { mask: var(--dots), linear-gradient(90deg, #000 var(--q, var(--p)), transparent var(--q, var(--p))), var(--hole); mask-composite: intersect; }
+    :host(halcyon-control-card) .vol > .bar span { background: none; padding: 0; left: calc((var(--l) + var(--r)) / 2); }
+  }
+}
+
+/*@ ha-slider */
+/* Dot: Home Assistant's own sliders (media position and volume, settings) as a row of dots. The track is a whole number of
+   dots wide and the fill ends between two dots; the thumb is invisible but still there, so dragging, clicking and keys work */
+@container style(--halcyon-style: dot) {
+  .horizontal #track { height: 8px; border-radius: 0; background: color-mix(in srgb, currentColor 24%, transparent);
+    -webkit-mask: radial-gradient(circle closest-side, #000 80%, transparent 95%) 0 50% / 10px 8px repeat-x;
+    mask: radial-gradient(circle closest-side, #000 80%, transparent 95%) 0 50% / 10px 8px repeat-x; }
+  .horizontal #indicator { border-radius: 0; }
+  .horizontal #thumb { opacity: 0; }
+  #slider:focus-visible { outline: var(--wa-focus-ring, 2px solid var(--primary-color)); outline-offset: 6px; border-radius: 6px; }
+}
+@supports (width: round(down, 10%, 10px)) {
+  @container style(--halcyon-style: dot) {
+    .horizontal #track { width: round(down, 100%, 10px); }
+    .horizontal #indicator:dir(ltr) { left: round(down, min(var(--start), var(--end)), 10px); right: calc(100% - round(up, max(var(--start), var(--end)), 10px)); }
+  }
+}
+
+/*@ ha-control-slider */
+/* Dot: Home Assistant's big sliders (light brightness, cover position, tile features) as a grid of dots. The slider is a whole
+   number of dots in each direction and the fill moves a whole row or column at a time, so no dot is ever cut or half lit.
+   The handle line goes: the lit dots show the level. Focus moves to a ring around the grid, outside the dots */
+@supports (width: round(down, 10%, 10px)) {
+  @container style(--halcyon-style: dot) {
+    .slider { border-radius: 0 !important; width: round(down, 100%, 14px); height: round(down, 100%, 14px); margin: auto;
+      -webkit-mask: radial-gradient(circle closest-side, #000 74%, transparent 86%) 0 100% / 14px 14px repeat;
+      mask: radial-gradient(circle closest-side, #000 74%, transparent 86%) 0 100% / 14px 14px repeat; }
+    .slider .slider-track-bar, .slider .slider-track-bar.show-handle { --slider-size: 100%; border-radius: 0 !important; }
+    .slider .slider-track-bar::after { display: none !important; }
+    .slider:dir(ltr) .slider-track-bar:not(.end) { transform: translate3d(round(nearest, calc((var(--value, 0) - 1) * 100%), 14px), 0, 0) !important; }
+    .slider:dir(ltr) .slider-track-bar.end { transform: translate3d(round(nearest, calc(var(--value, 0) * 100%), 14px), 0, 0) !important; }
+    :host([vertical]) .slider .slider-track-bar:not(.end) { transform: translate3d(0, round(nearest, calc((1 - var(--value, 0)) * 100%), 14px), 0) !important; }
+    :host([vertical]) .slider .slider-track-bar.end { transform: translate3d(0, round(nearest, calc((0 - var(--value, 0)) * 100%), 14px), 0) !important; }
+    .container { display: grid; }
+    .container:has(.slider:focus-visible) { outline: 2px solid var(--control-slider-color, var(--primary-color)); outline-offset: 4px; border-radius: 8px; }
+  }
+}
+
+/*@ ha-control-circular-slider */
+/* Dot: the round thermostat slider's track and value arcs as dots every 18px along the arc (halcyon-ui.js writes the value
+   arcs' dots); the target and current-temperature markers already are dots */
+@container style(--halcyon-style: dot) {
+  .background { stroke-dasharray: 0 18; stroke-width: 12px; }
+  .arc { stroke-dasharray: var(--dots); stroke-dashoffset: var(--doff); stroke-width: 12px; }
+}
+
+/*@ hui-view-badges */
+@container style(--halcyon-style: condensed) { .badges { gap: 4px !important; } }
+@container style(--halcyon-style: minimal) { ha-badge, hui-badge { --ha-badge-icon-size: 0px; } }

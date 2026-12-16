@@ -1,0 +1,118 @@
+// Halcyon theme menu (2026-12-15): a round button in the dashboard header (and next to the bell in the Home card on phones) that opens the theme picker as a dropdown.
+// Style and Auto / Light / Dark are the person's own: the menu sets them like Profile > Theme does, and Home Assistant keeps
+// that on their account and applies it on every device they sign in on. Nobody else's look changes. A shared screen such
+// as a wall tablet gets its own look by signing in as its own user.
+// Open and close, Escape and click-outside are the browser's own popover; the script only fills the list and applies a pick.
+const NAMES = ["Modern", "Mono", "Mission", "Tactile", "Dot", "Monochrome", "Minimal", "Condensed", "Glass", "Night"];
+const MODES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const CSS = `
+:host { display:inline-flex; }
+button.open { width:var(--halcyon-menu-size, 50px); height:var(--halcyon-menu-size, 50px); border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); border:var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi, #000) 7%, transparent);
+  background:var(--halcyon-surface, var(--card-background-color)); color:var(--halcyon-text-2, var(--primary-text-color)); box-shadow:var(--halcyon-tile-shadow, none);
+  display:grid; place-items:center; cursor:pointer; padding:0; --mdc-icon-size:21px; }
+button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-strong); }
+[popover] { position:fixed; inset:auto; margin:0; width:280px; box-sizing:border-box; padding:12px; border:var(--halcyon-line-width, 1px) solid var(--halcyon-line, rgba(0,0,0,.1));
+  border-radius:calc(20px * var(--halcyon-round, 1)); background:var(--halcyon-dialog, var(--ha-dialog-surface-background, var(--card-background-color)));
+  color:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 18px 50px rgba(0,0,0,.28); font-family:var(--halcyon-font, inherit); font-size:14px; }
+[popover]:popover-open, [popover].old.show { display:flex; flex-direction:column; gap:10px; }
+[popover].old:not(.show) { display:none; }
+[popover].old { z-index:9999; }
+.h { font-size:12px; font-weight:600; color:var(--halcyon-muted); text-transform:var(--halcyon-label-case, none); letter-spacing:var(--halcyon-label-spacing, normal); padding:2px 4px 0; }
+.seg { display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2); }
+.seg button, .list button { font:inherit; color:inherit; border:0; cursor:pointer; background:none; }
+.seg button { height:32px; border-radius:calc(10px * var(--halcyon-round, 1)); }
+.seg button.on { background:var(--halcyon-nav-on, var(--halcyon-accent)); color:var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight:600; }
+.seg button:disabled { opacity:.45; cursor:default; }
+.list { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.list button { display:flex; align-items:center; gap:9px; height:38px; padding:0 10px; border-radius:calc(12px * var(--halcyon-round, 1)); text-align:left; }
+.list button:hover { background:var(--halcyon-surface-2); }
+.list button.on { background:var(--halcyon-on, var(--halcyon-accent)); color:var(--halcyon-on-ink, var(--halcyon-ink)); font-weight:600; }
+.note { font-size:12px; color:var(--halcyon-muted); padding:2px 4px 0; }
+.list i { flex:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
+`;
+
+class HalcyonThemeMenu extends HTMLElement {
+  constructor() {
+    super();
+    const r = this.attachShadow({ mode: "open" });
+    r.innerHTML = `<style>${CSS}</style><button class="open" popovertarget="p" title="Theme" aria-label="Theme"><ha-icon icon="mdi:palette-outline"></ha-icon></button><div id="p" popover></div>`;
+    this._p = r.getElementById("p");
+    const open = () => {
+      const b = r.querySelector(".open").getBoundingClientRect();
+      // keep the whole list on screen: under the button, its right edge on the button's, moved in from either side when needed
+      const w = Math.min(280, innerWidth - 16);
+      this._p.style.width = `${w}px`;
+      this._p.style.top = `${b.bottom + 8}px`;
+      this._p.style.left = `${Math.min(Math.max(8, b.right - w), innerWidth - w - 8)}px`;
+      this._fill();
+    };
+    if (HTMLElement.prototype.hasOwnProperty("popover")) this._p.addEventListener("beforetoggle", (e) => { if (e.newState === "open") open(); });
+    else {
+      // Browsers before popover (iOS 16, Chrome 113): the button, a tap outside and Escape open and close the list here instead
+      this._p.classList.add("old");
+      const shut = () => this._p.classList.remove("show");
+      r.querySelector(".open").addEventListener("click", () => { if (this._p.classList.toggle("show")) open(); });
+      document.addEventListener("pointerdown", (e) => { if (!e.composedPath().includes(this)) shut(); }, true);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+    }
+    this._p.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || !this._hs()) return;
+      if (b.dataset.mode) {
+        const m = b.dataset.mode;
+        this._fire({ dark: m === "dark" ? true : m === "light" ? false : undefined });
+      } else if (b.dataset.style) {
+        this._pick = b.dataset.style;
+        this._fire({ theme: this._pick });
+        setTimeout(() => { this._pick = null; }, 1500);
+      }
+      setTimeout(() => this._fill(), 0);
+    });
+  }
+  // on the phone the Home card places the button, so hass may come from the page instead of the header
+  _hs() { return this.hass || document.querySelector("home-assistant")?.hass; }
+  // A theme change re-draws the page; on phones that can throw the page back up, so hold the scroll position for a moment
+  _hold() {
+    const y = scrollY, end = performance.now() + 1500;
+    const step = () => { if (Math.abs(scrollY - y) > 2) scrollTo(0, y); if (performance.now() < end) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  _fire(detail) { this._hold();  this.dispatchEvent(new CustomEvent("settheme", { detail, bubbles: true, composed: true })); }
+  _fill() {
+    const t = this._hs()?.themes || {};
+    const all = t.themes || {};
+    const dm = !!t.darkMode;
+    const sel = this._hs()?.selectedTheme || {};
+    const cur = this._pick || (sel.theme && all[sel.theme] ? sel.theme : t.default_theme);
+    const fixed = (() => { const md = all[cur]?.modes || {}; return !(md.light && md.dark); })();
+    const mode = sel.dark === true ? "dark" : sel.dark === false ? "light" : "auto";
+    const styles = NAMES.map((n) => [n, "Halcyon " + n]).filter(([, id]) => all[id]).map(([n, id]) => {
+      const md = all[id].modes || {};
+      const m = md[dm ? "dark" : "light"] || md.dark || md.light || all[id];
+      return `<button class="${id === cur ? "on" : ""}" role="radio" aria-checked="${id === cur}" data-style="${esc(id)}"><i style="--sa:${esc(m["halcyon-surface"] || "#888")};--sb:${esc(m["halcyon-swatch"] || m["halcyon-accent"] || "#888")}"></i>${esc(n)}</button>`;
+    }).join("");
+    this._p.innerHTML = `<div class="h">Light or dark</div><div class="seg" role="radiogroup">${MODES.map(([k, l]) =>
+      `<button class="${k === mode && !fixed ? "on" : ""}" data-mode="${k}" ${fixed ? "disabled" : ""}>${l}</button>`).join("")}</div>
+      <div class="h">Style</div><div class="list" role="radiogroup">${styles}</div>
+      <div class="note">Yours on every device you sign in on</div>`;
+  }
+}
+if (!customElements.get("halcyon-theme-menu")) customElements.define("halcyon-theme-menu", HalcyonThemeMenu);
+
+// Put the button first in the dashboard header's action buttons, after each header render.
+customElements.whenDefined("hui-root").then(() => {
+  const proto = customElements.get("hui-root").prototype;
+  if (proto.__halcyonMenu) return;
+  proto.__halcyonMenu = true;
+  const updated = proto.updated;
+  proto.updated = function (ch) {
+    updated?.call(this, ch);
+    const box = this.shadowRoot?.querySelector(".action-items");
+    if (!box) return;
+    let m = box.querySelector("halcyon-theme-menu");
+    if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
+    m.hass = this.hass;
+  };
+});

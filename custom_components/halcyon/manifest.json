@@ -1,0 +1,14 @@
+{
+  "domain": "halcyon",
+  "name": "Halcyon",
+  "codeowners": ["@M1ck0"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/M1ck0/halcyon",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/M1ck0/halcyon/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

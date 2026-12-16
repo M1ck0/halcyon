@@ -1,0 +1,42 @@
+"""Config flow for Halcyon: one click to add, and one option."""
+from __future__ import annotations
+
+from typing import Any
+
+try:  # Home Assistant moved its form schemas from voluptuous to probatio (same API)
+    import probatio as vol
+except ImportError:  # pragma: no cover
+    import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.core import callback
+
+from .const import CONF_POPUPS, DOMAIN
+
+
+class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Add Halcyon once."""
+
+    VERSION = 1
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        if user_input is not None:
+            return self.async_create_entry(title="Halcyon", data={})
+        return self.async_show_form(step_id="user")
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> HalcyonOptionsFlow:
+        return HalcyonOptionsFlow()
+
+
+class HalcyonOptionsFlow(OptionsFlowWithReload):
+    """Halcyon's options; saving reloads Halcyon, then refresh the browser."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_POPUPS, False)
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({vol.Optional(CONF_POPUPS, default=current): bool}))

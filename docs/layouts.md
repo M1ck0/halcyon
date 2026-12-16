@@ -1,0 +1,288 @@
+# Example layouts
+
+Four dashboards built only from Halcyon cards and Home Assistant's own sections view. Copy one, then swap the entity IDs for your own.
+
+To use one: open a dashboard, press the pencil, open the three-dot menu and choose **Raw configuration editor**. Paste the YAML in place of what's there and save. Start from a new, empty dashboard if you want to keep your current one.
+
+Every card in these layouts also has a visual editor, so you can build the same thing without YAML: add a section, then pick the cards from **Add card**. The size of each card is in its `grid_options`, which you set in the card's **Layout** tab.
+
+## A wall tablet
+
+![A wall tablet](screenshots/layout-wall.webp)
+
+A tablet on the wall, one screen and no scrolling: the time, the house mode, the thermostat, what's on TV, the garden camera and a remote. Three columns at 1280 by 800, with the sidebar hidden.
+
+```yaml
+views:
+  - title: Wall
+    path: wall
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:halcyon-welcome-card
+            name: Ana
+            clock: true
+            weather: weather.demo_weather_south
+            entities: [sensor.outside_temperature]
+            grid_options: { columns: 12, rows: 6 }
+          - type: custom:halcyon-modes-card
+            title: House mode
+            entity: input_select.house_mode
+            columns: 2
+            grid_options: { columns: 12, rows: 3 }
+      - type: grid
+        cards:
+          - type: custom:halcyon-climate-card
+            entity: climate.heatpump
+            name: Living room
+            dial: ticks
+            grid_options: { columns: 12, rows: 6 }
+          - type: custom:halcyon-media-card
+            entity: media_player.living_room_tv
+            grid_options: { columns: 12, rows: 3 }
+      - type: grid
+        cards:
+          - type: custom:halcyon-camera-card
+            entity: camera.garden
+            name: Garden
+            grid_options: { columns: 12, rows: 4 }
+          - type: custom:halcyon-remote-card
+            entity: remote.living_room_tv
+            media: media_player.living_room_tv
+            grid_options: { columns: 12, rows: 5 }
+```
+
+## A phone
+
+![A phone](screenshots/layout-phones.webp)
+
+One column for a phone: the greeting, every device with a tab per room, the thermostat, the alarm and who's home.
+
+```yaml
+views:
+  - title: Home
+    path: home
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: custom:halcyon-welcome-card
+            name: Ana
+            weather: weather.demo_weather_south
+            entities: [sensor.outside_temperature, lock.front_door]
+            grid_options: { columns: 12, rows: 5 }
+          - type: custom:halcyon-devices-card
+            title: Devices
+            style: compact
+            tabs: true
+            search: false
+            columns: 3
+            rows: 2
+          - type: custom:halcyon-climate-card
+            entity: climate.ecobee
+            name: Thermostat
+            grid_options: { columns: 12, rows: 5 }
+          - type: custom:halcyon-security-card
+            alarm: alarm_control_panel.security
+            entities: [lock.front_door, lock.kitchen_door, binary_sensor.movement_backyard]
+            grid_options: { columns: 12, rows: 4 }
+          - type: custom:halcyon-people-card
+            entities:
+              - device_tracker.demo_paulus
+              - device_tracker.demo_anne_therese
+              - device_tracker.demo_home_boy
+            grid_options: { columns: 12, rows: 3 }
+```
+
+## A column per room
+
+![A column per room](screenshots/layout-rooms.webp)
+
+Four rooms side by side. Each has a Room card, a light, and its own climate, sensor or player.
+
+```yaml
+views:
+  - title: Rooms
+    path: rooms
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Living room
+            heading_style: title
+          - type: custom:halcyon-room-card
+            name: Living room
+            icon: mdi:sofa-outline
+            temperature: sensor.outside_temperature
+            humidity: sensor.outside_humidity
+            entities:
+              - light.living_room_rgbww_lights
+              - fan.living_room_fan
+              - cover.living_room_window
+              - media_player.living_room_tv
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:halcyon-light-card
+            entity: light.living_room_rgbww_lights
+            name: Lamps
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-sensor-card
+            entity: sensor.outside_temperature
+            name: Temperature
+            hours: 24
+            grid_options: { columns: 12, rows: 2 }
+          - type: custom:halcyon-media-card
+            entity: media_player.living_room_tv
+            grid_options: { columns: 12, rows: 4 }
+      - type: grid
+        cards:
+          - type: heading
+            heading: Kitchen
+            heading_style: title
+          - type: custom:halcyon-room-card
+            name: Kitchen
+            icon: mdi:countertop-outline
+            temperature: sensor.outside_temperature
+            entities:
+              - light.kitchen_lights
+              - cover.kitchen_window
+              - switch.ac
+              - media_player.kitchen
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:halcyon-light-card
+            entity: light.kitchen_lights
+            name: Worktop
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-climate-card
+            entity: climate.hvac
+            name: Kitchen
+            grid_options: { columns: 12, rows: 6 }
+      - type: grid
+        cards:
+          - type: heading
+            heading: Bedroom
+            heading_style: title
+          - type: custom:halcyon-room-card
+            name: Bedroom
+            icon: mdi:bed-outline
+            entities: [light.bed_light, cover.bedroom_curtains, media_player.bedroom]
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:halcyon-light-card
+            entity: light.bed_light
+            name: Bedside
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-climate-card
+            entity: climate.ecobee
+            name: Bedroom
+            dial: ticks
+            grid_options: { columns: 12, rows: 6 }
+      - type: grid
+        cards:
+          - type: heading
+            heading: Office
+            heading_style: title
+          - type: custom:halcyon-room-card
+            name: Office
+            icon: mdi:desk
+            entities: [light.office_rgbw_lights, light.ceiling_lights, cover.office_blind]
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:halcyon-light-card
+            entity: light.office_rgbw_lights
+            name: Desk
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-light-card
+            entity: light.ceiling_lights
+            name: Ceiling
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-media-card
+            entity: media_player.bedroom
+            grid_options: { columns: 12, rows: 3 }
+```
+
+## Energy, security and cameras
+
+![Energy, security and cameras](screenshots/layout-control.webp)
+
+A page for keeping an eye on the house: the week's energy with three sensors, the alarm and the calendar, two cameras (one live) and two vacuums.
+
+```yaml
+views:
+  - title: Control
+    path: control
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Energy
+            heading_style: title
+          - type: custom:halcyon-energy-card
+            entity: sensor.total_energy_kwh
+            power: sensor.power_consumption
+            devices:
+              - sensor.air_conditioner_energy
+              - sensor.tv_energy
+              - sensor.router_energy
+            price: 0.25
+            grid_options: { columns: 12, rows: 6 }
+          - type: custom:halcyon-sensor-card
+            entity: sensor.power_consumption
+            name: Power
+            hours: 24
+            grid_options: { columns: 12, rows: 2 }
+          - type: custom:halcyon-sensor-card
+            entity: sensor.outside_temperature
+            name: Outside
+            hours: 24
+            grid_options: { columns: 12, rows: 2 }
+          - type: custom:halcyon-sensor-card
+            entity: sensor.carbon_dioxide
+            name: CO2
+            hours: 24
+            grid_options: { columns: 12, rows: 2 }
+          - type: custom:halcyon-camera-card
+            entity: camera.garden
+            name: Garden
+            title: Garden
+            subtitle: Live view
+            live: true
+            grid_options: { columns: 24, rows: 6 }
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Security
+            heading_style: title
+          - type: custom:halcyon-security-card
+            alarm: alarm_control_panel.security
+            entities:
+              - lock.front_door
+              - lock.kitchen_door
+              - binary_sensor.movement_backyard
+              - cover.garage_door
+            grid_options: { columns: 12, rows: 5 }
+          - type: custom:halcyon-agenda-card
+            entities: [calendar.calendar_1, calendar.calendar_2]
+            days: 7
+            grid_options: { columns: 12, rows: 5 }
+          - type: custom:halcyon-camera-card
+            entity: camera.garden
+            name: Garden snapshot
+            live: false
+            grid_options: { columns: 24, rows: 4 }
+          - type: custom:halcyon-vacuum-card
+            entity: vacuum.demo_vacuum_0_ground_floor
+            name: Ground floor
+            grid_options: { columns: 12, rows: 3 }
+          - type: custom:halcyon-vacuum-card
+            entity: vacuum.demo_vacuum_1_first_floor
+            name: First floor
+            grid_options: { columns: 12, rows: 3 }
+```
+
