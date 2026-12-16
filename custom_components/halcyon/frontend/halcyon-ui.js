@@ -10,13 +10,17 @@
   // Kill switch for one browser: localStorage["halcyon-ui-off"] = "1" (then reload)
   if (localStorage.getItem("halcyon-ui-off")) return;
 
-  // Which dashboard is open, for CSS: <html data-halcyon-page="...">, and <html data-halcyon-kiosk> on wall panels
+  // Which dashboard is open, for CSS: <html data-halcyon-page="...">, and <html data-halcyon-kiosk> on wall panels.
+  // Kiosk: the address decides. A page opened with ?kiosk is in kiosk; while it is, every page it moves to keeps ?kiosk
+  // in the address, so a reload stays in kiosk. An address without ?kiosk opens normally.
+  sessionStorage.removeItem("halcyon-kiosk"); // 1.1.0 and older kept kiosk per tab, even after the address changed
+  let kiosk = new URLSearchParams(location.search).has("kiosk");
   const mark = () => {
     const d = document.documentElement;
     d.dataset.halcyonPage = location.pathname.split("/")[1] || "";
-    // Kiosk (wall panels): open any dashboard with ?kiosk once; this tab stays in kiosk until it is closed
-    if (new URLSearchParams(location.search).has("kiosk")) sessionStorage.setItem("halcyon-kiosk", "1");
-    if (sessionStorage.getItem("halcyon-kiosk")) d.dataset.halcyonKiosk = "1"; else delete d.dataset.halcyonKiosk;
+    if (new URLSearchParams(location.search).has("kiosk")) kiosk = true;
+    else if (kiosk) history.replaceState(history.state, "", location.pathname + (location.search ? location.search + "&kiosk" : "?kiosk") + location.hash);
+    if (kiosk) d.dataset.halcyonKiosk = "1"; else delete d.dataset.halcyonKiosk;
   };
   mark();
   window.addEventListener("location-changed", mark);
