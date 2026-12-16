@@ -4,7 +4,7 @@ A card that shows nothing, shows the wrong thing or looks broken can usually be 
 
 ## Before you open an issue
 
-1. **Reload without the cache.** Halcyon updates change the file the browser keeps. On a computer press Ctrl+Shift+R (Cmd+Shift+R on a Mac). In the Home Assistant app, open Settings > Companion app > Debugging > Reset frontend cache.
+1. **Refresh the page.** Each Halcyon update changes the address of its files, so a normal refresh gets the new ones. If the card still looks old, reload without the cache: Ctrl+Shift+R on a computer (Cmd+Shift+R on a Mac), or in the Home Assistant app, Settings > Companion app > Debugging > Reset frontend cache.
 2. **Check the version.** Settings > Devices & services > Halcyon shows it. If HACS offers an update, install it first: the problem may already be fixed.
 3. **Look for an existing issue** with the card's name in [the issue list](https://github.com/M1ck0/halcyon/issues). A thumbs-up and your report as a comment help more than a second issue.
 4. **Check if Halcyon causes it.** Switch to Home Assistant's default theme in your profile. If Home Assistant's own pages still look wrong, the cause is probably Home Assistant or another plugin, such as card-mod.

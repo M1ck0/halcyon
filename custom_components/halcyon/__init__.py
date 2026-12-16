@@ -11,6 +11,7 @@ leaves that part stock instead of breaking startup.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import logging
 import re
 from pathlib import Path
@@ -45,18 +46,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set Halcyon up from its config entry."""
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
+    # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
+    # without restarting Home Assistant. Only files that changed are rewritten.
+    hashes = await hass.async_add_executor_job(_compress, HERE / "frontend")
+
     # The static path can only be registered once per run, even if the entry is reloaded
     if not state.get("static"):
-        await hass.async_add_executor_job(_compress, HERE / "frontend")
-        # Every address carries ?v=VERSION, so browsers may keep the files: an update changes the address
         await hass.http.async_register_static_paths(
             [StaticPathConfig(URL_BASE, str(HERE / "frontend"), True)]
         )
         state["static"] = True
 
-    # The cards module reads its options from its own address (Halcyon pop-ups everywhere)
+    # Every address carries ?v=VERSION-hash, so browsers may keep a file until its contents change
+    # (an update or an edit), and no one needs a hard refresh. The cards module reads its options from its
+    # own address (Halcyon pop-ups everywhere).
     popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
-    urls = [f"{URL_BASE}/{name}?v={VERSION}" + (popups if name == "halcyon-cards.js" else "") for name in MODULES]
+    urls = [
+        f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "")
+        + (popups if name == "halcyon-cards.js" else "")
+        for name in MODULES
+    ]
     for url in urls:
         frontend.add_extra_js_url(hass, url)
 
@@ -74,19 +83,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-def _compress(folder: Path) -> None:
-    """Keep a gzip copy next to each script; Home Assistant sends it to browsers that accept gzip.
+def _compress(folder: Path) -> dict[str, str]:
+    """Keep a gzip copy next to each script, and return a short hash of each script's contents by file name.
 
-    The cards file goes from about 136 KB to 34 KB. Contents are compared, not dates (an update can unpack files
-    with old dates), and a copy is written only when it differs. If the folder cannot be written, the files are sent
-    as they are. The style sheet is left out: it can be edited without a restart, and a stale copy would hide the edit.
+    Home Assistant sends the gzip copy to browsers that accept gzip; the cards file goes from about 235 KB to 63 KB.
+    Contents are compared, not dates (an update can unpack files with old dates), and a copy is written only when it
+    differs. If the folder cannot be written, the files are sent as they are. The style sheet is left out: it can be
+    edited without a reload, and a stale copy would hide the edit.
     """
+    hashes: dict[str, str] = {}
     for src in folder.glob("*.js"):
         if src.name.startswith("."):  # hidden files, such as the ._ copies macOS leaves next to files
             continue
         dst = src.with_name(src.name + ".gz")
         try:
-            data = gzip.compress(src.read_bytes(), 9, mtime=0)
+            raw = src.read_bytes()
+            hashes[src.name] = hashlib.sha256(raw).hexdigest()[:8]
+            data = gzip.compress(raw, 9, mtime=0)
             if dst.exists() and dst.read_bytes() == data:
                 continue
             tmp = dst.with_name(dst.name + ".tmp")
@@ -94,6 +107,7 @@ def _compress(folder: Path) -> None:
             tmp.replace(dst)
         except OSError:
             _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
+    return hashes
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
