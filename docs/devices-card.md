@@ -4,7 +4,7 @@ This guide builds the **All devices** card from the Home layout: six large tiles
 
 ![The Home layout, with the devices in the middle row](screenshots/hero.webp)
 
-You need Halcyon from the **Unreleased** section of the [changelog](../CHANGELOG.md) or newer. Some options here, such as `when`, `status` and `alert`, are not in 1.2.0.
+You need Halcyon 1.3.0 or newer. Options such as `when`, `status` and `alert` are new in it.
 
 ## 1. Add the card
 
