@@ -16,10 +16,12 @@
         "title": "Halcyon",
         "description": "Refresh your browser after saving.",
         "data": {
-          "popups_everywhere": "Use Halcyon pop-ups everywhere"
+          "popups_everywhere": "Use Halcyon pop-ups everywhere",
+          "dashboard_themes": "Dashboards with a theme of their own"
         },
         "data_description": {
-          "popups_everywhere": "Every card opens the Halcyon pop-up instead of Home Assistant's. Home Assistant's own pop-up stays one tap away, under History and settings."
+          "popups_everywhere": "Every card opens the Halcyon pop-up instead of Home Assistant's. Home Assistant's own pop-up stays one tap away, under All settings at the end of each pop-up.",
+          "dashboard_themes": "Each as address=theme, separated by commas, such as halcyon-home=Halcyon Glass. That dashboard always shows in that theme, in light or dark as the person chose, while every other page keeps the person's own theme. Use match (halcyon-home=match) to follow each person's style instead: their Halcyon theme, or the Halcyon theme with the same style name as a theme from another set."
         }
       }
     }

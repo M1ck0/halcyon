@@ -29,7 +29,7 @@ jobs:
 
   files:
     # Catches broken files before anyone installs them: every script parses, the themes match in light and dark,
-    # and the style sheet's blocks are well formed. Needs no Home Assistant.
+    # the style sheet's blocks are well formed, and short themes fill in as they should. Needs no Home Assistant.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +43,8 @@ jobs:
         run: |
           python3 -c "import yaml" 2>/dev/null || sudo apt-get install -y -q python3-yaml
           python3 tests/check_files.py
+      - name: Short themes
+        run: python3 tests/test_themes.py
 
   install:
     # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page
@@ -58,7 +60,7 @@ jobs:
           mkdir -p cfg/.storage cfg/custom_components
           cp -r custom_components/halcyon cfg/custom_components/
           cp tests/install_test.py cfg/
-          printf 'homeassistant:\n  name: Halcyon test\nhttp:\n  server_port: 8199\nfrontend:\n  themes:\n    Mine:\n      primary-color: "#ff0000"\n' > cfg/configuration.yaml
+          printf 'homeassistant:\n  name: Halcyon test\nhttp:\n  server_port: 8199\nfrontend:\n  themes:\n    Mine:\n      primary-color: "#ff0000"\n    Sunset:\n      halcyon-extends: Modern\n      halcyon-accent: "#ff7a59"\n' > cfg/configuration.yaml
           echo '{"version":4,"minor_version":1,"key":"onboarding","data":{"done":["user","core_config","analytics","integration"]}}' > cfg/.storage/onboarding
           img=ghcr.io/home-assistant/home-assistant:${{ matrix.tag }}
           docker run --rm -v "$PWD/cfg:/cfg" -w /cfg --entrypoint python3 $img /cfg/install_test.py

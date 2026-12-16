@@ -40,7 +40,7 @@ class HalcyonThemeMenu extends HTMLElement {
   constructor() {
     super();
     const r = this.attachShadow({ mode: "open" });
-    r.innerHTML = `<style>${CSS}</style><button class="open" popovertarget="p" title="Theme" aria-label="Theme"><ha-icon icon="mdi:palette-outline"></ha-icon></button><div id="p" popover></div>`;
+    r.innerHTML = `<style>${CSS}</style><button class="open" popovertarget="p" title="Halcyon theme" aria-label="Halcyon theme"><ha-icon icon="mdi:palette-outline"></ha-icon></button><div id="p" popover></div>`;
     this._p = r.getElementById("p");
     const open = () => {
       const b = r.querySelector(".open").getBoundingClientRect();
@@ -117,6 +117,16 @@ customElements.whenDefined("hui-root").then(() => {
     const box = this.shadowRoot?.querySelector(".action-items");
     if (!box) return;
     let m = box.querySelector("halcyon-theme-menu");
+    // Another theme menu in the header (an older Halcyon-style setup): with one of its themes on, keep only that one, so a
+    // header never shows two palette buttons that list the same style names. With a Halcyon theme on, both stay.
+    // A dashboard resource named *-theme-menu counts while it is still loading, so the header doesn't show this one first and swap
+    const other = [...box.children].some((x) => x.localName.endsWith("-theme-menu") && x.localName !== "halcyon-theme-menu")
+      || [...document.querySelectorAll("script[src]")].some((x) => /-theme-menu(\.m?js)?([?#]|$)/.test(x.src) && !/halcyon-theme-menu/.test(x.src));
+    // the person's own theme, not the page's: a page that follows it ("match") shows a Halcyon theme either way
+    const theme = this.hass?.selectedTheme?.theme || this.hass?.themes?.default_theme || "";
+    // A dashboard with a theme of its own: picking one here would change your theme everywhere else but not this page,
+    // so the menu steps aside when another menu is there to change yours
+    if (other && (!theme.startsWith("Halcyon ") || window.__halcyonOwnTheme?.())) { m?.remove(); return; }
     if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
     m.hass = this.hass;
   };

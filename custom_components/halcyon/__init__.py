@@ -10,10 +10,11 @@ leaves that part stock instead of breaking startup.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import gzip
 import hashlib
 import logging
-import re
 from pathlib import Path
 from typing import Any
 
@@ -24,10 +25,13 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_THEMES_UPDATED
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
-from .const import CONF_POPUPS, DOMAIN, MODULES, URL_BASE, VERSION
+from .pihole import async_register as _pihole_ws
+from .const import CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
 from .start_page import SNIPPET, MARK
+from .themes import EXTENDS, extend as _extend
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,6 +48,7 @@ DEFAULT_THEME = "default"
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set Halcyon up from its config entry."""
+    _pihole_ws(hass)
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
     # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
@@ -61,9 +66,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # (an update or an edit), and no one needs a hard refresh. The cards module reads its options from its
     # own address (Halcyon pop-ups everywhere).
     popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
+    looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
+    ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
+    extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
     urls = [
-        f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "")
-        + (popups if name == "halcyon-cards.js" else "")
+        f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
         for name in MODULES
     ]
     for url in urls:
@@ -71,7 +78,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     themes = await hass.async_add_executor_job(load_yaml_dict, str(THEMES_FILE))
     unsub = await _async_setup_themes(hass, themes)
-    await _async_patch_start_page(hass)
+    await _async_patch_start_page(hass, urls)
+
+    # again once everything has started: an integration set up after this one may have put its own start page in
+    # place; then the snippet wraps that one too
+    async def _again(_hass: HomeAssistant) -> None:
+        await _async_patch_start_page(_hass, urls)
+
+    entry.async_on_unload(async_at_started(hass, _again))
 
     @callback
     def _unload() -> None:
@@ -81,6 +95,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(_unload)
     return True
+
+
+def _dashboard_themes(text: str) -> dict[str, str]:
+    """Dashboards with a theme of their own: "halcyon-home=Halcyon Glass, /wall/0 = Halcyon Night" gives
+    {"halcyon-home": "Halcyon Glass", "wall": "Halcyon Night"}. Commas and = can't be in a theme name here."""
+    out: dict[str, str] = {}
+    for part in str(text or "").replace("\n", ",").split(","):
+        page, _, theme = part.partition("=")
+        name = page.strip().strip("/").split("/")[0]  # "/wall/0" -> "wall"; only letters, digits, - and _ are kept
+        if name and all(c.isalnum() or c in "-_" for c in name) and theme.strip():
+            out[name] = theme.strip()
+    return out
 
 
 def _compress(folder: Path) -> dict[str, str]:
@@ -170,78 +196,24 @@ async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any]):
     return hass.bus.async_listen(EVENT_THEMES_UPDATED, _ensure)
 
 
-EXTENDS = "halcyon-extends"
-_HEX = re.compile(r"^#([0-9a-fA-F]{6})$")
+class _WithSnippet:
+    """The start page template with the loading-screen snippet added after <head> when it is drawn, and a
+    modulepreload line for each Halcyon script: the browser then fetches them while Home Assistant's own scripts
+    load, instead of only after them, so Halcyon cards draw sooner after a reload."""
+
+    def __init__(self, base, urls: list[str]) -> None:
+        self.base = base
+        self.urls = urls
+
+    def render(self, *args, **kwargs) -> str:
+        html = self.base.render(*args, **kwargs)
+        if MARK in html:
+            return html
+        preload = "".join(f'<link rel="modulepreload" href="{url}">' for url in self.urls if '"' not in url)
+        return html.replace("<head>", "<head>" + SNIPPET + preload, 1)
 
 
-def _rgb(value: str) -> str | None:
-    """'#8e9dff' -> '142, 157, 255', the form Home Assistant's rgba() colours use."""
-    m = _HEX.match(value.strip()) if isinstance(value, str) else None
-    return ", ".join(str(int(m.group(1)[i : i + 2], 16)) for i in (0, 2, 4)) if m else None
-
-
-def _swap(values: dict[str, Any], old: dict[str, Any], new: dict[str, Any], keep: set[str]) -> dict[str, Any]:
-    """Point the base's copies of a changed token at its new value.
-
-    Home Assistant's own colours hold plain values copied from the tokens (primary-color is the accent's hex,
-    the quiet fills are rgba() of it). Wherever the base used a changed token's old value, the new one goes in,
-    as a hex or as its "r, g, b". Keys the short theme sets itself are left as it set them.
-    """
-    pairs = []
-    for key, after in new.items():
-        before = old.get(key)
-        # only colours: a changed number (halcyon-round 1 -> 0.4) must not rewrite every "1" in other values
-        rb, ra = _rgb(before), _rgb(after)
-        if rb and ra and rb != ra:
-            pairs += [(before.strip(), after.strip()), (rb, ra)]
-    if not pairs:
-        return values
-    out = dict(values)
-    for key, value in values.items():
-        if key in keep or not isinstance(value, str):
-            continue
-        for before, after in pairs:
-            if before.startswith("#"):
-                value = re.sub(re.escape(before) + r"(?![0-9a-fA-F])", after, value, flags=re.I)
-            else:
-                value = re.sub(r"(?<![\d.])" + re.escape(before) + r"(?![\d.])", after, value)
-        out[key] = value
-    return out
-
-
-def _extend(themes: dict[str, Any], name: str, seen: tuple[str, ...] = ()) -> dict[str, Any] | None:
-    """Fill a short theme in from the theme it names in halcyon-extends ("Modern" or "Halcyon Modern").
-
-    Its own top-level values apply in light and dark, its own modes win over those, and everything it leaves out
-    comes from the base. A base can itself be short. A missing base, or a loop, leaves the theme as it is.
-    """
-    child = themes[name]
-    base_name = str(child.get(EXTENDS, "")).strip()
-    if base_name and base_name not in themes:
-        base_name = "Halcyon " + base_name
-    base = themes.get(base_name)
-    if not isinstance(base, dict) or base_name == name or base_name in seen:
-        _LOGGER.warning("Halcyon: theme %s extends %r, which was not found; left as is", name, child.get(EXTENDS))
-        return None
-    if EXTENDS in base:
-        base = _extend(themes, base_name, (*seen, name)) or base
-    top = {k: v for k, v in child.items() if k not in ("modes", EXTENDS)}
-    base_top = {k: v for k, v in base.items() if k != "modes"}
-    full: dict[str, Any] = {**_swap(base_top, base_top, top, set(top)), **top}
-    base_modes = base.get("modes") or {}
-    child_modes = child.get("modes") or {}
-    if base_modes:
-        full["modes"] = {}
-        for mode in set(base_modes) | set(child_modes):
-            was = {**base_top, **(base_modes.get(mode) or {})}
-            own = {**top, **(child_modes.get(mode) or {})}
-            full["modes"][mode] = {**_swap(base_modes.get(mode) or {}, was, own, set(own)), **own}
-    elif child_modes:
-        full["modes"] = child_modes
-    return full  # without halcyon-extends: a theme built on this one takes it as it is
-
-
-async def _async_patch_start_page(hass: HomeAssistant) -> None:
+async def _async_patch_start_page(hass: HomeAssistant, urls: list[str] | None = None) -> None:
     """Add the loading-screen snippet to the start page template Home Assistant keeps in memory."""
     try:
         view = next(
@@ -251,17 +223,27 @@ async def _async_patch_start_page(hass: HomeAssistant) -> None:
             _LOGGER.warning("Halcyon: Home Assistant's start page was not found, left as is")
             return
 
-        def _read() -> str:
-            with (frontend._frontend_root(view.repo_path) / "index.html").open(encoding="utf8") as file:
-                return file.read()
+        # Another integration may already have put its own template in place (another loading-screen patch, for
+        # one): wrap whatever is there, so both run, instead of reading the file again and replacing theirs.
+        base = getattr(view, "_template_cache", None)
+        if isinstance(base, _WithSnippet):
+            if urls is not None and base.urls != urls:  # the options changed the addresses
+                base.urls = urls
+                frontend._async_render_index_cached.cache_clear()
+            return
+        if base is None:
+            def _read() -> str:
+                with (frontend._frontend_root(view.repo_path) / "index.html").open(encoding="utf8") as file:
+                    return file.read()
 
-        text = await hass.async_add_executor_job(_read)
-        if MARK in text:
-            return
-        if text.count("<head>") != 1:
-            _LOGGER.warning("Halcyon: unexpected start page layout, left as is")
-            return
-        view._template_cache = jinja2.Template(text.replace("<head>", "<head>" + SNIPPET, 1))
+            text = await hass.async_add_executor_job(_read)
+            if MARK in text:
+                return
+            if text.count("<head>") != 1:
+                _LOGGER.warning("Halcyon: unexpected start page layout, left as is")
+                return
+            base = jinja2.Template(text)
+        view._template_cache = _WithSnippet(base, urls or [])
         frontend._async_render_index_cached.cache_clear()
     except Exception:  # noqa: BLE001  internal API: never break startup over a cosmetic patch
         _LOGGER.warning("Halcyon: could not patch the start page, left as is", exc_info=True)
