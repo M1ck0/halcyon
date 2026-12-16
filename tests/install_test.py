@@ -4,7 +4,10 @@ Run inside the Home Assistant container with the config folder at /cfg (see .git
 Pass "restart" for the second boot, which checks that a Halcyon house default survives a restart.
 """
 import asyncio
+import gzip
+import json
 import sys
+from pathlib import Path
 
 import aiohttp
 
@@ -13,6 +16,7 @@ from homeassistant.runner import RuntimeConfig
 
 CFG = "/cfg"
 PORT = 8199
+VERSION = json.loads((Path(CFG) / "custom_components/halcyon/manifest.json").read_text())["version"]
 results = {}
 
 
@@ -91,6 +95,20 @@ async def main():
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
+
+    # an edited script shows after a reload of the entry, without a restart: new address, new gzip copy
+    def card_url():
+        return next((u for u in hass.data["frontend_extra_module_url"].urls if "halcyon-theme-menu.js" in u), "")
+    before = card_url()
+    check("addresses carry the version and a hash", f"?v={VERSION}-" in before, before)
+    src = Path(CFG) / "custom_components/halcyon/frontend/halcyon-theme-menu.js"
+    src.write_text(src.read_text() + "\n// edited by the install test\n")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    after = card_url()
+    check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
+    gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
+    check("an edit refreshes the gzip copy after a reload", gz.endswith("// edited by the install test\n"))
 
     await hass.async_stop()
     failed = [k for k, v in results.items() if not v]

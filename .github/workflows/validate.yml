@@ -27,6 +27,23 @@ jobs:
         with:
           category: integration
 
+  files:
+    # Catches broken files before anyone installs them: every script parses, the themes match in light and dark,
+    # and the style sheet's blocks are well formed. Needs no Home Assistant.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scripts parse
+        run: |
+          for f in custom_components/halcyon/frontend/*.js; do
+            cp "$f" "${RUNNER_TEMP}/$(basename "$f" .js).mjs"
+            node --check "${RUNNER_TEMP}/$(basename "$f" .js).mjs" && echo "ok $f"
+          done
+      - name: Themes and style sheet
+        run: |
+          python3 -c "import yaml" 2>/dev/null || sudo apt-get install -y -q python3-yaml
+          python3 tests/check_files.py
+
   install:
     # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page
     runs-on: ubuntu-latest

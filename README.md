@@ -326,6 +326,8 @@ customElements.define("my-card", MyCard);
 
 `data-act` can be `more` (the pop-up), `toggle`, `nav` (with `data-path`) or `call` (with `data-svc`), so most cards need no event code. Your card gets the shared look (`.bubble`, `.muted`, `.disp`, `.glass`), the skies (`Halcyon.SKY`), and the `color`, `css` and `more_info` options.
 
+**Changing Halcyon itself.** Edit the files in `custom_components/halcyon/frontend`, then reload Halcyon (Settings > Devices & services > Halcyon > ⋮ > Reload) and refresh the page. Each script's address changes with its contents, so there's no restart and no hard refresh. Edits to `halcyon-ui.css` show after a refresh alone. If a card can't draw, it says why in its place instead of staying blank, and the browser console warns about option names that are one or two letters off.
+
 ## Requirements
 
 Home Assistant 2026.12 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.

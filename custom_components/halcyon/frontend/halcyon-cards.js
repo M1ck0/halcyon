@@ -44,6 +44,9 @@
     .sky .muted { color:rgba(255,255,255,.78); }
     .glass { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
     .empty { padding:20px; }
+    .oops { padding:16px 20px; display:grid; gap:4px; }
+    .oops b { color:var(--error-color, #db4437); }
+    .oops small { color:var(--halcyon-muted, var(--secondary-text-color)); }
   `;
   // Skies drawn in CSS: no photos to download or license
   const SKY = `
@@ -80,6 +83,56 @@
   const ADOPT = "adoptedStyleSheets" in ShadowRoot.prototype && "replaceSync" in CSSStyleSheet.prototype;
   const SHEETS = new Map(); // kind of card -> its parsed styles
   const DOT = (el) => (el.localName === "input" ? 10 : el.classList.contains("slider") ? 13 : 11);
+  // "Halcyon Weather card" from halcyon-weather-card, for messages
+  const cardName = (tag) => "Halcyon " + tag.replace(/^halcyon-/, "").replace(/-card$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " card";
+  // Options every card takes, besides the ones in its editor
+  const SHARED = ["type", "color", "color_ink", "css", "more_info", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
+  const schemaFields = (schema, out = []) => {
+    for (const f of schema || []) { if (f.name) out.push(f); if (f.schema) schemaFields(f.schema, out); }
+    return out;
+  };
+  const near = (a, b) => { // true when a and b are at most two edits apart, such as forcast and forecast
+    if (Math.abs(a.length - b.length) > 2) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length] <= 2;
+  };
+  const warned = new Set();
+  // Checks a card's settings against its editor. A main device of the wrong kind (a light given to the weather card)
+  // stops the card with a clear message, which Home Assistant shows in place of the card. Other entities of an
+  // unexpected kind, and an option name one or two letters off a real one, get a hint in the console, since the card
+  // would otherwise ignore them without a word.
+  const checkConfig = (cls, tag, c) => {
+    let fields;
+    try { fields = schemaFields(cls.getConfigForm?.()?.schema); } catch { return; }
+    if (!fields?.length) return;
+    for (const f of fields) {
+      const want = f.selector?.entity?.domain, v = c[f.name];
+      if (!want || v == null) continue;
+      const domains = [want].flat();
+      for (const id of [v].flat()) {
+        if (typeof id !== "string" || !id.includes(".")) continue;
+        const d = id.slice(0, id.indexOf("."));
+        if (domains.includes(d)) continue;
+        const msg = `${f.name}: ${id} is a ${d} entity, and this card expects ${domains.map((x) => "a " + x).join(" or ")} entity`;
+        // the card's main device of the wrong kind can't be drawn; anywhere else the card may still cope, so only hint
+        if (f.required && f.name === "entity" && !domains.includes("sensor")) throw new Error(msg);
+        if (!warned.has(tag + msg)) { warned.add(tag + msg); console.warn(`Halcyon: ${cardName(tag)}: ${msg}.`); }
+      }
+    }
+    const known = new Set([...fields.map((f) => f.name), ...SHARED, ...(cls.options || [])]);
+    for (const key of Object.keys(c)) {
+      if (known.has(key) || key.length < 4) continue;
+      const guess = [...known].find((k) => near(key, k));
+      if (!guess || warned.has(tag + key)) continue;
+      warned.add(tag + key);
+      console.warn(`Halcyon: ${cardName(tag)} doesn't know the option "${key}". Did you mean "${guess}"?`);
+    }
+  };
   class HalcyonCard extends HTMLElement {
     constructor() {
       super();
@@ -93,6 +146,7 @@
     setConfig(config) {
       if (!config) throw new Error("Invalid configuration");
       this._check?.(config);
+      checkConfig(this.constructor, this.localName, config);
       this._c = { ...config };
       this._sig = null;
       this._paint();
@@ -126,8 +180,8 @@
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
       const col = this._c.color ? `:host { --halcyon-on:${this._c.color}; --halcyon-accent:${this._c.color}; --halcyon-on-ink:${this._c.color_ink || "#111"}; }` : "";
-      const own = col + (this._c.css || ""), r = this.shadowRoot;
-      if (!ADOPT) { r.innerHTML = `<style>${BASE}${this.constructor.css || ""}${own}</style><ha-card>${this._html()}</ha-card>`; }
+      const own = col + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      if (!ADOPT) { r.innerHTML = `<style>${BASE}${this.constructor.css || ""}${own}</style><ha-card>${html}</ha-card>`; }
       else {
         // The card's styles are parsed once per kind of card and shared by every copy; only a card's own color and css get a sheet of their own
         let sh = SHEETS.get(this.constructor);
@@ -136,7 +190,7 @@
         if (this._ownCss !== own) { this._ownCss = own; try { this._own.replaceSync(own); } catch { this._own.replaceSync(""); } }
         const list = r.adoptedStyleSheets;
         if (list[0] !== sh || list[1] !== this._own) r.adoptedStyleSheets = [sh, this._own, ...list.filter((s) => s !== sh && s !== this._own)];
-        r.innerHTML = `<ha-card>${this._html()}</ha-card>`;
+        r.innerHTML = `<ha-card>${html}</ha-card>`;
       }
       this.shadowRoot.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
       // Sliders keep --n, the number of whole dots that fit across them (the Dot style draws them as dots), so the lit part
@@ -145,6 +199,17 @@
       this._ro.disconnect();
       this.shadowRoot.querySelectorAll(".slider, .vol > .bar, input.vol").forEach((el) => this._ro.observe(el));
     }
+    // A card that fails to draw shows what went wrong in its place, instead of staying blank (logged once per message)
+    _safeHtml() {
+      try { return this._html(); } catch (err) {
+        const name = cardName(this.localName), msg = String(err?.message || err);
+        if (this._oops !== msg) { this._oops = msg; console.error(`Halcyon: ${name} could not be drawn.`, err); }
+        return `<div class="oops" role="alert"><b>${esc(name)} could not be drawn</b><span>${esc(msg)}</span>`
+          + `<small>Check the card's settings. If they look right, run Halcyon.report() in the browser console and add it to an issue.</small></div>`;
+      }
+    }
+    // The message for an entity the card was given that Home Assistant doesn't have
+    _missing(id) { return `<div class="empty muted">${esc(id || "No entity")} is not in Home Assistant. Check the ID, or pick it in the card editor.</div>`; }
     _redraw() { this._sig = null; this._paint(); }
     _fire(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true })); }
     // Tapping opens the Halcyon pop-up; more_info: home-assistant in a card's config opens Home Assistant's own instead
@@ -284,6 +349,7 @@
 
   // ---------- Weather: the sky of the current condition, the temperature and the next five days, or a compact line
   class WeatherCard extends HalcyonCard {
+    static options = ["videos"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "weather" } } }, { name: "name", selector: { text: {} } },
@@ -324,7 +390,7 @@
     _extra() { return new Date().getHours(); }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       const a = s.attributes, h = new Date().getHours(), lang = this._h.locale?.language || navigator.language, compact = this._c.forecast === false;
       let sky = WX_SKY[s.state] || "cloud";
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
@@ -462,7 +528,7 @@
     }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       if (this._c.dial === "ticks") return this._ticks(s);
       const a = s.attributes, lo = num(a.min_temp, 7), hi = num(a.max_temp, 35), dual = a.temperature == null && a.target_temp_low != null;
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN;
@@ -578,7 +644,7 @@
     _change(ev) { if (ev.target.classList.contains("vol")) this._call("media_player.volume_set", { entity_id: this._c.entity, volume_level: ev.target.value / 100 }); }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       const a = s.attributes, off = ["off", "unavailable", "standby"].includes(s.state), playing = s.state === "playing";
       const pic = a.entity_picture_local || a.entity_picture;
       const title = a.media_title || (off ? "Off" : "Nothing playing"), sub = a.media_artist || a.media_album_name || a.app_name || a.media_series_title || "";
@@ -682,6 +748,7 @@
   // ---------- Energy: today or this week, a bar for each day or hour, the cost, and which devices used it (Home Assistant's long-term statistics)
   const E_COLORS = ["var(--halcyon-accent, var(--primary-color))", "#3ec46d", "#f5a524", "#e5484d", "#4aa3ff", "#b27cff"];
   class EnergyCard extends HalcyonCard {
+    static options = ["statistic"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-energy-card", entity: stub(hass, ["sensor"], (s) => s.attributes.device_class === "energy")[0], power: stub(hass, ["sensor"], (s) => s.attributes.device_class === "power")[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "sensor", device_class: "energy" } } },
@@ -800,7 +867,7 @@
     }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       const pts = [...(this._pts || []), num(s.state)].filter(Number.isFinite);
       let path = "", area = "";
       if (pts.length > 1) {
@@ -981,7 +1048,7 @@
     }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       const on = s.state === "on", pct = on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0;
       const rgb = s.attributes.rgb_color, col = on && rgb ? `rgb(${rgb.join(",")})` : "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
       // the label on the fill: dark on a light colour, light on a dark one; on the bare track, the normal text colour
@@ -1062,7 +1129,7 @@
     _deps() { return [this._c.entity, this._c.battery]; }
     _html() {
       const s = this._s(this._c.entity);
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} not found</div>`;
+      if (!s) return this._missing(this._c.entity);
       const bat = num(this._s(this._c.battery)?.state ?? s.attributes.battery_level), busy = ["cleaning", "returning"].includes(s.state);
       const ST = { cleaning: "Cleaning", docked: "Docked", idle: "Idle", paused: "Paused", returning: "Going home", error: "Needs help" };
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="vacuum.${svc}" data-e="${esc(this._c.entity)}"><ha-icon icon="${icon}"></ha-icon><small>${label}</small></button>`;
@@ -1391,6 +1458,7 @@
     return card._call("remote.send_command", { entity_id: rId, command: code, ...(device ? { device } : {}) });
   };
   class RemoteCard extends HalcyonCard {
+    static options = ["apps", "commands", "device"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) {
       const r = stub(hass, ["remote"])[0], reg = hass?.entities || {}, dev = reg[r]?.device_id;
       const media = dev ? Object.keys(reg).find((id) => id.startsWith("media_player.") && reg[id].device_id === dev) : undefined;
@@ -1509,6 +1577,7 @@
   };
 
   class ControlCard extends HalcyonCard {
+    static options = ["apps", "close", "commands", "media"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-control-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm() {
       return { schema: [
@@ -2126,6 +2195,7 @@
   const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 
   class NetworkCard extends HalcyonCard {
+    static options = ["hours"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) {
       const rates = stub(hass, ["sensor"], (s) => s.attributes.device_class === "data_rate");
       return { type: "custom:halcyon-network-card", download: rates.find((i) => /down|recv|receiv|in\b/i.test(i)) || rates[0], upload: rates.find((i) => /up|sent|send|out\b/i.test(i)) || rates[1] };
@@ -2213,7 +2283,7 @@
     }
     _html() {
       const c = this._c;
-      if (!this._s(c.download)) return `<div class="empty muted">${esc(c.download)} not found</div>`;
+      if (!this._s(c.download)) return this._missing(c.download);
       return c.detail ? this._page() : this._small();
     }
     _small() {
