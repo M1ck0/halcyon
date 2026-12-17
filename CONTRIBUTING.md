@@ -124,7 +124,7 @@ All in `frontend/halcyon-cards.js`:
 
 1. A device's blocks come from `_<domain>Blocks(s)` (such as `_climateBlocks`), or `_genericBlocks(s)` for any other kind. Each returns an object from block name to HTML. A block that works on any device goes in the `own` map in the control card's draw code instead.
 2. The default order for a kind of device is in `CTL_SECTIONS`.
-3. Add the block's name to the `sections` options in the control card's `getConfigForm()`, so the visual editor offers it.
+3. Add the block's name to the `sections` options in the Adaptive card's `getConfigForm()`, so the visual editor offers it.
 4. Add a row to the blocks table in [docs/device-panels.md](docs/device-panels.md).
 5. Panels fill themselves in from what Home Assistant knows about the device. Find readings and modes from the device's own entities and attributes, never from a brand's entity names, so the panel works with other brands too.
 

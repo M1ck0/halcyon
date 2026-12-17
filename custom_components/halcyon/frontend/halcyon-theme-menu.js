@@ -36,6 +36,28 @@ button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-str
 .list i { flex:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
 `;
 
+// Gradients, a soft shine on coloured buttons and tiles: each style has its own default (on in Modern and Night), and the
+// person can turn it on or off for every style. Kept on their account with their other Home Assistant settings, and in this
+// browser too, so the page paints it at once on the next load.
+const GRADS = [["auto", "Auto"], ["on", "On"], ["off", "Off"]];
+const gradSheet = new CSSStyleSheet();
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, gradSheet];
+let userData = {}, grad = localStorage.getItem("halcyon-gradients") || "auto";
+const paintGrad = () => { gradSheet.replaceSync(grad === "on" || grad === "off" ? `:root { --halcyon-gradients-pick: ${grad}; }` : ""); localStorage.setItem("halcyon-gradients", grad); };
+paintGrad();
+const conn = () => document.querySelector("home-assistant")?.hass?.connection;
+(async () => {
+  for (let i = 0; i < 240 && !conn(); i++) await new Promise((r) => setTimeout(r, 250));
+  try {
+    userData = (await conn()?.sendMessagePromise({ type: "frontend/get_user_data", key: "halcyon" }))?.value || {};
+    if (userData.gradients && userData.gradients !== grad) { grad = userData.gradients; paintGrad(); }
+  } catch (e) { /* an older Home Assistant: this browser keeps it */ }
+})();
+const saveGrad = (g) => {
+  grad = g; paintGrad(); userData = { ...userData, gradients: g };
+  conn()?.sendMessagePromise({ type: "frontend/set_user_data", key: "halcyon", value: userData }).catch(() => {});
+};
+
 class HalcyonThemeMenu extends HTMLElement {
   constructor() {
     super();
@@ -66,6 +88,8 @@ class HalcyonThemeMenu extends HTMLElement {
       if (b.dataset.mode) {
         const m = b.dataset.mode;
         this._fire({ dark: m === "dark" ? true : m === "light" ? false : undefined });
+      } else if (b.dataset.grad) {
+        saveGrad(b.dataset.grad);
       } else if (b.dataset.style) {
         this._pick = b.dataset.style;
         this._fire({ theme: this._pick });
@@ -101,6 +125,8 @@ class HalcyonThemeMenu extends HTMLElement {
     this._p.innerHTML = `<div class="h">Light or dark</div><div class="seg" role="radiogroup">${MODES.map(([k, l]) =>
       `<button class="${k === mode && !fixed ? "on" : ""}" data-mode="${k}" ${fixed ? "disabled" : ""}>${l}</button>`).join("")}</div>
       <div class="h">Style</div><div class="list" role="radiogroup">${styles}</div>
+      <div class="h">Gradients</div><div class="seg" role="radiogroup">${GRADS.map(([k, l]) =>
+      `<button class="${k === grad ? "on" : ""}" role="radio" aria-checked="${k === grad}" data-grad="${k}">${l}</button>`).join("")}</div>
       <div class="note">Yours on every device you sign in on</div>`;
   }
 }

@@ -8,6 +8,10 @@
 
 Halcyon cards open the pop-up when you tap a device. Air conditioners, TVs, vacuums and the other devices with a [device panel](device-panels.md) get that panel. Lights get a brightness slider and colours, sensors a chart, and alarms their arm buttons. On a phone it slides up from the bottom. The **All settings** line at the end opens Home Assistant's own pop-up.
 
+![Tapping the Living room heating on the Devices card opens its panel; tapping the Cinema projector opens its player](screenshots/popup-open.gif)
+
+<img src="screenshots/popup-phone.gif" width="280" alt="On a phone, tapping the Living room heating slides its panel up from the bottom">
+
 - [Turn it on](#turn-it-on)
 - [Your own pop-ups](#your-own-pop-ups)
 - [Pop-ups on single cards](#pop-ups-on-single-cards)

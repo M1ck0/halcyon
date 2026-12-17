@@ -4,10 +4,60 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Visual editor
+
+- **Simple and All settings.** The editor opens with the settings most people need, Style, and any part you've already set. **All settings** shows the rest, and the choice is kept in your browser.
+- **Click the preview to edit.** Click a device, a reading or a title in the preview and the editor opens and outlines its setting.
+- On the Adaptive card, clicking a reading or button in the preview now opens that entity's own row under What it shows, not the Main control field.
+- **New editor guide.** The visual editor page now walks through the whole editor with pictures in the Modern, Tactile and Mission themes, and lists what each card's editor has. Short GIFs show clicking the card to find a setting, switching a part between its states, and Now, On and Off. The pop-up page shows it opening on a computer and on a phone, and the Favourites page shows a favourite going from a tap to playing. The Adaptive card page has a section on its editor and on adding it.
+- **See a part in each state.** Opening a part such as the Welcome card's Now playing outlines it in the preview and lets you see it with nothing playing, with everything playing, or turned into the player.
+- A banner above the preview says you can click the card. The bar with the editor's parts is now a rounded tray.
+- In the Add card list, the Adaptive card says what it does instead of showing one thermostat.
+- **Plain words.** Labels and help lines no longer say entity, template, sensor, script or YAML where everyday words work, and give an example where one helps.
+- Text boxes of several lines, such as the Welcome card's message, look like the other fields instead of a greyed-out box.
+- The People card's Zones and its own styles had the label "People". They now have their own names.
+- Glass: opening a list in a picker no longer blurs the whole screen, and the list itself is frosted so it stays readable.
+- The Welcome card's player no longer puts the progress bar over the poster when the card is short.
+- On a phone, the editor's preview shows the whole card again. It was sized while the dialog was still opening, and before the tip banner was counted, so the bottom of a tall card was cut off.
+- The TV view's app logo is centred again, and the Media card's cover shows the middle of a tall poster, not its top.
+
+### Themes
+
+- **Gradients in every style.** A soft shine on buttons and tiles in colour, now the same on every coloured part. It's on by default in Modern and Night, as before, and off in the other styles. **Gradients** in the theme menu turns it on or off for every style, kept on your account, and **Gradients** in a card's Style does it for one card. On cards with Now, On and Off it sits under Style > When on.
+
+### Fixes
+
+- The pause icon sits in the middle of the big play button.
+- A thermostat in heat mode with the room already warmer no longer says it's cooling. It says it waits, and the other way round for cooling.
+- The dot on a temperature scale stays on the bar when the reading is past either end.
+- The 24-hour chart under a temperature shows hours only ("6 AM"), so the labels fit on a phone, and the day's low and high fit their tile.
+- An entity named like its device ("Robot Robot") shows the name once.
+- Entities without an icon of their own show one for their kind, such as a bulb or a camera, instead of the same placeholder.
+- The energy card no longer starts a line with a stray dot.
+
+### Favourites card
+
+- **A new card for your favourite music.** Playlists, stations and albums as pictures. A tap asks which speaker plays it, with what each one plays now, so you keep one list instead of a copy per speaker. Pick several speakers or play it everywhere, grouped so they play in step where the speakers allow it. Pick favourites from your media in the editor, and the picture comes with them. It has [a guide of its own](docs/favorites.md).
+- **Apps and links on TVs.** A favourite can be a link or ID you type, or an app to open on a TV. Each TV gets it its own way: Cast, Android TV, ADB, Apple TV, Roku, Samsung, LG and TVs with an app list. YouTube links start the video or playlist where the TV allows it. A favourite without a picture shows its platform's logo.
+- **The editor says what a player needs.** A note above the settings tells you when a player works over ADB, can't play, or can't open the app a favourite asks for.
+
+### Adaptive card
+
+- **The Control card is now the Adaptive card**, and it works out a panel for any device. Pick a device and each of its entities finds a place: the main control at the top, readings as tiles, settings as rows, problem and leak sensors as an alert while they're on, other on/off sensors as chips, and the rest folded under **More**. `halcyon-control-card` still works, so your dashboards need no change.
+- **Change anything it picked.** `entities` moves an entity to another place, hides it, renames it or gives it an icon, and `auto: false` shows only what you list. In the visual editor, **What it shows** has every entity of the device with **Show as**, a name and an icon, and saves only what you change.
+- **Ventilation units with heat recovery** get a picture of the air flow, with the four air temperatures and how much heat the unit keeps. The card spots them from the names of their temperatures, in six languages, and `profile` and `role` fix it when it doesn't.
+- **Your own picture.** Upload an image in the editor, or give a link, and pin live readings onto it with sliders for where each one goes. A tap on a pin opens the entity.
+- **An editor that shows what the card did.** What it shows sorts entities by where they really are, with **Show as** on each one and a line saying why when one moved (no room for another tile, a block left out, already on your picture). Pins are edited beside the preview with sliders. More settings only lists what the kind of device uses, and every block can be picked in Blocks.
+- **Long tile names wrap** onto a second line beside the tile's picture, and a long value with its unit gets smaller to fit.
+- **Your own actions.** Buttons and the top button take Home Assistant's own tap actions, picked in the editor, and a button can show only in some states. The top button can do one thing, another while the device is on, and its own thing in any state you list, such as clean a favourite area, pause, then resume.
+- **Covers, valves and locks** get open, stop and close (only what the device supports), or lock and unlock.
+
 ### Docs
 
+- **The readme now shows the Adaptive and Favourites cards**, and the device panels guide is now called The Adaptive card.
 - **An accessibility statement** in [ACCESSIBILITY.md](ACCESSIBILITY.md): what Halcyon aims for, what works by keyboard today, the barriers we know about with workarounds, and how to report one. A new issue form, **Accessibility barrier**, asks for what's needed without asking about disabilities.
 - **The pull request checklist** asks for a keyboard check, a focus ring, names for controls, and reduced motion.
+- **A guide to setting up ADB** in [docs/adb.md](docs/adb.md), for anyone new to it: developer options, the prompt on the TV, and what to do when it stops working. The editor's ADB note links to it.
 
 ## 1.4.0 (2026-12-17)
 

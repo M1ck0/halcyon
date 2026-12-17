@@ -1,6 +1,6 @@
 # Cards
 
-Halcyon has nineteen cards. Each has a visual editor: press **Add card** and type "Halcyon". Every option on this page is in the form, with a line of help under it, and the rarer ones are under **More settings** at the end. [The visual editor](visual-editor.md) shows how the form works: the jump bar, the preview at **Mobile**, **Tablet**, **Desktop** and **Wide** sizes, the **Style** part, and lists you edit as rows. A screen-size rule under **Visibility** shows as ticks when it uses Home Assistant's own sizes.
+Halcyon has twenty cards. Each has a visual editor: press **Add card** and type "Halcyon". Every option on this page is in the form, with a line of help under it, and the rarer ones are under **More settings** at the end. [The visual editor](visual-editor.md) shows how the form works: the jump bar, the preview at **Mobile**, **Tablet**, **Desktop** and **Wide** sizes, the **Style** part, and lists you edit as rows. A screen-size rule under **Visibility** shows as ticks when it uses Home Assistant's own sizes.
 
 This page lists what each card shows and the options you'll reach for first, then the options every card shares.
 
@@ -11,8 +11,9 @@ This page lists what each card shows and the options you'll reach for first, the
 - [The remote](#the-remote)
 - [Weather videos](#weather-videos)
 - [The network page](#the-network-page)
+- [Favourites](#favourites)
 
-Related: [Device panels](device-panels.md), [The Halcyon pop-up](popup.md), [The six-device card](devices-card.md), [Phones](phones.md).
+Related: [The Adaptive card](device-panels.md), [The Favourites card](favorites.md), [The Halcyon pop-up](popup.md), [The six-device card](devices-card.md), [Phones](phones.md).
 
 <details><summary>Energy, security and more, in all ten themes</summary>
 
@@ -29,10 +30,11 @@ Related: [Device panels](device-panels.md), [The Halcyon pop-up](popup.md), [The
 | `halcyon-network-card` | Download and upload now with a line of the last hours, ping, speed test and data used. With `detail: true` it is a whole network page. See [The network page](#the-network-page) | `download`, `upload`, `latency`, `speedtest_download`, `data`, `detail`, `navigation_path` |
 | `halcyon-devices-card` | Your devices in one panel, with a tab for each room and a search field | `entities` (each may take `data`, see below), `style`, `tabs`, `search`, `columns`, `rows` |
 | `halcyon-room-card` | A room's temperature and humidity, and a button for each device | `name`, `icon`, `temperature`, `humidity`, `entities`, `navigation_path` |
-| `halcyon-control-card` | A full panel for one device: an AC, heater, fan, purifier, humidifier, TV or vacuum. See [Device panels](device-panels.md) | `entity`, `name`, `area`, `sections`, `tiles`, `rows`, `buttons`, `bars`, `alerts`, `weather`, `remote` |
+| `halcyon-adaptive-card` | A full panel for any device, worked out from what it has: an AC, heater, fan, purifier, TV, vacuum, ventilation unit or anything else. `halcyon-control-card` is its old name and still works. See [Device panels](device-panels.md) | `device`, `entity`, `entities`, `profile`, `auto`, `name`, `area`, `sections`, `tiles`, `rows`, `buttons`, `bars`, `alerts`, `weather`, `remote` |
 | `halcyon-climate-card` | A dial for a thermostat or air conditioner, with its modes. The dial is an arc or a ring of ticks | `entity`, `dial` |
 | `halcyon-remote-card` | A TV remote: arrows, back, home, volume and your apps | `entity`, `media`, `apps`, `commands` |
 | `halcyon-media-card` | Artwork, title, progress, controls and volume. With `detail: true` it is a whole media page: what you watched last, filters by kind, and Continue watching and Watched, from a sensor's `recent` list | `entity`, `detail`, `recent`, `play`, `actions` |
+| `halcyon-favorites-card` | Pictures of your favourite playlists, stations and albums. A tap asks which speaker plays it. See [The Favourites card](favorites.md) | `favorites`, `speakers`, `size` |
 | `halcyon-page-card` | A whole page from any card: a header with a title, a status line (a template works) and a button, the card on the left, and a device panel (`side`) with more cards (`more`) on the right. On a phone the card keeps the shape set by `aspect` (such as `16/9`) | `title`, `subtitle`, `status`, `button`, `card`, `flat`, `side`, `more`, `aspect` |
 | `halcyon-modes-card` | Big buttons for scenes and scripts, or one for each option of a dropdown helper | `entities`, `entity`, `options`, `title`, `columns` |
 | `halcyon-energy-card` | Today or this week, a bar for each hour or day, the cost, and which devices used the most | `entity`, `power`, `devices`, `price`, `cost`, `tariff`, `detail` (a whole energy page) |
@@ -58,9 +60,9 @@ The cards on the Home layout and on the example pages are ordinary Halcyon cards
 | Halcyon Compact weather | Today's weather without the next five days (Weather) |
 | Halcyon Network totals | Speed now and data used today, this week and this month (Network) |
 | Halcyon Network page | A whole page about your network (Network) |
-| Halcyon Ad blocking | Pi-hole's numbers, chart and top lists (Control) |
+| Halcyon Ad blocking | Pi-hole's numbers, chart and top lists (Adaptive) |
 | Halcyon Ad blocking page | The same, as a page with pause buttons and the busiest devices beside it (Page) |
-| Halcyon Server | CPU, memory and disk from the System Monitor integration, and updates waiting (Control) |
+| Halcyon Server | CPU, memory and disk from the System Monitor integration, and updates waiting (Adaptive) |
 | Halcyon Server page | The server on the left and your network on the right (Page) |
 
 Data used needs sensors that count bytes and have "today", "week" or "month" in their ID, such as the ones the Utility Meter helper makes. The ad blocking cards need the Pi-hole integration. If a device is missing, the card says what to pick.
@@ -198,3 +200,7 @@ entities: [sensor.pi_hole_ads_blocked_today, sensor.pi_hole_dns_queries_today]
 ```
 
 The page shows the speeds now with the peak and average, a line of the last hour, day or week, the last speed test with a button to run a new one, the data used, any extra rows you add, and the devices your router sees as home. `devices` picks your own list or a sensor that counts them. Speeds show in bits (Mbit/s); `bytes: true` shows MB/s.
+
+## Favourites
+
+The Favourites card has a guide of its own: **[The Favourites card](favorites.md)**. It covers picking music from your media, choosing the speaker, playing on several at once, and every option.
