@@ -322,10 +322,27 @@
     const colW = Math.min(maxW, (W - pad - (cols - 1) * gap) / cols), s = Math.min(span || 1, cols);
     return Math.round(s * colW + (s - 1) * gap);
   };
+  const TIP = `<ha-icon icon="mdi:cursor-default-click-outline"></ha-icon><span><b>Tip:</b> click a device or any part of the card below to go straight to its setting.</span>`;
+  addEventListener("halcyon-preview-part", (e) => fit(e.detail));
   const fit = (dlg) => {
     const root = dlg.shadowRoot, pv = root?.querySelector(".element-preview");
     const sec = pv?.querySelector(":scope > hui-section");
-    if (!sec) { pv?.querySelector(".hx-size")?.remove(); return; }
+    if (!sec) { pv?.querySelector(".hx-size")?.remove(); pv?.querySelector(".hx-tipb")?.remove(); return; }
+    // a card that finishes drawing after this ran (pictures, a late state), or a preview box that gets its phone height
+    // limit later, changes the sizes: fit again then. Settles at once:
+    // the size it reaches is the one it was fitted for, and the zoom is rounded so it can't creep
+    if (!sec.__hxRO) { sec.__hxRO = new ResizeObserver(() => requestAnimationFrame(() => fit(dlg))); sec.__hxRO.observe(sec); sec.__hxRO.observe(pv); }
+    const ro = sec.__hxRO;
+    // over a Halcyon card's preview: a banner saying its parts can be clicked to find their setting
+    let tip = pv.querySelector(":scope > .hx-tipb");
+    if (/^custom:halcyon-/.test(dlg._cardConfig?.type || "")) {
+      if (!tip) {
+        tip = document.createElement("div"); tip.className = "hx-tipb";
+        tip.innerHTML = TIP;
+      }
+      if (tip.nextElementSibling !== sec) sec.before(tip);
+      if (!tip.__hxSeen) { tip.__hxSeen = true; ro.observe(tip); } // (its text wraps once styled: fit again then)
+    } else { tip?.remove(); tip = null; }
     let bar = pv.querySelector(":scope > .hx-size");
     if (!bar) {
       bar = document.createElement("div");
@@ -357,6 +374,17 @@
         .hx-size button[aria-pressed=true] { background:var(--card-background-color, #fff); color:var(--primary-text-color); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.18); }
         .hx-size button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
         .hx-size + hui-section, .element-preview > hui-section { margin-inline:auto; }
+        .hx-tipb { display:flex; align-items:center; gap:12px; box-sizing:border-box; width:100%; margin:0 0 14px; padding:11px 14px; border-radius:calc(14px * var(--halcyon-round, 1));
+          font-size:13px; line-height:1.4; color:var(--halcyon-text, var(--primary-text-color)); --mdc-icon-size:22px;
+          background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, transparent); border:1px solid color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 38%, transparent); }
+        .hx-tipb ha-icon { flex:none; color:var(--halcyon-accent-text, var(--halcyon-accent, var(--primary-color))); }
+        .hx-tipb b { font-weight:600; }
+        .hx-tipb.part { flex-wrap:wrap; row-gap:8px; } .hx-tipb.part > span:not(.hx-pst) { flex:1 1 auto; }
+        .hx-pst { display:flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:18px; background:color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+        .hx-pst button { height:30px; padding:0 12px; border:0; border-radius:999px; background:none; color:var(--primary-text-color); font:inherit; font-size:12.5px; font-weight:500; cursor:pointer; }
+        .hx-pst button:hover { background:color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+        .hx-pst button[aria-pressed=true] { background:var(--card-background-color, #fff); color:var(--primary-text-color); font-weight:650; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+        .hx-pst button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
         .content { container-type:inline-size; }
         /* beside the form: never taller than the dialog shows, the card scaled to fit, so its end is never under the buttons */
         .content > .element-preview { max-height:max(300px, calc(100dvh - 250px)); overflow:hidden !important; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; }
@@ -366,6 +394,7 @@
           .content > .element-preview { order:-1; position:static !important; flex-basis:100%; max-height:46dvh; overflow:hidden !important;
             margin:0 0 12px !important; padding:10px !important; border-radius:20px !important; }
           .hx-size { margin-bottom:8px; } .hx-size button { height:28px; padding:0 10px; font-size:12px; }
+          .hx-tipb { margin-bottom:8px; padding:8px 12px; font-size:12px; }
         }
         @container (max-width: 440px) { .hx-size span { display:none; } .hx-size button { padding:0 12px; } }
         /* a preview too narrow for the names (a tablet): icons only, the names stay in the tooltip and for screen readers */
@@ -382,8 +411,22 @@
     // on and off: only for cards that have them; the Halcyon cards in the preview are told which to show
     const cards = [], walk = (r) => { for (const el of r.querySelectorAll("*")) { if (el.constructor?.hasStates !== undefined || "hxState" in el) cards.push(el); if (el.shadowRoot && !el.localName.startsWith("halcyon-")) walk(el.shadowRoot); } };
     walk(sec); if (sec.shadowRoot) walk(sec.shadowRoot);
-    const can = cards.some((el) => el.constructor?.hasStates), state = can ? dlg._hxState || "" : "", sb = bar.querySelector(".hx-states");
-    if (sb) { sb.hidden = !can; for (const b of sb.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.state === state)); }
+    // the part open in the form (the editor tells us): its area outlined, and its states offered in the banner
+    const own = cards.find((el) => el.localName?.startsWith("halcyon-")), C = own?.constructor, part0 = dlg._hxPart && C?.previewParts?.[dlg._hxPart];
+    const part = part0 && { ...part0, states: typeof part0.states === "function" ? part0.states(own._c) : part0.states };
+    for (const el of cards) if (el.localName?.startsWith("halcyon-")) { if (part) el.setAttribute("hx-part", dlg._hxPart); else el.removeAttribute("hx-part"); }
+    const can = cards.some((el) => el.constructor?.hasStates) || !!part?.states, state = can ? dlg._hxState || "" : "", sb = bar.querySelector(".hx-states");
+    if (tip) {
+      const key = part?.states ? dlg._hxPart + "|" + state + "|" + part.states.length : "";
+      if (tip._key !== key) {
+        tip._key = key;
+        tip.classList.toggle("part", !!key);
+        tip.innerHTML = !key ? TIP : `<ha-icon icon="mdi:eye-outline"></ha-icon><span><b>${dlg._hxPart}</b> is outlined below. See it as</span>
+          <span class="hx-pst" role="group" aria-label="Preview ${dlg._hxPart} as">${part.states.map(([id, label]) => `<button type="button" data-st="${id}" aria-pressed="${id === state}">${label}</button>`).join("")}</span>`;
+        for (const b of tip.querySelectorAll("button[data-st]")) b.addEventListener("click", () => { dlg._hxState = b.dataset.st; fit(dlg); });
+      }
+    }
+    if (sb) { sb.hidden = !cards.some((el) => el.constructor?.hasStates); for (const b of sb.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.state === state)); }
     for (const el of cards) if ("hxState" in el && el.hxState !== state) el.hxState = state;
     sec.classList.toggle("hx-pretend", !!state);
     const w = sectionWidth(size, dlg._params?.sectionConfig?.column_span);
@@ -397,11 +440,20 @@
     let z = Math.min(1, room / w);
     const maxH = parseFloat(ps.maxHeight);
     if (Number.isFinite(maxH)) {
-      const was = parseFloat(sec.style.zoom) || 1, h = sec.getBoundingClientRect().height / was;
-      const roomH = maxH - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom) - bar.offsetHeight - 8;
+      // layout sizes, not on-screen ones: the dialog scales up as it opens, which would make the card look smaller than it is.
+      // offsetHeight is the card's height before its zoom; the room is what the sizes and the banner above it leave
+      const h = sec.offsetHeight;
+      let above = 0;
+      for (let k = pv.firstElementChild; k && k !== sec; k = k.nextElementSibling) {
+        const ks = getComputedStyle(k);
+        if (ks.display !== "none") above += k.offsetHeight + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom);
+      }
+      const roomH = maxH - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom) - above;
       if (h > 0) z = Math.min(z, roomH / h);
     }
-    sec.style.setProperty("zoom", String(Math.max(0.3, z)));
+    // rounded, and left alone when it hasn't changed: a zoom off in the fifth decimal resizes the card a hair, which would fit again
+    const zz = String(Math.max(0.3, Math.floor(z * 100) / 100));
+    if (sec.style.zoom !== zz) sec.style.setProperty("zoom", zz);
     bar.dataset.width = w;
   };
   customElements.whenDefined("hui-dialog-edit-card").then((cls) => {

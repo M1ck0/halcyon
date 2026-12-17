@@ -6,7 +6,7 @@
   if (window.__halcyonCards) return;
   window.__halcyonCards = true;
 
-  const DOCS = "https://github.com/M1ck0/halcyon#cards";
+  const DOCS = "https://github.com/M1ck0/halcyon#cards", ADB_DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/adb.md";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
   const fmt = (n, d = 0) => (Number.isFinite(n) ? n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
@@ -91,6 +91,23 @@
     humidifier: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)", vacuum: "linear-gradient(160deg,#447cc0 0%,#2f5fd0 100%)",
     lawn_mower: "linear-gradient(160deg,#447cc0 0%,#2f5fd0 100%)", media_player: "linear-gradient(160deg,#be5974 0%,#c0365e 100%)" };
   const KIND_KEYS = [["kind_climate"], ["kind_fan"], ["kind_vacuum"], ["kind_media"], ["kind_lock"]];
+  // the shine on coloured buttons and tiles, the same as halcyon-ui.css sets for the whole page
+  const SHEEN = "linear-gradient(160deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / .16))";
+  // Home Assistant's own icon for an entity with none set: by its kind of reading, then by its domain
+  const DC_ICON = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", power: "mdi:flash", energy: "mdi:lightning-bolt", carbon_dioxide: "mdi:molecule-co2",
+    pm25: "mdi:blur", pm10: "mdi:blur", battery: "mdi:battery", illuminance: "mdi:brightness-5", pressure: "mdi:gauge", voltage: "mdi:sine-wave", current: "mdi:current-ac",
+    gas: "mdi:meter-gas", water: "mdi:water", motion: "mdi:motion-sensor", occupancy: "mdi:home-account", door: "mdi:door", window: "mdi:window-closed-variant",
+    moisture: "mdi:water-alert", smoke: "mdi:smoke-detector", connectivity: "mdi:lan-connect", timestamp: "mdi:clock-outline", monetary: "mdi:cash", speed: "mdi:speedometer" };
+  const DOM_ICON = { light: ["mdi:lightbulb-outline", "mdi:lightbulb-on"], switch: ["mdi:toggle-switch-off-outline", "mdi:toggle-switch"], input_boolean: ["mdi:toggle-switch-off-outline", "mdi:toggle-switch"],
+    sensor: "mdi:eye", binary_sensor: ["mdi:checkbox-blank-circle-outline", "mdi:checkbox-marked-circle"], camera: "mdi:cctv", number: "mdi:ray-vertex", input_number: "mdi:ray-vertex",
+    select: "mdi:format-list-bulleted", input_select: "mdi:format-list-bulleted", update: "mdi:package-up", weather: "mdi:weather-partly-cloudy", alarm_control_panel: "mdi:shield-home",
+    lawn_mower: "mdi:robot-mower", cover: "mdi:window-shutter", sun: "mdi:white-balance-sunny", button: "mdi:gesture-tap-button", input_button: "mdi:gesture-tap-button", scene: "mdi:palette",
+    script: "mdi:script-text", automation: "mdi:robot", person: "mdi:account", device_tracker: "mdi:map-marker", event: "mdi:bell-ring", valve: "mdi:valve", siren: "mdi:alarm-light",
+    remote: "mdi:remote", text: "mdi:form-textbox", input_text: "mdi:form-textbox", date: "mdi:calendar", datetime: "mdi:calendar-clock", time: "mdi:clock-outline", image: "mdi:image",
+    calendar: "mdi:calendar", todo: "mdi:clipboard-list", counter: "mdi:counter", timer: "mdi:timer-outline", zone: "mdi:map-marker-radius", lock: "mdi:lock", fan: "mdi:fan",
+    vacuum: "mdi:robot-vacuum", media_player: "mdi:cast", climate: "mdi:thermostat", water_heater: "mdi:water-boiler", humidifier: "mdi:air-humidifier", conversation: "mdi:forum" };
+  const domIcon = (s, on) => { const dc = DC_ICON[s?.attributes?.device_class], d = DOM_ICON[String(s?.entity_id || "").split(".")[0]];
+    return dc || (Array.isArray(d) ? d[on ? 1 : 0] : d) || "mdi:devices"; };
   const lookCss = (c, C) => {
     const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
     const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
@@ -102,6 +119,9 @@
     const tx = cssVal(k.text); set(["--halcyon-text", "--halcyon-ink", "--primary-text-color"], tx); if (tx) card.push(`color:${tx}`);
     set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], cssVal(k.secondary));
     set(["--halcyon-line", "--ha-card-border-color"], cssVal(k.border));
+    // gradients: this card's own pick over the theme's and the theme menu's
+    if (k.gradients === "on") set(["--halcyon-gradients-pick"], "on"), set(["--hx-g"], SHEEN);
+    else if (k.gradients === "off") set(["--halcyon-gradients-pick"], "off"), set(["--hx-g"], "none");
     for (const [name] of KIND_KEYS) { const kc = cssVal(k[name]); if (kc) { set([`--hx-${name}`], kc); set([`--hx-${name}-ink`], inkFor(kc)); } }
     // a kind's tiles while off (picked under When off > Each kind); a device's own off colour, set on the tile itself, still wins
     let offKinds = "";
@@ -153,7 +173,7 @@
     .dd b { font-weight:calc(var(--halcyon-num-weight, 650) + var(--halcyon-weight-shift, 0)) !important; }
     .bubble { width:40px; height:40px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:20px;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-text-2, var(--primary-text-color)); }
-    .on .bubble, .bubble.on { background:var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .on .bubble, .bubble.on { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .sky { color:#fff; }
     .sky .muted { color:rgba(255,255,255,.92); }
     .glass { background:rgba(12,14,20,.46); border:1px solid rgba(255,255,255,.2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
@@ -201,9 +221,11 @@
   const pretend = (h, mode) => {
     let m = PRETEND.get(h); if (!m) PRETEND.set(h, (m = {}));
     if (m[mode]) return m[mode];
-    const on = mode === "on", states = {};
+    // "on" or "off" for every device, or "on:media_player" for one kind only
+    const [m0, only] = mode.split("+")[0].split(":"), on = m0 === "on", states = {}; // (a "+..." after it is for the card)
     for (const [id, s] of Object.entries(h.states)) {
       const d = id.slice(0, id.indexOf(".")); let st = s.state;
+      if (only && d !== only) { states[id] = s; continue; }
       if (["light", "switch", "fan", "input_boolean", "humidifier", "remote", "siren", "automation"].includes(d)) st = on ? "on" : "off";
       else if (d === "media_player") st = on ? "playing" : "off";
       else if (d === "climate") st = on ? (s.attributes.hvac_modes || []).find((x) => x !== "off") || "heat" : "off";
@@ -217,8 +239,15 @@
   // Spacing in Style: every gap of 6px or more between a card's parts follows --halcyon-gap, so the slider works on every card.
   // Smaller gaps (an icon and its label) stay as they are. Done once per kind of card.
   const SIZED = new Map();
+  // In the editor's preview, a device or a part with a setting of its own shows that it can be clicked: a click opens its setting
+  const PICK_CSS = `:host([hx-pick]) [data-e], :host([hx-pick]) [data-edit] { cursor:pointer; }
+    :host([hx-pick]) [data-e]:hover, :host([hx-pick]) [data-edit]:hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }`;
+  // parts of a card that stand for one of its settings, for a click in the preview: [selector, setting or settings to try in order]
+  const EDIT_PARTS = [["ha-card > .hd h2, ha-card > h1, ha-card > h2, .title, .ttl", ["title", "name"]]];
   const cardCss = (C) => { let c = SIZED.get(C); if (c == null) {
-    c = (BASE + (C.css || "")).replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (m, k, v) =>
+    const shown = Object.entries(C.previewParts || {}).filter(([, x]) => x.sel).map(([t, x]) => `:host([hx-part="${t}"]) :is(${x.sel}) { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; }`).join("");
+    const parts = [...(C.editParts || []), ...EDIT_PARTS].map(([sel]) => sel).join(", "), pick = `:host([hx-pick]) :is(${parts}) { cursor:pointer; } :host([hx-pick]) :is(${parts}):hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; border-radius:6px; }`;
+    c = (BASE + PICK_CSS + pick + shown + (C.css || "")).replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (m, k, v) =>
       v.split(/\s+/).every((x) => parseFloat(x) < 6) ? m : k + v.split(/\s+/).map((x) => parseFloat(x) < 6 ? x : `calc(${x} * var(--halcyon-gap, 1))`).join(" "));
     SIZED.set(C, c); } return c; };
   // Text on tiles in Style: the parts drawn on the tile colour, found once per kind of card; only used when that colour is set,
@@ -278,6 +307,9 @@
       console.warn(`Halcyon: ${cardName(tag)} doesn't know the option "${key}". Did you mean "${guess}"?`);
     }
   };
+  // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
+  const inPicker = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.localName === "hui-card-picker") return true; n = n.parentNode || n.host; } return false; };
+  const inPreview = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.classList?.contains("element-preview")) return true; n = n.parentNode || n.host; } return false; };
   class HalcyonCard extends HTMLElement {
     // The card's editor (Edit card): its form, through halcyon-card-editor, which copes with settings richer than the form
     static getConfigElement() { if (!this.getConfigForm) return undefined; const e = document.createElement("halcyon-card-editor"); e.card = this; return e; } // no form: YAML only
@@ -286,6 +318,8 @@
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+      // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
+      this.addEventListener("click", (ev) => this._editPick(ev), true);
       this.shadowRoot.addEventListener("change", (ev) => this._change(ev));
       // range inputs keep their value in --p, so a theme can draw the filled part itself
       this.shadowRoot.addEventListener("input", (ev) => { if (ev.target.type === "range") ev.target.style.setProperty("--p", ev.target.value + "%"); });
@@ -307,6 +341,9 @@
         this._hxLook = true;
         queueMicrotask(() => { for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { if (n._hxState && this._hxState === undefined) this.hxState = n._hxState; break; } n = n.parentNode || n.host; } });
       }
+      // placed in the edit dialog's preview (a frame later, once it is on the page): its parts can be clicked to edit them
+      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk);
+        if (this._intro && inPicker(this)) { this._picker = true; this._sig = null; this._paint(); } } });
       this._realH = hass;
       this._h = this._hxState ? pretend(hass, this._hxState) : hass;
       if (WAIT.size || this._waiting) this._settle();
@@ -314,12 +351,27 @@
       if (WAIT.size) this._marks(); // a device tapped in another card (its pop-up, say) waits here too
     }
     get hass() { return this._h; }
+    // the setting a click in the editor's preview belongs to: a part's own (data-edit), or the option that lists the device
+    _editPick(ev) {
+      if (!this.hasAttribute("hx-pick") && !inPreview(this)) return;
+      let key = null, id = null;
+      const path = ev.composedPath(), own = path.slice(0, Math.max(0, path.indexOf(this)));
+      // a device or a part's own setting first, then a named part such as the title
+      for (const el of own) { if (el.dataset?.edit) { key = el.dataset.edit; break; } if (el.dataset?.e) { id = el.dataset.e; break; } }
+      if (!key && !id) for (const el of own) { const part = el.matches && [...(this.constructor.editParts || []), ...EDIT_PARTS].find(([sel]) => el.matches(sel)); if (part) { key = part[1]; break; } }
+      if (!key && !id) return;
+      if (id) key = Object.keys(this._c || {}).find((k) => k !== "type" && JSON.stringify(this._c[k] ?? null).includes(JSON.stringify(id))) || null;
+      const d = { key, id, handled: false };
+      window.dispatchEvent(new CustomEvent("halcyon-edit-field", { detail: d }));
+      if (d.handled) { ev.stopPropagation(); ev.preventDefault(); }
+    }
     // the editor's preview can show a card as if its devices were all on or all off ("on", "off", or empty for as they are)
     set hxState(v) { this._hxState = v || ""; this._sig = null; if (this._realH) this.hass = this._realH; }
     get hxState() { return this._hxState || ""; }
     getCardSize() { return 3; }
     _s(id) { return id ? this._h?.states[id] : undefined; }
-    _name(id, over) { const s = this._s(id); return over || s?.attributes.friendly_name || id; }
+    // an entity named like its device reads "Robot Robot": Home Assistant shows that name once, and so do the cards
+    _name(id, over) { const s = this._s(id), n = over || s?.attributes.friendly_name || id, m = !over && /^(.+) \1$/.exec(n); return m ? m[1] : n; }
     // a name without its room in front ("Living Room Fan" in the living room is "Fan"), for cards that show the room anyway
     _short(id, over, ...rooms) {
       const n = this._name(id, over); if (over) return n;
@@ -553,15 +605,15 @@
           { name: "now_seek", selector: { entity: { domain: "script" } } },
         ] },
         { type: "expandable", name: "", title: "Background", icon: "mdi:image-outline", schema: [{ name: "image", selector: { text: {} } }] },
-      ], computeLabel: (s) => ({ name: "Name", clock: "Show the time", weather: "Weather", message: "Message", entities: "Chips",
+      ], computeLabel: (s) => ({ name: "Name", clock: "Show the time", weather: "Weather", message: "Message", entities: "Small readings",
         media: "Players", media_title: "Panel title", recent: "Recently watched", player: "Turn into the player", remote: "Remote",
-        lookup: "Look up posters online", now: "What a TV app plays", now_seek: "Seek script", image: "Background picture" })[s.name],
-      computeHelper: (s) => ({ name: "Empty: your first name.", message: "Empty: a summary of your home. Templates work.",
+        lookup: "Look up posters online", now: "What a TV app plays", now_seek: "Jump in a video", image: "Background picture" })[s.name],
+      computeHelper: (s) => ({ name: "Empty: your first name.", message: "Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on.",
         entities: "Small readings along the bottom, such as the inside temperature or the alarm.",
-        media: "Shown in a panel on the right.", media_title: "Empty: Now playing.", recent: "A sensor listing recent shows, for when nothing plays.",
+        media: "Shown in a panel on the right.", media_title: "Empty: Now playing.", recent: "What you watched lately, shown when nothing plays. Needs a sensor that keeps that list.",
         player: "While one of the players plays, the card becomes its player.", remote: "Its arrows and OK drive the player.",
-        lookup: "Posters and episode details from TVmaze and Wikipedia.", now: "A sensor whose state is the title of what an app on the TV plays.",
-        now_seek: "A script that reads the length and seeks in that app.", image: "A picture's address. In YAML you can set one for each part of the day." })[s.name] };
+        lookup: "Posters and episode details from TVmaze and Wikipedia.", now: "Only if you have one: a reading with the title that a TV app is playing.",
+        now_seek: "Only if you have one: a script that moves to a point in that app. Most people leave this empty.", image: "A link to a picture, such as /local/sky.jpg. Empty: a sky that follows the time of day." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }; }
     getCardSize() { return 5; }
@@ -597,7 +649,7 @@
       return (this._c.media ? [].concat(this._c.media) : []).map(item).filter((x) => x.entity && holds(x.if)).map((x) => this._s(x.entity)).filter(Boolean);
     }
     _playing() {
-      if (!this._c.player) return null;
+      if (!this._c.player && !String(this._hxState || "").includes("+player")) return null; // (the editor's preview can show it as the player)
       // a player can take if: {entity, attribute, state}: it only counts while that holds (an app player that keeps saying
       // "playing" after you leave the app: only while the TV's foreground app is that app)
       return this._players().find((m) => ["playing", "paused", "buffering"].includes(m.state) && m.attributes.media_title) || this._nowItem();
@@ -867,7 +919,7 @@
       .phead h1 { margin:2px 0 0; font-size:28px; line-height:1.1; letter-spacing:-.02em; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
       .phead .round { width:46px; height:46px; flex:none; border-radius:var(--halcyon-circle, 50%); border:var(--halcyon-line-width, 1px) solid var(--halcyon-line, rgba(127,127,127,.2));
         background:var(--halcyon-surface, var(--card-background-color)); color:inherit; display:grid; place-items:center; position:relative; cursor:pointer; padding:0; font:inherit; --mdc-icon-size:22px; }
-      .phead .me { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); border:0; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-size:15px; }
+      .phead .me { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); border:0; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-size:15px; }
       .phead .dot { position:absolute; top:11px; right:12px; width:8px; height:8px; border-radius:50%; background:var(--halcyon-badge, #ff5c5c); }
       .phead .pm { display:contents; --halcyon-menu-size:46px; } .phead .pm > :not(halcyon-theme-menu) { zoom:.92; }
       /* the header says the date and greeting, so the card under it doesn't repeat them */
@@ -936,12 +988,13 @@
     .chip b { display:block; font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); line-height:1.2; } .chip small { display:block; font-size:13px; line-height:1.2; color:rgba(255,255,255,.92); }
     /* player */
     .np { display:grid; grid-template-columns:minmax(120px, 160px) minmax(0, 1fr) 196px; grid-template-areas:"poster info remote" "play play remote";
-      align-items:start; column-gap:24px; row-gap:18px; justify-content:stretch; color:#fff; isolation:isolate; overflow:hidden; }
+      align-items:start; column-gap:24px; row-gap:18px; justify-content:stretch; color:#fff; isolation:isolate; overflow:hidden;
+      grid-template-rows:minmax(0, 1fr) auto; } /* (the poster's row takes what the bar and buttons leave, so a short card never puts them over it) */
     .np.npw { grid-template-columns:minmax(160px, 250px) minmax(0, 1fr) 196px; }
     .np.nor { grid-template-columns:minmax(120px, 160px) minmax(0, 1fr); grid-template-areas:"poster info" "play play"; } .np.nor.npw { grid-template-columns:minmax(160px, 250px) minmax(0, 1fr); }
     .np::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,12,18,.94) 0%, rgba(10,12,18,.8) 42%, rgba(10,12,18,.45) 68%, rgba(10,12,18,.82) 88%), linear-gradient(0deg, rgba(10,12,18,.85) 0%, rgba(10,12,18,.2) 55%); }
     .npbg { position:absolute; inset:-30px; z-index:-2; background:linear-gradient(135deg, #8e9dff, #5b4fe0) center 30% / cover; filter:blur(28px) saturate(1.25); opacity:.85; }
-    .npp { grid-area:poster; aspect-ratio:2/3; width:100%; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:48px;
+    .npp { grid-area:poster; aspect-ratio:2/3; width:100%; max-height:100%; min-height:0; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:48px;
       background:linear-gradient(150deg, #8e9dff, #5b4fe0); box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
     .npw .npp { aspect-ratio:16/9; align-self:center; } .npp img { width:100%; height:100%; object-fit:cover; display:block; }
     .npi { grid-area:info; min-width:0; display:flex; flex-direction:column; gap:8px; align-self:center; }
@@ -975,13 +1028,13 @@
     .dpad .tk { position:absolute; width:50px; height:50px; background:transparent; --mdc-icon-size:28px; }
     .dpad .u { top:4px; left:59px; } .dpad .d { bottom:4px; left:59px; } .dpad .l { left:4px; top:59px; } .dpad .r { right:4px; top:59px; }
     .dpad .ok { position:absolute; inset:48px; display:grid; place-items:center; padding:0; border-radius:50%; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-size:14px; letter-spacing:.04em; color:var(--halcyon-on-ink, #0f1222);
-      background:var(--halcyon-on, linear-gradient(150deg, #a9b4ff, #6d6af0)); box-shadow:0 6px 20px rgba(0,0,0,.35); }
+      background:var(--hx-g, none), var(--halcyon-on, #8e9dff); box-shadow:0 6px 20px rgba(0,0,0,.35); }
     .npv { display:flex; align-items:center; gap:8px; width:100%; } .npv .tk { width:38px; height:38px; flex:none; }
     .vb { position:relative; flex:1; height:38px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(255,255,255,.1); overflow:hidden; }
-    .vb i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg, #6fd3ff, #8e9dff 60%, #b28cff); opacity:.85; }
+    .vb i { position:absolute; inset:0 auto 0 0; background:var(--hx-g, none), var(--halcyon-accent, #8e9dff); opacity:.85; }
     .vb span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:5px; font-size:12.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:15px; }
     @container (max-width:760px) {
-      .np, .np.npw, .np.nor, .np.nor.npw { grid-template-columns:130px minmax(0, 1fr); grid-template-areas:"poster info" "play play" "remote remote"; }
+      .np, .np.npw, .np.nor, .np.nor.npw { grid-template-columns:130px minmax(0, 1fr); grid-template-areas:"poster info" "play play" "remote remote"; grid-template-rows:auto; }
       .np::after { background:linear-gradient(180deg, rgba(10,12,18,.55) 0%, rgba(10,12,18,.85) 50%, rgba(10,12,18,.92) 100%); }
       .npr { display:grid; grid-template-columns:auto auto; grid-template-areas:"dpad top" "dpad keys" "dpad vol"; justify-content:center; column-gap:28px; }
       .npr .dpad { grid-area:dpad; } .npt { grid-area:top; } .npk { grid-area:keys; } .npv { grid-area:vol; width:190px; }
@@ -1017,7 +1070,7 @@
         { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }] },
         { name: "image", selector: { text: {} } }],
         computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", image: "Background picture" })[s.name],
-        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", image: "A picture's address. Replaces the video." })[s.name] };
+        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a weather entity"); }
     getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 2 }; }
@@ -1186,15 +1239,15 @@
   // colors: false keeps the highlight for every kind)
   const TILE_ON = `
     .tog { transition:background .25s, color .25s; }
-    .tog.on { background:var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #111)); box-shadow:var(--halcyon-on-shadow, none); }
+    .tog.on { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #111)); box-shadow:var(--halcyon-on-shadow, none); }
     .tog.on .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }
     .tog.on ha-state-icon { color:inherit; }
     .tog.on .muted { color:inherit; }
-    :host(:not([one-color])) .tog.on.k-climate { background:var(--hx-kind_climate, linear-gradient(160deg, #1d727a 0%, #186f8a 100%)); color:var(--hx-kind_climate-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:var(--hx-kind_fan, linear-gradient(160deg, #257450 0%, #1b7a55 100%)); color:var(--hx-kind_fan-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:var(--hx-kind_vacuum, linear-gradient(160deg, #3a6aa6 0%, #2a55bd 100%)); color:var(--hx-kind_vacuum-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-media_player { background:var(--hx-kind_media, linear-gradient(160deg, #a84a63 0%, #b02f55 100%)); color:var(--hx-kind_media-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:var(--hx-kind_lock, linear-gradient(160deg, #a5512f 0%, #b04423 100%)); color:var(--hx-kind_lock-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, #1d727a); color:var(--hx-kind_climate-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, #257450); color:var(--hx-kind_fan-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:var(--hx-g, none), var(--hx-kind_vacuum, #3a6aa6); color:var(--hx-kind_vacuum-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, #a84a63); color:var(--hx-kind_media-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:var(--hx-g, none), var(--hx-kind_lock, #a5512f); color:var(--hx-kind_lock-ink, #fff); }
     :host(:not([one-color])) .tog.on.k-cover { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 26%, var(--halcyon-surface-2, rgba(127,127,127,.12))); color:inherit; }
   `;
 
@@ -1212,7 +1265,7 @@
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
         navigation_path: "Page to open" })[s.name],
-      computeHelper: (s) => ({ entities: "Each gets a toggle.", navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen." })[s.name] };
+      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen." })[s.name] };
     }
     getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6 }; }
     _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities)]; }
@@ -1380,7 +1433,7 @@
       display:flex; align-items:center; justify-content:center; gap:6px; --mdc-icon-size:17px; min-width:0; padding:0 6px; white-space:nowrap; }
     @container (max-width: 250px) { .hv button ha-icon { display:none; } }
     .hv button ha-icon { opacity:.75; } .hv button.on ha-icon { opacity:1; }
-    .hv button.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .hv button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .hv .m-heat.on { background:#ff9a52; color:#24140a; } .hv .m-cool.on { background:#6cb6ff; color:#0a1624; }
   `;
 
@@ -1590,7 +1643,7 @@
     ha-card:has(.mpg .toast) { overflow:clip; } /* clips the corners without stopping the toast from staying in view */
     .mpg .hd { display:flex; align-items:center; gap:14px; } .mpg .hd > div { flex:1; display:flex; flex-direction:column; min-width:0; } .mpg .hd b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.15; letter-spacing:-.01em; margin-top:1px; }
     .mpg .hd small { font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); } .mpg .hd span { font-size:12.5px; margin-top:2px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .sq { flex:none; width:48px; height:48px; display:grid; place-items:center; border-radius:calc(16px * var(--halcyon-round, 1)); --mdc-icon-size:24px; background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:22px; }
+    .sq { flex:none; width:48px; height:48px; display:grid; place-items:center; border-radius:calc(16px * var(--halcyon-round, 1)); --mdc-icon-size:24px; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:22px; }
     .pill { display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap;
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); } .pill.ok { color:var(--halcyon-text, var(--primary-text-color)); }
     .pill i { width:7px; height:7px; border-radius:50%; background:color-mix(in srgb, currentColor 40%, transparent); } .pill.ok i { background:#4fd18b; box-shadow:0 0 0 4px rgba(79,209,139,.15); }
@@ -1611,7 +1664,7 @@
     .star { display:inline-flex; align-items:center; gap:3px; margin-left:4px; padding:2px 8px; border-radius:7px; background:rgba(245,197,24,.16); color:#f5d76e; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:14px; }
     .epl { font-size:14px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); color:#fff; }
     .sum { margin:0; max-width:560px; font-size:13.5px; line-height:1.55; color:#b9bfcd; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-    .hx .pr { width:100%; max-width:420px; height:5px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden; } .hx .pr i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--halcyon-accent, var(--primary-color)), #b7c1ff); }
+    .hx .pr { width:100%; max-width:420px; height:5px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden; } .hx .pr i { display:block; height:100%; border-radius:inherit; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .hx > small { font-size:12px; margin-top:-6px; color:var(--halcyon-muted, #9aa3b5); }
     .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
     .btns button { display:inline-flex; align-items:center; gap:7px; height:48px; padding:0 16px; border-radius:calc(16px * var(--halcyon-round, 1)); font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:20px; }
@@ -1627,7 +1680,7 @@
     .chips button { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0));
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .chips button small { font-size:11px; padding:1px 7px; border-radius:99px; background:color-mix(in srgb, currentColor 12%, transparent); }
-    .chips button.cur { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .chips button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
     .mpg h3 { margin:0 2px 12px; font-size:16px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); }
     .mpg .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; } .mpg .grid.ps { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); }
     .it { cursor:pointer; min-width:0; outline:none; }
@@ -1639,7 +1692,7 @@
     .wp { position:absolute; z-index:3; right:10px; bottom:12px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.95); color:#0d1016; --mdc-icon-size:22px; box-shadow:0 8px 20px rgba(0,0,0,.4); opacity:0; }
     .it:hover .wp, .it.cur .wp, .it:focus-visible .wp { opacity:1; }
     .im .live.sm { position:absolute; z-index:3; left:10px; top:10px; font-size:10.5px; padding:4px 9px; }
-    .im .bar { position:absolute; z-index:2; left:12px; right:60px; bottom:16px; height:4px; border-radius:99px; background:rgba(255,255,255,.25); overflow:hidden; } .im .bar i { display:block; height:100%; border-radius:inherit; background:var(--halcyon-accent, var(--primary-color)); }
+    .im .bar { position:absolute; z-index:2; left:12px; right:60px; bottom:16px; height:4px; border-radius:99px; background:rgba(255,255,255,.25); overflow:hidden; } .im .bar i { display:block; height:100%; border-radius:inherit; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .ps .ok { position:absolute; z-index:2; top:8px; right:8px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:rgba(79,209,139,.9); color:#0d1016; --mdc-icon-size:16px; }
     .it .tx { display:flex; flex-direction:column; gap:2px; padding:10px 2px 0; min-width:0; }
     .it .tx b { font-size:14px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .it .tx span { font-size:12px; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1655,7 +1708,7 @@
     .art .muted { color:rgba(255,255,255,.9); }
     .cover { flex:none; width:clamp(96px, 30%, 150px); aspect-ratio:1; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center;
       background:var(--halcyon-surface-2, rgba(127,127,127,.15)); box-shadow:0 12px 30px rgba(0,0,0,.3); --mdc-icon-size:40px; }
-    .cover img { width:100%; height:100%; object-fit:cover; display:block; }
+    .cover img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; display:block; } /* (a % height has no size to follow in the square box, so a tall poster showed its top, not its middle) */
     .info { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
     .who { display:flex; align-items:center; gap:6px; font-size:13px; --mdc-icon-size:16px; }
     .title { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1664,12 +1717,290 @@
     .row { display:flex; align-items:center; gap:6px; margin-top:6px; }
     .ctl { flex:none; width:40px; height:40px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:22px; }
     .ctl:hover { background:rgba(127,127,127,.15); }
-    .ctl.main { width:48px; height:48px; background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); --mdc-icon-size:26px; }
+    .ctl.main { width:48px; height:48px; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); --mdc-icon-size:26px; }
     .art .ctl.main { background:#fff; color:#111; }
     /* the slider shrinks first and is left out when there's no room for it */
     .row { min-width:0; container-type:inline-size; } .vol { min-width:0; }
     @container (max-width:190px) { .vol { display:none; } }
     .vol { flex:1; max-width:160px; height:36px; margin-left:8px; accent-color:currentColor; cursor:pointer; }
+  `;
+
+  // ---------- Favourites: pictures of playlists, stations and albums; a tap asks which speaker plays it
+  // favorites: [{ name, media (what the editor's media field saves) or media_content_id + media_content_type, image, target, speakers, enqueue }]
+  // speakers: the speakers to choose from (empty: every player that can play media); target on a favourite plays it there straight away
+  const FAV_LAST = "halcyon-favorites-last";
+  const favIds = (x) => ids([].concat(x || []));
+  // players that can play media (feature 512): a TV's other integrations (ADB, a YouTube status player) can't
+  const PLAYERS = { entity: { multiple: true, filter: { domain: "media_player", supported_features: [512, 2048] } } };
+  const FAV_TYPES = [{ value: "music", label: "Music or a radio stream (music)" }, { value: "playlist", label: "Playlist (playlist)" }, { value: "video", label: "Video (video)" },
+    { value: "url", label: "A link the TV opens in its app (url)" }, { value: "channel", label: "TV channel (channel)" }];
+  // a favourite without a picture shows its platform's logo, found from its link, ID or Android TV app
+  const FAV_BRANDS = [[/youtu\.?be|tizentube/i, "mdi:youtube", "#ff0033"], [/spotify/i, "mdi:spotify", "#1ed760"], [/netflix/i, "mdi:netflix", "#e50914"],
+    [/twitch/i, "mdi:twitch", "#9146ff"], [/plex/i, "mdi:plex", "#e5a00d"], [/soundcloud/i, "mdi:soundcloud", "#ff5500"], [/music\.apple|apple\.com|com\.apple/i, "mdi:apple", ""],
+    [/radio|icecast|shoutcast|stream\.|\.(mp3|aac|m3u8?|pls)(\?|$)/i, "mdi:radio", ""]];
+  const favBrand = (id, type) => { const m = FAV_BRANDS.find(([re]) => re.test(String(id || "")) || re.test(String(type || ""))); return m ? { icon: m[1], color: m[2] } : null; };
+  // Apps on TVs. Every TV integration opens apps its own way, so each app carries its id in each store.
+  // A TV's own app list (its source list) is asked first; these ids are the fallback. Anything else typed in "app" is used as it is.
+  const TV_APPS = {
+    youtube: { name: "YouTube", android: "com.google.android.youtube.tv", roku: "837", tizen: "111299001912", webos: "youtube.leanback.v4", apple: "com.google.ios.youtube" },
+    netflix: { name: "Netflix", android: "com.netflix.ninja", roku: "12", tizen: "3201907018807", webos: "netflix", apple: "com.netflix.Netflix" },
+    spotify: { name: "Spotify", android: "com.spotify.tv.android", roku: "22297", tizen: "3201606009684", webos: "spotify-beehive", apple: "com.spotify.client" },
+    prime: { name: "Prime Video", android: "com.amazon.amazonvideo.livingroom", roku: "13", tizen: "3201910019365", webos: "amazon", apple: "com.amazon.aiv.AIVApp" },
+    disney: { name: "Disney+", android: "com.disney.disneyplus", roku: "291097", tizen: "3201901017640", webos: "com.disney.disneyplus-prod", apple: "com.disney.disneyplus" },
+    plex: { name: "Plex", android: "com.plexapp.android", roku: "13535", tizen: "3201512006963", webos: "cdp-30", apple: "com.plexapp.plex" },
+    twitch: { name: "Twitch", android: "tv.twitch.android.app", roku: "50539" },
+    kodi: { name: "Kodi", android: "org.xbmc.kodi" },
+  };
+  const tvApp = (v) => { const t = String(v || "").trim(); if (!t) return null; const low = t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const k = Object.keys(TV_APPS).find((x) => x === low || TV_APPS[x].name.toLowerCase().replace(/[^a-z0-9]/g, "") === low || Object.values(TV_APPS[x]).includes(t));
+    return k ? { key: k, ...TV_APPS[k] } : { key: "", name: t, raw: t }; };
+  const ytIds = (t) => ({ v: (/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/.exec(t) || [])[1], l: (/[?&]list=([\w-]+)/.exec(t) || [])[1] });
+  // How one player plays one favourite: { s: "domain.service", d: data } and maybe a note on what it can't do, or { err }.
+  const tvRoute = (h, eid, f) => {
+    const st = h.states[eid], plat = h.entities?.[eid]?.platform || "", feat = st?.attributes.supported_features || 0, who = st?.attributes.friendly_name || eid;
+    if (!st) return { err: `${eid} isn't in Home Assistant any more.` };
+    const id = String(f.id || ""), yt = /youtu\.?be/i.test(id) ? { ...ytIds(id), ...(f.ytv && !ytIds(id).v ? { v: f.ytv } : {}) } : null;
+    const app = tvApp(f.app || (f.type === "app" ? id : yt ? "youtube" : "")), pm = (type, cid, extra) => ({ s: "media_player.play_media", d: { entity_id: eid, media_content_type: type, media_content_id: cid, ...(extra ? { extra } : {}) } });
+    const adb = (cmd) => ({ s: "androidtv.adb_command", d: { entity_id: eid, command: cmd } });
+    // a link (not an app): start that video or stream where the TV can
+    if (id && f.type !== "app") {
+      if (yt && (yt.v || yt.l)) {
+        if (plat === "cast") return pm("cast", JSON.stringify({ app_name: "youtube", media_id: yt.v || "", ...(yt.l ? { playlist_id: yt.l } : {}) }));
+        if (plat === "roku" && yt.v) return pm("app", "837", { content_id: yt.v, media_type: "live" });
+        if (plat === "androidtv") return adb(`am start -a android.intent.action.VIEW -d "${id.replace(/"/g, "")}"`);
+        if (plat === "androidtv_remote" || plat === "apple_tv") return pm("url", id);
+        if (!["webostv", "samsungtv", "roku"].includes(plat) && feat & 512) return pm(f.type, id);
+      } else {
+        if (plat === "androidtv" && /^https?:\/\//.test(id) && !/^(music|audio)/.test(f.type) && !/\.(mp3|aac|m3u8?|pls|ogg|flac)(\?|$)/i.test(id)) return adb(`am start -a android.intent.action.VIEW -d "${id.replace(/"/g, "")}"`);
+        if (feat & 512) return pm(f.type, id);
+        return { err: `${who} can't play links from Home Assistant.` };
+      }
+    }
+    if (!app) return { err: `${who} can't play this.` };
+    const only = yt ? { note: `${who} opens YouTube, but can't start a particular video or playlist from Home Assistant.` } : {};
+    // the TV's own app list comes first: it holds the names the TV itself uses
+    const n = app.name.toLowerCase(), src = (st.attributes.source_list || []).find((x) => String(x).toLowerCase() === n) || (st.attributes.source_list || []).find((x) => String(x).toLowerCase().startsWith(n));
+    if (src && feat & 2048) return { s: "media_player.select_source", d: { entity_id: eid, source: src }, ...only };
+    const pick = (k) => app[k] || app.raw;
+    if (plat === "androidtv_remote" && pick("android")) return { ...pm("app", pick("android")), ...only };
+    if (plat === "androidtv" && pick("android")) return { s: "media_player.select_source", d: { entity_id: eid, source: pick("android") }, ...only };
+    if (plat === "samsungtv" && pick("tizen")) return { ...pm("app", pick("tizen")), ...only };
+    if (plat === "roku" && pick("roku")) return { ...pm("app", pick("roku")), ...only };
+    if (plat === "apple_tv" && pick("apple")) return { ...pm("app", pick("apple")), ...only };
+    if (plat === "webostv" && pick("webos")) return { s: "webostv.command", d: { entity_id: eid, command: "system.launcher/launch", payload: { id: pick("webos") } }, ...only };
+    if (plat === "cast") return { err: `Google Cast can't open ${app.name}. Use this TV's Android TV Remote or ADB player instead.` };
+    return { err: `${who} can't open ${app.name} from Home Assistant${feat & 2048 ? `: it isn't in the TV's app list` : ""}.` };
+  };
+  // players that can open an app: switching source (2048) is enough
+  const APP_PICK = { select: { mode: "dropdown", custom_value: true, options: Object.values(TV_APPS).map((a) => ({ value: a.name, label: a.name })) } };
+  const canApp = (st) => !!((st?.attributes.supported_features || 0) & (512 | 2048));
+  class FavoritesCard extends HalcyonCard {
+    static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "favorites", selector: LIST([["name", "Name", TXT], ["media", "Pick from your media", { media: {} }],
+          ["media_content_id", "Or a link or ID", TXT], ["media_content_type", "What the link is", { select: { mode: "dropdown", custom_value: true, options: FAV_TYPES } }],
+          ["app", "Or open an app on the TV", APP_PICK],
+          ["image", "Picture", { media: { accept: ["image/*"], image_upload: true, hide_content_type: true } }],
+          ["icon", "Icon when there's no picture", IC], ["target", "Always play on", PLAYERS], ["speakers", "Speakers to pick from", PLAYERS]], "name") },
+        { name: "speakers", selector: PLAYERS },
+        { name: "size", selector: { select: { mode: "dropdown", options: [{ value: "small", label: "Small" }, { value: "medium", label: "Medium" }, { value: "large", label: "Large" }] } } },
+        { name: "group", selector: { boolean: {} } },
+      ],
+      computeLabel: (f) => ({ title: "Title", favorites: "Favourites", speakers: "Speakers to pick from", size: "Picture size", group: "Group speakers so they play in step" })[f.name],
+      computeHelper: (f) => ({ title: "Empty: Favourites.", favorites: "Pick what to play from your media, type a link or ID, or open an app on a TV. What you pick brings its own picture unless you add one.",
+        speakers: "Empty: every speaker and player that can play media.", size: "Empty: medium.",
+        group: "With several speakers, the ones that can be grouped join the first. This changes their grouping until you change it back." })[f.name] };
+    }
+    static options = ["enqueue", "last_first"];
+    // the editor shows one speaker as a list and a picture given as a link in the picture field
+    static editorData(c) {
+      if (!Array.isArray(c.favorites)) return {};
+      return { favorites: c.favorites.map((f) => { if (!plain(f)) return f; const g = { ...f };
+        if (typeof g.image === "string" && g.image) g.image = { media_content_id: g.image, media_content_type: "image/*" };
+        for (const k of ["target", "speakers"]) if (typeof g[k] === "string") g[k] = [g[k]];
+        return g; }) };
+    }
+    static editorSees = ["favorites"];
+    // what the editor tells you before you find out on the sofa: players that need ADB, players that can't do what a favourite asks
+    static editorNotes(c, h) {
+      if (!h || !Array.isArray(c.favorites)) return [];
+      const out = new Map(), add = (type, text, title, fav, link) => { const n = out.get(text) || { type, text, title, link, favs: [] }; if (fav && !n.favs.includes(fav)) n.favs.push(fav); out.set(text, n); };
+      const favs = c.favorites.filter(plain).map((f) => { const m = plain(f.media) ? f.media : {}; return { ...f, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music" }; });
+      for (const f of favs) {
+        const ps = [...new Set([...favIds(f.target), ...(favIds(f.speakers).length ? favIds(f.speakers) : favIds(c.speakers))])];
+        for (const id of ps) {
+          const st = h.states[id], plat = h.entities?.[id]?.platform, who = st?.attributes.friendly_name || id;
+          if (plat === "androidtv") add("info", `${who} works over ADB (Android Debug Bridge). Keep debugging switched on in the TV's developer options. The first time, the TV asks you to allow Home Assistant: tick Always allow.`, "Needs ADB", "", ADB_DOCS);
+          if (st && !canApp(st)) { add("warning", `${who} can't play or open apps from Home Assistant. Pick another player. A TV often has several, one for each integration, and only some of them can.`); continue; }
+          if (!(f.id || f.app)) continue;
+          const r = tvRoute(h, id, f), name = f.name || f.app || "A favourite";
+          if (r.err) add("warning", r.err, "", name); else if (r.note) add("info", r.note, "", name);
+          if (plat === "androidtv_remote" && (f.app || /youtu\.?be/i.test(f.id))) add("info", `${who} opens apps through the Android TV Remote. A link opens in the app the TV picks for it, so an app that replaces YouTube (such as SmartTube or TizenTube) may need its own player.`);
+        }
+      }
+      return [...out.values()].map((n) => ({ ...n, text: n.favs.length ? `${n.text} For ${n.favs.length > 3 ? `${n.favs.slice(0, 3).join(", ")} and ${n.favs.length - 3} more` : n.favs.join(", ")}.` : n.text }));
+    }
+    static editorSave(config, old) {
+      if (!Array.isArray(config.favorites)) return;
+      const was = Array.isArray(old?.favorites) ? old.favorites : [], same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      config.favorites = config.favorites.map((f, i) => { if (!plain(f)) return f; const g = { ...f }, o = plain(was[i]) ? was[i] : {};
+        // the newer of the two wins: picking media drops a typed link, typing a link drops the picked media
+        if (g.media_content_id && plain(g.media) && g.media.media_content_id) {
+          if (!same(g.media, o.media)) { delete g.media_content_id; delete g.media_content_type; } else delete g.media;
+        }
+        if (!g.media_content_id) delete g.media_content_type;
+        if (plain(g.media) && !g.media.media_content_id && !g.media.entity_id) delete g.media;
+        if (plain(g.image) && typeof o.image === "string" && g.image.media_content_id === o.image) g.image = o.image; // a link stays a link
+        if (plain(g.image) && !g.image.media_content_id) delete g.image;
+        if (!g.name && plain(g.media) && g.media.metadata?.title) g.name = String(g.media.metadata.title); // the list in the editor shows names
+        for (const k of ["target", "speakers"]) { if (Array.isArray(g[k]) && g[k].length === 1) g[k] = g[k][0]; if (Array.isArray(g[k]) && !g[k].length) delete g[k]; }
+        return g; });
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
+    getCardSize() { return 3; }
+    _favs() { return (Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
+      const m = plain(f.media) ? f.media : {}, md = m.metadata || {};
+      return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || "Favourite", thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
+    }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === "Favourite" ? tvApp(f.app).name : f.name }); }
+    // every speaker that can play media (feature 512), unless the card or the favourite lists its own
+    _speakers(f) {
+      const own = favIds(f?.speakers).length ? favIds(f.speakers) : favIds(this._c.speakers);
+      const can = (st) => (f?.app || f?.type === "app") ? canApp(st) : (st.attributes.supported_features & 512);
+      const l = own.length ? own : Object.keys(this._h.states).filter((id) => id.startsWith("media_player.") && can(this._h.states[id]) && this._h.states[id].state !== "unavailable");
+      const last = (() => { try { return localStorage.getItem(FAV_LAST); } catch { return null; } })();
+      return this._c.last_first === false || !last || !l.includes(last) ? l : [last, ...l.filter((x) => x !== last)];
+    }
+    _deps() { const f = this._favs(); return [...new Set([...f.flatMap((x) => this._speakers(x)), ...f.flatMap((x) => favIds(x.target))])]; }
+    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}`; }
+    // a picture: a link, or an upload (Home Assistant signs a link for it, asked again before it runs out)
+    _img(v) {
+      const id = typeof v === "string" ? v : v?.media_content_id; if (!id) return "";
+      if (!/^media-source:\/\//.test(id)) return id;
+      this._imgs ||= {}; const R = this._imgs[id];
+      if (R && (R.url || Date.now() - R.at < 30e3) && !(R.url && Date.now() - R.at > 3e5)) return R.url || "";
+      this._imgs[id] = { at: Date.now(), url: R?.url || "" };
+      this._h.callWS({ type: "media_source/resolve_media", media_content_id: id, expires: 3600 })
+        .then((r) => { this._imgs[id] = { at: Date.now(), url: r.url }; this._redraw(); }).catch(() => {});
+      return this._imgs[id].url;
+    }
+    // which speakers are playing this favourite now
+    _on(f) { const app = !f.id && f.app ? tvApp(f.app).name.toLowerCase() : "";
+      return Object.values(this._h.states).filter((s) => s.entity_id.startsWith("media_player.") && !["off", "standby", "unavailable"].includes(s.state)
+        && (app ? [s.attributes.app_name, s.attributes.source].some((x) => String(x || "").toLowerCase() === app) : s.state === "playing" && s.attributes.media_content_id && s.attributes.media_content_id === f.id)).map((s) => s.entity_id); }
+    // remember: the speaker picked last goes first next time (last_first: false keeps your order)
+    async _play(f, targets, remember) {
+      const t = favIds(targets); if (!t.length) return;
+      const yt = /youtu\.?be/i.test(f.id || "") ? ytIds(f.id) : null;
+      if (yt?.l && !yt.v && t.some((id) => ["cast", "roku"].includes(this._h.entities?.[id]?.platform))) {
+        const v = /^RD[\w-]{11}$/.test(yt.l) ? yt.l.slice(2) : await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/playlist?list=${yt.l}`)}`)
+          .then((r) => r.ok ? r.json() : {}).then((j) => (/\/vi\/([\w-]{11})\//.exec(j.thumbnail_url || "") || [])[1]).catch(() => undefined);
+        if (v) f = { ...f, ytv: v };
+      }
+      if (remember) try { localStorage.setItem(FAV_LAST, t[0]); } catch {}
+      this._fire("haptic", "light");
+      const enq = f.enqueue ?? this._c.enqueue, err = (e) => this._fire("hass-notification", { message: e?.message || String(e) });
+      // group: true joins the speakers that can be grouped (feature 524288) to the first, so they play in step; the rest each play it too
+      const join = (f.group ?? this._c.group) === true && t.length > 1 && (this._s(t[0])?.attributes.supported_features & 524288)
+        ? t.slice(1).filter((id) => this._s(id)?.attributes.supported_features & 524288) : [];
+      // an app, or a link on a TV that needs its own way in (Cast, Roku, ADB...), goes player by player
+      const own = new Map(t.map((id) => { const r = tvRoute(this._h, id, f); return [id, r.s === "media_player.play_media" && r.d.media_content_id === f.id && r.d.media_content_type === f.type ? null : r]; }));
+      for (const [, r] of own) if (r) (r.err ? Promise.reject(new Error(r.err)) : this._h.callService(r.s.split(".")[0], r.s.split(".")[1], r.d)).catch(err);
+      const plain = t.filter((id) => !own.get(id)); if (!plain.length) return;
+      const play = (ent) => this._h.callService("media_player", "play_media", { entity_id: ent.length === 1 ? ent[0] : ent, media_content_id: f.id, media_content_type: f.type, ...(enq ? { enqueue: enq } : {}) });
+      const j = join.filter((id) => plain.includes(id)), rest = plain.filter((id) => id !== plain[0] && !j.includes(id));
+      (j.length && plain[0] === t[0] ? this._h.callService("media_player", "join", { entity_id: t[0], group_members: j }).then(() => play([t[0], ...rest])) : play(plain)).catch(err);
+    }
+    _act(act, el) {
+      const f = this._favs().find((x) => x.i === +el.dataset.i);
+      if (act === "fav" && f) { if (favIds(f.target).length) return this._play(f, f.target); this._open = f.i; this._multi = false; this._sel = new Set(); this._redraw(); this._dlg(); }
+      // in the list: a tap plays there; Pick several ticks speakers first; Everywhere plays on all of them
+      else if (act === "favto" && f) {
+        if (this._multi) { const e = el.dataset.e; this._sel.has(e) ? this._sel.delete(e) : this._sel.add(e); this._dlg(); }
+        else { this._play(f, el.dataset.e, true); this._shut(); } }
+      else if (act === "favmulti") { this._multi = !this._multi; this._sel = new Set(); this._dlg(); }
+      else if (act === "favall" && f) { this._play(f, this._speakers(f).filter((id) => this._s(id))); this._shut(); }
+      else if (act === "favgo" && f && this._sel?.size) { this._play(f, this._speakers(f).filter((id) => this._sel.has(id)), true); this._shut(); }
+      else if (act === "favx") this._shut();
+    }
+    _shut() { this.shadowRoot.querySelector("dialog.fd")?.close(); }
+    // the speaker list: a dialog of its own, so it stays open while the card redraws
+    _dlg() {
+      const f = this._favs().find((x) => x.i === this._open); if (!f) return;
+      let d = this.shadowRoot.querySelector("dialog.fd");
+      if (!d) { d = document.createElement("dialog"); d.className = "fd"; d.setAttribute("data-keep", "");
+        d.addEventListener("close", () => { this._open = null; d.remove(); });
+        d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
+        this.shadowRoot.append(d); }
+      this._dlgFill(d, f);
+      if (!d.open) d.showModal();
+    }
+    _dlgFill(d, f) {
+      const on = this._on(f), pic = this._img(f.image) || f.thumb;
+      d.setAttribute("aria-label", `Play ${f.name} on`); d.classList.toggle("multi", !!this._multi);
+      d.innerHTML = `<header tabindex="-1" autofocus><span class="ph"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" onload="if(this.naturalWidth<120)this.classList.add('sm')" onerror="this.remove()">` : ""}</span>
+        <span class="tx"><small>Play on</small><b>${esc(f.name)}</b></span><button class="x" data-act="favx" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
+        <div class="sp">${this._speakers(f).map((id) => { const s = this._s(id); if (!s) return ""; const a = s.attributes;
+          const line = on.includes(id) ? "Playing this" : s.state === "playing" ? `Playing ${a.media_title || ""}`.trim() : s.state === "paused" ? "Paused" : ["off", "standby"].includes(s.state) ? "Off" : "Free";
+          const tick = this._multi && this._sel?.has(id);
+          return `<button data-act="favto" data-i="${f.i}" data-e="${esc(id)}" class="${on.includes(id) ? "cur" : ""} ${tick ? "tick" : ""}" ${this._multi ? `role="checkbox" aria-checked="${tick}"` : ""}><ha-state-icon data-e="${esc(id)}"></ha-state-icon><span class="tx"><b>${esc(this._name(id))}</b><small>${esc(line)}</small></span>
+            <ha-icon class="go" icon="${this._multi ? (tick ? "mdi:checkbox-marked-circle" : "mdi:checkbox-blank-circle-outline") : "mdi:play"}"></ha-icon></button>`; }).join("") || `<p class="none">No speakers found. Add some under Speakers to pick from.</p>`}</div>
+        ${this._speakers(f).filter((id) => this._s(id)).length > 1 ? `<footer>${this._multi
+          ? `<button class="sec" data-act="favmulti" data-i="${f.i}">Back</button><button class="pri" data-act="favgo" data-i="${f.i}" ${this._sel?.size ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${this._sel?.size ? `Play on ${this._sel.size}` : "Pick speakers"}</button>`
+          : `<button class="sec" data-act="favmulti" data-i="${f.i}"><ha-icon icon="mdi:checkbox-multiple-marked-circle-outline"></ha-icon>Pick several</button><button class="sec" data-act="favall" data-i="${f.i}"><ha-icon icon="mdi:speaker-multiple"></ha-icon>Everywhere</button>`}</footer>` : ""}`;
+      d.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+    }
+    _html() {
+      const F = this._favs();
+      if (this._open != null) { const d = this.shadowRoot.querySelector("dialog.fd"), f = F.find((x) => x.i === this._open); if (d && f) queueMicrotask(() => this._dlgFill(d, f)); }
+      const size = { small: 96, large: 170 }[this._c.size] || 128;
+      return `<div class="fav" style="--fs:${size}px">${this._c.title === "" ? "" : `<h3>${esc(this._c.title || "Favourites")}</h3>`}
+        ${F.length ? `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f);
+          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(`Play ${f.name}`)}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
+            ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${on.length ? `<small>${esc(on.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`
+        : `<p class="none">Add favourites in the card editor: pick a playlist, a station or an album from your media.</p>`}</div>`;
+    }
+  }
+  FavoritesCard.css = `
+    .fav { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
+    .fav h3 { margin:0 2px; font-size:16px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); }
+    .fg { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--fs), 1fr)); gap:14px; }
+    .fi { display:flex; flex-direction:column; gap:6px; min-width:0; text-align:left; padding:0; background:none; color:inherit; cursor:pointer; }
+    .fi .im { position:relative; aspect-ratio:1; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:36px;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
+    .fi .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .fi .im[style*="--fav-brand"], dialog.fd header .ph[style*="--fav-brand"] { color:var(--fav-brand); background:color-mix(in srgb, var(--fav-brand) 14%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
+    .fi .im[style*="--fav-brand"] { --mdc-icon-size:46px; }
+    .fi .im img.sm, dialog.fd header img.sm { inset:22%; width:56%; height:56%; object-fit:contain; border-radius:calc(10px * var(--halcyon-round, 1)); }
+    .fi .im:has(img:not(.sm)) > ha-icon { visibility:hidden; } .fi .im:has(img.sm) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .fi.on .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
+    .fi .im em { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:18px;
+      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+    .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }
+    .fav .none, dialog.fd .none { margin:0; padding:6px 2px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    dialog.fd { width:min(420px, calc(100vw - 24px)); max-height:min(640px, calc(100vh - 40px)); box-sizing:border-box; padding:16px; border:0; overflow:auto;
+      border-radius:calc(24px * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color, #1c1f27)); color:var(--halcyon-text, var(--primary-text-color));
+      box-shadow:0 30px 80px rgba(0,0,0,.45); }
+    dialog.fd::backdrop { background:rgba(0,0,0,.5); backdrop-filter:blur(calc(6px * var(--halcyon-blur, 1))); }
+    dialog.fd header { display:flex; align-items:center; gap:12px; margin-bottom:12px; outline:none; }
+    dialog.fd header .ph { position:relative; flex:none; width:52px; height:52px; border-radius:calc(12px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    dialog.fd header .ph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } dialog.fd header .ph:has(img:not(.sm)) > ha-icon { visibility:hidden; }
+    dialog.fd .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+    dialog.fd .tx small { font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    dialog.fd .tx b { font-size:17px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    dialog.fd .x { flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:inherit; }
+    dialog.fd .sp { display:flex; flex-direction:column; gap:8px; }
+    dialog.fd .sp button { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 14px; border-radius:calc(16px * var(--halcyon-round, 1)); text-align:left; color:inherit;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:22px; }
+    dialog.fd .sp button.cur { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 22%, transparent); }
+    dialog.fd .sp .go { opacity:.7; }
+    dialog.fd .sp button.tick { box-shadow:inset 0 0 0 2px var(--halcyon-accent, var(--primary-color)); } dialog.fd .sp button.tick .go { opacity:1; color:var(--halcyon-accent, var(--primary-color)); }
+    dialog.fd footer { display:flex; gap:8px; margin-top:12px; } dialog.fd footer button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 14px;
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:19px; color:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    dialog.fd footer .pri { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } dialog.fd footer .pri:disabled { opacity:.5; }
   `;
 
   const MODE_ICONS = [[/home|welcome|arriv/i, "mdi:home-heart"], [/movie|cinema|tv|film/i, "mdi:movie-open-outline"], [/night|sleep|bed/i, "mdi:weather-night"],
@@ -1738,7 +2069,7 @@
     .mt { display:flex; flex-direction:column; min-width:0; line-height:1.25; }
     .mt b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .mt small { font-size:12.5px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .m.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:var(--halcyon-on-shadow, none); } .m.on .bubble { background:rgba(255,255,255,.22); color:inherit; }
+    .m.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:var(--halcyon-on-shadow, none); } .m.on .bubble { background:rgba(255,255,255,.22); color:inherit; }
     .row.cols .m.on .bubble { background:none; }
     .m.on .mt small { color:inherit; }
     .m:active { transform:scale(.98); }
@@ -1748,7 +2079,7 @@
     .row.chips::-webkit-scrollbar { display:none; }
     .chips .m { flex:none; flex-direction:row; align-items:center; justify-content:flex-start; min-height:0; height:38px; gap:7px; padding:0 calc(14px * var(--halcyon-pad, 1)) 0 calc(11px * var(--halcyon-pad, 1));
       border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color)); border:var(--halcyon-line-width, 1px) solid var(--halcyon-line, rgba(127,127,127,.18)); font-size:14px; --mdc-icon-size:17px; }
-    .chips .m.on { border-color:transparent; background:var(--halcyon-on, var(--primary-color)); } .chips .bubble { width:auto; height:auto; background:none !important; color:inherit; }
+    .chips .m.on { border-color:transparent; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); } .chips .bubble { width:auto; height:auto; background:none !important; color:inherit; }
     .chips .mt small { display:none; } .chips .mt b { font-size:14px; }
   `;
 
@@ -1765,19 +2096,20 @@
     .wb { position:relative; text-align:left; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr; column-gap:6px; padding:11px 13px; border-radius:calc(18px * var(--halcyon-round, 1)); color:#fff; overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); cursor:default; }
     .wb[data-act] { cursor:pointer; }
     .wb::before { content:""; position:absolute; inset:0; background:radial-gradient(120% 70% at 80% 0%, rgba(255,255,255,.28), transparent 60%); pointer-events:none; } .wb > * { position:relative; }
-    /* the title may run under the gauge, as a long one would otherwise cut off at half the tile */
-    .wb small { grid-column:1 / -1; grid-row:1; position:relative; z-index:1; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* a long title wraps onto a second line beside the gauge, so it neither runs under it nor cuts off at half the tile */
+    .wb small { grid-column:1; grid-row:1; position:relative; z-index:1; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:1.25; overflow:hidden; overflow-wrap:break-word;
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
     .wb > b { grid-column:1; grid-row:2; font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.02em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .wb > b i { font-style:normal; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     /* a long value (a range like 20–28.8°): smaller as the card narrows, so it fits beside the gauge */
     .wb > b.lng { font-size:clamp(18px, 4.8cqi, 22px); }
     .wb > span { grid-column:1 / -1; grid-row:3; align-self:end; margin-top:6px; font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .art { grid-column:2; grid-row:1 / 3; width:48px; height:46px; display:flex; align-items:center; justify-content:center; } .art svg { width:100%; height:100%; } .art .big { --mdc-icon-size:34px; opacity:.9; }
     /* each kind has its colour; a theme with halcyon-art-bg gives every tile but a warning that one colour */
-    .wb { background:var(--halcyon-art-bg, var(--wbg, var(--halcyon-surface-2, rgba(127,127,127,.14)))); } .wb.warn { background:var(--wbg); }
-    .wb.temp { --wbg:linear-gradient(160deg, #d52938, #d52b3b); } .wb.power { --wbg:linear-gradient(160deg, #a45828, #b05219); } .wb.air { --wbg:linear-gradient(160deg, #187a59, #0d7a5b); }
-    .wb.sky { --wbg:linear-gradient(160deg, #3167d5, #365cf6); } .wb.time { --wbg:linear-gradient(160deg, #5a62d4, #5b4fe0); } .wb.net { --wbg:linear-gradient(160deg, #207881, #197491); }
-    .wb.warn { --wbg:linear-gradient(160deg, #bc4a2f, #c64032); } .wb.hum { --wbg:linear-gradient(160deg, #1e6cc7, #2468e0); } .wb.sun { --wbg:linear-gradient(160deg, #ba4924, #c24523); }
-    .wb.wind { --wbg:linear-gradient(160deg, #a03fcd, #6152ff); } .wb.rain { --wbg:linear-gradient(160deg, #c93377, #9b2f86); } .wb.own { --wbg:var(--c); }
+    .wb { background:var(--hx-g, none), var(--halcyon-art-bg, var(--wbg, var(--halcyon-surface-2, rgba(127,127,127,.14)))); } .wb.warn { background:var(--hx-g, none), var(--wbg); } .wb.idle { background-image:none; }
+    .wb.temp { --wbg:#d52a3a; } .wb.power { --wbg:#aa5520; } .wb.air { --wbg:#127a5a; }
+    .wb.sky { --wbg:#3462e6; } .wb.time { --wbg:#5a58da; } .wb.net { --wbg:#1c7689; }
+    .wb.warn { --wbg:#c1452f; } .wb.hum { --wbg:#216ad4; } .wb.sun { --wbg:#be4723; }
+    .wb.wind { --wbg:#8048e6; } .wb.rain { --wbg:#b2317e; } .wb.own { --wbg:var(--c); }
     .wb.idle { --wbg:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; box-shadow:none; } .wb.idle::before { display:none; } .wb.idle > b, .wb.idle .art { opacity:.7; }
     .wb.idle .art svg { filter:invert(var(--halcyon-dark-invert, 0)); }
     /* the styled looks (Glass, Mono and the rest): a quiet tile keeps white text on the tile colour */
@@ -2031,7 +2363,7 @@
     .t { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .seg { display:flex; padding:4px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .seg button { min-height:40px; padding:6px 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .seg button.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .seg button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .kwh { display:flex; align-items:baseline; gap:10px 8px; flex-wrap:wrap; }
     .wrap { container-type:inline-size; }
     .kwh b { font-size:clamp(32px, 10.5cqi, 42px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
@@ -2046,7 +2378,7 @@
     .bar { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; min-width:0; }
     .bar i { width:100%; height:var(--h); border-radius:calc(10px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 36%, transparent); }
     .bars.day .bar i { border-radius:calc(4px * var(--halcyon-round, 1)); }
-    .bar.now i { background:var(--halcyon-accent, var(--primary-color)); }
+    .bar.now i { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .bar.none i { background:transparent; border:1.5px dashed color-mix(in srgb, currentColor 14%, transparent); box-sizing:border-box; }
     .bar span { font-size:12px; height:14px; line-height:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .bar small { font-size:11px; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
@@ -2065,7 +2397,7 @@
     ${TIP_CSS}
     ${BENTO_CSS}
     /* the theme's art colour where it sets one (the styled looks), else a deep tint of the accent */
-    .bento .wb { min-height:112px; padding:14px 16px; background:var(--halcyon-art-bg, linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, #191c46), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 34%, #14163a)));
+    .bento .wb { min-height:112px; padding:14px 16px; background:var(--hx-g, none), var(--halcyon-art-bg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 42%, #171a40));
       box-shadow:var(--halcyon-tile-shadow, inset 0 0 0 1px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, transparent)); } .bento .wb > b { font-size:clamp(21px, 4.6cqi, 26px); } .bento .art { width:52px; height:52px; }
     /* narrow (a phone): smaller tiles, so the numbers fit beside their picture */
     @container (max-width:560px) { .bento .wb { min-height:0; padding:calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); } .bento .wb small { font-size:11.5px; } .bento .art { width:50px; height:46px; } .bento .wb > span { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } }
@@ -2092,10 +2424,10 @@
       background:linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 1px, transparent 1px) 0 0 / 100% 50%; }
     .cbar { flex:1; height:100%; display:flex; align-items:flex-end; min-width:0; }
     .cbar i { width:100%; min-height:3px; border-radius:calc(6px * var(--halcyon-round, 1)) calc(6px * var(--halcyon-round, 1)) 0 0; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); }
-    .cbar.cheap i { background:color-mix(in srgb, #7ee2a8 65%, transparent); } .cbar.now i { background:var(--halcyon-accent, var(--primary-color)); }
+    .cbar.cheap i { background:color-mix(in srgb, #7ee2a8 65%, transparent); } .cbar.now i { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .cx { grid-column:2; display:flex; gap:4px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); } .cx span { flex:1; min-width:0; white-space:nowrap; overflow:visible; }
     .lg { display:flex; gap:18px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); } .lg i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; }
-    .lg .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .lg .c { background:#7ee2a8; } .lg .n { background:var(--halcyon-accent, var(--primary-color)); }
+    .lg .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .lg .c { background:#7ee2a8; } .lg .n { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .dvs, .lvs { display:flex; flex-direction:column; gap:8px; }
     .dv, .lv, .box { display:grid; align-items:center; gap:12px; width:100%; box-sizing:border-box; border-radius:calc(16px * var(--halcyon-round, 1)); text-align:left;
       background:color-mix(in srgb, currentColor 5%, transparent); border:1px solid color-mix(in srgb, currentColor 6%, transparent); }
@@ -2109,7 +2441,7 @@
     .k, .lv > b { font-variant-numeric:tabular-nums; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; text-align:right; } .k small { font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .rt { display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); border:1.5px solid transparent; }
     .rt.on { border-color:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 70%, transparent); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 10%, transparent); }
-    .rt.on .sq { background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .rt.on .sq { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
     .rt > div { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; } .rt b { font-size:16px; }
     .rt span:not(.sq) { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .rt .p { font-size:17px; font-variant-numeric:tabular-nums; white-space:nowrap; } .rt .p small { font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .box { grid-template-columns:1fr; gap:6px; padding:14px 18px; } .box .row { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; font-size:14.5px; }
@@ -2128,7 +2460,7 @@
             { name: "precision", selector: { number: { min: 0, max: 4, mode: "box" } } }] },
           { name: "states", selector: { object: {} } },
         ] }],
-        computeLabel: (s) => ({ entity: "Sensor", name: "Name", icon: "Icon", hours: "Hours of history", format: "Show the value as", precision: "Decimals",
+        computeLabel: (s) => ({ entity: "Reading", name: "Name", icon: "Icon", hours: "Hours of history", format: "Show the value as", precision: "Decimals",
           states: "Names for values" })[s.name],
         computeHelper: (s) => ({ hours: "Default 24.", states: "Such as 0: OK." })[s.name] };
     }
@@ -2186,7 +2518,7 @@
     static getStubConfig(hass) { const p = stub(hass, ["person"]); return { type: "custom:halcyon-people-card", entities: (p.length ? p : stub(hass, ["device_tracker"])).slice(0, 4) }; }
     static getConfigForm() {
       return { schema: [{ name: "entities", selector: { entity: { multiple: true, domain: ["person", "device_tracker"] } } }],
-        computeLabel: () => "People" };
+        computeLabel: (x) => (x.name === "entities" ? "People" : undefined) }; // the rest: the shared names
     }
     static options = ["detail", "zones", "hours_to_show"]; // options it reads that its editor doesn't show
     getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : { columns: 6, rows: 3, min_columns: 6, min_rows: 3 }; }
@@ -2284,12 +2616,12 @@
     .chips { display:flex; flex-wrap:wrap; gap:8px; }
     .chips button { display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px;
       background:color-mix(in srgb, currentColor 6%, transparent); --mdc-icon-size:17px; }
-    .chips button.cur { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .chips button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .sd h3 { margin:8px 2px 0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .none { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .it { display:flex; align-items:center; gap:12px; width:100%; padding:10px 14px; box-sizing:border-box; text-align:left; border-radius:calc(16px * var(--halcyon-round, 1));
       background:color-mix(in srgb, currentColor 5%, transparent); border:1px solid color-mix(in srgb, currentColor 6%, transparent); }
     .ic { flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 8%, transparent); overflow:hidden; --mdc-icon-size:20px; }
-    .ic.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .ic img { width:100%; height:100%; object-fit:cover; }
+    .ic.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .ic img { width:100%; height:100%; object-fit:cover; }
     .tt { flex:1; display:flex; flex-direction:column; min-width:0; } .tt b { font-size:15px; } .tt small { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .it em { font-style:normal; font-size:13.5px; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .wrap { height:100%; box-sizing:border-box; padding:calc(14px * var(--halcyon-pad, 1)) calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
@@ -2371,12 +2703,12 @@
     .al { display:flex; align-items:center; gap:14px; text-align:left; }
     .shield { width:52px; height:52px; flex:none; border-radius:calc(18px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:28px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .al.on .shield { background:var(--success-color, #3ec46d); color:#fff; } .al.warn .shield { background:var(--warning-color, #f5a524); color:#1f1700; } .al.alert .shield { background:var(--error-color, #e5484d); color:#fff; }
-    .lk { width:52px; height:52px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:24px; background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .lk { width:52px; height:52px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:24px; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .lk.warn { background:var(--warning-color, #f5a524); color:#1f1700; }
     .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:14px; }
     .arms { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:4px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .arm { height:40px; border-radius:calc(10px * var(--halcyon-round, 1)); text-align:center; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .arm.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .arm.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     /* rows that don't fit wrap into a hidden second column, so a row is shown whole or not at all */
     .list { flex:0 1 auto; display:flex; flex-direction:column; flex-wrap:wrap; align-content:flex-start; column-gap:40px; row-gap:4px; min-height:0; overflow:hidden; }
     .list > * { flex:none; width:100%; }
@@ -2451,7 +2783,7 @@
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .slider i { position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--lc); }
     /* Monochrome turns colours grey, so the bulb's colour no longer predicts the label: use the theme's own pair */
-    @container style(--halcyon-style: monochrome) { .slider i { background:var(--halcyon-on, var(--lc)); } .slider b.lit { color:var(--halcyon-on-ink, var(--ink)); } }
+    @container style(--halcyon-style: monochrome) { .slider i { background:var(--hx-g, none), var(--halcyon-on, var(--lc)); } .slider b.lit { color:var(--halcyon-on-ink, var(--ink)); } }
     .slider b { position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); color:var(--ink, inherit); }
     .sws { display:flex; gap:10px; } .sw { width:36px; height:36px; flex:none; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
   `;
@@ -2504,7 +2836,7 @@
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "vacuum" } } },
         { name: "battery", selector: { entity: { domain: "sensor", device_class: "battery" } } }, { name: "name", selector: { text: {} } }],
         computeLabel: (s) => ({ entity: "Vacuum", battery: "Battery", name: "Name" })[s.name],
-        computeHelper: (s) => ({ battery: "Optional: when the battery is a separate sensor." })[s.name] };
+        computeHelper: (s) => ({ battery: "Optional: when the battery is a separate reading." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a vacuum"); }
     getGridOptions() { return { columns: 6, rows: 3, min_columns: 6, min_rows: 2 }; }
@@ -2526,14 +2858,14 @@
     .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:space-between; gap:14px; }
     .top { display:flex; align-items:center; gap:14px; width:100%; }
     .bot { width:56px; height:56px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:30px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
-    .busy .bot { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .busy .bot { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .tx { flex:1; display:flex; flex-direction:column; min-width:0; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
     .bat { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .bat i { width:26px; height:12px; border-radius:3px; border:1.5px solid currentColor; position:relative; opacity:.8; background:linear-gradient(90deg, currentColor var(--b), transparent var(--b)); background-clip:content-box; padding:1px; }
     .row { flex:1; max-height:110px; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
     .ctl { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:10px 4px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:22px; }
     .ctl small { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
-    .ctl.main { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .ctl.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
   `;
 
   WelcomeCard.glassLook = glassRules(".panel, .chip, .pp, .pcp, .npe", ".muted, p, .ph, .px small, .px .pa, .chip small");
@@ -2580,11 +2912,11 @@
     .body > * { display:block; min-height:var(--h, 0); }
     .gen { display:flex; flex-direction:column; align-items:center; gap:16px; padding:24px 12px; }
     .gen .big { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:44px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
-    .gen .big.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .gen .big.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .gen .st { font-size:28px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-font-display, inherit); }
     .gen .row { display:flex; gap:10px; }
     .pill { padding:10px 18px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); display:flex; align-items:center; gap:8px; --mdc-icon-size:20px; }
-    .pill.main { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .pill.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     footer, .body > footer { display:flex; padding:0 10px 10px; }
     footer .more { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); color:var(--halcyon-muted, var(--secondary-text-color)); font-size:14px; --mdc-icon-size:18px; }
     @media (hover:hover) { footer .more:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; } }
@@ -2734,7 +3066,7 @@
     .tabs { display:flex; gap:4px; padding:4px; overflow-x:auto; scrollbar-width:none; align-self:flex-start; max-width:100%; box-sizing:border-box;
       border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .tab { min-height:40px; padding:8px 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .tab.on { background:var(--halcyon-nav-on, var(--halcyon-on, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-on-ink, var(--halcyon-ink, #fff))); box-shadow:var(--halcyon-nav-on-shadow, none); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .tab.on { background:var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-on, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-on-ink, var(--halcyon-ink, #fff))); box-shadow:var(--halcyon-nav-on-shadow, none); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .grid { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:minmax(118px, auto); gap:calc(12px * var(--halcyon-gap, 1)); }
     .tog { display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
       background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); min-width:0; }
@@ -2744,18 +3076,18 @@
     .tx small { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     ${TILE_ON}
     /* a tile whose status line says something: the deep accent of the panel tiles, or the warning colour */
-    .tog.busy { background:linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, #191c46), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 34%, #14163a)); color:#fff; box-shadow:var(--halcyon-tile-shadow, none); }
+    .tog.busy { background:var(--hx-g, none), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 42%, #171a40); color:#fff; box-shadow:var(--halcyon-tile-shadow, none); }
     /* each kind of device has its own colour while busy (busy_color sets one per device) */
-    .tog.busy.k-climate { background:var(--hx-kind_climate, linear-gradient(160deg, #238690 0%, #1b7f9e 100%)); color:var(--hx-kind_climate-ink, #fff); }
-    .tog.busy.k-fan, .tog.busy.k-humidifier { background:var(--hx-kind_fan, linear-gradient(160deg, #2d8960 0%, #1f8f63 100%)); color:var(--hx-kind_fan-ink, #fff); }
-    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:var(--hx-kind_vacuum, linear-gradient(160deg, #447cc0 0%, #2f5fd0 100%)); color:var(--hx-kind_vacuum-ink, #fff); }
-    .tog.busy.k-media_player { background:var(--hx-kind_media, linear-gradient(160deg, #be5974 0%, #c0365e 100%)); color:var(--hx-kind_media-ink, #fff); }
+    .tog.busy.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, #238690); color:var(--hx-kind_climate-ink, #fff); }
+    .tog.busy.k-fan, .tog.busy.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, #2d8960); color:var(--hx-kind_fan-ink, #fff); }
+    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:var(--hx-g, none), var(--hx-kind_vacuum, #447cc0); color:var(--hx-kind_vacuum-ink, #fff); }
+    .tog.busy.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, #be5974); color:var(--hx-kind_media-ink, #fff); }
     .tog.busy[style*="--busy"] { background:var(--busy); color:var(--busy-ink, #fff); } ${OWN_OFF}
     /* the styled looks paint a busy tile in their art colour instead */
     @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) {
-      .tog.busy:not(.alert) { background:var(--halcyon-art-bg, var(--halcyon-surface-2)) !important; }
+      .tog.busy:not(.alert) { background:var(--hx-g, none), var(--halcyon-art-bg, var(--halcyon-surface-2)) !important; }
     }
-    .tog.busy.alert { background:linear-gradient(160deg, #bd6039 0%, #c44d28 100%); }
+    .tog.busy.alert { background:var(--hx-g, none), #c0563a; }
     .tog.busy .bubble { background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; } .tog.busy .muted { color:color-mix(in srgb, currentColor 82%, transparent); }
     .dd .warn b { color:#ffb36b; } .tog.busy .dd .warn b { color:#ffe08a; }
     .tog:active, .more:active { transform:scale(.98); }
@@ -2779,9 +3111,9 @@
     .sw { width:48px; height:28px; flex:none; position:relative; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 18%, transparent); }
     .sw:disabled { opacity:.35; pointer-events:none; }
     .sw i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:var(--halcyon-circle, 50%); background:#fff; transition:transform .2s, background .2s; }
-    .sw.on { background:var(--halcyon-ink, rgba(0,0,0,.5)); } .sw.on i { transform:translateX(20px); background:var(--halcyon-accent, var(--primary-color)); }
+    .sw.on { background:var(--halcyon-ink, rgba(0,0,0,.5)); } .sw.on i { transform:translateX(20px); background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     /* Tactile: a pressed-in track with a raised knob, the accent behind a white knob when on */
-    @container style(--halcyon-style: tactile) { .sw { box-shadow:var(--halcyon-well-shadow, none); } .sw i { box-shadow:var(--halcyon-on-shadow, none); } .sw.on { background:var(--halcyon-accent, var(--primary-color)); } .sw.on i { background:#fff; } }
+    @container style(--halcyon-style: tactile) { .sw { box-shadow:var(--halcyon-well-shadow, none); } .sw i { box-shadow:var(--halcyon-on-shadow, none); } .sw.on { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .sw.on i { background:#fff; } }
     @container tile (max-width:170px) { .dd > span:nth-child(n+3) { display:none; } .dd { gap:12px; } }
     @container card (max-width:520px) {
       .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } .sb { width:100%; }
@@ -2879,7 +3211,7 @@
     .cn { position:absolute; left:16px; bottom:14px; z-index:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); text-shadow:0 1px 8px rgba(0,0,0,.5); }
     .cn small { font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:rgba(255,255,255,.9); }
     .go { position:absolute; right:12px; bottom:12px; z-index:1; width:36px; height:36px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:rgba(10,12,18,.6); --mdc-icon-size:18px; }
-    .framed:hover .go { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .framed:hover .go { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
   `;
 
   // ---------- Remote: a TV remote (D-pad, back, home, volume, power, apps) for the remote entity of almost any TV integration
@@ -2994,7 +3326,7 @@
     .tx b, .tx small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .top b { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
     button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
     .pw { width:44px; height:44px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; }
-    .pw.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .pw.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .np { padding:8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .np img, .np .art { width:40px; height:40px; flex:none; border-radius:calc(10px * var(--halcyon-round, 1)); object-fit:cover; display:grid; place-items:center; background:rgba(127,127,127,.18); }
     .np b { font-size:14px; } .np .k { width:40px; height:40px; }
@@ -3010,7 +3342,7 @@
     .k:hover, .ok:hover, .apps button:hover { filter:brightness(1.12); } .k:active, .ok:active { transform:scale(.94); }
     .apps { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .apps::-webkit-scrollbar { display:none; }
     .apps button { flex:none; padding:7px 12px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; border:var(--halcyon-line-width, 1px) solid color-mix(in srgb, currentColor 16%, transparent); }
-    .apps button.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); border-color:transparent; }
+    .apps button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); border-color:transparent; }
     .empty { padding:24px; }
     @container (max-height: 380px) { .apps, .np { display:none; } }
   `;
@@ -3028,8 +3360,86 @@
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
     vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote"], remote: ["head", "now", "apps", "remote"],
-    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"] };
+    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"],
+    cover: ["head", "hint", "actions", "tiles", "options"], valve: ["head", "hint", "actions", "tiles", "options"], lock: ["head", "hint", "actions", "tiles", "options"], device: ["head", "hint", "tiles", "options"] };
   const word = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  // ---- The Adaptive card: what each of a device's entities is for, worked out from what Home Assistant says about it.
+  // Every entity gets a place (see ADAPT_PLACES); entities: [{ entity, place, name, icon, role, ... }] changes any of them.
+  const ADAPT_PLACES = ["main", "tile", "row", "alert", "status", "more", "hidden"];
+  const ADAPT_PLACE_NAMES = { main: "Main control", tile: "Tile", row: "Row", alert: "Alert", status: "Status", more: "More", hidden: "Hidden", profile: "Built-in picture", off: "Not shown",
+    pin: "On your picture", kind: "In the device's controls", none: "Not shown" };
+  // Where each card put each entity when it last drew, by its settings: the editor's "What it shows" reads it, so it says
+  // where an entity really is (a tile with no room left is under More), not only where it was meant to go
+  const LANDED = new Map();
+  const landKey = (c) => { try { return JSON.stringify(c); } catch (e) { return ""; } };
+  // the device's main entity, when none is given: the first kind of these it has
+  const ADAPT_MAIN = ["climate", "water_heater", "humidifier", "fan", "vacuum", "media_player", "cover", "lock", "valve", "light", "switch"];
+  const ADAPT_ALERT = ["problem", "safety", "smoke", "gas", "carbon_monoxide", "moisture", "tamper", "battery", "heat", "cold"];
+  const ADAPT_ROW = ["switch", "select", "input_select", "number", "input_number", "button", "input_button", "input_boolean", "scene", "script", "light", "siren"];
+  // a ventilation unit with heat recovery (MVHR): its four airs, by the words integrations use for them (English, Dutch, German, French, Swedish, Finnish).
+  // Exhaust and outdoor come first, so "exhaust air" is never taken for the extract.
+  const VENT_AIRS = [
+    ["exhaust", /exhaust|fortluft|uitblaas|uitworp|rejet|avluft|jäteilma|jateilma/],
+    ["outdoor", /outdoor|outside|au(ß|ss)enluft|buitenlucht|buiten|ext[ée]rieur|uteluft|ulkoilma|fresh.?air|intake/],
+    ["supply", /supply|zuluft|toevoer|inblaas|soufflage|insufflation|tilluft|tuloilma/],
+    ["extract", /extract|abluft|afvoer|afzuig|retour|return.?air|reprise|fr[åa]nluft|poistoilma|indoor/],
+  ];
+  const ADAPT_ROLES = ["supply", "extract", "exhaust", "outdoor", "filter", "bypass", "boost"];
+  const PROFILES = { ventilation: { name: "Ventilation (MVHR)", icon: "mdi:hvac" } };
+  const adaptPlan = (h, c) => {
+    const reg = h?.entities || {}, st = h?.states || {}, own = new Map();
+    (Array.isArray(c?.entities) ? c.entities : []).forEach((x, i) => { const o = typeof x === "string" ? { entity: x } : x; if (o?.entity && !own.has(o.entity)) own.set(o.entity, { o, i }); });
+    const ownMain = [...own.values()].find((x) => x.o.place === "main")?.o.entity;
+    const devId = c?.device || reg[ownMain || c?.entity]?.device_id, dev = h?.devices?.[devId];
+    const onDev = devId ? Object.values(reg).filter((e) => e.device_id === devId).map((e) => e.entity_id) : [];
+    const all = [...new Set([...onDev, ...own.keys()])].filter((id) => st[id]);
+    const listed = (id) => own.has(id), auto = c?.auto !== false;
+    // (without a device, a switch or a light you list is a setting, not the thing itself)
+    let main = ownMain || c?.entity || ADAPT_MAIN.filter((d) => devId || !["switch", "light"].includes(d)).map((d) => all.find((id) => id.startsWith(d + ".") && (auto || listed(id)) && !reg[id]?.hidden && !reg[id]?.entity_category && !own.get(id)?.o.place)).find(Boolean) || null;
+    if (main && !st[main] && !c?.entity) main = null;
+    const devName = dev ? dev.name_by_user || dev.name || "" : "";
+    // a name without the device's in front ("ComfoAir Q Supply air" on the ComfoAir Q is "Supply air")
+    const nameOf = (id) => { const o = own.get(id)?.o; if (o?.name) return o.name; if (reg[id]?.name) return reg[id].name;
+      const f = st[id]?.attributes.friendly_name || id;
+      if (devName && f.toLowerCase().startsWith(devName.toLowerCase() + " ")) { const t = f.slice(devName.length + 1).trim(); if (t) return t[0].toUpperCase() + t.slice(1); }
+      return f; };
+    const placeOf = (id) => { const d = id.split(".")[0], r = reg[id] || {}, a = st[id]?.attributes || {};
+      if (r.hidden) return "hidden";
+      if (r.entity_category === "diagnostic") return "more";
+      if (d === "binary_sensor") return ADAPT_ALERT.includes(a.device_class) ? "alert" : "status";
+      if (d === "sensor") return r.entity_category === "config" || a.device_class === "timestamp" ? "more" : "tile";
+      if (ADAPT_ROW.includes(d)) return "row";
+      return "more"; };
+    const list = all.filter((id) => id !== main).map((id) => {
+      const o = own.get(id)?.o || { entity: id }, a = placeOf(id), mine = ADAPT_PLACES.includes(o.place) && o.place !== "main" ? o.place : null;
+      // with auto: false only what you list shows (in the place it would get, unless you give one)
+      return { id, o, auto: a, listed: listed(id), place: mine || (auto || listed(id) ? a : "hidden"), name: nameOf(id), rank: own.has(id) ? own.get(id).i : Infinity };
+    });
+    // a profile: the kind of device, from the shape of its entities, with a role for some of them
+    const roles = {};
+    for (const x of list) if (ADAPT_ROLES.includes(x.o.role) && !roles[x.o.role]) roles[x.o.role] = x.id;
+    const want = c?.profile && c.profile !== "auto" ? String(c.profile) : null, found = {};
+    let profile = null;
+    if (want !== "none") {
+      for (const x of list) {
+        if (x.place === "hidden" || !x.id.startsWith("sensor.") || st[x.id].attributes.device_class !== "temperature" || Object.values(roles).includes(x.id)) continue;
+        const t = `${x.name} ${x.id.split(".")[1]}`.toLowerCase(), r = VENT_AIRS.find(([, re]) => re.test(t));
+        if (r && !found[r[0]]) found[r[0]] = x.id;
+      }
+      const n = Object.keys(found).length;
+      if (want === "ventilation" || (!want && (["supply", "extract", "exhaust", "outdoor"].some((k) => roles[k]) || n >= 3 || (found.supply && found.extract)))) {
+        profile = "ventilation";
+        for (const [k, id] of Object.entries(found)) if (!roles[k]) roles[k] = id;
+        for (const x of list) { const t = `${x.name} ${x.id.split(".")[1]}`.toLowerCase(), used = Object.values(roles).includes(x.id);
+          if (!roles.filter && !used && /filter/.test(t) && /^(sensor|binary_sensor)\./.test(x.id)) roles.filter = x.id;
+          if (!roles.bypass && !used && /bypass/.test(t)) roles.bypass = x.id;
+          if (!roles.boost && !used && /boost/.test(t) && /^(switch|button|input_boolean|select)\./.test(x.id)) roles.boost = x.id; }
+        // the four airs are drawn in the picture, unless you placed them yourself
+        for (const k of ["supply", "extract", "exhaust", "outdoor"]) { const x = list.find((y) => y.id === roles[k]); if (x && !ADAPT_PLACES.includes(x.o.place) && x.place !== "hidden") x.place = "profile"; }
+      }
+    }
+    return { main, device: devId, dev, devName, list, profile, roles };
+  };
   const label = (map, k) => (map[String(k).toLowerCase()] || [word(k)])[0];
   const icn = (map, k, d) => (map[String(k).toLowerCase()] || [])[1] || d;
   // little pictures for the tiles, drawn in white on the tile's colour
@@ -3091,17 +3501,45 @@
   // the words are tried in turn (the name you gave, Home Assistant's name, the entity id), so a name beats a word in the id
   const optionIcon = (...words) => { for (const w of words) { const t = String(w || "").toLowerCase().replace(/[_.]/g, " "); const hit = t && OPTION_ICONS.find(([re]) => re.test(t)); if (hit) return hit[1]; } };
 
-  class ControlCard extends HalcyonCard {
-    static options = ["camera", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort"]; // options it reads that its editor doesn't show
-    static getStubConfig(hass) { return { type: "custom:halcyon-control-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
-    static getConfigForm() {
+  class AdaptiveCard extends HalcyonCard {
+    // the Picture group: the image, its description, and a fold-out for each reading pinned on it, with sliders beside the preview
+    static _pics(c, h) {
+      const pins = (Array.isArray(c?.pins) ? c.pins : []).map(item);
+      const SHOW = [["value", "The reading"], ["name", "The name"], ["both", "Name and reading"], ["icon", "Only the icon"]].map(([value, label]) => ({ value, label }));
+      return { type: "expandable", name: "", title: "Picture", icon: "mdi:image-outline", count: (c?.picture ? 1 : 0) + pins.length, schema: [
+        { name: "picture", selector: { media: { accept: ["image/*"], image_upload: true, hide_content_type: true } } },
+        { name: "picture_alt", selector: { text: {} } },
+        ...pins.map((x, i) => ({ type: "expandable", name: "", icon: "mdi:map-marker-outline",
+          title: `${x.name || h?.entities?.[x.entity]?.name || h?.states?.[x.entity]?.attributes.friendly_name || x.entity || "Reading"} · ${Math.round(num(x.x, 50))}% across, ${Math.round(num(x.y, 50))}% down`, schema: [
+          { name: `pn_${i}_x`, label: "Across", helper: "From the left edge", selector: PIN_PCT }, { name: `pn_${i}_y`, label: "Down", helper: "From the top", selector: PIN_PCT },
+          { name: `pn_${i}_entity`, label: "Device or reading", helper: "Clear it to take this reading off the picture.", selector: { entity: {} } },
+          { type: "grid", name: "", schema: [{ name: `pn_${i}_name`, label: "Name", selector: { text: {} } }, { name: `pn_${i}_show`, label: "Shows", selector: { select: { mode: "dropdown", options: SHOW } } }] },
+          { name: `pn_${i}_icon`, label: "Icon", selector: { icon: {} } },
+        ] })),
+        { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
+      ] };
+    }
+    static options = ["camera", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states"]; // options it reads that its editor doesn't show
+    static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
+    static getConfigForm(c, h) {
       return { schema: [
-        { name: "entity", required: true, selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "switch", "light", "sensor", "binary_sensor", "update", "camera"] } } },
+        { type: "grid", name: "", schema: [{ name: "device", selector: { device: {} } },
+          { name: "entity", selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "cover", "valve", "lock", "switch", "input_boolean", "light", "select", "number", "sensor", "binary_sensor", "update", "camera"] } } }] },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "area", selector: { text: {} } }] },
-        { name: "tiles", selector: { entity: { multiple: true } } },
-        { name: "rows", selector: { entity: { multiple: true, domain: ["select", "input_select", "switch", "input_boolean", "button", "scene", "script"] } } },
+        { name: "profile", default: "auto", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: "Find it by itself" }, { value: "none", label: "None" },
+          ...Object.entries(PROFILES).map(([value, p]) => ({ value, label: p.name }))] } } },
+        ...AdaptiveCard._shows(c, h, OWN_TILES),
+        AdaptiveCard._pics(c, h),
+        { type: "expandable", name: "", title: "Top button", icon: "mdi:gesture-tap", schema: [
+          { name: "head_action", label: "Tap", helper: "Empty: the device's own (power, or none for a vacuum).", selector: { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url", "none"] } } },
+          { name: "head_action_on", label: "Tap while it's on", helper: "Such as pause while it cleans. Empty: the same as Tap.", selector: { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url", "none"] } } },
+          { type: "grid", name: "", schema: [{ name: "head_icon", label: "Icon", selector: { icon: {} } }, { name: "head_icon_on", label: "Icon while on", selector: { icon: {} } }] },
+          { name: "head_states", label: "Per state", helper: "Its own action, icon and name in a state, such as paused: resume. In YAML.", selector: { object: {} } },
+          { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
+        ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage"].map((v) => ({ value: v, label: word(v) })) } } },
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+            .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
         ] },
         { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
           ROW("buttons", "Buttons", BLOCK.buttons, "Any action, with a name and an icon."), ROW("buttons_title", "Buttons heading", TXT, "Empty: Actions."),
@@ -3109,7 +3547,7 @@
           { type: "grid", name: "", schema: [ROW("bars_title", "Bars heading", TXT), ROW("bars_sort", "Bars order", SEL(["asc", "Lowest first"], ["desc", "Highest first"])), ROW("bars_style", "Bars look", SEL(["slim", "Slim"]))] },
           ROW("alerts", "Alerts", BLOCK.alerts, "A line under the head while it holds. {name} and {value} are filled in."),
           groupOf("ok", "When no alert holds", BLOCK.ok),
-          ROW("links", "Links", BLOCK.links, "A row each that opens a page, a web address or the entity."), ROW("links_title", "Links heading", TXT, "Empty: Apps."),
+          ROW("links", "Links", BLOCK.links, "A row each that opens a page, a web address or the device's details."), ROW("links_title", "Links heading", TXT, "Empty: Apps."),
           ROW("lists", "Ranked lists", BLOCK.lists), ROW("groups", "Boxes", BLOCK.groups, "A box each, such as a machine with its load."), ROW("groups_title", "Boxes heading", TXT),
           { type: "grid", name: "", schema: [ROW("updates", "Updates waiting", BOOL), ROW("updates_title", "Updates heading", TXT)] },
         ] },
@@ -3117,24 +3555,143 @@
           { type: "grid", name: "", schema: [{ name: "weather", selector: { entity: { domain: "weather" } } }, { name: "remote", selector: { entity: { domain: "remote" } } }] },
           { type: "grid", name: "", schema: [ROW("camera", "Camera", ENT("camera")), ROW("icon", "Icon", IC)] },
         ] },
-      ], computeLabel: (s) => ({ entity: "Device", name: "Name", area: "Line above the name", sections: "Blocks, in order",
-        tiles: "Tiles", rows: "Extra buttons", weather: "Weather", remote: "Remote" })[s.name],
-      computeHelper: (s) => ({ area: "Empty: the room.", sections: "Empty: the usual ones for this kind of device.", tiles: "Empty: picked from the device.",
+      ], computeLabel: (s) => ({ device: "Device", entity: "Main control", picture: "Picture", name: "Name", area: "Line above the name", sections: "Blocks, in order", profile: "Kind of device",
+        auto: "Show the rest too", ae_add: "Add more", place: "Show as", role: "What it is", icon: "Icon",
+        tiles: "Tiles", rows: "Extra buttons", weather: "Weather", remote: "Remote", picture_alt: "Description" })[/^ae_\d+_/.test(s.name) ? s.name.replace(/^ae_\d+_/, "") : s.name],
+      computeHelper: (s) => ({ device: "The device this card is about. You can also pick just one switch or reading below.", entity: "Empty: picked for you from the device.", area: "Empty: the room.", sections: "Empty: the usual ones for this kind of device.",
+        profile: "A kind it knows gets a picture of its own, such as the air flow of a ventilation unit.", auto: "Off: only what you set to show.",
+        ae_add: "Switches and readings from other devices, or for a card without a device.", picture: "Upload one, or pick it from your media.", tiles: "Empty: picked from the device. Set: only these, in this order.",
+        picture_alt: "Read out by screen readers. Empty: the picture is only decoration.",
         rows: "Dropdowns get a row each; switches and scenes share one.", weather: "For the Outside tile.", remote: "For a TV. Empty: the one on the same device." })[s.name] };
     }
-    _check(c) { if (!c.entity) throw new Error("Pick a device"); }
+    // the editor's "What it shows": a group for the main entity and one for each other entity, with where it shows and its name, icon and role
+    // the editor asks which field holds an entity clicked in the preview that the config doesn't name: its row under What it shows
+    static editField(c, h, id) {
+      if (!h?.states || !c || !(c.device || c.entity || c.entities?.length)) return null;
+      const rows = AdaptiveCard._rows(adaptPlan(h, c), c, h), i = rows.findIndex((x) => x.id === id);
+      return i < 0 ? null : rows[i].main ? `ae_main_${i}` : `ae_${i}_place`;
+    }
+    static _rows(P, c, h) {
+      const own = new Map((Array.isArray(c?.entities) ? c.entities : []).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((o) => o?.entity).map((o) => [o.entity, o]));
+      const mo = own.get(P.main) || { entity: P.main }, ms = h?.states[P.main];
+      return [...(P.main ? [{ id: P.main, main: true, o: mo, name: mo.name || h?.entities?.[P.main]?.name || ms?.attributes.friendly_name || P.main }] : []), ...P.list];
+    }
+    static _shows(c, h, ownTiles) {
+      if (!h?.states || !c || !(c.device || c.entity || c.entities?.length)) return ownTiles;
+      const P = adaptPlan(h, c), rows = AdaptiveCard._rows(P, c, h), auto = c.auto !== false, L = LANDED.get(landKey(c))?.map || {};
+      const ICON = { main: "mdi:star-outline", pin: "mdi:map-marker-outline", tile: "mdi:view-grid-outline", row: "mdi:gesture-tap-button", alert: "mdi:alert-circle-outline",
+        status: "mdi:information-outline", kind: "mdi:tune-vertical", more: "mdi:dots-horizontal", hidden: "mdi:eye-off-outline", none: "mdi:eye-off-outline", profile: "mdi:hvac" };
+      const GROUP = { main: "Main control", pin: "On your picture", profile: "Built-in picture", tile: "Tiles", row: "Rows", alert: "Alerts", status: "Status chips",
+        kind: "In the device's controls", more: "Under More", hidden: "Hidden", none: "Not shown" };
+      const ROLE = { supply: "Supply air", extract: "Extract air", exhaust: "Exhaust air", outdoor: "Outdoor air", filter: "Filter", bypass: "Bypass", boost: "Boost" };
+      const meant = (x) => (x.main ? "main" : x.place), at = (x) => (x.main ? "main" : L[x.id] || meant(x));
+      // why an entity isn't where it was meant to go
+      const why = (x) => { const m = meant(x), a = at(x); if (m === a || a === "hidden" || m === "hidden") return "";
+        const want = (c.sections || []).length ? c.sections : null, blk = { tile: "tiles", row: "options", alert: "alert", status: "status", profile: "profile" }[m];
+        if (a === "pin") return "Pinned on your picture, so it isn't repeated.";
+        if (want && blk && !want.includes(blk)) return `Blocks leaves out ${GROUP[m]}, so it's ${a === "more" ? "under More" : "not shown"}.`;
+        if (m === "tile" && a === "more") return "No room for another tile, so it's under More.";
+        if (m === "tile" && a === "kind") return "Shown by the device's own controls.";
+        return a === "more" ? "This kind of device has no place for it, so it's under More." : ""; };
+      const self = (x) => ADAPT_PLACE_NAMES[!ADAPT_PLACES.includes(x.o.place) && x.place === "profile" ? "profile" : x.auto] || ADAPT_PLACE_NAMES[x.place];
+      const opts = (x) => [...(auto ? [{ value: "auto", label: `Automatic: ${self(x)}` }] : [{ value: "off", label: "Not shown" }, { value: "auto", label: `Shown: ${self(x)}` }]), ...ADAPT_PLACES.map((p) => ({ value: p, label: ADAPT_PLACE_NAMES[p] }))];
+      const order = ["main", "pin", "profile", "tile", "row", "alert", "status", "kind", "more", "hidden", "none"];
+      const groups = order.map((g) => [g, rows.map((x, i) => [x, i]).filter(([x]) => at(x) === g)]).filter(([, l]) => l.length);
+      const own = (Array.isArray(c.entities) ? c.entities : []).length;
+      return [{ type: "expandable", name: "", title: "What it shows", icon: "mdi:format-list-checks", count: own, schema: [
+        { name: "auto", default: true, selector: { boolean: {} } },
+        ...groups.map(([g, l]) => ({ type: "expandable", name: "", title: `${GROUP[g]} (${l.length})`, icon: ICON[g], expanded: !["more", "hidden", "none"].includes(g), schema: l.map(([x, i]) => x.main
+          ? { type: "constant", name: `ae_main_${i}`, label: x.name, value: "Pick another under Main entity" }
+          : { name: `ae_${i}_place`, label: x.name, ...(why(x) ? { helper: why(x) } : {}), selector: { select: { mode: "dropdown", options: opts(x) } } }) })),
+        { type: "expandable", name: "", title: P.profile ? "Names, icons and what each one is" : "Names and icons", icon: "mdi:form-textbox", schema: rows.map((x, i) => ({ type: "grid", name: "", schema: [
+          { name: `ae_${i}_name`, label: x.name, selector: { text: {} } }, { name: `ae_${i}_icon`, label: "Icon", selector: { icon: {} } },
+          ...(P.profile && !x.main ? [{ name: `ae_${i}_role`, label: "What it is", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Found by itself" }, ...ADAPT_ROLES.map((r) => ({ value: r, label: ROLE[r] }))] } } }] : [])] })) },
+        { name: "ae_add", selector: { entity: { multiple: true } } },
+        ...(ownTiles || []),
+      ] }];
+    }
+    static editorKeys = ["entities", "pins"]; // kept by "What it shows" and "Picture", not as YAML under More settings
+    // More settings: only what this kind of device reads (anything already set shows too)
+    static optionsFor(c, h) {
+      const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
+      const kind = d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
+      const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
+        media_player: ["card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
+        temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
+        energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"] };
+      const any = new Set(Object.values(BY).flat()), mine = new Set(BY[kind] || []);
+      return AdaptiveCard.options.filter((k) => !any.has(k) || mine.has(k));
+    }
+    static editorData(c, h) {
+      // a picture given as a link shows in the media field as one
+      const pic = typeof c?.picture === "string" && c.picture ? { picture: { media_content_id: c.picture, media_content_type: "image/*" } } : {};
+      (Array.isArray(c?.pins) ? c.pins : []).map(item).forEach((x, i) => Object.assign(pic, { [`pn_${i}_entity`]: x.entity || "", [`pn_${i}_x`]: num(x.x, 50), [`pn_${i}_y`]: num(x.y, 50),
+        [`pn_${i}_name`]: x.name || "", [`pn_${i}_icon`]: x.icon || "", [`pn_${i}_show`]: x.show || (x.name ? "both" : "value") }));
+      pic.pn_add = "";
+      if (!h?.states || !c || !(c.device || c.entity || c.entities?.length)) return pic;
+      const P = adaptPlan(h, c), out = { ...pic }, reg = h.entities || {};
+      AdaptiveCard._rows(P, c, h).forEach((x, i) => {
+        if (!x.main) out[`ae_${i}_place`] = ADAPT_PLACES.includes(x.o.place) && x.o.place !== "main" ? x.o.place : c.auto === false && !x.listed ? "off" : "auto";
+        out[`ae_${i}_name`] = x.o.name || ""; out[`ae_${i}_icon`] = x.o.icon || ""; if (P.profile && !x.main) out[`ae_${i}_role`] = x.o.role || "";
+      });
+      out.ae_add = (Array.isArray(c.entities) ? c.entities : []).map((x) => (typeof x === "string" ? x : x?.entity)).filter((id) => id && !(P.device && reg[id]?.device_id === P.device));
+      return out;
+    }
+    // what "What it shows" set, back into entities: [...] (only what differs from the automatic choice)
+    static editorSave(config, old, h) {
+      // a link stays a link when the media field gives it back unchanged
+      if (plain(config.picture) && typeof old.picture === "string" && config.picture.media_content_id === old.picture) config.picture = old.picture;
+      // the pins: each one's fields, keeping what they don't show (attribute, unit, precision); a cleared entity takes it off
+      const pk = Object.keys(config).filter((k) => /^pn_/.test(k));
+      if (pk.length) {
+        const pins = (Array.isArray(old.pins) ? old.pins : []).map((x, i) => {
+          const o = { ...item(x) }, g = (k) => config[`pn_${i}_${k}`];
+          if (!(`pn_${i}_entity` in config)) return o;
+          o.entity = g("entity"); o.x = Math.round(num(g("x"), 50)); o.y = Math.round(num(g("y"), 50));
+          for (const k of ["name", "icon"]) { if (g(k)) o[k] = g(k); else delete o[k]; }
+          const show = g("show"); if (show && show !== (o.name ? "both" : "value")) o.show = show; else delete o.show;
+          return o; }).filter((o) => o.entity);
+        if (config.pn_add) pins.push({ entity: config.pn_add, x: 50, y: 50 });
+        for (const k of pk) delete config[k];
+        if (pins.length) config.pins = pins; else delete config.pins;
+      }
+      const keys = Object.keys(config).filter((k) => /^ae_/.test(k)); if (!keys.length) return;
+      const P = adaptPlan(h, old), reg = h?.entities || {}, own = new Map();
+      for (const x of Array.isArray(old.entities) ? old.entities : []) { const o = typeof x === "string" ? { entity: x } : { ...x }; if (o?.entity && !own.has(o.entity)) own.set(o.entity, o); }
+      const onDev = (id) => !!P.device && reg[id]?.device_id === P.device, add = Array.isArray(config.ae_add) ? config.ae_add : [];
+      AdaptiveCard._rows(P, old, h).forEach((x, i) => {
+        const g = (k) => config[`ae_${i}_${k}`], p = g("place"), o = { ...(own.get(x.id) || { entity: x.id }) };
+        if (!x.main) { if (p === "off") { own.delete(x.id); return; } if (p && p !== "auto") o.place = p; else delete o.place; }
+        for (const k of ["name", "icon", "role"]) { const v = g(k); if (v) o[k] = v; else delete o[k]; }
+        if (Object.keys(o).length > 1 || (old.auto === false && !x.main && p === "auto") || (!onDev(x.id) && add.includes(x.id))) own.set(x.id, o); else own.delete(x.id);
+      });
+      for (const id of [...own.keys()]) if (!onDev(id) && !add.includes(id) && own.get(id).place !== "main") own.delete(id);
+      for (const id of add) if (!own.has(id)) own.set(id, { entity: id });
+      for (const k of keys) delete config[k];
+      const out = [...own.values()].map((o) => (Object.keys(o).length === 1 ? o.entity : o));
+      if (out.length) config.entities = out; else delete config.entities;
+    }
+    _check(c) { if (!c.entity && !c.device && !(Array.isArray(c.entities) && c.entities.length)) throw new Error("Pick a device"); }
+    setConfig(config) { this._cfg = config; this._plan = null; super.setConfig(config); }
+    // what each entity is for (see adaptPlan), worked out again when the entity list or the settings change; the main entity becomes this._c.entity
+    _adapt() {
+      const h = this._h, cfg = this._cfg || this._c; if (!h?.states || !cfg) return this._plan || null;
+      const reg = h.entities, n = Object.keys(h.states).length, P = this._plan;
+      if (P && P.reg === reg && P.cfg === cfg && P.n === n) return P;
+      this._plan = { ...adaptPlan(h, cfg), reg, cfg, n };
+      if ((this._plan.main || undefined) !== this._c.entity) this._c = { ...this._c, entity: this._plan.main || undefined };
+      return this._plan;
+    }
+    _pinned() { return new Set(this._c.picture ? (this._c.pins || []).map((x) => item(x).entity) : []); }
+    _placed(p) { const pin = this._pinned(); return (this._plan?.list || []).filter((x) => x.place === p && this._s(x.id) && (p === "alert" || !pin.has(x.id) || x.o.place)).sort((a, b) => (a.rank === b.rank ? 0 : a.rank < b.rank ? -1 : 1)); }
+    // the name at the top: yours, the device's when you picked a device, else the entity's
+    _title() { return this._c.name || (this._cfg?.device && this._plan?.devName) || (this._c.entity ? this._name(this._c.entity) : this._plan?.devName) || ""; }
     // a whole device panel: the full width of its section, since half a section squeezes its rows of buttons
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
     getCardSize() { return 8; }
-    _dom() { return this._c.entity.split(".")[0]; }
-    // the other entities of the same device, kept until the entity list changes
-    _kin() {
-      const h = this._h, reg = h.entities || {}, me = reg[this._c.entity];
-      if (this._kinOf?.reg === reg) return this._kinOf.list;
-      const list = me?.device_id ? Object.values(reg).filter((e) => e.device_id === me.device_id && e.entity_id !== this._c.entity && !e.hidden).map((e) => e.entity_id) : [];
-      this._kinOf = { reg, list };
-      return list;
-    }
+    _dom() { return String(this._c.entity || "").split(".")[0]; }
+    // the other entities of the same device (and the ones you listed), all but the hidden ones
+    _kin() { const P = this._adapt(); return P ? P.list.filter((x) => x.place !== "hidden").map((x) => x.id) : []; }
     _kinBy(test) { return this._kin().filter((id) => { const s = this._s(id); return s && s.state !== "unavailable" && test(s, id); }); }
     // the TV's other half: on the same device, or else with the same name (remote.living_room_tv and media_player.living_room_tv)
     _twin(dom) { const obj = this._c.entity.split(".")[1]; return this._kin().find((id) => id.startsWith(dom + ".")) || (this._s(`${dom}.${obj}`) ? `${dom}.${obj}` : undefined); }
@@ -3144,6 +3701,7 @@
     _players() { return [this._s(this._media())].filter(Boolean); }
     // camera: the live picture (Home Assistant's motion JPEG feed, which works anywhere, the pop-up too), kept from one redraw to the next
     _paint() {
+      this._adapt();
       super._paint();
       const slot = this._c?.camera && this.shadowRoot?.querySelector(".pcam"), st = slot && this._s(this._c.camera), pic = st?.attributes.entity_picture;
       if (!pic) return;
@@ -3207,13 +3765,19 @@
       // a part's counter back to 100%, after asking
       else if (act === "partreset") { if (window.confirm(`Did you replace or clean the ${String(el.dataset.name).toLowerCase()}? This resets its counter to 100%.`)) this._call("button.press", { entity_id: el.dataset.e }); }
       else if (act === "edrange") { this._edRange = el.dataset.r; this._redraw(); }
+      else if (act === "fold") { this._fold = !this._fold; this._redraw(); }
+      // the head's own action (head_action_on while the device is on), or a button's tap_action
+      else if (act === "hact") { const k = el.dataset.k;
+        if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
+          this._hassAction(own || (st === "on" && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action)); }
+        else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
       // a page, from a pop-up: the pop-up closes first
       else if (act === "go") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); this._nav(el.dataset.path); }
       else if (act === "swap") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); popup(el.dataset.e); }
     }
     _svc(svc, data = {}, e) { return `data-act="svc" data-svc="${esc(svc)}" data-data="${esc(JSON.stringify(data))}"${e ? ` data-e="${esc(e)}"` : ""}`; }
     _areaName() {
-      const h = this._h, reg = h.entities?.[this._c.entity], dev = h.devices?.[reg?.device_id];
+      const h = this._h, reg = h.entities?.[this._c.entity], dev = h.devices?.[reg?.device_id || this._plan?.device];
       const ar = reg?.area_id || dev?.area_id; return this._c.area ?? (ar ? h.areas?.[ar]?.name : "") ?? "";
     }
     _isOnState(s) { return !!s && !["off", "unavailable", "unknown", "standby", "docked", "idle"].includes(s.state); }
@@ -3222,8 +3786,22 @@
     _head(icon, on, sub, power, pill) {
       // icon and status: your own, for any kind of device (status can be a template)
       if (this._c.icon) icon = this._c.icon; if (this._c.status != null) sub = this._text(this._c.status);
+      // head_action: what the round button does (a Home Assistant tap action); head_action_on: what it does while the device is on,
+      // such as start a favourite area, then pause. head_icon and head_icon_on: its icons
+      // head_states: { paused: { action, perform_action, icon, name }, ... }: its own action, icon and name in that state, ahead of the other two
+      const hst = plain(this._c.head_states) ? this._c.head_states[String(this._s(this._c.entity)?.state)] : null, own = plain(hst) && hst.action ? hst : null;
+      const ha = own || (on && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action);
+      if (plain(ha) && ha.action && ha.action !== "none") { const lit = on;
+        const ic = own?.icon || (on && this._c.head_icon_on) || this._c.head_icon || (on && plain(this._c.head_action_on) ? "mdi:pause" : "mdi:power");
+        const nm = own?.name || this._c.head_name || (on && plain(this._c.head_action_on) ? "Pause" : "Start");
+        power = ""; pill = "";
+        return `<header class="hd"><span class="ap ${lit ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
+        <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
+        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head" data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
+        ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
+      }
       return `<header class="hd"><span class="ap ${on ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
-        <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
+        <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
         ${power ? `<button class="pw ${on ? "on" : ""}" ${power} aria-label="Power" title="Power"><ha-icon icon="mdi:power"></ha-icon></button>` : ""}
         ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? "On" : "Off"}</button>` : ""}
         ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
@@ -3231,8 +3809,9 @@
     _hint(t) { return t ? `<div class="tip" style="--c:${t[3]}"><span><ha-icon icon="${esc(t[2])}"></ha-icon></span><div><b>${esc(t[0])}</b>${t[1] ? `<small>${esc(t[1])}</small>` : ""}</div></div>` : ""; }
     _tiles(list) {
       const items = list.filter(Boolean).slice(0, 6);
+      for (const t of items) if (t.e) { this._seen?.add(t.e); this._tileIds?.add(t.e); }
       return items.length ? `<div class="bento">${items.map((t) => `<button class="wb ${t.cls}" ${t.e ? `data-act="more" data-e="${esc(t.e)}"` : "tabindex=\"-1\""} ${t.style ? `style="${esc(t.style)}"` : ""}><small>${esc(t.label)}</small>
-        <b${String(t.value ?? "").length > 5 ? ' class="lng"' : ""}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
+        <b${String(t.value ?? "").length + (t.unit ? String(t.unit).length : 0) > 7 || String(t.value ?? "").length > 5 ? ' class="lng"' : ""}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
         <div class="art">${t.art || ""}</div><span>${t.foot ? esc(t.foot) : "&nbsp;"}</span></button>`).join("")}</div>` : "";
     }
     _chips(title, items) {
@@ -3278,15 +3857,41 @@
         art: ART.icon(n ? x.icon || "mdi:arrow-up-circle-outline" : x.zero_icon || "mdi:check-decagram-outline"), foot: n ? x.foot || "" : x.zero || "" };
     }
     _userTiles() { return this._c.tiles?.length ? this._c.tiles.map((x) => (x?.count ? this._countTile(x) : this._sensorTile(x))) : null; }
-    // buttons: [{ name, icon, action: "pi_hole.disable", data: { duration: "00:05:00" }, entity, lit: { entity, state } }]
+    // buttons: [{ name, icon, tap_action, when, when_entity }] or the older [{ name, icon, action: "pi_hole.disable", data: { duration: "00:05:00" }, entity, lit: { entity, state } }]
+    // tap_action: Home Assistant's own (perform-action, toggle, more-info, navigate, url), as in its cards; an action with no target works on the card's entity
+    // when: a state or a list of them (of when_entity, else the button's entity, else the card's): the button shows only then, such as Pause only while cleaning
     _buttonsBlock() {
-      const l = (this._c.buttons || []).filter((b) => /^[a-z_]+\.[a-z0-9_]+$/.test(b?.action || ""));
-      return this._chips(this._c.buttons_title || "Actions", l.map((b) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
-        return { label: b.name || word(b.action.split(".")[1]), icon: b.icon, on: lit, attrs: this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
+      const l = (this._c.buttons || []).map((b, i) => ({ b, i })).filter(({ b }) => (plain(b?.tap_action) || /^[a-z_]+\.[a-z0-9_]+$/.test(b?.action || "")) && this._when(b));
+      return this._chips(this._c.buttons_title || "Actions", l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
+        const what = b.tap_action?.perform_action || b.tap_action?.service || b.action || "";
+        return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit,
+          attrs: plain(b.tap_action) ? `data-act="hact" data-k="b${i}"` : this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
+    }
+    _when(b) {
+      const w = b?.when; if (w == null || w === "" || (Array.isArray(w) && !w.length)) return true;
+      const st = this._s(b.when_entity || b.entity || this._c.entity)?.state;
+      return [].concat(w).map(String).includes(String(st));
+    }
+    // a Home Assistant tap action, run here so it works in a pop-up too. An action with no target works on the card's entity;
+    // confirmation: true (or { text }) asks first, as Home Assistant's own cards do
+    _hassAction(a) {
+      if (!plain(a) || !a.action || a.action === "none") return;
+      if (a.confirmation && !window.confirm(a.confirmation.text || "Are you sure?")) return;
+      const e = a.entity || this._c.entity; this._fire("haptic", "light");
+      if (a.action === "perform-action" || a.action === "call-service") {
+        const svc = a.perform_action || a.service || "", [d, sv] = svc.split("."); if (!d || !sv) return;
+        const data = { ...(a.data || a.service_data || {}) }, target = a.target || (data.entity_id || !e ? undefined : { entity_id: e });
+        return this._h.callService(d, sv, data, target).catch((err) => this._fire("hass-notification", { message: err?.message || String(err) }));
+      }
+      if (a.action === "toggle") return e && this._toggle(e);
+      if (a.action === "more-info") return e && this._fire("hass-more-info", { entityId: e });
+      if (a.action === "navigate" && a.navigation_path) return this._nav(a.navigation_path);
+      if (a.action === "url" && a.url_path) return window.open(a.url_path, "_blank", "noopener");
     }
     // bars: [{ entity, name, min, max, warn_below, warn_above, format, unit }]: each reading as a bar from min to max (0 to 100 when not given)
     _barsBlock() {
       const l = (this._c.bars || []).map(item).filter((x) => this._s(x.entity)); if (!l.length) return "";
+      for (const x of l) this._seen?.add(x.entity);
       // bars_sort: asc (lowest first, such as the weakest Wi-Fi) or desc
       if (/^(asc|desc)$/.test(this._c.bars_sort || "")) l.sort((p, q) => (num(this._s(p.entity).state, 0) - num(this._s(q.entity).state, 0)) * (this._c.bars_sort === "asc" ? 1 : -1));
       // bars_style: slim for short rows without a background; steps: [[from, colour], ...] colours a bar by its reading (highest from first)
@@ -3463,21 +4068,24 @@
       // the icon: yours, then the one set in Home Assistant, then one that fits the name, and only then a plain switch
       const fit = (x, s) => x.icon || this._h.entities?.[x.entity]?.icon || s.attributes.icon || optionIcon(x.name, this._h.entities?.[x.entity]?.name, s.attributes.friendly_name, x.entity.split(".")[1]);
       const list = this._c.rows?.length ? this._c.rows.map(item).filter((x) => x.entity)
-        : this._kinBy((s, id) => /^(switch|select|input_select|button)\./.test(id) && !(this._h.entities?.[id]?.entity_category === "diagnostic")).map((entity) => ({ entity }));
+        : this._placed("row").map((x) => ({ ...x.o, entity: x.id, name: x.o.name || x.name }));
       const isSel = (x) => /^(select|input_select)\./.test(x.entity), isNum = (x) => /^(number|input_number)\./.test(x.entity);
       const nm = (x) => x.name || this._h.entities?.[x.entity]?.name || this._name(x.entity);
       const out = []; let sw = [];
       const flush = () => { if (sw.length) out.push(this._chips(this._c.rows_title || "Options", sw.map((x) => { const id = x.entity, s = this._s(id), d = id.split(".")[0], on = s?.state === "on";
-          return s && { label: nm(x), icon: fit(x, s) || (d === "button" ? "mdi:gesture-tap-button" : on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline"), on,
-            attrs: d === "button" ? this._svc("button.press", {}, id) : /^(scene|script)$/.test(d) ? this._svc(`${d}.turn_on`, {}, id) : this._svc(`${d}.toggle`, {}, id) }; }).filter(Boolean))); sw = []; };
+          if (s) this._seen?.add(id);
+          return s && { label: nm(x), icon: fit(x, s) || (/button$/.test(d) ? "mdi:gesture-tap-button" : on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline"), on,
+            attrs: /button$/.test(d) ? this._svc(`${d}.press`, {}, id) : /^(scene|script)$/.test(d) ? this._svc(`${d}.turn_on`, {}, id) : this._svc(`${d}.toggle`, {}, id) }; }).filter(Boolean))); sw = []; };
       for (const x of list) {
         const id = x.entity, s = this._s(id); if (!s) continue;
         if (!isSel(x) && !isNum(x)) { sw.push(x); continue; }
         flush();
         if (isSel(x)) { const o = s.attributes.options || [];
+          if (o.length && o.length <= 10) this._seen?.add(id);
           if (o.length && o.length <= 10) out.push(this._chips(nm(x), o.map((v) => { const m = x.options?.[v] || {}; return { label: m.name || word(v), icon: m.icon, on: s.state === v, attrs: this._svc(`${id.split(".")[0]}.select_option`, { option: v }, id) }; }))); }
         else if (isNum(x)) {
           const a = s.attributes, v = num(s.state), st = num(a.step, 1), lo = num(a.min, -Infinity), hi = num(a.max, Infinity), d = id.split(".")[0];
+          this._seen?.add(id);
           const to = (n) => this._svc(`${d}.set_value`, { value: Math.min(hi, Math.max(lo, Math.round(n / st) * st)) }, id);
           out.push(`<div class="sec"><small>${esc(nm(x))}</small><div class="stp"><button class="tk" ${to(v - st)} aria-label="Less" ${v <= lo ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
             <b>${Number.isFinite(v) ? esc(fmt(v, st < 1 ? 1 : 0)) : "–"}<small>${esc(x.unit ?? a.unit_of_measurement ?? "")}</small></b><button class="tk" ${to(v + st)} aria-label="More" ${v >= hi ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`);
@@ -3488,22 +4096,52 @@
     }
     _sensorOf(dc) { return this._kinBy((s, id) => id.startsWith("sensor.") && s.attributes.device_class === dc)[0]; }
 
+    // in the "Add card" list: what this card is, not one device's card (it showed the first thermostat, and read as an air conditioner card)
+    _intro() {
+      const kinds = [["mdi:thermostat", "Heating"], ["mdi:lightbulb-on-outline", "Lights"], ["mdi:television", "TV"], ["mdi:robot-vacuum", "Vacuum"], ["mdi:fan", "Fan"], ["mdi:lock-outline", "Lock"]];
+      return `<div class="intro"><div class="intro-h"><span class="intro-ic"><ha-icon icon="mdi:auto-fix"></ha-icon></span><span><small>One card, any device</small><b>Adaptive</b></span></div>
+        <p>Pick a device and the card builds itself from what it can do: its controls, readings and settings. Change any part after.</p>
+        <div class="intro-k">${kinds.map(([i, l]) => `<span><ha-icon icon="${i}"></ha-icon>${l}</span>`).join("")}</div></div>`;
+    }
     _html() {
-      const s = this._s(this._c.entity), d = this._dom();
-      if (!s) return `<div class="ctl"><div class="muted">${esc(this._c.entity)} is not available</div></div>`;
-      let want = this._c.sections?.length ? this._c.sections : CTL_SECTIONS[d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
-      // your own blocks, when the order isn't given: an alert under the head, buttons and bars at the end
-      if (!this._c.sections?.length) want = [...want.slice(0, 1), ...(this._c.alerts?.length ? ["alert"] : []), ...want.slice(1),
+      if (this._picker) return this._intro();
+      const P = this._adapt(), s = this._s(this._c.entity), d = this._dom();
+      this._seen = new Set(this._c.entity ? [this._c.entity] : []); this._land = new Map(); this._tileIds = new Set();
+      // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
+      const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
+      if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
+      let want = this._c.sections?.length ? this._c.sections : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
+      // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
+      if (!this._c.sections?.length) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
-        ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : [])];
+        ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
       // title: the name as a heading, with an On / Off pill that switches it
-      const title = () => { const sw = SWITCHABLE.includes(d) || d === "switch", on = this._isOnState(s);
-        return `<div class="ttl"><b class="disp">${esc(this._c.name || this._name(this._c.entity))}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
+      const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
+        return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._alertBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock() };
-      const parts = this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
-      return `<div class="ctl">${want.map((k) => (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "options" ? this._optionRows() : own[k] ? own[k]() : parts[k] ?? "")).join("")}</div>`;
+        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock() };
+      const seen0 = new Set(this._seen);
+      const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
+      // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
+      for (const id of [...this._seen]) if (!seen0.has(id)) {
+        if (!this._tileIds.has(id)) this._land.set(id, "kind"); else if (want.includes("tiles")) this._land.set(id, "tile"); else this._seen.delete(id); }
+      const PLACE_OF = { options: "row", alert: "alert", status: "status", profile: "profile", picture: "pin" };
+      const block = (k, f) => { const b = new Set(this._seen), out = f(); for (const id of this._seen) if (!b.has(id) && !this._land.has(id)) this._land.set(id, PLACE_OF[k] || "kind"); return out; };
+      // More lists what no other block showed, so it is drawn last wherever it stands
+      const html = want.map((k) => (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
+      const out = `<div class="ctl">${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
+      this._landed(P);
+      return out;
+    }
+    // what the editor's "What it shows" lists as where each entity is
+    _landed(P) {
+      if (!P || !this._cfg) return;
+      const m = {}; for (const x of P.list) m[x.id] = x.place === "hidden" ? "hidden" : this._land.get(x.id) || "none";
+      if (P.main) m[P.main] = "main";
+      const key = landKey(this._cfg), sig = JSON.stringify(m); if (LANDED.get(key)?.sig === sig) return;
+      LANDED.delete(key); LANDED.set(key, { sig, map: m }); if (LANDED.size > 40) LANDED.delete(LANDED.keys().next().value);
+      window.dispatchEvent(new CustomEvent("halcyon-landed", { detail: key }));
     }
     _isTemp(s) { return s?.attributes.device_class === "temperature"; }
     // a device's energy from the recorder: each hour for 30 days, each day for 61, the running hour in 5-minute steps, the highest draw in 24 hours
@@ -3554,7 +4192,7 @@
       let bars = [], prev = NaN, prevLabel = "", n = 1;
       if (R === "day") {
         for (let i = 23; i >= 0; i--) { const t = hourT - i * H, d = new Date(t);
-          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? hh(d) : "", tip: i === 0 ? `${hh(d)}, so far` : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
+          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(C.locale || lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: i === 0 ? `${hh(d)}, so far` : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
         if (D) { prev = 0; for (let i = 24; i < 48; i++) prev += hv(hourT - i * H); } prevLabel = "the day before";
       } else {
         n = R === "week" ? 7 : 30;
@@ -3611,7 +4249,7 @@
           <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>`
         : `<div class="edc-w">${raw?.err ? "History is not available right now" : "Loading history…"}</div>`;
       const usage = `<div class="edc" style="--c:${esc(col)}"><div class="edc-top"><div class="edc-s"><b>${D ? kwh(tot) : "–"}<i>kWh</i>${delta != null ? `<em class="${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}%</em>` : ""}</b>
-          <span>${D ? `${T.priced ? eur(cost) : ""}${R !== "day" ? `${T.priced ? " · " : ""}${kwh(tot / n)} kWh a day` : ""}${delta != null ? ` · vs ${prevLabel}` : ""}` : "&nbsp;"}</span></div>
+          <span>${D ? [T.priced ? eur(cost) : "", R !== "day" ? `${kwh(tot / n)} kWh a day` : "", delta != null ? `vs ${prevLabel}` : ""].filter(Boolean).join(" · ") || "&nbsp;" : "&nbsp;"}</span></div>
           <div class="edc-seg">${[["day", "24 h"], ["week", "7 days"], ["month", "30 days"]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" data-act="edrange" data-r="${k}">${l}</button>`).join("")}</div></div>${plot}
           <div class="edc-lg"><span><i style="background:var(--c)"></i>${R === "day" ? "Each hour" : "Each day"}</span>${T.two && (R === "day" || T.sunday) ? `<span><i class="ch"></i>Cheap rate</span>` : ""}</div></div>`;
       const ctl = C.control && this._s(C.control) ? `data-act="swap" data-e="${esc(C.control)}"` : C.control_path ? `data-act="go" data-path="${esc(C.control_path)}"` : "";
@@ -3662,7 +4300,7 @@
       const lo = lows.length ? Math.min(...lows) : NaN, hi = highs.length ? Math.max(...highs) : NaN;
       const pos = (t) => Math.max(0, Math.min(100, ((t - S0) / (S1 - S0)) * 100));
       const scale = `<div class="ins" style="--c:${tc(temp)}"><div class="ins-now"><b>${Number.isFinite(temp) ? fmt(temp, 1) : "–"}<i>${U}</i></b><span>${esc(feel(temp))}</span></div>
-        <div class="ins-bar">${Number.isFinite(lo) && Number.isFinite(hi) ? `<i class="rng" style="left:${pos(lo)}%;width:${Math.max(1.5, pos(hi) - pos(lo))}%"></i>` : ""}${Number.isFinite(want) ? `<i class="want" style="left:${pos(want)}%"></i>` : ""}${Number.isFinite(temp) ? `<i class="now" style="left:${pos(temp)}%"></i>` : ""}</div>
+        <div class="ins-bar">${Number.isFinite(lo) && Number.isFinite(hi) ? `<i class="rng" style="left:${pos(lo)}%;width:${Math.max(1.5, pos(hi) - pos(lo))}%"></i>` : ""}${Number.isFinite(want) ? `<i class="want" style="left:${pos(want)}%"></i>` : ""}${Number.isFinite(temp) ? `<i class="now" style="left:clamp(9px, ${pos(temp)}%, calc(100% - 9px))"></i>` : ""}</div>
         <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">Comfortable ${f1(c0)}–${f1(c1)}°</span><span>${f1(S1)}°</span></div></div>`;
       const gap = Number.isFinite(want) && Number.isFinite(temp) ? temp - want : NaN, outTxt = Number.isFinite(out) ? `, ${fmt(out, 0)}° outside` : "";
       const tip = !Number.isFinite(temp) ? null : acOn && Number.isFinite(gap)
@@ -3674,7 +4312,7 @@
       const tiles = this._userTiles() || [
         C.humidity ? { e: C.humidity, cls: "hum", label: "Humidity", value: Number.isFinite(hum) ? Math.round(hum) : null, unit: "%", art: ART.ring(hum), foot: !Number.isFinite(hum) ? this._text(C.humidity_off) || "" : hum < 35 ? "Dry air" : hum > 60 ? "Humid" : "Comfortable" } : null,
         Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: "Outside", value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? `${fmt(Math.abs(temp - out), 0)}° ${temp >= out ? "warmer" : "cooler"} inside` : "" } : null,
-        { cls: "temp", label: "Today", value: Number.isFinite(lo) ? `${f1(lo)}–${f1(hi)}` : null, unit: "°", art: ART.icon("mdi:arrow-up-down"), foot: "Low and high" },
+        { cls: "temp", label: "Today", value: Number.isFinite(lo) ? `${Math.round(lo)}–${Math.round(hi)}` : null, unit: "°", art: ART.icon("mdi:arrow-up-down"), foot: "Low and high" },
         ac ? { e: C.climate, cls: acOn ? "time" : "idle", label: acName, value: acOn ? word(doing === "on" ? "On" : doing) : "Off", unit: "", art: ART.icon(ac.attributes.icon || "mdi:air-conditioner"), foot: Number.isFinite(want) ? `Set to ${fmt(want, 0)}°` : "" } : null,
       ];
       // the last 24 hours: a bar for each hour (its mean), coloured like the scale, with the hours the climate device ran underneath
@@ -3689,14 +4327,111 @@
         chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
           <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
-          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(hh(x.t)) : ""}</span>`).join("")}</div></div>`;
+          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
       } else chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${I ? "No history yet" : "Loading…"}</div></div>`;
       const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
       return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, `Updated ${ago}`, ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
         control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(acName)} controls</button></div>` : "" };
     }
     _genericBlocks(s) { const on = this._isOnState(s), can = SWITCHABLE.includes(this._dom()); // a sensor gets no power button
-      return { head: this._head(this._c.icon || s.attributes.icon || "mdi:devices", on, this._c.status != null ? this._text(this._c.status) : this._state(s), can ? this._svc(`homeassistant.toggle`) : ""), tiles: this._tiles(this._userTiles() || []) }; }
+      return { head: this._head(this._c.icon || s.attributes.icon || domIcon(s, on), on, this._c.status != null ? this._text(this._c.status) : this._state(s), can ? this._svc(`homeassistant.toggle`) : ""), tiles: this._tiles(this._userTiles() || this._autoTiles()) }; }
+    // no main entity: the device's name, its maker and model, and its readings
+    _deviceBlocks() { const P = this._plan, dv = P.dev;
+      return { head: this._head(PROFILES[P.profile]?.icon || "mdi:devices", false, this._c.status != null ? this._text(this._c.status) : [dv?.manufacturer, dv?.model].filter(Boolean).join(" "), ""),
+        tiles: this._tiles(this._userTiles() || this._autoTiles()) }; }
+    // covers and valves: open, stop and close; locks: lock and unlock
+    _coverBlocks(s) { const d = this._dom(), on = /^open/.test(s.state), a = s.attributes, v = d === "valve" ? "valve" : "cover";
+      return { head: this._head(a.icon || (d === "valve" ? "mdi:valve" : "mdi:window-shutter"), on, this._state(s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
+        // (only what it can do: open 1, close 2, stop 8 in its supported features)
+        actions: this._chips(d === "valve" ? "Valve" : "Move", [["open", "Open", "mdi:arrow-up", 1], ["stop", "Stop", "mdi:stop", 8], ["close", "Close", "mdi:arrow-down", 2]]
+          .filter(([, , , bit]) => (num(a.supported_features, 0) ? num(a.supported_features, 0) & bit : bit !== 8))
+          .map(([k, label, icon]) => ({ label, icon, attrs: this._svc(`${d}.${k}_${v}`) }))) }; }
+    _valveBlocks(s) { return this._coverBlocks(s); }
+    _lockBlocks(s) { const locked = s.state === "locked", a = s.attributes;
+      return { head: this._head(a.icon || (locked ? "mdi:lock" : "mdi:lock-open-variant"), !locked, this._state(s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
+        actions: this._chips("Lock", [{ label: "Lock", icon: "mdi:lock", on: locked, attrs: this._svc("lock.lock") }, { label: "Unlock", icon: "mdi:lock-open-variant", on: !locked, attrs: this._svc("lock.unlock") }]) }; }
+    // tiles for the entities placed as tiles, after the ones a block already shows (used), at most room of them
+    _autoTiles(used = [], room = 6) {
+      const skip = new Set(used.filter(Boolean)), first = this._plan?.roles?.filter; // a profile's filter comes first: it needs looking after
+      return this._placed("tile").filter((x) => !skip.has(x.id)).sort((a, b) => (b.id === first) - (a.id === first)).slice(0, Math.max(0, room)).map((x) => this._sensorTile({ ...x.o, entity: x.id, name: x.o.name || x.name }));
+    }
+    // states as chips: "Door · Open", "Defrosting · On"; a tap opens the entity
+    _statusBlock() {
+      const l = this._placed("status"); if (!l.length) return "";
+      return this._chips(this._c.status_title || "Status", l.map((x) => { const st = this._s(x.id); this._seen.add(x.id);
+        return { label: `${x.name} · ${this._state(st)}`, icon: x.o.icon, on: st.state === "on", attrs: `data-act="more" data-e="${esc(x.id)}"` }; }));
+    }
+    // a line for each alert entity that holds now: a problem, leak, smoke or tamper sensor that is on, a battery under 15%,
+    // or your own rule on it (state, above, below, with title and text)
+    _autoAlerts() {
+      const ICON = { smoke: "mdi:smoke-detector-alert", gas: "mdi:gas-cylinder", carbon_monoxide: "mdi:molecule-co", moisture: "mdi:water-alert", battery: "mdi:battery-alert",
+        tamper: "mdi:shield-alert-outline", safety: "mdi:alert-octagon-outline", heat: "mdi:thermometer-alert", cold: "mdi:snowflake-alert" };
+      return this._placed("alert").map((x) => {
+        const st = this._s(x.id), o = x.o, n = num(st.state), dc = st.attributes.device_class, own = o.state != null || o.above != null || o.below != null;
+        const hit = own ? (o.state == null || [].concat(o.state).map(String).includes(st.state)) && (o.above == null || n > num(o.above)) && (o.below == null || n < num(o.below))
+          : x.id.startsWith("binary_sensor.") ? st.state === "on" : dc === "battery" ? n < 15 : false;
+        if (!hit) return "";
+        this._seen.add(x.id);
+        const r = this._value(st, o), fill = (t) => String(t || "").replace(/\{name\}/g, x.name).replace(/\{value\}/g, r.v + r.u);
+        return this._hint([o.title ? fill(o.title) : x.name, o.text ? fill(o.text) : `${r.v}${r.u}`, o.icon || ICON[dc] || "mdi:alert-circle-outline",
+          o.color || (["smoke", "gas", "carbon_monoxide", "moisture", "heat", "safety"].includes(dc) ? "#ff7a90" : "#ffb36b")]);
+      }).join("");
+    }
+    // everything no other block showed (and what you placed in More), folded away under one line
+    _moreBlock() {
+      const l = (this._plan?.list || []).filter((x) => x.place !== "hidden" && this._s(x.id) && !this._seen.has(x.id))
+        .sort((a, b) => (a.place === "more") - (b.place === "more") || (a.rank === b.rank ? 0 : a.rank < b.rank ? -1 : 1));
+      for (const x of l) this._land?.set(x.id, "more");
+      if (!l.length) return "";
+      const open = !!this._fold;
+      return `<div class="sec mo"><button class="fold" data-act="fold" aria-expanded="${open}"><span>More</span><small>${l.length}</small><ha-icon icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></button>
+        ${open ? `<div class="lks">${l.map((x) => { const st = this._s(x.id), r = this._value(st, x.o), icon = x.o.icon || this._h.entities?.[x.id]?.icon || st.attributes.icon;
+          return `<button class="lk" data-act="more" data-e="${esc(x.id)}"><span class="ic off">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : `<ha-state-icon data-e="${esc(x.id)}"></ha-state-icon>`}</span>
+            <span class="tx"><b>${esc(x.name)}</b><small>${esc(r.v + r.u)}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`; }).join("")}</div>` : ""}</div>`;
+    }
+    // picture: an image of your own (a link, or what the editor's media field saves), with readings pinned on it.
+    // pins: [{ entity, x, y, name, icon, show: value | name | both | icon }]: x and y are % from the left and the top
+    _picSrc() {
+      const p = this._c.picture, id = typeof p === "string" ? p : p?.media_content_id;
+      if (!id) return "";
+      if (!/^media-source:\/\//.test(id)) return id;
+      // an upload or a file in your media: Home Assistant gives a link for it (signed, so it is asked again before it runs out)
+      const R = this._picR;
+      if (R?.id === id && (R.url || Date.now() - R.at < 30e3) && !(R.url && Date.now() - R.at > 3e5)) return R.url || "";
+      this._picR = { id, at: Date.now(), url: R?.id === id ? R.url : "" };
+      this._h.callWS({ type: "media_source/resolve_media", media_content_id: id, expires: 3600 })
+        .then((r) => { if (this._picR?.id === id) { this._picR = { id, at: Date.now(), url: r.url }; this._redraw(); } }).catch(() => {});
+      return this._picR.url;
+    }
+    _pictureBlock() {
+      const src = this._picSrc(); if (!this._c.picture) return "";
+      const pins = (this._c.pins || []).map(item).filter((x) => this._s(x.entity));
+      return `<div class="pic">${src ? `<img src="${esc(src)}" alt="${esc(this._c.picture_alt || "")}">` : `<div class="pic-wait"></div>`}${pins.map((x) => {
+        // a whole number that comes as 38.0 shows as 38, as on a tile; anything else as Home Assistant formats it
+        const st = this._s(x.entity), r0 = this._value(st, x), r = { ...r0, v: x.precision == null ? String(r0.v).replace(/([0-9])[.,]0+$/, "$1") : r0.v }, show = x.show || (x.name ? "both" : "value"), nm = x.name || this._plan?.list.find((y) => y.id === x.entity)?.name || this._name(x.entity);
+        const icon = x.icon || (show === "icon" ? this._h.entities?.[x.entity]?.icon || st.attributes.icon : "");
+        this._seen.add(x.entity);
+        // a pin's own anchor moves with it, so one at the edge stays inside the picture
+        const px = Math.max(0, Math.min(100, num(x.x, 50))), py = Math.max(0, Math.min(100, num(x.y, 50))), pos = `left:${px}%;top:${py}%;--px:${px};--py:${py}`;
+        return `<button class="pin ${show}" style="${pos}" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(`${nm}: ${r.v}${r.u}`)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>`
+          : show === "icon" ? `<ha-state-icon data-e="${esc(x.entity)}"></ha-state-icon>` : ""}${show === "name" || show === "both" ? `<small>${esc(nm)}</small>` : ""}${show === "value" || show === "both" ? `<b>${esc(r.v)}${r.u ? `<i>${esc(r.u)}</i>` : ""}</b>` : ""}</button>`; }).join("")}</div>`;
+    }
+    // a device's own picture, from its profile. Ventilation: the four airs around the unit, and how much heat it keeps
+    _profileBlock() {
+      const P = this._plan; if (P?.profile !== "ventilation") return "";
+      const R = P.roles, val = (k) => num(this._s(R[k])?.state), NAMES = { outdoor: "Outdoor", supply: "Supply", extract: "Extract", exhaust: "Exhaust" };
+      const cell = (k, warm) => { const id = R[k], st = this._s(id); if (!st) return `<div class="vp none ${k}"></div>`;
+        this._seen.add(id); const x = P.list.find((y) => y.id === id), r = this._value(st, x?.o || {});
+        return `<button class="vp ${k} ${warm ? "warm" : "cold"}" data-act="more" data-e="${esc(id)}"><small>${esc(x?.o.name || NAMES[k])}</small><b>${esc(r.v)}<i>${esc(r.u)}</i></b></button>`; };
+      const o = val("outdoor"), su = val("supply"), ex = val("extract"), eh = val("exhaust"), gap = ex - o;
+      // heat recovery: how far the supply air was warmed (or the extract air cooled) towards the inside, of all it could be
+      const eff = Number.isFinite(gap) && Math.abs(gap) >= 3 ? (Number.isFinite(su) ? (su - o) / gap : Number.isFinite(eh) ? (ex - eh) / gap : NaN) : NaN;
+      const bp = this._s(R.bypass), open = !!bp && (/^(on|open|opened|opening|active|true)$/i.test(bp.state) || num(bp.state) > 0);
+      const mid = open ? ["mdi:debug-step-over", "Bypass", "Fresh air skips the heat exchanger"] : Number.isFinite(eff) ? ["mdi:sync", `${Math.round(Math.max(0, Math.min(1, eff)) * 100)}%`, "Heat recovered"]
+        : ["mdi:sync", "–", Number.isFinite(gap) ? "Needs 3° between inside and out" : "Heat recovery"];
+      const ar = (dir, k) => `<span class="ar ${k}" aria-hidden="true"><ha-icon icon="mdi:arrow-${dir}"></ha-icon></span>`;
+      return `<div class="ventw"><div class="vent" role="group" aria-label="Air flow">${cell("outdoor")}${ar("right", "a1")}<div class="vu"><ha-icon icon="${mid[0]}"></ha-icon><b>${esc(mid[1])}</b><small>${esc(mid[2])}</small></div>${ar("right", "a2")}${cell("supply", true)}${cell("exhaust")}${ar("left", "a3")}${ar("left", "a4")}${cell("extract", true)}</div></div>`;
+    }
 
     _climateBlocks(s, kind = "climate") {
       const a = s.attributes, on = s.state !== "off" && s.state !== "unavailable", d = this._dom(), U = this._unit();
@@ -3710,8 +4445,12 @@
       let tip = null;
       if (!Number.isFinite(room)) tip = on ? ["Running", sub, "mdi:thermostat", "#8e9dff"] : null;
       else if (on && Number.isFinite(target)) { const gap = target - room;
-        tip = Math.abs(gap) < 0.5 ? [`Room is at ${f1(target)}°`, "Holding the temperature", "mdi:check-circle-outline", "#7ee2a8"]
-          : gap > 0 ? [`Heating, ${f1(gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:fire", "#ff9f7a"] : [`Cooling, ${f1(-gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:snowflake", "#6fd3ff"]; }
+        tip = Math.abs(gap) < 0.5 ? [`Room is at ${f1(room)}°`, `Holding ${f1(target)}°`, "mdi:check-circle-outline", "#7ee2a8"]
+          // the mode decides what can happen: a heater with the room already warmer waits, it doesn't cool
+          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [`Room is ${f1(gap)}° under ${f1(target)}°`, "Cooling waits until it is warmer", "mdi:pause-circle-outline", "#7ee2a8"]
+            : [`Heating, ${f1(gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:fire", "#ff9f7a"])
+          : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [`Room is ${f1(-gap)}° over ${f1(target)}°`, `${d === "climate" && mode !== "heat" ? "It" : "Heating"} waits until it is cooler`, "mdi:pause-circle-outline", "#7ee2a8"]
+            : [`Cooling, ${f1(-gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:snowflake", "#6fd3ff"]; }
       else if (Number.isFinite(target)) { const gap = room - target, o = Number.isFinite(out) ? `, ${Math.round(out)}° outside` : "";
         tip = gap < -1 ? [`${f1(-gap)}° below your ${f1(target)}°`, `${f1(room)}° inside${o}. Turn it on to reach it`, "mdi:snowflake-alert", "#6fd3ff"]
           : gap > 1 ? [`${f1(gap)}° above your ${f1(target)}°`, `${f1(room)}° inside${o}. Turn it on to cool down`, "mdi:sun-thermometer-outline", "#ffb36b"]
@@ -3731,7 +4470,7 @@
           w ? { e: w.entity_id, cls: "sky", label: "Outside", value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon(WX_ICON[w.state] || "mdi:weather-partly-cloudy"), foot: WX_TEXT[w.state] || word(w.state) } : null,
           pwId ? { e: pwId, cls: on && pw > 0 ? "power" : "idle", label: "Power", value: Number.isFinite(pw) && pw > 0 ? Math.round(pw) : "Off", unit: Number.isFinite(pw) && pw > 0 ? " W" : "", art: ART.icon("mdi:lightning-bolt"), foot: pw > 0 ? "Using now" : "Not using power" }
             : { cls: on ? "time" : "idle", label: "Mode", value: label(CTL_MODE, mode), unit: "", art: ART.icon(icn(CTL_MODE, mode, "mdi:thermostat")), foot: a.hvac_action ? word(a.hvac_action) : "" },
-        ]),
+        ].filter(Boolean).concat(this._autoTiles([this._sensorOf("temperature"), this._sensorOf("humidity"), this._c.humidity, pwId], 1))),
         modes: d === "water_heater" ? this._chips("Mode", (a.operation_list || []).map((m) => ({ label: word(m), on: a.operation_mode === m, attrs: this._svc("water_heater.set_operation_mode", { operation_mode: m }) })))
           : this._chips("Mode", (a.hvac_modes || []).filter((m) => m !== "off").map((m) => ({ label: label(CTL_MODE, m), icon: icn(CTL_MODE, m, "mdi:thermostat"), on: s.state === m, attrs: this._svc("climate.set_hvac_mode", { hvac_mode: m }) }))),
         fan: this._chips("Fan speed", [...(a.fan_modes || [])].sort((x, y) => (/^(silent|quiet)$/.test(y) ? 1 : 0) - (/^(silent|quiet)$/.test(x) ? 1 : 0)).map((m) => ({ label: label(CTL_FAN, m), icon: icn(CTL_FAN, m, "mdi:fan"), on: a.fan_mode === m, attrs: this._svc("climate.set_fan_mode", { fan_mode: m }) }))),
@@ -3753,7 +4492,7 @@
         target: `<div class="big ${on ? "" : "dim"}"><button class="tk" data-act="step" data-d="-1" aria-label="Lower"><ha-icon icon="mdi:minus"></ha-icon></button>
           <div><b>${Number.isFinite(target) ? Math.round(target) : "–"}<small>%</small></b><span>Target humidity</span></div><button class="tk" data-act="step" data-d="1" aria-label="Raise"><ha-icon icon="mdi:plus"></ha-icon></button></div>`,
         tiles: this._tiles(this._userTiles() || [Number.isFinite(now) ? { cls: "hum", label: "Humidity", value: Math.round(now), unit: "%", art: ART.ring(now), foot: now < 35 ? "Dry air" : now <= 60 ? "Comfortable" : "Humid" } : null,
-          ...this._kinBy((x, id) => id.startsWith("sensor.") && x.attributes.device_class !== "humidity").slice(0, 3).map((id) => this._sensorTile(id))]),
+          ...this._autoTiles(this._kinBy((x) => x.attributes.device_class === "humidity"), 3)]),
         modes: this._chips("Mode", (a.available_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: a.mode === m, attrs: this._svc("humidifier.set_mode", { mode: m }) }))),
       };
     }
@@ -3770,11 +4509,11 @@
       const steps = num(a.percentage_step, 0) >= 10 ? Math.round(100 / a.percentage_step) : 4;
       const manual = (a.preset_modes || []).find((m) => /^manual$/i.test(m)), speedNow = !manual || (on && a.preset_mode === manual);
       return {
-        head: this._head(aq ? "mdi:air-purifier" : "mdi:fan", on, on ? [a.preset_mode && word(a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || "On" : this._state(s), this._svc("fan.toggle")),
+        head: this._head(PROFILES[this._plan?.profile]?.icon || (aq ? "mdi:air-purifier" : "mdi:fan"), on, on ? [a.preset_mode && word(a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || "On" : this._state(s), this._svc("fan.toggle")),
         hint: this._hint(tip),
         tiles: this._tiles(this._userTiles() || [
           f & 1 ? { cls: on ? "net" : "idle", label: "Speed", value: on && Number.isFinite(pct) ? Math.round(pct) : "Off", unit: on && Number.isFinite(pct) ? "%" : "", art: ART.bars(on ? Math.max(1, Math.ceil((pct || 0) / 20)) : 0), foot: a.preset_mode ? word(a.preset_mode) : "" } : null,
-          ...sensors.slice(0, 3).map((id) => this._sensorTile(id))]),
+          ...this._autoTiles([], 3)]),
         presets: this._chips("Mode", (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: on && a.preset_mode === m, attrs: this._svc("fan.set_preset_mode", { preset_mode: m }) }))),
         speed: (f & 1 && speedNow ? this._chips("Speed", Array.from({ length: Math.min(steps, 6) }, (_, i) => { const p = Math.round(((i + 1) * 100) / Math.min(steps, 6));
             return { label: steps <= 6 ? `Level ${i + 1}` : `${p}%`, icon: `mdi:fan-speed-${Math.min(3, i + 1)}`, on: on && Math.abs((pct || 0) - p) < 100 / Math.min(steps, 6) / 2, attrs: this._svc("fan.set_percentage", { percentage: p }) }; })) : "")
@@ -3894,9 +4633,17 @@
       };
     }
   }
-  ControlCard.prototype._remoteBlocks = ControlCard.prototype._media_playerBlocks;
-  for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) ControlCard.prototype[k] = WelcomeCard.prototype[k];
-  ControlCard.css = `
+  AdaptiveCard.prototype._remoteBlocks = AdaptiveCard.prototype._media_playerBlocks;
+  for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
+  AdaptiveCard.css = `
+    .intro { display:flex; flex-direction:column; gap:14px; padding:18px; }
+    .intro-h { display:flex; align-items:center; gap:12px; } .intro-h small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .intro-h b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    .intro-ic { flex:none; width:46px; height:46px; border-radius:calc(14px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:26px;
+      color:var(--halcyon-accent-text, var(--halcyon-accent, var(--primary-color))); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }
+    .intro p { margin:0; font-size:13.5px; line-height:1.45; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .intro-k { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+    .intro-k span { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 4px; border-radius:calc(14px * var(--halcyon-round, 1)); font-size:12px; --mdc-icon-size:22px;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     /* a device's energy: today, its share, and a curve of its use */
     .edh { display:flex; flex-direction:column; gap:12px; padding:16px; margin:4px 0 10px; border-radius:calc(22px * var(--halcyon-round, 1)); background:linear-gradient(160deg, color-mix(in srgb, var(--c) 18%, var(--halcyon-surface-2, rgba(127,127,127,.14))), var(--halcyon-surface-2, rgba(127,127,127,.14)) 70%); }
     .edh-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
@@ -3940,18 +4687,44 @@
     .ins-ticks { display:flex; justify-content:space-between; font-size:11.5px; color:var(--halcyon-muted); margin-top:-6px; } .ins-ticks .ok { color:#7ee2a8; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .inc { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:14px 14px 10px; margin:10px 0; display:flex; flex-direction:column; gap:10px; }
     .inc-h { display:flex; align-items:center; justify-content:space-between; } .inc-h b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
-    .inc-h span { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--halcyon-muted); } .inc-h i { width:14px; height:4px; border-radius:2px; background:var(--halcyon-accent, var(--primary-color)); }
+    .inc-h span { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--halcyon-muted); } .inc-h i { width:14px; height:4px; border-radius:2px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .inc-p { display:grid; grid-template-columns:28px 1fr; gap:6px; height:130px; }
     .inc-y { display:flex; flex-direction:column; justify-content:space-between; font-size:11px; color:var(--halcyon-muted); text-align:right; padding-bottom:8px; }
     .inc-b { display:grid; grid-template-columns:repeat(24, minmax(0,1fr)); gap:3px; align-items:end; background:repeating-linear-gradient(to bottom, rgba(127,127,127,.12) 0 1px, transparent 1px 50%); }
     .inc-b .b { position:relative; height:100%; display:flex; flex-direction:column; justify-content:flex-end; gap:3px; }
     .inc-b .b i { display:block; width:100%; border-radius:calc(5px * var(--halcyon-round, 1)) calc(5px * var(--halcyon-round, 1)) 2px 2px; opacity:.8; }
     .inc-b .b.now i, .inc-b .b:hover i { opacity:1; }
-    .inc-b .b u { display:block; height:4px; border-radius:2px; background:rgba(127,127,127,.14); text-decoration:none; } .inc-b .b u.on { background:var(--halcyon-accent, var(--primary-color)); }
+    .inc-b .b u { display:block; height:4px; border-radius:2px; background:rgba(127,127,127,.14); text-decoration:none; } .inc-b .b u.on { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .inc-b .b::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 9px; border-radius:10px; background:#0f1218; color:#fff; font-size:12px; display:none; pointer-events:none; z-index:2; }
     .inc-b .b:hover::after { display:block; } .inc-b .b:nth-child(-n+5):hover::after { left:0; transform:none; } .inc-b .b:nth-last-child(-n+5):hover::after { left:auto; right:0; transform:none; }
     .inc-x { display:grid; grid-template-columns:repeat(24, minmax(0,1fr)); gap:3px; margin-left:34px; } .inc-x span { font-size:11px; color:var(--halcyon-muted); white-space:nowrap; }
     .inc-w { height:130px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
+    /* the Adaptive card: your picture with readings pinned on it */
+    .pic { position:relative; container-type:inline-size; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .pic img { display:block; width:100%; height:auto; } .pic-wait { aspect-ratio:16 / 9; }
+    .pin { position:absolute; transform:translate(calc(var(--px, 50) * -1%), calc(var(--py, 50) * -1%)); display:inline-flex; align-items:center; gap:.4em; max-width:60%; padding:.3em .7em; border-radius:99px; white-space:nowrap;
+      background:rgba(15,18,24,.66); color:#fff; font-size:clamp(10px, 3.4cqi, 13px); line-height:1.2; box-shadow:0 1px 6px rgba(0,0,0,.25); --mdc-icon-size:1.25em; }
+    .pin small { font-size:.92em; opacity:.85; overflow:hidden; text-overflow:ellipsis; } .pin b { font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .pin b i { font-style:normal; font-weight:500; opacity:.8; } .pin.icon { padding:.45em; } .pin.icon ha-state-icon, .pin.icon ha-icon { --mdc-icon-size:1.4em; }
+    /* the Adaptive card: More folded under one line, and a ventilation unit's air flow */
+    .fold { display:flex; align-items:center; gap:8px; width:100%; padding:4px 2px; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
+    .fold small { min-width:20px; padding:1px 7px; box-sizing:border-box; border-radius:99px; background:rgba(127,127,127,.16); font-size:11.5px; text-align:center; } .fold ha-icon { margin-left:auto; --mdc-icon-size:18px; }
+    .mo .lks { margin-top:8px; } .mo .lk { padding:8px 10px; } .mo .lk .ic { width:32px; height:32px; --mdc-icon-size:18px; }
+    .ventw { container-type:inline-size; }
+    .vent { display:grid; grid-template-columns:minmax(0,1fr) 16px minmax(84px,.9fr) 16px minmax(0,1fr); grid-template-rows:auto auto; gap:8px 4px; align-items:center; }
+    .vent .vp { display:flex; flex-direction:column; gap:2px; min-width:0; padding:10px 12px; text-align:left; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 20%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
+    .vent .vp small { font-size:12px; color:var(--halcyon-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vent .vp b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .vent .vp b i { font-style:normal; font-size:13px; opacity:.8; margin-left:1px; }
+    .vent .vp.none { visibility:hidden; } .vent .cold { --c:#6fb6ff; } .vent .warm { --c:#ffb36b; }
+    .vent .ar { display:grid; place-items:center; color:var(--halcyon-muted); --mdc-icon-size:16px; }
+    .vent .vu { grid-column:3; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:10px; text-align:center;
+      border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
+    .vent .vu ha-icon { --mdc-icon-size:22px; color:var(--halcyon-accent, var(--primary-color)); } .vent .vu b { font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .vent .vu small { font-size:11.5px; line-height:1.25; color:var(--halcyon-muted); max-width:96px; }
+    .vent .outdoor { grid-area:1 / 1; } .vent .a1 { grid-area:1 / 2; } .vent .a2 { grid-area:1 / 4; } .vent .supply { grid-area:1 / 5; }
+    .vent .exhaust { grid-area:2 / 1; } .vent .a3 { grid-area:2 / 2; } .vent .a4 { grid-area:2 / 4; } .vent .extract { grid-area:2 / 5; }
+    @container (max-width:400px) { .vent { grid-template-columns:minmax(0,1fr) 12px minmax(64px,.8fr) 12px minmax(0,1fr); gap:6px 2px; } .vent .vp { padding:8px 9px; } .vent .vp b { font-size:17px; }
+      .vent .vu { padding:8px 6px; } .vent .vu b { font-size:19px; } .vent .ar { --mdc-icon-size:13px; } }
     .ctl { box-sizing:border-box; padding:calc(clamp(16px, 1.2cqi + 12px, 20px) * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); }
     button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
     button:disabled { opacity:.4; cursor:default; }
@@ -3962,7 +4735,7 @@
     .tt small, .tt span { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .tt b { font-size:21px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .pw, .x { width:42px; height:42px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:20px; }
-    .pw.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .x { background:transparent; color:var(--halcyon-muted); }
+    .pw.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .x { background:transparent; color:var(--halcyon-muted); }
     .rbars { display:flex; flex-direction:column; gap:8px; }
     .lks { display:flex; flex-direction:column; gap:8px; }
     .grps { display:flex; flex-direction:column; gap:12px; }
@@ -3975,7 +4748,7 @@
     .grp .rb { background:none; padding:4px 2px; }
     .lk { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; box-sizing:border-box; text-align:left; border-radius:calc(14px * var(--halcyon-round, 1));
       background:color-mix(in srgb, currentColor 5%, transparent); }
-    .lk .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
+    .lk .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
     .lk .ic.off { background:color-mix(in srgb, currentColor 8%, transparent); color:inherit; }
     .lk .ic.up { background:color-mix(in srgb, #ffb36b 22%, transparent); color:#ffb36b; } .lk .ic.ok { background:color-mix(in srgb, var(--success-color, #3ec46d) 20%, transparent); color:var(--success-color, #3ec46d); }
     .lk .tx { flex:1; min-width:0; display:flex; flex-direction:column; } .lk .tx b { font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -3986,22 +4759,22 @@
     .rk li { counter-increment:rk; display:grid; grid-template-columns:22px minmax(0, 1.4fr) minmax(40px, 1fr) auto; align-items:center; gap:10px; padding:7px 4px; font-size:13.5px; }
     .rk li::before { content:counter(rk); font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:right; }
     .rk li > span:first-of-type { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rk b { font-variant-numeric:tabular-nums; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
-    .rk .br { height:5px; border-radius:3px; background:color-mix(in srgb, currentColor 10%, transparent); overflow:hidden; } .rk .br em { display:block; height:100%; background:var(--halcyon-accent, var(--primary-color)); border-radius:3px; }
+    .rk .br { height:5px; border-radius:3px; background:color-mix(in srgb, currentColor 10%, transparent); overflow:hidden; } .rk .br em { display:block; height:100%; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); border-radius:3px; }
     .rk-none { font-size:13.5px; padding:6px 2px; }
     .rb { display:grid; grid-template-columns:minmax(0, 1fr) minmax(60px, 1.2fr) auto; align-items:center; gap:12px; width:100%; padding:10px 14px; box-sizing:border-box; text-align:left;
       border-radius:calc(14px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); font-size:14.5px; }
-    @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) { .rbars.slim .br em { background:var(--halcyon-accent, var(--primary-color)) !important; } .rbars.slim .warn .br em { background:#ffb36b !important; } }
+    @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) { .rbars.slim .br em { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)) !important; } .rbars.slim .warn .br em { background:#ffb36b !important; } }
     .rbars.slim { gap:8px; } .rbars.slim .rb { grid-template-columns:92px minmax(0, 1fr) 44px; gap:10px; padding:0; background:none; font-size:13.5px; border-radius:0; }
     .rbars.slim .rb > span:first-child { color:var(--halcyon-muted, var(--secondary-text-color)); } .rbars.slim .rb b { text-align:right; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .rbars.slim .rb:has(.pr) { grid-template-columns:92px minmax(0, 1fr) 44px 34px; } .rb .pr { width:34px; height:34px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:18px; }
     .rb > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rb b { font-variant-numeric:tabular-nums; white-space:nowrap; }
     .rb .br { height:6px; border-radius:3px; background:color-mix(in srgb, currentColor 10%, transparent); overflow:hidden; }
-    .rb .br em { display:block; height:100%; border-radius:3px; background:var(--halcyon-accent, var(--primary-color)); } .rb.warn .br em { background:#ffb36b; } .rb.warn b { color:#ffb36b; }
+    .rb .br em { display:block; height:100%; border-radius:3px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .rb.warn .br em { background:#ffb36b; } .rb.warn b { color:#ffb36b; }
     ${TIP_CSS}
-    .big { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px; }
-    .big > div { text-align:center; display:flex; flex-direction:column; }
-    .big b { font-size:60px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; } .big b small { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:0; color:var(--halcyon-muted); margin-left:2px; }
-    .big span { font-size:13.5px; color:var(--halcyon-muted); margin-top:6px; } .big.dim b { color:var(--halcyon-muted); }
+    div.big { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px; } /* the big number row only: icons and logos also carry the class big */
+    div.big > div { text-align:center; display:flex; flex-direction:column; }
+    div.big b { font-size:60px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; } .big b small { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:0; color:var(--halcyon-muted); margin-left:2px; }
+    div.big span { font-size:13.5px; color:var(--halcyon-muted); margin-top:6px; } .big.dim b { color:var(--halcyon-muted); }
     .tk { width:52px; height:52px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; transition:transform .1s; }
     .big .tk { width:58px; height:58px; --mdc-icon-size:26px; } .tk:active, .chips button:active, .acts button:active { transform:scale(.94); }
     ${BENTO_CSS}
@@ -4011,7 +4784,7 @@
     .stp b small { font-size:13px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:4px; color:var(--halcyon-muted); }
     .chips { display:flex; flex-wrap:wrap; gap:8px; }
     .chips button { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 15px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
-    .chips button.cur { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .chips button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .acts { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; } .acts.four { grid-template-columns:1.5fr 1fr 1fr 1fr; } .acts[aria-disabled] { opacity:.4; pointer-events:none; }
     .acts button { display:flex; align-items:center; justify-content:center; gap:8px; height:52px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-size:14.5px; --mdc-icon-size:20px; }
     .ttl { display:flex; align-items:center; justify-content:space-between; gap:12px; } .ttl b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
@@ -4057,12 +4830,12 @@
     .pw-k i.new { background:color-mix(in srgb, #ff7a90 16%, transparent); color:#ff7a90; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     @container (max-width: 420px) { .pr { grid-template-columns:18px minmax(0, 1fr) 44px; } .pr .br { display:none; } .pc-chart { grid-template-rows:150px 26px; } } .acts.one .pri:disabled { opacity:1; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .more { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
-    .acts .pri { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .acts .pri { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .pcam { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:#000; cursor:pointer; }
     .pcam img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
     /* TV: what is on, on the app's colours */
     .tvh { position:relative; box-sizing:border-box; display:flex; align-items:center; gap:14px; width:100%; padding:16px; border-radius:calc(22px * var(--halcyon-round, 1)); overflow:hidden; color:#fff; text-align:left; font:inherit;
-      background:linear-gradient(150deg, var(--c1, #8e9dff) 0%, var(--c2, #5b4fe0) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.22); }
+      background:var(--hx-g, none), var(--c2, #5b4fe0); box-shadow:inset 0 1px 0 rgba(255,255,255,.22); }
     .tvh::before { content:""; position:absolute; inset:0; background:radial-gradient(110% 80% at 85% 0%, rgba(255,255,255,.26), transparent 60%); pointer-events:none; }
     .tvh > * { position:relative; }
     .tvh.off { cursor:pointer; color:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); box-shadow:none; } .tvh.off::before { display:none; } .tvh.off .tvh-ic { background:color-mix(in srgb, currentColor 10%, transparent); }
@@ -4081,14 +4854,14 @@
     .tc { width:44px; height:44px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; color:#fff; background:rgba(255,255,255,.16); --mdc-icon-size:24px; }
     .tc:active { transform:scale(.9); background:rgba(255,255,255,.3); }
     .tc.sm { width:38px; height:38px; background:transparent; --mdc-icon-size:22px; }
-    .tc.big { width:58px; height:58px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:0 6px 18px rgba(0,0,0,.28); }
+    .tc.big { width:58px; height:58px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:0 6px 18px rgba(0,0,0,.28); display:grid; place-items:center; place-content:center; padding:0; gap:0; } /* (not the .big row above) */
     .lg { display:grid; place-items:center; width:34px; height:34px; border-radius:calc(10px * var(--halcyon-round, 1)); background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); flex:none; }
     .lg svg { width:24px; } .lg.img { background:#11131a; overflow:hidden; } .lg.img img { width:100%; height:100%; object-fit:cover; }
     .lg.big { width:54px; height:54px; border-radius:calc(17px * var(--halcyon-round, 1)); } .lg.big svg { width:36px; }
     /* TV: the apps as coloured tiles */
     .tva { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
     .tva button { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px; border-radius:calc(18px * var(--halcyon-round, 1)); color:#fff; text-align:left; font:inherit; overflow:hidden;
-      background:linear-gradient(150deg, var(--c1), var(--c2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.22); --mdc-icon-size:24px; }
+      background:var(--hx-g, none), var(--c2); box-shadow:inset 0 1px 0 rgba(255,255,255,.22); --mdc-icon-size:24px; }
     .tva button:active { transform:scale(.96); }
     .tva button b { font-size:14px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
     .tva button em { position:absolute; top:10px; right:10px; font-style:normal; font-size:10.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:rgba(255,255,255,.28); }
@@ -4106,7 +4879,7 @@
     .dpad .tk { position:absolute; width:56px; height:56px; background:transparent; color:color-mix(in srgb, currentColor 75%, transparent); --mdc-icon-size:30px; }
     .dpad .u { top:6px; left:calc(50% - 28px); } .dpad .d { bottom:6px; left:calc(50% - 28px); } .dpad .l { left:6px; top:calc(50% - 28px); } .dpad .r { right:6px; top:calc(50% - 28px); }
     .dpad .ok { position:absolute; inset:27.6%; margin:0; padding:0; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-size:15px; letter-spacing:.04em;
-      background:linear-gradient(150deg, var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 72%, #fff)), var(--halcyon-ok-2, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 72%, #3b2fe0)));
+      background:var(--hx-g, none), var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 82%, #fff));
       color:var(--halcyon-ok-ink, #0f1222); box-shadow:0 6px 20px color-mix(in srgb, var(--halcyon-accent, #6d6af0) 45%, transparent); }
     .dpad .ok:active { transform:scale(.94); filter:brightness(1.12); }
     @media (max-width:640px) { .dpad { --dp:210px; } } /* the bottom sheet on a phone: a bigger pad for a thumb */
@@ -4115,7 +4888,7 @@
     .keys .tk.muted { background:color-mix(in srgb, #ff7a90 20%, transparent); color:#ff9aac; }
     .vol { width:100%; display:flex; align-items:center; gap:10px; } .vol .tk { width:44px; height:44px; flex:none; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
     .bar { flex:1; position:relative; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); overflow:hidden; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
-    .bar i { position:absolute; inset:0 auto 0 0; width:var(--p); border-radius:inherit; opacity:.9; background:var(--halcyon-volume, linear-gradient(90deg, #6fd3ff, var(--halcyon-accent, #8e9dff) 60%, #b28cff)); }
+    .bar i { position:absolute; inset:0 auto 0 0; width:var(--p); border-radius:inherit; opacity:.9; background:var(--hx-g, none), var(--halcyon-volume, var(--halcyon-accent, #8e9dff)); }
     .bar span { position:absolute; inset:0; display:flex; align-items:center; gap:6px; padding-left:12px; font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.35); }
     .bar.off i { display:none; } .bar.off span { color:inherit; text-shadow:none; } .muted { color:var(--halcyon-muted); }
     @media (hover:hover) { .chips button:hover, .tk:hover, .acts button:hover, .pw:hover { filter:brightness(1.12); } }
@@ -4126,7 +4899,7 @@
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
       const ha = document.querySelector("home-assistant"), hass = ha?.hass, s = hass?.states[entityId];
       if (!hass) return;
-      const domain = entityId.split(".")[0], kind = opts.card || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
+      const domain = entityId.split(".")[0], kind = (opts.card === "adaptive" ? "control" : opts.card) || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
       if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
       const title = typeof opts.title === "string" && opts.title ? opts.title : s?.attributes.friendly_name || entityId;
       this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog aria-label="${esc(title)}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
@@ -4143,7 +4916,7 @@
         if (kind === "weather") { conf.detail = true; conf.close = true; conf.css += " .sw { padding:6px 10px 4px; }"; this.shadowRoot.querySelector("dialog").classList.add("own"); }
         // the pop-up's own options for this entity (any option of the card it shows); its css comes after the pop-up's
         const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, title: _ti, title_icon: _tic, subtitle: _su, also, ...more } = opts; Object.assign(conf, more);
-        // the Control card brings its own header (room, name, power and close), so the pop-up's own one steps aside
+        // the Adaptive card brings its own header (room, name, power and close), so the pop-up's own one steps aside
         if (kind === "control") { conf.close = true; conf.css = "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .ctl { padding:6px 10px 4px; }";
           this.shadowRoot.querySelector("dialog").classList.add("own"); }
         if (ownCss) conf.css += ownCss;
@@ -4222,6 +4995,8 @@
     if (sel.object?.fields) return sel.object.multiple ? Array.isArray(v) && v.every((x) => (typeof x === "string" && "entity" in sel.object.fields) || (plain(x) && fitsAll(sel.object.fields, x)))
       : plain(v) && fitsAll(sel.object.fields, v);
     if (sel.object || sel.template) return true;
+    if (sel.ui_action) return plain(v);
+    if (sel.media) return typeof v === "string" || (plain(v) && typeof v.media_content_id === "string");
     if (sel.entity) return sel.entity.multiple ? Array.isArray(v) && v.every((x) => typeof idOf(x) === "string") : typeof v === "string";
     if (sel.text?.multiple || sel.select?.multiple) return Array.isArray(v) && v.every((x) => typeof x === "string");
     if (sel.boolean) return typeof v === "boolean";
@@ -4234,6 +5009,11 @@
   // Assistant's object selector with fields); a group is a fold-out of fields, saved as one object. Each field:
   // [name, label, selector, help or required]. Keys a field doesn't show stay as they are.
   const IC = { icon: {} }, NUM = { number: { mode: "box", step: "any" } }, ENT = (domain) => ({ entity: domain ? { domain } : {} });
+  // the Adaptive card's own tiles and buttons, which take over from the ones it picks
+  const OWN_TILES = [{ type: "expandable", name: "", title: "Your own tiles and buttons", icon: "mdi:view-grid-plus-outline", schema: [
+    { name: "tiles", selector: { entity: { multiple: true } } },
+    { name: "rows", selector: { entity: { multiple: true, domain: ["select", "input_select", "switch", "input_boolean", "button", "scene", "script"] } } }] }];
+  const PIN_PCT = { number: { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" } };
   const SEL = (...o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
   const LIST = (fields, label_field, description_field) => ({ object: { multiple: true, ...(label_field ? { label_field } : {}), ...(description_field ? { description_field } : {}),
     fields: Object.fromEntries(fields.map(([k, label, selector, req]) => [k, { label, selector, ...(req === true ? { required: true } : {}) }])) } });
@@ -4242,45 +5022,47 @@
   const groupOf = (name, title, g) => ({ type: "expandable", name, title, icon: g.icon, schema: g.group.map(([n, l, sel, help]) => ROW(n, l, sel, typeof help === "string" ? help : undefined)) });
   const KEY_NAMES = { up: "Up", down: "Down", left: "Left", right: "Right", ok: "OK", back: "Back", home: "Home", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", play_pause: "Play and pause" };
   const BLOCK = {
-    buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["action", "Action", TXT, true], ["entity", "Entity", ENT()], ["data", "Data", OBJ]], "name", "action"),
+    buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["tap_action", "What it does", { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url"] } }],
+      ["when", "Only while it is", { text: { multiple: true } }, "Such as cleaning, or docked and idle. Empty: always."], ["when_entity", "Check this device", ENT(), "Empty: the card's entity."],
+      ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ]], "name", "action"),
     bars: LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["min", "Lowest", NUM], ["max", "Highest", NUM], ["warn_below", "Warn below", NUM], ["warn_above", "Warn above", NUM],
       ["color", "Colour", TXT], ["unit", "Unit", TXT]], "name", "entity"),
-    alerts: LIST([["entity", "Entity", ENT()], ["state", "When its state is", TXT], ["above", "When above", NUM], ["below", "When below", NUM], ["title", "Title", TXT], ["text", "Text", TXT],
+    alerts: LIST([["entity", "Device or reading", ENT()], ["state", "While it is", TXT], ["above", "When above", NUM], ["below", "When below", NUM], ["title", "Title", TXT], ["text", "Text", TXT],
       ["icon", "Icon", IC], ["color", "Colour", TXT]], "title", "entity"),
-    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Entity", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT]], "name", "entity"),
-    lists: LIST([["source", "From", SEL(["sensor", "A sensor's attribute"], ["pihole", "Pi-hole"])], ["entity", "Sensor", ENT()], ["attribute", "Attribute", TXT],
+    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT]], "name", "entity"),
+    lists: LIST([["source", "From", SEL(["sensor", "A sensor's attribute"], ["pihole", "Pi-hole"])], ["entity", "Reading", ENT()], ["attribute", "Which detail of it", TXT],
       ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT]], "title", "entity"),
-    groups: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Entity", ENT()], ["text", "Line under the name", TXT], ["text_entity", "Value for {value}", ENT()],
+    groups: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["text", "Line under the name", TXT], ["text_entity", "Value for {value}", ENT()],
       ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ]], "name", "entity"),
     ok: GROUP("mdi:check-circle-outline", [["title", "Title", TXT, "Empty: All good."], ["text", "Text", TXT], ["icon", "Icon", IC], ["color", "Colour", TXT]]),
   };
   const OPT = {
-    color: ["Colour", TXT, "Any CSS colour, for example #7cc4ff. Empty: the theme's accent."],
+    color: ["Colour", TXT, "Any colour, for example #7cc4ff. Empty: the theme's accent."],
     color_ink: ["Text on that colour", TXT, "The colour of text and icons on it. Empty: picked to stay readable."],
-    css: ["Custom CSS", { text: { multiline: true } }, "Styles added inside this card, for example ha-card { min-height: 240px; }"],
+    css: ["Your own styles (CSS)", { text: { multiline: true } }, "Styles added inside this card, for example ha-card { min-height: 240px; }"],
     popups: ["Pop-ups", OBJ, "Per entity, what its pop-up shows: popups: { light.desk: { name: Desk lamp } }."],
     more_info: ["Pop-up", OBJ, "This card's own pop-up options."],
     locale: ["Language", TXT, "For days and times, for example en-GB. Empty: your profile's language."],
     play: ["Play action", GROUP("mdi:play-circle-outline", [["action", "Action", TXT, "Such as script.play_title. Its data can use {title}, {season} and {episode}."], ["data", "Data", OBJ],
       ["busy", "Words while it starts", TXT], ["busy_seconds", "For how many seconds", NUM]])],
-    now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Logo address", TXT], ["color", "Colour", TXT]], "name", "id"), "Names and icons for the TV's apps, by app id."],
+    now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Link to its logo", TXT], ["color", "Colour", TXT]], "name", "id"), "A name and a logo for each app on the TV."],
     phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
     bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],
     phone_now: ["Phone summary", GROUP("mdi:cellphone-text", [["inside", "Inside temperature", ENT("sensor")], ["humidity", "Inside humidity", ENT("sensor")],
       ["inside_name", "Room name", TXT, "Shown when there is no humidity."],
       ["running", "Devices that count as running", LIST([["entity", "Device", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC]], "name", "entity")],
       ["alerts", "A row when a value is low", LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["below", "Below", NUM], ["unit", "Unit", TXT]], "name", "entity")],
-      ["offline", "A row when off or offline", LIST([["entity", "Entity", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
+      ["offline", "A row when off or offline", LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
       ["comfort", "Colder or warmer than you like", { object: { fields: { climate: { label: "Thermostat", selector: ENT("climate") }, margin: { label: "By at least", selector: NUM } } } }]])],
     colors: ["A colour for each kind", BOOL, "On: a tile that is on takes its kind's colour. Off: every tile takes the theme's accent.", true],
     area: ["Room name", TXT, "Shown with the reading. Empty: the device's room."],
     humidity: ["Humidity", { entity: { domain: "sensor" } }],
     top: ["Devices listed", { number: { min: 1, max: 12, mode: "box" } }, "How many of the biggest users are listed. Empty: 4."],
-    tariff: ["Tariff", GROUP("mdi:cash-clock", [["day_price", "Day price", TXT, "A number, or a sensor with the price."], ["night_price", "Night price", TXT, "Empty: one price all day."],
-      ["night_from", "Night from", TXT, "Such as 23:00, or an entity."], ["night_to", "Night until", TXT, "Such as 07:00."], ["cheap_sunday", "Cheap Sunday", ENT(), "A switch that is on on cheap Sundays."]])],
-    cost: ["Cost sensors", GROUP("mdi:cash", [["today", "Today", ENT("sensor")], ["week", "This week", ENT("sensor")], ["month", "This month", ENT("sensor")]])],
-    button: ["Header button", GROUP("mdi:gesture-tap-button", [["entity", "Entity to switch", ENT()], ["name", "Name", TXT], ["name_on", "Name while on", TXT], ["icon", "Icon", IC],
-      ["action", "Action", TXT, "Instead of an entity: such as script.tv_on."], ["data", "Data", OBJ], ["path", "Page to open", TXT]])],
+    tariff: ["Tariff", GROUP("mdi:cash-clock", [["day_price", "Day price", TXT, "A price, such as 0.25, or a reading that holds the price."], ["night_price", "Night price", TXT, "Empty: one price all day."],
+      ["night_from", "Night from", TXT, "Such as 23:00."], ["night_to", "Night until", TXT, "Such as 07:00."], ["cheap_sunday", "Cheap Sunday", ENT(), "A switch that is on on cheap Sundays."]])],
+    cost: ["What it costs", GROUP("mdi:cash", [["today", "Today", ENT("sensor")], ["week", "This week", ENT("sensor")], ["month", "This month", ENT("sensor")]])],
+    button: ["Header button", GROUP("mdi:gesture-tap-button", [["entity", "Device to switch", ENT()], ["name", "Name", TXT], ["name_on", "Name while on", TXT], ["icon", "Icon", IC],
+      ["action", "Action", TXT, "Instead of a device: a script to run, such as script.tv_on."], ["data", "Data", OBJ], ["path", "Page to open", TXT]])],
     aspect: ["Shape", { select: { mode: "dropdown", custom_value: true, options: ["16/9", "21/9", "4/3", "3/2", "1/1", "3/4"] } }, "Width / height of the main card. Type your own, such as 5/4."],
     height: ["Height", TXT, "The main card's height, for example 420px or 60vh."],
     flat: ["No frame", BOOL, "The main card sits on the page without its own background."],
@@ -4298,14 +5080,15 @@
     commands: ["Keys", GROUP("mdi:remote", Object.entries(KEY_NAMES).map(([k, l]) => [k, l, TXT])), "The command each key sends. Empty: the TV's own."],
     apps: ["Apps", { text: { multiple: true } }, "Names from the TV's list of apps."],
     videos: ["Own videos", GROUP("mdi:video-outline", [["sun", "Sun"], ["pcloud", "Some clouds"], ["cloud", "Cloudy"], ["cloudnight", "Cloudy night"], ["night", "Clear night"], ["rain", "Rain"],
-      ["snow", "Snow"], ["fog", "Fog"], ["wind", "Wind"]].map(([k, l]) => [k, l, TXT, "A video address."])), "A video for each kind of sky, in place of Halcyon's."],
+      ["snow", "Snow"], ["fog", "Fog"], ["wind", "Wind"]].map(([k, l]) => [k, l, TXT, "A link to a video."])), "A video for each kind of sky, in place of Halcyon's."],
     style: ["Look", SEL(["totals", "Totals"], ["cards", "Cards (whole page)"]), "Empty: the usual one."], lead: ["Starts with", SEL(["speedtest", "The speed test"]), "Empty: the speed now."],
     statistic: ["Statistic", TXT, "A statistic id, for energy kept as a statistic, not a sensor."], device: ["Device", TXT, "Sent with each key, for remotes with several devices (Harmony, Broadlink)."],
-    icon: ["Icon", IC], status: ["Status line", { text: { multiline: true } }, "Words or a template."], camera: ["Camera", ENT("camera")], apps_style: ["Apps as", SEL(["chips", "Chips"])],
+    icon: ["Icon", IC], status: ["Status line", { text: { multiline: true } }, "Your own words."], camera: ["Camera", ENT("camera")], apps_style: ["Apps as", SEL(["chips", "Small buttons"])],
     test_every: ["Tests run", TXT, "Shown as text, for example every 6 hours."],
     traffic_title: ["Traffic title", TXT], traffic_note: ["Traffic note", TXT], entities_title: ["List title", TXT], entities_path: ["List opens", TXT, "A page address."],
     hours_to_show: ["Hours of history", { number: { min: 1, max: 168, mode: "box" } }], hours: ["Hours", { number: { min: 1, max: 168, mode: "box" } }],
-    entities: ["Entities", { entity: { multiple: true } }], card: ["Main card", OBJ, "Any card, in YAML."], side: ["Side panel", OBJ, "A device panel's settings, in YAML."],
+    rows_title: ["Rows heading", TXT, "Empty: Options."], status_title: ["Status heading", TXT, "Empty: Status."],
+    entities: ["Devices and readings", { entity: { multiple: true } }], card: ["Main card", OBJ, "Any card, in YAML."], side: ["Side panel", OBJ, "A device panel's settings, in YAML."],
     zones: ["Zones", { entity: { multiple: true, domain: "zone" } }, "Empty: every zone."],
     kinds: ["Names of kinds", GROUP("mdi:shape-outline", [["series", "Series", TXT], ["movie", "Films", TXT]])],
   };
@@ -4413,13 +5196,14 @@
       ["text", "Text", COL],
       ["secondary", "Secondary text", COL, "Labels, hints and states"],
       ["border", "Border", COL],
+      ["gradients", "Gradients", { select: { mode: "dropdown", options: [{ value: "theme", label: "As in the theme menu" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] } }, "A soft shine on buttons and tiles in colour"],
       // Room and Devices: a colour for each kind of device while it is on (heating, fans, ...)
       ...KINDS.map(([name, label, , help]) => [name, label, COL, help]), ...KINDS.map(([name, label, , help]) => [`${name}_off`, label, COL, help]),
     ]],
     ["Shape and spacing", "mdi:shape-outline", [
       ["corners", "Card corners", { number: { min: 0, max: 48, step: 1, mode: "slider", unit_of_measurement: "px" } }],
-      ["roundness", "Inner corners", PCT(0, 200), "Tiles, buttons and fields, against the theme's"],
-      ["padding", "Padding", PCT(25, 200), "Space inside the card, against the theme's"],
+      ["roundness", "Inner corners", PCT(0, 200), "Tiles, buttons and fields. 100% is the theme's own"],
+      ["padding", "Padding", PCT(25, 200), "Space inside the card. 100% is the theme's own"],
       ["spacing", "Spacing", PCT(0, 200), "Space between tiles and rows"],
       ["border_width", "Border width", { number: { min: 0, max: 6, step: 0.5, mode: "slider", unit_of_measurement: "px" } }],
       ["shadow", "Shadow", { select: { mode: "dropdown", options: [{ value: "theme", label: "The theme's" }, { value: "none", label: "None" }, { value: "soft", label: "Soft" }, { value: "lifted", label: "Lifted" }] } }],
@@ -4430,7 +5214,7 @@
       ["scale", "Size", PCT(60, 160), "The whole card, text and all"],
     ]],
   ];
-  const LOOK_DEF = { roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
+  const LOOK_DEF = { gradients: "theme", roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
   // Starting points for Style: each sets a few of its fields, which can be changed again after
   const PRESETS = {
     compact: ["Compact", { padding: 75, spacing: 70, roundness: 80 }],
@@ -4445,6 +5229,35 @@
   const guess = (v) => (typeof v === "boolean" ? BOOL : typeof v === "number" ? { number: { mode: "box" } } : isTpl(v) ? { template: {} } : typeof v === "string" ? TXT : OBJ);
   class HalcyonCardEditor extends HTMLElement {
     setConfig(config) { this._c = config; this._render(); }
+    // the Adaptive card's preview says where each entity went: "What it shows" follows it
+    connectedCallback() { if (this._onLand) return; this._onLand = (e) => { if (this._c && e.detail === landKey(this._c) && this.card?.optionsFor) this._render(); };
+      window.addEventListener("halcyon-landed", this._onLand);
+      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick); }
+    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick); this._onLand = this._onPick = null; }
+    // A click on the preview: open the setting it belongs to (from Simple, showing all settings for it if needed), bring it up and mark it
+    _reveal(d) {
+      if (!this._f || !this.isConnected) return;
+      // an entity the config doesn't name: the card may know its own field for it (the Adaptive card's row for each entity)
+      const own = d.id && !d.key ? this.card.editField?.(this._c, this._h, d.id) : null;
+      const key = own || [...(Array.isArray(d.key) ? d.key : [d.key]), ...(d.id || !d.key ? ["entity", "device", "entities", "favorites", "media", "alarm"] : [])].find((k) => k && this._fields?.[k]);
+      if (!key) return;
+      d.handled = true;
+      if (!this._shown?.has(key)) { this._all = true; this._render(); }
+      const find = (root) => { for (const el of root.querySelectorAll("*")) {
+        if (el.schema?.name === key && /^ha-(selector|form-)/.test(el.localName)) return el;
+        const f = el.shadowRoot && find(el.shadowRoot); if (f) return f; } return null; };
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = find(this._f.shadowRoot); if (!el) return;
+        for (let n = el, i = 0; n && i < 60; i++) { if (n.localName === "ha-expansion-panel") n.expanded = true; n = n.parentNode || n.host; }
+        setTimeout(() => {
+          el.style.scrollMarginTop = "64px"; el.scrollIntoView({ block: "center" });
+          clearTimeout(this._markT); this._marked?.style.removeProperty("outline");
+          el.style.outline = "2px solid var(--halcyon-accent, var(--primary-color))"; el.style.outlineOffset = "6px"; el.style.borderRadius = "12px"; this._marked = el;
+          this._markT = setTimeout(() => { el.style.removeProperty("outline"); }, 2500);
+          el.querySelector?.("input, textarea") ?? el.focus?.({ preventScroll: true });
+        }, 60);
+      }));
+    }
     set hass(h) {
       // a theme changed while editing (or still settling when the editor opened): Style's fields show the new theme's colours
       const theme = h && JSON.stringify([h.selectedTheme, h.themes?.darkMode, h.themes?.theme]), turned = this._theme !== undefined && theme !== this._theme;
@@ -4460,7 +5273,7 @@
     }
     _render() {
       if (!this._h || !this._c || !this.card) return;
-      const form = this.card.getConfigForm(), c = this._c, data = { ...c };
+      const form = this.card.getConfigForm(this._c, this._h), c = this._c, data = { ...c, ...(this.card.editorData?.(this._c, this._h) || {}) };
       this._keep = {}; this._fields = {};
       this._groups = new Set();
       const adapt = (schema) => schema.map((f) => {
@@ -4472,7 +5285,8 @@
         }
         if (f.schema) return { ...f, schema: adapt(f.schema) };
         this._fields[f.name] = f;
-        const v = c[f.name], sel = f.selector || {};
+        // editorSees: fields the card's editorData rewrites (the Favourites card's YAML shorthand), checked as rewritten
+        const v = (this.card.editorSees || []).includes(f.name) ? data[f.name] : c[f.name], sel = f.selector || {};
         // a choice that stands for another value (tabs: "never" is false), and a switch that is on when left out
         if (f.values) { data[f.name] = Object.keys(f.values).find((k) => f.values[k] === v) ?? (v == null ? Object.keys(f.values)[0] : undefined); return f; }
         if (v == null && f.default !== undefined) { data[f.name] = f.default; return f; }
@@ -4541,8 +5355,8 @@
         { name: "reset", selector: { boolean: {} } },
       ] });
       // every other option the card reads, set or not, so nothing needs the code editor
-      const extra = [...new Set([...(this.card.options || []), ...Object.keys(c), "color", "css", "popups"])]
-        .filter((k) => !HIDDEN.has(k) && !this._fields[k] && (k !== "detail" || k in c) && (k !== "more_info" || k in c));
+      const extra = [...new Set([...(this.card.optionsFor?.(c, this._h) || this.card.options || []), ...Object.keys(c), "color", "css", "popups"])]
+        .filter((k) => !HIDDEN.has(k) && !this._fields[k] && !(this.card.editorKeys || []).includes(k) && (k !== "detail" || k in c) && (k !== "more_info" || k in c));
       if (extra.length) schema.push({ type: "expandable", name: "", title: "More settings", icon: "mdi:tune-variant", schema: adapt(extra.map((k) => {
         const o = OPT[k], v = c[k];
         if (o?.[1]?.group) return { ...groupOf(k, o[0], o[1]), ...(o[2] ? { helper: o[2] } : {}) };
@@ -4553,6 +5367,11 @@
       if (!this._f) {
         this._f = document.createElement("ha-form");
         this._f.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
+        // which part is open: the last one opened, until it is closed again
+        this._f.addEventListener("expanded-changed", (ev) => {
+          const pn = ev.composedPath()[0], t = String(pn?.getRootNode?.().host?.schema?.title || pn?.header || "").replace(/ · \d+ set$/, "");
+          if (t) this._part(ev.detail?.expanded ? t : this._partT === t ? null : this._partT);
+        });
         this.append(this._f);
       }
       const lk = (n) => LOOK.flatMap((x) => x[2]).find((x) => x[0] === n);
@@ -4570,15 +5389,27 @@
         if (!f.schema) return f;
         const inner = { ...f, schema: titled(f.schema, f.name === "look" ? lookSrc : f.name ? src?.[f.name] : src) };
         if (f.type !== "expandable") return inner;
-        const n = setIn([f], src), t = f.title ?? label(f);
+        const n = f.count ?? setIn([f], src), t = f.title ?? label(f);
         return { ...inner, title: n ? `${t} · ${n} set` : t };
       });
       schema.splice(0, schema.length, ...titled(schema, c));
-      this._f.computeHelper = (s) => (s.yaml ? "Set in YAML, since it holds more than these fields show." : s.helper ? s.helper : SPECIAL[s.name] ? SPECIAL[s.name][1] : lk(s.name) ? lk(s.name)[3] : form.computeHelper?.(s) ?? OPT[s.name]?.[2]);
+      // Simple: the card's main settings and Style, plus any part where something is already set; All settings: every part
+      if (this._all === undefined) this._all = localStorage.getItem("halcyon-editor-all") === "1";
+      const leaves = (sch) => sch.reduce((n, f) => n + (f.schema ? leaves(f.schema) : f.name ? 1 : 0), 0);
+      this._hidden = 0;
+      if (!this._all) {
+        const keep = schema.filter((f) => f.type !== "expandable" || f.name === "look" || / · \d+ set$/.test(f.title || ""));
+        this._hidden = leaves(schema) - leaves(keep);
+        schema.splice(0, schema.length, ...keep);
+      }
+      const names = (sch, out = new Set()) => { for (const f of sch) { if (f.name) out.add(f.name); if (f.schema) names(f.schema, out); } return out; };
+      this._shown = names(schema);
+      this._f.computeHelper = (s) => (s.yaml ? "Set in the code editor, since it holds more than these fields can show." : s.helper ? s.helper : SPECIAL[s.name] ? SPECIAL[s.name][1] : lk(s.name) ? lk(s.name)[3] : form.computeHelper?.(s) ?? OPT[s.name]?.[2]);
       this._f.hass = this._h;
       this._f.schema = schema;
       this._f.data = data;
       this._bar(schema);
+      this._notes();
     }
     // A bar of the form's parts at its top, staying in view while the form scrolls: a tap opens that group and brings it up,
     // so a long form needs no hunting. A number says how many settings a group holds.
@@ -4588,29 +5419,72 @@
       if (!this._jump) {
         const st = document.createElement("style");
         st.textContent = `
-          .hx-jump { position: sticky; top: -12px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 14px 2px 10px; margin: -14px 0 10px;
-            /* the row scrolls sideways when the parts don't fit: its far edge fades so that shows */
-            -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-            background: var(--ha-dialog-surface-background, var(--halcyon-surface, var(--card-background-color))); }
+          /* The parts bar: a rounded tray in a solid colour that stays at the top while the form scrolls. The tray's corner is the
+             buttons' corner plus its padding, so the two curves sit evenly inside each other. */
+          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+            padding: 5px; margin: 0 0 10px; box-sizing: border-box;
+            border-radius: calc(20px * var(--halcyon-round, 1)); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color));
+            background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 6%, var(--halcyon-bg, var(--card-background-color, #1c1c1c)));
+            box-shadow: 0 8px 20px -12px rgb(0 0 0 / .5); }
           .hx-jump::-webkit-scrollbar { display: none; }
           .hx-jump[hidden] { display: none; }
-          .hx-jump button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; block-size: 30px; padding: 0 12px; cursor: pointer; font: inherit; font-size: 13px;
+          .hx-jump button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; block-size: 32px; padding: 0 12px; cursor: pointer; font: inherit; font-size: 13px;
             font-weight: calc(550 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text-2, var(--halcyon-muted, var(--secondary-text-color))); background: transparent;
-            border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
-          .hx-jump button:hover { color: var(--halcyon-text, var(--primary-text-color)); border-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 30%, transparent); }
+            border: 0; border-radius: calc(15px * var(--halcyon-round, 1)); }
+          .hx-jump button:hover { color: var(--halcyon-text, var(--primary-text-color)); background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, transparent); }
           .hx-jump button:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+          /* Simple | All settings: a switch of its own at the start, set off from the parts by a thin line */
+          .hx-mode { flex: 0 0 auto; display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(15px * var(--halcyon-round, 1));
+            background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 7%, transparent); margin-inline-end: 6px; position: relative; }
+          .hx-mode::after { content: ""; position: absolute; inset-inline-end: -6px; inset-block: 7px; inline-size: var(--halcyon-line-width, 1px); background: var(--halcyon-line, var(--divider-color)); }
+          .hx-jump .hx-mode button { block-size: 26px; border-radius: calc(12px * var(--halcyon-round, 1)); }
+          .hx-jump .hx-mode button[aria-pressed=true] { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--text-primary-color, #fff)); }
+          .hx-more { display: block; inline-size: 100%; margin: 16px 0 4px; block-size: 44px; cursor: pointer; font: inherit; font-size: 14px; font-weight: calc(600 + var(--halcyon-weight-shift, 0));
+            color: var(--halcyon-accent-text, var(--primary-color)); background: transparent; border: var(--halcyon-line-width, 1px) dashed var(--halcyon-line, var(--divider-color));
+            border-radius: calc(14px * var(--halcyon-round, 1)); }
+          .hx-more:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 8%, transparent); }
+          .hx-more:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+          .hx-more[hidden] { display: none; }
           .hx-jump span { min-inline-size: 18px; block-size: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700;
             color: var(--halcyon-accent-text, var(--primary-color)); background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }`;
         this.style.display = "block"; // (an inline box gives the bar nothing to stick in)
         this._jump = document.createElement("nav");
         this._jump.className = "hx-jump";
         this._jump.setAttribute("aria-label", "Parts of these settings");
-        this._jump.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) this._go(b.dataset.t); });
+        this._jump.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.mode) this._mode(b.dataset.mode === "all"); else this._go(b.dataset.t); });
         this.prepend(st, this._jump);
       }
-      this._jump.hidden = groups.length < 2;
-      const html = `<button type="button" data-t="">Basics</button>` + groups.map((g) => `<button type="button" data-t="${esc(g.t)}">${esc(g.t)}${g.n ? `<span aria-label="${g.n} set">${g.n}</span>` : ""}</button>`).join("");
+      this._jump.hidden = false;
+      const mode = `<div class="hx-mode" role="group" aria-label="How many settings to show"><button type="button" data-mode="simple" aria-pressed="${!this._all}">Simple</button><button type="button" data-mode="all" aria-pressed="${!!this._all}">All settings</button></div>`;
+      const html = mode + (groups.length < 2 ? "" : `<button type="button" data-t="">Basics</button>` + groups.map((g) => `<button type="button" data-t="${esc(g.t)}">${esc(g.t)}${g.n ? `<span aria-label="${g.n} set">${g.n}</span>` : ""}</button>`).join("")) + "";
       if (this._jump._html !== html) this._jump.innerHTML = this._jump._html = html;
+      // under the form: the way to the rest, while Simple hides some
+      if (!this._moreBtn) {
+        this._moreBtn = document.createElement("button"); this._moreBtn.type = "button"; this._moreBtn.className = "hx-more";
+        this._moreBtn.addEventListener("click", () => this._mode(true)); this._f.after(this._moreBtn);
+      }
+      this._moreBtn.hidden = !this._hidden;
+      this._moreBtn.textContent = `Show all settings (${this._hidden} more)`;
+    }
+    // a part opened in the form: the preview outlines it and, for one that changes with the devices, offers its states
+    _part(t) {
+      this._partT = t;
+      let dlg = this; for (let i = 0; dlg && i < 60 && dlg.localName !== "hui-dialog-edit-card"; i++) dlg = dlg.parentNode || dlg.host;
+      if (!dlg) return;
+      const p = t && this.card?.previewParts?.[t] ? t : null;
+      if (dlg._hxPart === p) return;
+      if (!p && dlg._hxPart && !this.card?.hasStates) dlg._hxState = ""; // back to how things are, when the card has no states switch of its own
+      dlg._hxPart = p;
+      window.dispatchEvent(new CustomEvent("halcyon-preview-part", { detail: dlg }));
+    }
+    _mode(all) { this._all = all; localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); this._render(); }
+    // a card can warn about what its settings need (ADB, a player that can't do it) above the form
+    _notes() {
+      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      let n = []; try { n = this.card?.editorNotes?.(this._c, this._h) || []; } catch {}
+      if (!this._note) { if (!n.length) return; this._note = document.createElement("div"); this._note.className = "hx-notes"; this._note.style.cssText = "display:grid;gap:8px"; this._f.before(this._note); }
+      const html = n.map((x) => `<ha-alert alert-type="${x.type === "warning" ? "warning" : "info"}"${x.title ? ` title="${esc(x.title)}"` : ""}>${esc(x.text)}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</ha-alert>`).join("");
+      if (this._note._html !== html) { this._note.innerHTML = this._note._html = html; this._note.style.marginBottom = n.length ? "16px" : "0"; }
     }
     _go(title) {
       if (!title) { this.scrollIntoView({ block: "start" }); return; }
@@ -4618,6 +5492,7 @@
       if (!x) return;
       const p = x.shadowRoot?.querySelector("ha-expansion-panel");
       if (p) p.expanded = true;
+      this._part(title);
       x.style.scrollMarginTop = "56px";
       requestAnimationFrame(() => x.scrollIntoView({ block: "start" }));
     }
@@ -4655,6 +5530,7 @@
     }
     _changed(value) {
       const config = { ...value }, devPick = {};
+      this.card.editorSave?.(config, this._c, this._h); // a card's own fields that save into another option (the Adaptive card's "What it shows")
       // Style: keep only what differs from how the card looked when the editor opened (the theme's, or what was set)
       if (config.look) {
         const l = { ...config.look }, base = this._lookBase || {}, was = { ...(this._c.look || {}) };
@@ -5179,7 +6055,7 @@
     .n-pill { display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 12px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12));
       font-size:13px; white-space:nowrap; color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:18px; } .n-pill b { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .n-dot { width:8px; height:8px; border-radius:50%; background:color-mix(in srgb, var(--halcyon-green, #7ee2a8) 55%, var(--halcyon-teal, #5ec4b6)); } .n-dot.off { background:#ff7a6b; }
-    .n-run { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-accent, var(--primary-color));
+    .n-run { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color));
       color:var(--halcyon-on-ink, #0d1016); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .n-fast { display:grid; justify-items:center; gap:4px; padding:12px 0 4px; width:100%; text-align:center; } .n-fl { font-size:15px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-fv { display:flex; align-items:flex-start; gap:10px; } .n-fv b { font-size:clamp(72px, 16cqi, 132px); line-height:1; font-weight:300; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
@@ -5195,7 +6071,7 @@
     .n-v { display:flex; align-items:baseline; gap:6px; min-width:0; } .n-v b { font-size:clamp(24px, 5.4cqi, 30px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .n-v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-pa { display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; }
-    .n-t i.dl { background:var(--halcyon-accent, var(--primary-color)); } .n-t i.ul { background:var(--halcyon-teal, #5ec4b6); }
+    .n-t i.dl { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .n-t i.ul { background:var(--halcyon-teal, #5ec4b6); }
     .n-plot { height:clamp(160px, 26vh, 260px); margin:6px 0 20px; }
     @container (max-width: 560px) { .n-card { padding:calc(18px * var(--halcyon-pad, 1)); } .n-grid { grid-template-columns:1fr 1fr; gap:8px; } .n-grid > .n-t:nth-child(3):last-child { grid-column:1 / -1; }
       .n-head:has(.n-run) h2 { flex-basis:100%; } .n-head .n-run { margin-left:auto; } }
@@ -5211,14 +6087,14 @@
     .tt { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px 12px; padding:calc(14px * var(--halcyon-pad, 1)); border-radius:calc(20px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); min-width:0; }
     .tt > span { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); justify-self:end; } .tt .v { order:-1; display:flex; align-items:baseline; gap:6px; min-width:0; }
     .tt .v b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; } .tt .v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .split { grid-column:1 / -1; display:flex; height:8px; gap:3px; } .split i { min-width:3px; border-radius:999px; background:var(--halcyon-accent, var(--primary-color)); }
+    .split { grid-column:1 / -1; display:flex; height:8px; gap:3px; } .split i { min-width:3px; border-radius:999px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .split i + i { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 40%, var(--halcyon-surface-2, #1c212b)); }
     .split.none i { flex:1 !important; background:transparent; border:1.5px dashed color-mix(in srgb, currentColor 12%, transparent); } .split.none i + i { display:none; }
     .tdl { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; --mdc-icon-size:14px; }
     .tdl span { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; } .tdl .d ha-icon { color:var(--halcyon-accent, var(--primary-color)); }
     /* the same quiet wash as the link rows of a device panel (All statistics), so it reads on any card colour */
     .lkr { display:flex; align-items:center; gap:12px; padding:12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); text-align:left; }
-    .lkr .ic { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
+    .lkr .ic { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
     .lkr .tx { flex:1; display:flex; flex-direction:column; min-width:0; } .lkr .tx b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .lkr .tx small { font-size:13px; } .lkr .chev { opacity:.5; }
     .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
     .head { display:flex; align-items:center; gap:12px; width:100%; min-width:0; }
@@ -5229,7 +6105,7 @@
     .chev { --mdc-icon-size:20px; opacity:.5; }
     .k { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:16px; }
     .k i { width:9px; height:9px; border-radius:50%; flex:none; }
-    .dl { background:var(--halcyon-accent, var(--primary-color)); }
+    .dl { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .ul { background:var(--halcyon-net-up, #3fae9f); }
     small { font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
     b small { font-size:.5em; margin-left:4px; opacity:.7; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
@@ -5257,7 +6133,7 @@
     .top .head { flex:1 1 220px; width:auto; }
     .seg { display:flex; padding:4px; gap:2px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .seg button { padding:0 16px; height:36px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:center; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .seg button.sel { background:var(--halcyon-nav-on, var(--halcyon-accent, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-ink, #fff)); }
+    .seg button.sel { background:var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-accent, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-ink, #fff)); }
     .bigs { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:12px; }
     .big { display:flex; flex-direction:column; gap:4px; padding:16px 18px; border-radius:calc(20px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); min-width:0; }
     .big b { font-size:clamp(26px, 4vw, 44px); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -5270,7 +6146,7 @@
     section { display:flex; flex-direction:column; gap:10px; }
     .sh { display:flex; align-items:center; gap:10px; } .sh b { font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .sh .muted { font-size:13px; flex:1; }
     .run { display:flex; align-items:center; gap:6px; height:40px; padding:0 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px;
-      background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-ink, #fff); }
+      background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-ink, #fff); }
     .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap:10px; }
     .tile { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:12px; align-items:center; padding:14px; min-width:0;
       border-radius:calc(18px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
@@ -5298,9 +6174,9 @@
         { name: "entity", selector: { entity: {} } }, { name: "status", selector: { text: { multiline: true } } },
         { type: "expandable", name: "", title: "Main card", icon: "mdi:card-outline", schema: [{ name: "card", selector: { object: {} } }] },
         { type: "expandable", name: "", title: "Side panel", icon: "mdi:dock-right", schema: [{ name: "side", selector: { object: {} } }] },
-      ], computeLabel: (s) => ({ title: "Title", subtitle: "Line above the title", icon: "Icon", entity: "Entity for the status line",
+      ], computeLabel: (s) => ({ title: "Title", subtitle: "Line above the title", icon: "Icon", entity: "Status from",
           status: "Status line", card: "Card", side: "Cards" })[s.name],
-      computeHelper: (s) => ({ entity: "Optional.", status: "Empty: the entity's state. Templates work.",
+      computeHelper: (s) => ({ entity: "Optional.", status: "Your own words. Empty: what the device is doing now.",
         card: "Any card, shown large on the left, in YAML.", side: "The cards on the right, in YAML." })[s.name] };
     }
     getGridOptions() { return { columns: "full", rows: "auto" }; }
@@ -5356,7 +6232,7 @@
         try {
           const helpers = await window.loadCardHelpers(); if (this._mkey !== key) return;
           if (this._c.card) { this._main = helpers.createCardElement(this._c.card); if (!this._c.flat) this._main.layout = "grid"; }
-          if (this._c.side) this._side = helpers.createCardElement({ type: "custom:halcyon-control-card", ...this._c.side });
+          if (this._c.side) this._side = helpers.createCardElement({ type: "custom:halcyon-adaptive-card", ...this._c.side });
           this._more = (this._c.more || []).map((x) => helpers.createCardElement(x)); // more: cards under the panel on the right
         } catch { return; }
       }
@@ -5389,7 +6265,7 @@
     /* style: pill, an On / Off switch as a small word */
     .pb.pill, .pb.pill.on { height:32px; padding:0 14px; font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); box-shadow:none; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pb.pill.on { background:color-mix(in srgb, var(--halcyon-green, #7ee2a8) 16%, transparent); color:var(--halcyon-green, #7ee2a8); }
-    .pb.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); box-shadow:var(--halcyon-on-shadow, none); }
+    .pb.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); box-shadow:var(--halcyon-on-shadow, none); }
     .slot { height:max(420px, calc(100vh - 260px)); border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:#05070b; }
     .slot > * { display:block; height:100%; --ha-card-border-radius:0; }
     /* aspect (such as 16/9) without a height: the box takes the picture's shape at every width, so nothing is letterboxed */
@@ -5415,6 +6291,7 @@
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
     ["halcyon-media-card", MediaCard, "Halcyon Media", "What's playing, with artwork, progress, controls and volume."],
+    ["halcyon-favorites-card", FavoritesCard, "Halcyon Favourites", "Pictures of your favourite playlists, stations and albums; a tap asks which speaker plays it."],
     ["halcyon-modes-card", ModesCard, "Halcyon Modes", "Big one-tap buttons for scenes, scripts and switches."],
     ["halcyon-energy-card", EnergyCard, "Halcyon Energy", "Today's and this week's energy use, with a bar for each day."],
     ["halcyon-sensor-card", SensorCard, "Halcyon Sensor", "A value with a line of the last hours."],
@@ -5425,19 +6302,23 @@
     ["halcyon-agenda-card", AgendaCard, "Halcyon Agenda", "The next events from your calendars."],
     ["halcyon-devices-card", DevicesCard, "Halcyon Devices", "Every device in one panel, with a tab for each room and a search field."],
     ["halcyon-camera-card", CameraCard, "Halcyon Camera", "A camera still that refreshes while it is on screen; tap for the live view."],
-    ["halcyon-control-card", ControlCard, "Halcyon Control", "Everything for one device: an AC, heater, fan, purifier, humidifier, TV or vacuum, with a hint, colour tiles and its modes as buttons."],
+    ["halcyon-adaptive-card", AdaptiveCard, "Halcyon Adaptive", "Everything for one device, worked out from what it has: its controls, readings as colour tiles, settings as buttons and alerts while they hold. Change any of it."],
     ["halcyon-remote-card", RemoteCard, "Halcyon Remote", "A TV remote: arrows, OK, back, home, volume, power and app buttons, for Android TV, Apple TV, Roku, Samsung, Sony and LG."],
     ["halcyon-network-card", NetworkCard, "Halcyon Network", "Download and upload now with a line of the last hours, ping, speed test and data used. Make it a whole network page with detail: true."],
     ["halcyon-vacuum-card", VacuumCard, "Halcyon Vacuum", "A robot vacuum's status, battery and buttons."],
   ];
   // Style options a card has nothing to show with: left out of its editor
+  WelcomeCard.editParts = [["ha-card h1", "name"], [".top > p", "message"], [".date", "clock"]];
+  // a part of the form that changes with what devices do: the preview outlines its area and can show it in each state (pretend only)
+  WelcomeCard.previewParts = { "Now playing": { sel: ".panel, .pcw", states: (c) => [["", "As now"], ["off:media_player", "Nothing playing"], ["on:media_player", "Playing"],
+    ...(c?.player ? [] : [["on:media_player+player", "As the player"]])] } };
   WelcomeCard.noLook = (c) => (c.phone_head ? [] : ["accent_ink"]); // only the phone header has text on the accent
   WeatherCard.noLook = ["accent_ink"];
   SensorCard.noLook = ["accent_ink", "roundness"];
   AgendaCard.noLook = ["accent_ink", "roundness"];
   CameraCard.noLook = ["tiles", "tiles_ink"];
   // cards with parts that turn on and off: Style groups their colours by state, and the preview can show each state
-  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, ControlCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
+  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
   RoomCard.kindColors = DevicesCard.kindColors = true;
   RoomCard.deviceColors = DevicesCard.deviceColors = true;
   // Ready-made setups: the cards the Home layout and the example pages use, under their own names in Add card. Each is only a
@@ -5457,14 +6338,14 @@
       return down ? { entity: down, ...(up ? { upload: up } : {}), name } : null; }).filter(Boolean);
   };
   const netNow = (hass) => { const s = NetworkCard.getStubConfig(hass); delete s.type; return s; };
-  const piPanel = (hass) => ({ type: "custom:halcyon-control-card", ...piHole(hass), sections: ["pi_hint", "pi_tiles", "pi_chart", "pi_lists"] });
+  const piPanel = (hass) => ({ type: "custom:halcyon-adaptive-card", ...piHole(hass), sections: ["pi_hint", "pi_tiles", "pi_chart", "pi_lists"] });
   const piSide = (hass) => { const p = piHole(hass); return { ...p, sections: ["buttons", "pi_devices", "pi_answers", "pi_types"], buttons_title: "Pause blocking for",
     buttons: [["5 min", "00:05:00"], ["30 min", "00:30:00"], ["1 hour", "01:00:00"]].map(([name, duration]) => ({ name, icon: "mdi:pause", action: "pi_hole.disable", ...(p.entity ? { entity: p.entity } : {}), data: { duration } })) }; };
   const server = (hass) => {
     const tile = (re, name, color) => { const e = pick(hass, "sensor", re); return e ? { entity: e, name, art: "ring", color, precision: 0 } : null; };
     const tiles = [tile(/processor_use|cpu_(usage|use|percent|load)/, "CPU", "blue"), tile(/memory_(use_percent|usage)/, "Memory", "teal"), tile(/disk_(use_percent|usage)/, "Disk", "pink")].filter(Boolean);
     tiles.push({ count: { domain: "update", state: "on" }, name: "Updates", icon: "mdi:arrow-up-circle-outline", zero: "All up to date", foot: "Ready to install" });
-    return { type: "custom:halcyon-control-card", entity: tiles[0]?.entity || pick(hass, "update", /./), name: "Home server", sections: ["tiles", "updates"], tiles, updates: true };
+    return { type: "custom:halcyon-adaptive-card", entity: tiles[0]?.entity || pick(hass, "update", /./), name: "Home server", sections: ["tiles", "updates"], tiles, updates: true };
   };
   const netTotals = (hass) => ({ type: "custom:halcyon-network-card", name: "Network", style: "totals", ...netNow(hass), data: dataUsed(hass) });
   const READY = [
@@ -5482,11 +6363,11 @@
         const c = { type: "custom:halcyon-network-card", detail: true, style: "cards", ...netNow(hass), latency: sp(/ping|latency/), speedtest_download: sp(/speedtest.*down/), speedtest_upload: sp(/speedtest.*up/), speedtest_ping: sp(/speedtest.*ping/), data: dataUsed(hass), grid_options: { columns: "full" } };
         for (const k of Object.keys(c)) if (c[k] == null) delete c[k];
         return c; }],
-    ["halcyon-ad-blocking", ControlCard, "Halcyon Ad blocking", "Pi-hole at a glance: what was blocked today, requests by the hour, and the sites blocked most.", piPanel],
+    ["halcyon-ad-blocking", AdaptiveCard, "Halcyon Ad blocking", "Pi-hole at a glance: what was blocked today, requests by the hour, and the sites blocked most.", piPanel],
     ["halcyon-ad-blocking-page", PageCard, "Halcyon Ad blocking page", "A whole Pi-hole page: today's numbers, the chart and top lists, with pause buttons and the busiest devices beside them.",
       (hass) => { const p = piHole(hass); return { type: "custom:halcyon-page-card", title: "Ad blocking", subtitle: "Pi-hole", icon: "mdi:shield-check-outline", ...(p.entity ? { entity: p.entity, button: { entity: p.entity, style: "pill" } } : {}),
         card: piPanel(hass), flat: true, side: piSide(hass), joined: true, long: true, grid_options: { columns: "full" } }; }],
-    ["halcyon-server", ControlCard, "Halcyon Server", "A home server's load (CPU, memory, disk) and the updates waiting to install.", server],
+    ["halcyon-server", AdaptiveCard, "Halcyon Server", "A home server's load (CPU, memory, disk) and the updates waiting to install.", server],
     ["halcyon-server-page", PageCard, "Halcyon Server page", "A whole page for your server: its load and updates on the left, and your network's speed and data used on the right.",
       (hass) => ({ type: "custom:halcyon-page-card", title: "Home server", icon: "mdi:server", card: server(hass), flat: true, more: [netTotals(hass)], joined: true, grid_options: { columns: "full" } })],
   ];
@@ -5499,4 +6380,6 @@
     if (!customElements.get(tag)) customElements.define(tag, cls);
     if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true, documentationURL: DOCS });
   }
+  // the Adaptive card's old name, so cards saved as the Control card keep working (not listed in Add card)
+  if (!customElements.get("halcyon-control-card")) customElements.define("halcyon-control-card", class extends AdaptiveCard {});
 })();

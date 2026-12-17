@@ -79,6 +79,8 @@ Halcyon Modern:
     ha-view-sections-column-max-width: "610px"
     ha-section-grid-row-gap: "20px"
     ha-section-grid-column-gap: "20px"
+    # Gradients on coloured buttons and tiles: on here, off in the other styles; the theme menu and a card's Style can change it
+    halcyon-gradients: "on"
   modes:
     dark:
       # Halcyon tokens
