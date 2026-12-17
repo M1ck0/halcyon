@@ -4,6 +4,25 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+## 1.5.0 (2026-12-17)
+
+### Adaptive card
+
+- **The Control card is now the Adaptive card**, and it works out a panel for any device. Pick a device and each of its entities finds a place: the main control at the top, readings as tiles, settings as rows, problem and leak sensors as an alert while they're on, other on/off sensors as chips, and the rest folded under **More**. `halcyon-control-card` still works, so your dashboards need no change.
+- **Change anything it picked.** `entities` moves an entity to another place, hides it, renames it or gives it an icon, and `auto: false` shows only what you list. In the visual editor, **What it shows** has every entity of the device with **Show as**, a name and an icon, and saves only what you change.
+- **Ventilation units with heat recovery** get a picture of the air flow, with the four air temperatures and how much heat the unit keeps. The card spots them from the names of their temperatures, in six languages, and `profile` and `role` fix it when it doesn't.
+- **Your own picture.** Upload an image in the editor, or give a link, and pin live readings onto it with sliders for where each one goes. A tap on a pin opens the entity.
+- **An editor that shows what the card did.** What it shows sorts entities by where they really are, with **Show as** on each one and a line saying why when one moved (no room for another tile, a block left out, already on your picture). Pins are edited beside the preview with sliders. More settings only lists what the kind of device uses, and every block can be picked in Blocks.
+- **Long tile names wrap** onto a second line beside the tile's picture, and a long value with its unit gets smaller to fit.
+- **Your own actions.** Buttons and the top button take Home Assistant's own tap actions, picked in the editor, and a button can show only in some states. The top button can do one thing, another while the device is on, and its own thing in any state you list, such as clean a favourite area, pause, then resume.
+- **Covers, valves and locks** get open, stop and close (only what the device supports), or lock and unlock.
+
+### Favourites card
+
+- **A new card for your favourite music.** Playlists, stations and albums as pictures. A tap asks which speaker plays it, with what each one plays now, so you keep one list instead of a copy per speaker. Pick several speakers or play it everywhere, grouped so they play in step where the speakers allow it. Pick favourites from your media in the editor, and the picture comes with them. It has [a guide of its own](docs/favorites.md).
+- **Apps and links on TVs.** A favourite can be a link or ID you type, or an app to open on a TV. Each TV gets it its own way: Cast, Android TV, ADB, Apple TV, Roku, Samsung, LG and TVs with an app list. YouTube links start the video or playlist where the TV allows it. A favourite without a picture shows its platform's logo.
+- **The editor says what a player needs.** A note above the settings tells you when a player works over ADB, can't play, or can't open the app a favourite asks for.
+
 ### Visual editor
 
 - **Simple and All settings.** The editor opens with the settings most people need, Style, and any part you've already set. **All settings** shows the rest, and the choice is kept in your browser.
@@ -21,6 +40,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - On a phone, the editor's preview shows the whole card again. It was sized while the dialog was still opening, and before the tip banner was counted, so the bottom of a tall card was cut off.
 - The TV view's app logo is centred again, and the Media card's cover shows the middle of a tall poster, not its top.
 
+### Style
+
+- **Style only offers colours a card can show.** The Weather card no longer lists Accent, Text on the accent or Text, which did nothing on the sky. The same goes for the Welcome card outside its phone header, Camera (only the background and border are left), Media, People and Page. Each card was drawn with every colour picked, as it is and with everything on and off, to find which ones change it. A colour you already set stays listed, so you can clear it.
+
 ### Themes
 
 - **Gradients in every style.** A soft shine on buttons and tiles in colour, now the same on every coloured part. It's on by default in Modern and Night, as before, and off in the other styles. **Gradients** in the theme menu turns it on or off for every style, kept on your account, and **Gradients** in a card's Style does it for one card. On cards with Now, On and Off it sits under Style > When on.
@@ -34,27 +57,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - An entity named like its device ("Robot Robot") shows the name once.
 - Entities without an icon of their own show one for their kind, such as a bulb or a camera, instead of the same placeholder.
 - The energy card no longer starts a line with a stray dot.
-
-### Favourites card
-
-- **A new card for your favourite music.** Playlists, stations and albums as pictures. A tap asks which speaker plays it, with what each one plays now, so you keep one list instead of a copy per speaker. Pick several speakers or play it everywhere, grouped so they play in step where the speakers allow it. Pick favourites from your media in the editor, and the picture comes with them. It has [a guide of its own](docs/favorites.md).
-- **Apps and links on TVs.** A favourite can be a link or ID you type, or an app to open on a TV. Each TV gets it its own way: Cast, Android TV, ADB, Apple TV, Roku, Samsung, LG and TVs with an app list. YouTube links start the video or playlist where the TV allows it. A favourite without a picture shows its platform's logo.
-- **The editor says what a player needs.** A note above the settings tells you when a player works over ADB, can't play, or can't open the app a favourite asks for.
-
-### Adaptive card
-
-- **The Control card is now the Adaptive card**, and it works out a panel for any device. Pick a device and each of its entities finds a place: the main control at the top, readings as tiles, settings as rows, problem and leak sensors as an alert while they're on, other on/off sensors as chips, and the rest folded under **More**. `halcyon-control-card` still works, so your dashboards need no change.
-- **Change anything it picked.** `entities` moves an entity to another place, hides it, renames it or gives it an icon, and `auto: false` shows only what you list. In the visual editor, **What it shows** has every entity of the device with **Show as**, a name and an icon, and saves only what you change.
-- **Ventilation units with heat recovery** get a picture of the air flow, with the four air temperatures and how much heat the unit keeps. The card spots them from the names of their temperatures, in six languages, and `profile` and `role` fix it when it doesn't.
-- **Your own picture.** Upload an image in the editor, or give a link, and pin live readings onto it with sliders for where each one goes. A tap on a pin opens the entity.
-- **An editor that shows what the card did.** What it shows sorts entities by where they really are, with **Show as** on each one and a line saying why when one moved (no room for another tile, a block left out, already on your picture). Pins are edited beside the preview with sliders. More settings only lists what the kind of device uses, and every block can be picked in Blocks.
-- **Long tile names wrap** onto a second line beside the tile's picture, and a long value with its unit gets smaller to fit.
-- **Your own actions.** Buttons and the top button take Home Assistant's own tap actions, picked in the editor, and a button can show only in some states. The top button can do one thing, another while the device is on, and its own thing in any state you list, such as clean a favourite area, pause, then resume.
-- **Covers, valves and locks** get open, stop and close (only what the device supports), or lock and unlock.
-
-### Style
-
-- **Style only offers colours a card can show.** The Weather card no longer lists Accent, Text on the accent or Text, which did nothing on the sky. The same goes for the Welcome card outside its phone header, Camera (only the background and border are left), Media, People and Page. Each card was drawn with every colour picked, as it is and with everything on and off, to find which ones change it. A colour you already set stays listed, so you can clear it.
 
 ### Docs
 
