@@ -28,12 +28,13 @@ The YAML for each one is in **[Example layouts](docs/layouts.md)**. Copy it and 
 ## What you get
 
 - **Ten themes**, each with a light and a dark mode: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and Night.
-- **Nineteen cards**, each with a [visual editor](docs/visual-editor.md) that covers nearly every option, colours and spacing included. You'll find them under **Add card**, along with [ready-made setups](docs/cards.md#ready-made-setups) such as the Home layout's All devices section.
-- **Device panels** for air conditioners, heaters, fans, purifiers, TVs and vacuums, with the controls each device has. You can build your own from blocks.
+- **Twenty cards**, each with a [visual editor](docs/visual-editor.md) that covers nearly every option, colours and spacing included. You'll find them under **Add card**, along with [ready-made setups](docs/cards.md#ready-made-setups) such as the Home layout's All devices section.
+- **[The Adaptive card](#the-adaptive-card)**, one card for any device. Pick a device and it works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
+- **[The Favourites card](docs/favorites.md)**: your favourite music as pictures. Tap one and pick the speaker, or play it on several at once.
 - **The Halcyon pop-up**, which opens those panels when you tap a device. Use it from any card, or turn it on everywhere.
 - **Two ready-made dashboards** that build themselves from your areas and devices.
 - **Home Assistant's own pages** in the same style: the sidebar, Settings, lists, History, Activity, dialogs and menus.
-- **A theme menu** in every dashboard's header. Each person picks their own style and light or dark, and nobody else's changes. Home Assistant keeps the choice on their account, so it follows them to every device they sign in on. A shared screen like a wall tablet gets its own look by signing in as its own user.
+- **A theme menu** in every dashboard's header. Each person picks their own style, light or dark, and gradients on or off, and nobody else's changes. Home Assistant keeps the choice on their account, so it follows them to every device they sign in on. A shared screen like a wall tablet gets its own look by signing in as its own user.
 - **Kiosk mode** for wall panels: add `?kiosk` to any dashboard's address.
 
 There's nothing else to install. You don't need card-mod or other custom cards, and you don't edit `configuration.yaml`.
@@ -62,10 +63,11 @@ To install without a GitHub account, download the zip from the [latest release](
 | --- | --- |
 | [Build the Home layout](docs/home-layout.md) | The dashboard at the top of this page, step by step, without YAML |
 | [Example layouts](docs/layouts.md) | Four dashboards to copy: a wall tablet, a phone, a column per room, energy and cameras |
-| [The visual editor](docs/visual-editor.md) | Every card's form: the preview sizes, Style, and lists you edit as rows |
-| [Cards](docs/cards.md) | All nineteen cards and their options |
+| [The visual editor](docs/visual-editor.md) | Every card's form: Simple and All settings, click the card to find a setting, preview states, Style, and what each card has |
+| [Cards](docs/cards.md) | All twenty cards and their options |
 | [The six-device card](docs/devices-card.md) | The All devices card from the Home layout, option by option |
-| [Device panels](docs/device-panels.md) | The full panel for one device, and how to build your own |
+| [The Adaptive card](docs/device-panels.md) | One card for any device: what it picks, how to change it, your own picture, your own actions, and its editor |
+| [The Favourites card](docs/favorites.md) | Your favourite music as pictures, played on the speaker you pick |
 | [The Halcyon pop-up](docs/popup.md) | Turning it on, and pop-ups of your own |
 | [Phones](docs/phones.md) | Tabs at the bottom, an app-like layout without the top bar, and the welcome card's phone header |
 | [Make your own](docs/customise.md) | Your own theme, your own card, and changing Halcyon itself |
@@ -98,19 +100,41 @@ Most themes change colour, type and shape. Two also change how much you see:
 
 ![Energy, security and more in all ten themes](docs/screenshots/cards-desktop-dark.webp)
 
-Nineteen cards, each with a visual editor: a greeting, weather, devices, rooms, climate, a TV remote, media, modes, energy, network, sensors, people, security, lights, an agenda, a vacuum, a camera, and a page card that puts any of them next to a device panel. Every card takes your own accent colour and your own CSS, so you don't need card-mod.
+Twenty cards, each with a visual editor: a greeting, weather, devices, rooms, climate, a TV remote, media, your favourite music, modes, energy, network, sensors, people, security, lights, an agenda, a vacuum, a camera, and a page card that puts any of them next to a device panel. Every card takes your own accent colour and your own CSS, so you don't need card-mod.
 
 **[See every card and its options](docs/cards.md)**
 
-## Device panels and the pop-up
+## The Adaptive card
 
-![The device panel for an air conditioner in all ten themes](docs/screenshots/popup-phone-dark.webp)
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/adaptive-ventilation-dark.webp" alt="The Adaptive card for a ventilation unit, with the air flow and four temperatures"></td>
+<td width="50%"><img src="docs/screenshots/adaptive-own-actions-dark.webp" alt="The Adaptive card for a robot vacuum, with a favourite area on the top button and a button for each room"></td>
+</tr>
+</table>
 
-A device panel puts everything about one device on one card: its state in plain words, the target temperature, tiles with readings, and buttons for each mode. It fills itself in from what Home Assistant knows about the device, so it works with most brands without setup.
+Pick a device and the Adaptive card builds its panel by itself. The main control goes at the top, readings become colour tiles, settings become rows of buttons, and warnings show only while they hold. It works for devices Halcyon has never seen, because it reads what Home Assistant knows about each entity, not a list of brands.
 
-Tap a device on a Halcyon card and the Halcyon pop-up opens its panel. Lights get a brightness slider and colours, sensors a chart, and alarms their arm buttons. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
+It knows some kinds of device well. A ventilation unit gets a picture of the air flow with all four temperatures, and air conditioners, heaters, TVs and vacuums get controls made for them.
 
-**[Device panels](docs/device-panels.md)** · **[The Halcyon pop-up](docs/popup.md)**
+Then it's yours to change, in the visual editor or in YAML:
+
+- **Move anything.** Each entity has a **Show as** choice: tile, row, alert, status chip, under More, or hidden. The editor sorts them by where they are now, and says why when one landed somewhere you didn't expect.
+- **Your own picture.** Upload a photo or a drawing of the device, a floor plan or a cross-section of the house, and pin live readings onto it with sliders.
+- **Your own actions.** Buttons run any Home Assistant action, and show only in the states you pick. The round top button can start a favourite cleaning area, then pause, then resume.
+- **Choose the blocks** and their order, or turn off the automatic part and list only what you want.
+
+Tap a device on any Halcyon card and the Halcyon pop-up opens its panel. Lights get a brightness slider and colours, sensors a chart, and alarms their arm buttons. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
+
+**[The Adaptive card](docs/device-panels.md)** · **[The Halcyon pop-up](docs/popup.md)**
+
+## Favourites
+
+<img src="docs/screenshots/favorites-play-on-dark.webp" alt="Play on: choosing which speaker plays a favourite" width="420">
+
+The Favourites card puts your playlists, stations and albums on the dashboard as pictures. A tap asks which speaker plays it, and shows what each one is playing now. Pick several speakers, or play it everywhere. Favourites come from Home Assistant's own media browser, so Spotify, Music Assistant, radio and your own files all work.
+
+**[The Favourites card](docs/favorites.md)**
 
 ## Ready-made dashboards
 

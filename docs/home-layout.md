@@ -84,7 +84,7 @@ css: |                      # your own styles for this card
 
 ## 5. Add more cards
 
-Press **Add card** in a column and type "Halcyon" in the search field. You'll see all nineteen cards with a live preview. Home Assistant's own cards fit in fine next to them.
+Press **Add card** in a column and type "Halcyon" in the search field. You'll see all twenty cards with a live preview. Home Assistant's own cards fit in fine next to them.
 
 ## Rebuild the layout by hand
 

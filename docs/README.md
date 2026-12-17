@@ -10,9 +10,11 @@ Start with the [readme](../README.md) for what Halcyon is and how to install it.
 
 ## Reference
 
-- [The visual editor](visual-editor.md): the card form part by part, the preview sizes, Style, and lists you edit as rows.
-- [Cards](cards.md): all nineteen cards, the options they share, and the remote, weather and network cards in more detail.
-- [Device panels](device-panels.md): the full panel for one device, its blocks, and panels of your own.
+- [The visual editor](visual-editor.md): how the form is laid out, Simple and All settings, clicking the card to find a setting, seeing a part in each state, Style, and what each card's editor has.
+- [Cards](cards.md): all twenty cards, the options they share, and the remote, weather and network cards in more detail.
+- [The Adaptive card](device-panels.md): one card for any device that works out its own controls, readings and alerts. Change anything it picks, add your own picture with live readings, and your own actions. Everything is in its editor too.
+- [The Favourites card](favorites.md): your favourite music as pictures. Tap one, pick the speaker, or play on several at once.
+- [Setting up ADB for an Android TV](adb.md): step by step, for TVs that open apps and links over the Android Debug Bridge.
 - [The Halcyon pop-up](popup.md): turning it on, pop-ups of your own, and what each card's pop-up can do.
 - [Phones](phones.md): tabs at the bottom, an app-like layout without the top bar, the welcome card's header and "now" card, and how cards fit a narrow screen.
 - [Make your own](customise.md): your own theme from tokens, your own card, and changing Halcyon itself.
