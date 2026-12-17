@@ -12,7 +12,7 @@ You need Halcyon 1.3.0 or newer. Options such as `when`, `status` and `alert` ar
 2. Set **Tiles** to **Large tiles with a switch and readings**, **Tiles per row** to 3 and **Rows before Show all** to 2.
 3. Pick your six devices under **Devices**.
 
-That already gives you the tiles, switches and readings Halcyon picks for each kind of device (volume for a TV, battery for a vacuum). The rest of this guide is in YAML. Press the three dots on the card and **Edit in YAML** (or **Show code editor**).
+That already gives you the tiles, switches and readings Halcyon picks for each kind of device (volume for a TV, battery for a vacuum). The rest of this guide uses YAML, because it's shorter to read. Every option is also in the card's form, most of them under **More settings** (see [The visual editor](visual-editor.md)). To paste the YAML, press the three dots on the card and **Edit in YAML** (or **Show code editor**).
 
 ## 2. The whole card
 
@@ -116,7 +116,8 @@ grid_options:
 | `columns`, `rows` | Tiles per row, and how many rows show before a **Show all** button. `rows: 0` shows every tile. |
 | `tabs` | A tab for each room. `phone` shows them only on screens up to 640 px wide, so a computer sees all six at once. |
 | `search` | A search field in the header. |
-| `colors` | Left out, a tile that's on takes a colour for its kind (teal for climate, green for fans, blue for vacuums). `false` gives every tile the theme's accent, as in the picture. |
+| `colors` | Left out, a tile that's on takes a colour for its kind (teal for climate, green for fans, blue for vacuums). `false` gives every tile the theme's accent, as in the picture. To pick your own, use Style > When on > Each kind, or `look: { kind_climate: "#d35400" }` (also `kind_fan`, `kind_vacuum`, `kind_media`, `kind_lock`). |
+| `off_color`, `off_color_ink` | On a device entry: its tile's colour while off, and the text on it (readable by itself if left out). Style > When off > Each device sets them. `look: { kind_climate_off: "#5a1d1d" }` (and `kind_fan_off`, `kind_vacuum_off`, `kind_media_off`, `kind_lock_off`) colours a whole kind while off. |
 
 ### On each device
 

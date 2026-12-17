@@ -45,6 +45,91 @@
     snowy: "snow", "snowy-rainy": "snow", hail: "snow", windy: "wind", "windy-variant": "wind" })[st] || (night ? "cloudnight" : "cloud");
 
   // Shared look. Halcyon themes set the --halcyon-* values; any other theme falls back to Home Assistant's own.
+  // ---------- A card's own look, set in its editor's Style section (no YAML): look: { background, padding, corners, ... }
+  // plus color and color_ink, its accent. Each sets the theme's own variables inside this card only, so every part of the
+  // card (its tiles, bars, buttons, texts) follows, and anything left out stays the theme's.
+  const FONTS = {
+    system: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    rounded: '"Nunito", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif',
+    geometric: '"Figtree", "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+    dot: '"Doto", "Helvetica Neue", Helvetica, Arial, sans-serif',
+  };
+  const SHADOWS = { none: "none", soft: "0 2px 10px rgba(0, 0, 0, .12)", lifted: "0 12px 32px rgba(0, 0, 0, .28)" };
+  const cssVal = (v) => String(v ?? "").replace(/[;{}<>\\]/g, "").trim(); // a value can't close the rule it is in
+  const pct = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) / 100 : null; };
+  let PAINT;
+  // #rrggbb for any CSS colour (null if it isn't one)
+  // (over: what a see-through colour sits on, so a faint white line comes out the grey it looks, not white)
+  const hexOf = (c, over) => {
+    if (!c) return null;
+    // an offscreen canvas reads colours back exactly; one on the page is colour-managed on some screens (a Mac's) and shifts them
+    PAINT ||= (typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1) : document.createElement("canvas")).getContext("2d", { willReadFrequently: true });
+    PAINT.clearRect(0, 0, 1, 1); PAINT.fillStyle = "#000"; PAINT.fillStyle = "#010203"; PAINT.fillStyle = String(c);
+    if (PAINT.fillStyle === "#010203" && !/^#010203$/i.test(String(c).trim())) return null;
+    const fill = PAINT.fillStyle;
+    if (over) { PAINT.fillStyle = over; PAINT.fillRect(0, 0, 1, 1); PAINT.fillStyle = fill; }
+    PAINT.fillRect(0, 0, 1, 1); const [r, g, b] = PAINT.getImageData(0, 0, 1, 1).data;
+    return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  };
+  // dark or light text, whichever reads better on this colour
+  const inkFor = (c) => {
+    const h = hexOf(c); if (!h) return "#111";
+    const L = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#111" : "#fff";
+  };
+  const px = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 2) / 2 : d; };
+  // a tile's own colours: color (and color_ink) while on, off_color (and off_color_ink) while off
+  // text left out: picked to read on a plain colour, white on a gradient
+  const devInk = (c, ink) => ink || (hex6(c) ? inkFor(c) : "#fff");
+  const devPaint = (x, on) => on && x.color ? ` style="background:${esc(x.color)}; color:${esc(devInk(x.color, x.color_ink))}"`
+    : !on && x.off_color ? ` style="background:${esc(x.off_color)}; color:${esc(devInk(x.off_color, x.off_color_ink))}" data-own-off` : "";
+  const OWN_OFF = `.tog[data-own-off] .muted { color:color-mix(in srgb, currentColor 75%, transparent); } .tog[data-own-off] .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
+  const TPL = new Map(); // the last text each template gave, shared by all cards
+  const BUSY_DEF = { climate: "linear-gradient(160deg,#238690 0%,#1b7f9e 100%)", fan: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)",
+    humidifier: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)", vacuum: "linear-gradient(160deg,#447cc0 0%,#2f5fd0 100%)",
+    lawn_mower: "linear-gradient(160deg,#447cc0 0%,#2f5fd0 100%)", media_player: "linear-gradient(160deg,#be5974 0%,#c0365e 100%)" };
+  const KIND_KEYS = [["kind_climate"], ["kind_fan"], ["kind_vacuum"], ["kind_media"], ["kind_lock"]];
+  const lookCss = (c, C) => {
+    const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
+    const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
+    const acc = cssVal(c.color);
+    if (acc) { set(["--halcyon-on", "--halcyon-accent", "--halcyon-accent-text", "--halcyon-nav-on"], acc); set(["--halcyon-on-ink", "--halcyon-nav-on-ink"], cssVal(c.color_ink) || inkFor(acc)); }
+    else if (cssVal(c.color_ink)) set(["--halcyon-on-ink"], cssVal(c.color_ink));
+    set(["--ha-card-background", "--card-background-color", "--halcyon-surface"], cssVal(k.background));
+    set(["--halcyon-surface-2"], cssVal(k.tiles));
+    const tx = cssVal(k.text); set(["--halcyon-text", "--halcyon-ink", "--primary-text-color"], tx); if (tx) card.push(`color:${tx}`);
+    set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], cssVal(k.secondary));
+    set(["--halcyon-line", "--ha-card-border-color"], cssVal(k.border));
+    for (const [name] of KIND_KEYS) { const kc = cssVal(k[name]); if (kc) { set([`--hx-${name}`], kc); set([`--hx-${name}-ink`], inkFor(kc)); } }
+    // a kind's tiles while off (picked under When off > Each kind); a device's own off colour, set on the tile itself, still wins
+    let offKinds = "";
+    if (C?.kindColors) for (const [name, , , , doms] of KINDS) {
+      const oc = cssVal(k[`${name}_off`]); if (!oc) continue;
+      const sel = (x) => doms.map((d) => `.tog.k-${d}:not(.on):not(.busy)${x}`).join(", ");
+      offKinds += ` ${sel("")} { background:${oc}; color:${inkFor(oc)}; } ${sel(" .muted")} { color:color-mix(in srgb, currentColor 75%, transparent); } ${sel(" .bubble")} { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
+    }
+    if (k.border_width != null && Number.isFinite(+k.border_width)) { const w = Math.min(8, Math.max(0, +k.border_width)); set(["--halcyon-line-width", "--ha-card-border-width"], `${w}px`); card.push(`border:${w}px solid var(--ha-card-border-color, var(--halcyon-line))`); }
+    if (k.corners != null && Number.isFinite(+k.corners)) { const r = Math.min(64, Math.max(0, +k.corners)); set(["--ha-card-border-radius"], `${r}px`); card.push(`border-radius:${r}px`); }
+    set(["--halcyon-round"], pct(k.roundness, 0, 300));
+    set(["--halcyon-pad"], pct(k.padding, 25, 300));
+    set(["--halcyon-gap"], pct(k.spacing, 0, 300));
+    if (FONTS[k.font]) set(["--halcyon-font"], FONTS[k.font]);
+    if (k.weight != null && Number.isFinite(+k.weight)) set(["--halcyon-weight-shift"], Math.min(300, Math.max(-300, +k.weight)));
+    if (SHADOWS[k.shadow]) { set(["--ha-card-box-shadow", "--halcyon-tile-shadow"], SHADOWS[k.shadow]); card.push(`box-shadow:${SHADOWS[k.shadow]} !important`); }
+    const z = pct(k.scale, 50, 200); if (z && z !== 1) card.push(`zoom:${z}`);
+    // cards on a sky or photo keep their own white glass, unless a colour is picked here on purpose
+    const ink = cssVal(k.tiles_ink), parts = ink && C ? tileParts(C) : "";
+    const tileInk = parts ? ` ${parts} { color:${ink}; }` : "";
+    const glass = C?.glassLook ? C.glassLook({ tiles: cssVal(k.tiles), tiles_ink: cssVal(k.tiles_ink), secondary: cssVal(k.secondary), accent: acc, ink: acc ? cssVal(c.color_ink) || inkFor(acc) : cssVal(c.color_ink) }) : "";
+    return (v.length ? `:host { ${v.join("; ")}; }` : "") + (card.length ? ` ha-card { ${card.join("; ")}; }` : "") + tileInk + offKinds + glass;
+  };
+  // the glass parts of the sky cards, for tiles and secondary text picked under Style
+  const glassRules = (tiles, text) => ({ tiles: t, tiles_ink: ti, secondary: m }) => (t ? `${tiles} { background:${t} !important; }` : "") + (ti ? `${tiles} { color:${ti} !important; }` : "") + (m ? `${text} { color:${m} !important; }` : "");
+  // devices that are waiting to turn on or off (entity id: its state before, and when to give up), shared by every card
+  const WAIT = new Map();
+  const WAIT_DOMAINS = ["light", "switch", "fan", "input_boolean", "cover", "media_player", "humidifier", "siren", "automation", "valve", "lock", "climate", "water_heater", "vacuum", "remote"];
   const BASE = `
     :host { display:block; height:100%; }
     /* inside a page card's panel there is no grid row, so a card sizes to what it holds */
@@ -52,6 +137,15 @@
     ha-card { height:100%; box-sizing:border-box; position:relative; overflow:hidden; isolation:isolate; font-family:var(--halcyon-font, inherit); }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; border-radius:inherit; }
+    /* waiting for a device to turn on or off: a veil and a spinner over its tile (or the whole card), which also takes the taps */
+    .hx-busy { position:relative; }
+    .hx-wait { position:absolute; inset:0; z-index:5; display:grid; place-items:center; border-radius:inherit; cursor:progress;
+      background:color-mix(in srgb, var(--halcyon-surface, var(--card-background-color, #fff)) 58%, transparent); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+    .hx-wait i { width:26px; height:26px; box-sizing:border-box; border-radius:50%; border:3px solid color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 16%, transparent);
+      border-top-color:var(--halcyon-accent, var(--primary-color)); animation:hx-spin .8s linear infinite; }
+    .m .hx-wait i, .pill .hx-wait i, .wide .hx-wait i { width:20px; height:20px; border-width:2.5px; }
+    @keyframes hx-spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .hx-wait i { animation-duration:2.4s; } }
     .muted { color:var(--halcyon-muted, var(--secondary-text-color)); }
     .disp { font-family:var(--halcyon-font-display, inherit); letter-spacing:var(--halcyon-display-spacing, -.02em); }
     /* big numbers (readings, the clock) take the theme's number font, weight and spacing where it sets them */
@@ -102,6 +196,37 @@
   };
   const ADOPT = "adoptedStyleSheets" in ShadowRoot.prototype && "replaceSync" in CSSStyleSheet.prototype;
   const SHEETS = new Map(); // kind of card -> its parsed styles
+  // Home Assistant's states with every device on or off, for the preview only (nothing is sent to a device)
+  const PRETEND = new WeakMap();
+  const pretend = (h, mode) => {
+    let m = PRETEND.get(h); if (!m) PRETEND.set(h, (m = {}));
+    if (m[mode]) return m[mode];
+    const on = mode === "on", states = {};
+    for (const [id, s] of Object.entries(h.states)) {
+      const d = id.slice(0, id.indexOf(".")); let st = s.state;
+      if (["light", "switch", "fan", "input_boolean", "humidifier", "remote", "siren", "automation"].includes(d)) st = on ? "on" : "off";
+      else if (d === "media_player") st = on ? "playing" : "off";
+      else if (d === "climate") st = on ? (s.attributes.hvac_modes || []).find((x) => x !== "off") || "heat" : "off";
+      else if (d === "vacuum") st = on ? "cleaning" : "docked";
+      else if (d === "cover") st = on ? "open" : "closed";
+      else if (d === "alarm_control_panel") st = on ? "armed_away" : "disarmed";
+      states[id] = st === s.state ? s : { ...s, state: st };
+    }
+    return (m[mode] = { ...h, states });
+  };
+  // Spacing in Style: every gap of 6px or more between a card's parts follows --halcyon-gap, so the slider works on every card.
+  // Smaller gaps (an icon and its label) stay as they are. Done once per kind of card.
+  const SIZED = new Map();
+  const cardCss = (C) => { let c = SIZED.get(C); if (c == null) {
+    c = (BASE + (C.css || "")).replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (m, k, v) =>
+      v.split(/\s+/).every((x) => parseFloat(x) < 6) ? m : k + v.split(/\s+/).map((x) => parseFloat(x) < 6 ? x : `calc(${x} * var(--halcyon-gap, 1))`).join(" "));
+    SIZED.set(C, c); } return c; };
+  // Text on tiles in Style: the parts drawn on the tile colour, found once per kind of card; only used when that colour is set,
+  // so the theme's look is untouched otherwise (a tile that is on keeps its own text, since its rule is more specific)
+  const TILES = new Map();
+  const tileParts = (C) => { let t = TILES.get(C); if (t == null) {
+    t = [...new Set([...(BASE + (C.css || "")).matchAll(/([^{}]+)\{[^{}]*background:\s*var\(--halcyon-surface-2/g)].map((m) => m[1].trim()).filter((x) => x && !x.startsWith("@")))].join(", ");
+    TILES.set(C, t); } return t; };
   const DOT = (el) => (el.localName === "input" ? 10 : el.classList.contains("slider") ? 13 : 11);
   // "Halcyon Weather card" from halcyon-weather-card, for messages
   const cardName = (tag) => "Halcyon " + tag.replace(/^halcyon-/, "").replace(/-card$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " card";
@@ -176,10 +301,22 @@
       this._paint();
     }
     set hass(hass) {
-      this._h = hass;
+      // the editor rebuilds its preview on every change: a new copy takes the dialog's Now/On/Off at once, so it never shows a frame without it
+      // (it gets its states before it is placed, so it looks once it is: a microtask still runs before the next frame)
+      if (this._hxState === undefined && !this._hxLook) {
+        this._hxLook = true;
+        queueMicrotask(() => { for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { if (n._hxState && this._hxState === undefined) this.hxState = n._hxState; break; } n = n.parentNode || n.host; } });
+      }
+      this._realH = hass;
+      this._h = this._hxState ? pretend(hass, this._hxState) : hass;
+      if (WAIT.size || this._waiting) this._settle();
       this._paint();
+      if (WAIT.size) this._marks(); // a device tapped in another card (its pop-up, say) waits here too
     }
     get hass() { return this._h; }
+    // the editor's preview can show a card as if its devices were all on or all off ("on", "off", or empty for as they are)
+    set hxState(v) { this._hxState = v || ""; this._sig = null; if (this._realH) this.hass = this._realH; }
+    get hxState() { return this._hxState || ""; }
     getCardSize() { return 3; }
     _s(id) { return id ? this._h?.states[id] : undefined; }
     _name(id, over) { const s = this._s(id); return over || s?.attributes.friendly_name || id; }
@@ -227,7 +364,7 @@
       const n = num(raw) * num(o.scale, 1), unit = o.unit ?? (o.attribute ? "" : st.attributes.unit_of_measurement || ""); // scale: 1024 for a size in KiB
       if (!Number.isFinite(n)) return { v: o.attribute ? String(raw) : this._state(st), u: "" };
       if (o.format === "bytes") { const k = ["B", "kB", "MB", "GB", "TB", "PB"]; let i = 0, x = Math.abs(n); while (x >= 1000 && i < k.length - 1) { x /= 1000; i++; }
-        return { v: fmt(Math.sign(n) * x, x < 10 && i ? 1 : 0), u: " " + k[i] }; }
+        return { v: fmt(Math.sign(n) * x, o.precision != null ? num(o.precision, 0) : x < 10 && i ? 1 : 0), u: " " + k[i] }; }
       // format: short, as 9.6k, 56k or 1.3M
       if (o.format === "short") { const x = Math.abs(n);
         return { v: x >= 1e6 ? fmt(n / 1e6, 1) + "M" : x >= 1e4 ? Math.round(n / 1e3) + "k" : x >= 1e3 ? fmt(n / 1e3, 1) + "k" : String(Math.round(n)), u: o.unit ?? "" }; }
@@ -252,14 +389,13 @@
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
-      const col = this._c.color ? `:host { --halcyon-on:${this._c.color}; --halcyon-accent:${this._c.color}; --halcyon-on-ink:${this._c.color_ink || "#111"}; }` : "";
-      const own = col + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep"));
-      if (!ADOPT) { r.innerHTML = `<style>${BASE}${this.constructor.css || ""}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
+      if (!ADOPT) { r.innerHTML = `<style>${cardCss(this.constructor)}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
       else {
         // The card's styles are parsed once per kind of card and shared by every copy; only a card's own color and css get a sheet of their own
         let sh = SHEETS.get(this.constructor);
-        if (!sh) { sh = new CSSStyleSheet(); sh.replaceSync(BASE + (this.constructor.css || "")); SHEETS.set(this.constructor, sh); }
+        if (!sh) { sh = new CSSStyleSheet(); sh.replaceSync(cardCss(this.constructor)); SHEETS.set(this.constructor, sh); }
         if (!this._own) this._own = new CSSStyleSheet();
         if (this._ownCss !== own) { this._ownCss = own; try { this._own.replaceSync(own); } catch { this._own.replaceSync(""); } }
         const list = r.adoptedStyleSheets;
@@ -269,6 +405,7 @@
         else r.innerHTML = `<ha-card>${html}</ha-card>`;
       }
       this.shadowRoot.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+      if (WAIT.size) this._marks();
       // Sliders keep --n, the number of whole dots that fit across them (the Dot style draws them as dots), so the lit part
       // always ends between two dots, never across one
       if (!this._ro) this._ro = new ResizeObserver((es) => { for (const e of es) e.target.style.setProperty("--n", Math.max(4, Math.round(e.target.clientWidth / DOT(e.target)))); });
@@ -292,10 +429,10 @@
       t = String(t ?? ""); if (!/\{[{%]/.test(t)) return t;
       this._tv ||= {}; this._ts ||= {};
       if (!(t in this._ts) && this._h?.connection) {
-        this._ts[t] = this._h.connection.subscribeMessage((r) => { if (r?.result !== undefined) { this._tv[t] = String(r.result).trim(); this._redraw(); } }, { type: "render_template", template: t });
+        this._ts[t] = this._h.connection.subscribeMessage((r) => { if (r?.result !== undefined) { this._tv[t] = String(r.result).trim(); TPL.set(t, this._tv[t]); this._redraw(); } }, { type: "render_template", template: t });
         this._ts[t].catch(() => {});
       }
-      return this._tv[t] || "";
+      return this._tv[t] ?? TPL.get(t) ?? ""; // a new copy of a card (the editor's preview) shows the last answer while it waits for its own
     }
     // a card with its own disconnectedCallback calls _untext() there
     _untext() { for (const u of Object.values(this._ts || {})) u.then((f) => f()).catch(() => {}); this._ts = {}; }
@@ -304,20 +441,72 @@
     // Tapping opens the Halcyon pop-up; more_info: home-assistant in a card's config opens Home Assistant's own instead
     _more(id) { if (!id) return; if (this._c?.more_info === "home-assistant") this._fire("hass-more-info", { entityId: id, halcyon: true }); else popup(id); }
     _nav(path) { if (!path) return; history.pushState(null, "", path); this._fire("location-changed", { replace: false }); window.dispatchEvent(new CustomEvent("location-changed")); }
-    _call(service, data) { const [d, s] = service.split("."); return this._h.callService(d, s, data); }
+    _call(service, data) {
+      const [d, s] = service.split("."), p = this._h.callService(d, s, data);
+      // a call Home Assistant refused takes its spinner away at once (Home Assistant shows why)
+      p?.catch?.(() => { if (WAIT.delete(data?.entity_id)) this._redraw(); });
+      return p;
+    }
+    // The device a tap turns on or off, if it is that kind of tap: the tile then waits under a spinner until the device's
+    // state changes (or 15 s pass), instead of showing the old position for seconds and then jumping
+    _busyId(el) {
+      const { act, svc = "" } = el.dataset, id = el.dataset.e || (act === "power" || act === "svc" ? this._c?.entity : "");
+      if (!id || !WAIT_DOMAINS.includes(id.split(".")[0])) return "";
+      if (act === "toggle" || act === "power") return id;
+      return (act === "call" || act === "svc") && /\.(turn_on|turn_off|toggle|lock|unlock|open_cover|close_cover|start|return_to_base)$/.test(svc) ? id : "";
+    }
+    _wait(id) {
+      const s = this._s(id); if (!s) return;
+      WAIT.set(id, { st: s.state, until: Date.now() + 15000 });
+      this._marks();
+      clearTimeout(this._waitT); this._waitT = setTimeout(() => this._settle(true), 15100);
+    }
+    // the spinner over every control of a waiting device in this card: on its tile, or over the card when it has none
+    _marks() {
+      const r = this.shadowRoot; if (!r) return;
+      this._waiting = false;
+      for (const el of r.querySelectorAll("[data-act]")) {
+        const id = this._busyId(el); if (!id || !WAIT.has(id)) continue;
+        const box = el.closest(".tog, .m, .pill, .wide") || r.querySelector("ha-card"); if (!box) continue;
+        this._waiting = true;
+        if (box.querySelector(":scope > .hx-wait")) continue;
+        box.classList.add("hx-busy"); box.setAttribute("aria-busy", "true");
+        const w = document.createElement("span"); w.className = "hx-wait"; w.dataset.id = id; w.setAttribute("aria-hidden", "true"); w.innerHTML = "<i></i>";
+        box.append(w);
+      }
+    }
+    // a device whose state changed (or that took too long) stops waiting, and its spinner goes
+    _settle(force) {
+      const t = Date.now();
+      for (const [id, w] of WAIT) { const s = this._h?.states[id]; if (!s || s.state !== w.st || t > w.until) WAIT.delete(id); }
+      const r = this.shadowRoot;
+      if (r && [...r.querySelectorAll(".hx-wait")].some((x) => !WAIT.has(x.dataset.id))) { this._sig = null; if (force) this._paint(); }
+    }
     _toggle(id) {
       const d = id.split(".")[0], s = this._s(id);
       if (["light", "switch", "fan", "input_boolean", "cover", "media_player", "humidifier", "siren", "automation", "valve"].includes(d)) return this._call(`${d}.toggle`, { entity_id: id });
       if (d === "lock") return this._call(s?.state === "locked" ? "lock.unlock" : "lock.lock", { entity_id: id });
       if (d === "scene" || d === "script") return this._call(`${d}.turn_on`, { entity_id: id });
       if (d === "button" || d === "input_button") return this._call(`${d}.press`, { entity_id: id });
+      // a thermostat or an air conditioner: off, or back on in the mode it had (or its first mode where it cannot just turn on)
+      if (d === "climate" || d === "water_heater") {
+        if (this._isOn(s) || (s && !["off", "unavailable", "unknown"].includes(s.state) && d === "water_heater")) return this._call(`${d}.turn_off`, { entity_id: id });
+        const f = s?.attributes.supported_features || 0, modes = (s?.attributes.hvac_modes || []).filter((m) => m !== "off");
+        if (d === "climate" && !(f & 128) && modes.length) return this._call("climate.set_hvac_mode", { entity_id: id, hvac_mode: modes.includes("heat_cool") ? "heat_cool" : modes[0] });
+        return this._call(`${d}.turn_on`, { entity_id: id });
+      }
+      // a vacuum: cleaning goes home, anything else starts cleaning
+      if (d === "vacuum") return this._call(["cleaning", "returning"].includes(s?.state) ? "vacuum.return_to_base" : "vacuum.start", { entity_id: id });
       return this._more(id);
     }
     _isOn(s) { return !!s && ["on", "open", "opening", "unlocked", "playing", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "cleaning"].includes(s.state); }
     _click(ev) {
-      const el = ev.composedPath().find((n) => n.dataset?.act);
+      const p = ev.composedPath();
+      if (p.some((n) => n.classList?.contains("hx-busy"))) return; // still waiting for this device: a second tap would undo the first
+      const el = p.find((n) => n.dataset?.act);
       if (!el) return;
       const { act, e, path, svc, data } = el.dataset;
+      const busy = this._busyId(el); if (busy) this._wait(busy);
       if (act === "more") this._more(e);
       else if (act === "toggle") this._toggle(e);
       else if (act === "nav") this._nav(path);
@@ -825,7 +1014,7 @@
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "weather" } } }, { name: "name", selector: { text: {} } },
-        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} } }, { name: "video", selector: { boolean: {} } }] },
+        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }] },
         { name: "image", selector: { text: {} } }],
         computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", image: "Background picture" })[s.name],
         computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", image: "A picture's address. Replaces the video." })[s.name] };
@@ -1001,11 +1190,11 @@
     .tog.on .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }
     .tog.on ha-state-icon { color:inherit; }
     .tog.on .muted { color:inherit; }
-    :host(:not([one-color])) .tog.on.k-climate { background:linear-gradient(160deg, #1d727a 0%, #186f8a 100%); color:#fff; }
-    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:linear-gradient(160deg, #257450 0%, #1b7a55 100%); color:#fff; }
-    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:linear-gradient(160deg, #3a6aa6 0%, #2a55bd 100%); color:#fff; }
-    :host(:not([one-color])) .tog.on.k-media_player { background:linear-gradient(160deg, #a84a63 0%, #b02f55 100%); color:#fff; }
-    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:linear-gradient(160deg, #a5512f 0%, #b04423 100%); color:#fff; }
+    :host(:not([one-color])) .tog.on.k-climate { background:var(--hx-kind_climate, linear-gradient(160deg, #1d727a 0%, #186f8a 100%)); color:var(--hx-kind_climate-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:var(--hx-kind_fan, linear-gradient(160deg, #257450 0%, #1b7a55 100%)); color:var(--hx-kind_fan-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:var(--hx-kind_vacuum, linear-gradient(160deg, #3a6aa6 0%, #2a55bd 100%)); color:var(--hx-kind_vacuum-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-media_player { background:var(--hx-kind_media, linear-gradient(160deg, #a84a63 0%, #b02f55 100%)); color:var(--hx-kind_media-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:var(--hx-kind_lock, linear-gradient(160deg, #a5512f 0%, #b04423 100%)); color:var(--hx-kind_lock-ink, #fff); }
     :host(:not([one-color])) .tog.on.k-cover { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 26%, var(--halcyon-surface-2, rgba(127,127,127,.12))); color:inherit; }
   `;
 
@@ -1034,7 +1223,7 @@
       const sub = [t ? `${fmt(num(t.state), 1)}°` : "", hu ? `${fmt(num(hu.state), 0)}%` : ""].filter(Boolean).join(" · ");
       const head = this._c.navigation_path ? `data-act="nav" data-path="${esc(this._c.navigation_path)}"` : this._c.temperature ? `data-act="more" data-e="${esc(this._c.temperature)}"` : "";
       const tiles = list.map((x) => { const s = this._s(x.entity); return `
-        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}">
+        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="Turn ${esc(this._name(x.entity, x.name))} ${this._isOn(s) ? "off" : "on"}">${this._icon(x.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
       return `<div class="wrap ${on ? "lit" : ""}">
@@ -1045,7 +1234,7 @@
     }
   }
   RoomCard.css = `
-    .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
     .wrap.lit { background:radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--halcyon-on, var(--state-active-color, #ffc107)) 16%, transparent), transparent 60%); }
     .head { display:flex; align-items:center; gap:12px; width:100%; }
     .head .bubble { width:44px; height:44px; --mdc-icon-size:22px; }
@@ -1055,7 +1244,7 @@
     .count { font-size:13px; flex:none; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
     .tog { display:flex; align-items:center; gap:10px; padding:8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); min-width:0; }
-    .tog .bubble { width:40px; height:40px; --mdc-icon-size:18px; background:var(--halcyon-surface, rgba(127,127,127,.14)); }
+    .tog .bubble { width:40px; height:40px; --mdc-icon-size:18px; background:var(--halcyon-surface, rgba(127,127,127,.14)); } ${OWN_OFF}
     .tog .tx b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .tog .tx small { font-size:12px; }
     ${TILE_ON}
     .tog:active { transform:scale(.98); }
@@ -1392,7 +1581,7 @@
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
-          <div class="row">${off ? b("turn_on", "mdi:power", "Turn on") : `${b("media_previous_track", "mdi:skip-previous", "Previous")}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? "Pause" : "Play", "main")}${b("media_next_track", "mdi:skip-next", "Next")}
+          <div class="row">${off ? b("turn_on", "mdi:power", "Turn on", "main") : `${b("media_previous_track", "mdi:skip-previous", "Previous")}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? "Pause" : "Play", "main")}${b("media_next_track", "mdi:skip-next", "Next")}
             ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="Volume">` : ""}`}</div></div></div>`;
     }
   }
@@ -1522,7 +1711,7 @@
         ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, `<ha-icon icon="${esc(opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium")}"></ha-icon>`, opt(o).name || o, subs[i]))
         : (this._c.entities || []).map(item).filter((x) => x.entity).map((x, i) => {
           const s = this._s(x.entity), name = this._name(x.entity, x.name);
-          const on = sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
+          const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
           return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); });
       if (!buttons.length) return `<div class="empty muted">Add some scenes or scripts, or pick a dropdown helper</div>`;
@@ -1569,7 +1758,7 @@
   const TIP_CSS = `
     .tip { display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 12%, var(--halcyon-surface-2, rgba(127,127,127,.08))); }
     .tip > span { flex:none; width:40px; height:40px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--c); color:#10141c; --mdc-icon-size:21px; }
-    .tip > div { display:flex; flex-direction:column; min-width:0; } .tip b { font-size:15.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tip small { font-size:13px; color:var(--halcyon-muted); }
+    .tip > div { display:flex; flex-direction:column; min-width:0; } .tip b { font-size:15.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tip small { font-size:13px; color:var(--halcyon-text-2, var(--halcyon-muted)); } /* the second text colour: the muted one is too faint on the tinted box */
   `;
   const BENTO_CSS = `
     .bento { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -1579,8 +1768,8 @@
     /* the title may run under the gauge, as a long one would otherwise cut off at half the tile */
     .wb small { grid-column:1 / -1; grid-row:1; position:relative; z-index:1; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .wb > b { grid-column:1; grid-row:2; font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.02em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .wb > b i { font-style:normal; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
-    /* a long value (a range like 20–28.8°) on a phone: a little smaller, so it fits beside the gauge */
-    @media (max-width:440px) { .wb > b.lng { font-size:18px; } }
+    /* a long value (a range like 20–28.8°): smaller as the card narrows, so it fits beside the gauge */
+    .wb > b.lng { font-size:clamp(18px, 4.8cqi, 22px); }
     .wb > span { grid-column:1 / -1; grid-row:3; align-self:end; margin-top:6px; font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .art { grid-column:2; grid-row:1 / 3; width:48px; height:46px; display:flex; align-items:center; justify-content:center; } .art svg { width:100%; height:100%; } .art .big { --mdc-icon-size:34px; opacity:.9; }
     /* each kind has its colour; a theme with halcyon-art-bg gives every tile but a warning that one colour */
@@ -1608,7 +1797,7 @@
     .sw-d i { font-style:normal; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:right; font-variant-numeric:tabular-nums; } .sw-d i:last-child { color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:left; }
     .sw-d.open { display:flex; flex-direction:column; align-items:stretch; gap:0; height:auto; padding:0; border-radius:calc(22px * var(--halcyon-round, 1)); overflow:hidden; cursor:default; margin:4px 0; }
     .sw-d.open:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
-    .sw-ban { position:relative; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; height:118px; padding:14px 16px; background:#1a2130; border:0; font:inherit; color:#fff; text-align:left; cursor:pointer; overflow:hidden; }
+    .sw-ban { position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; height:118px; padding:14px 16px; background:#1a2130; border:0; font:inherit; color:#fff; text-align:left; cursor:pointer; overflow:hidden; }
     .sw-ban .bg { position:absolute; inset:0; background-color:#1a2130; background-size:cover; background-position:center; } .sw-ban .bg::before { display:none; }
     .sw-ban .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,13,20,.05) 0%, rgba(10,13,20,.55) 100%); }
     .sw-ban > :not(.bg) { position:relative; z-index:1; }
@@ -1618,7 +1807,7 @@
     .sw-body { display:flex; flex-direction:column; gap:16px; padding:14px 16px 16px; }
     .sw-tip { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 10%, color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent)); }
     .sw-tip > span { flex:none; width:38px; height:38px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--c); color:#10141c; --mdc-icon-size:21px; }
-    .sw-tip > div { display:flex; flex-direction:column; min-width:0; } .sw-tip b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .sw-tip small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .sw-tip > div { display:flex; flex-direction:column; min-width:0; } .sw-tip b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .sw-tip small { font-size:12.5px; color:var(--halcyon-text-2, var(--halcyon-muted, var(--secondary-text-color))); }
     .sw-hours { display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px; scroll-padding-inline:16px; scroll-snap-type:x proximity; }
     .sw-hours::after { content:""; flex:none; width:16px; } .sw-hours::-webkit-scrollbar { display:none; }
     .sw-hours > div { flex:none; width:50px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 0; border-radius:calc(14px * var(--halcyon-round, 1)); scroll-snap-align:start; --mdc-icon-size:22px; }
@@ -1752,7 +1941,7 @@
     _page(lang) {
       const st = this._st, R = this._range || "day", now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0);
       const DAY = 864e5, money = this._money(lang), kwh = (x) => (Number.isFinite(x) ? (x < 10 ? fmt(x, 2) : String(Math.round(x * 10) / 10).replace(".", fmt(1.5, 1)[1])) : "–");
-      const v = (x) => (typeof x === "number" ? x : num(this._s(x)?.state));
+      const v = (x) => (typeof x === "number" || /^\s*-?[\d.]+\s*$/.test(x ?? "") ? +x : num(this._s(x)?.state)); // (a price typed in the editor is text)
       const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
       // tariff: { day_price, night_price, night_from, night_to, cheap_sunday }, each a number, a time or an entity
       const T = this._c.tariff || {}, hhmm = (x, d) => String(this._s(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
@@ -1861,16 +2050,16 @@
     ha-card:has(.pg) { container-type:inline-size; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; overflow:visible; }
     .pg { display:grid; grid-template-columns:minmax(0, 1fr); gap:calc(18px * var(--halcyon-gap, 1)); align-items:start; }
     @container (min-width:880px) { .pg { grid-template-columns:minmax(0, 1fr) minmax(300px, 34%); } }
-    .main, .side { display:flex; flex-direction:column; gap:14px; min-width:0; padding:calc(22px * var(--halcyon-pad, 1)); box-sizing:border-box; height:auto; }
-    /* a phone: less padding, and the charts button as an icon so the title keeps the width */
-    @media (max-width:640px) { .main, .side { padding:calc(16px * var(--halcyon-pad, 1)); gap:calc(16px * var(--halcyon-gap, 1)); } header .pill > span { display:none; } header .pill { width:40px; padding:0; justify-content:center; } }
+    .main, .side { display:flex; flex-direction:column; gap:14px; min-width:0; padding:calc(clamp(16px, 1.6cqi + 10px, 22px) * var(--halcyon-pad, 1)); box-sizing:border-box; height:auto; }
+    /* a narrow card: the charts button as an icon so the title keeps the width */
+    @container (max-width:600px) { .main, .side { gap:calc(16px * var(--halcyon-gap, 1)); } header .pill > span { display:none; } header .pill { width:40px; padding:0; justify-content:center; } }
     ${TIP_CSS}
     ${BENTO_CSS}
     /* the theme's art colour where it sets one (the styled looks), else a deep tint of the accent */
     .bento .wb { min-height:112px; padding:14px 16px; background:var(--halcyon-art-bg, linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, #191c46), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 34%, #14163a)));
-      box-shadow:var(--halcyon-tile-shadow, inset 0 0 0 1px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, transparent)); } .bento .wb > b { font-size:26px; } .bento .art { width:52px; height:52px; }
+      box-shadow:var(--halcyon-tile-shadow, inset 0 0 0 1px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, transparent)); } .bento .wb > b { font-size:clamp(21px, 4.6cqi, 26px); } .bento .art { width:52px; height:52px; }
     /* narrow (a phone): smaller tiles, so the numbers fit beside their picture */
-    @container (max-width:560px) { .bento .wb { min-height:0; padding:calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); } .bento .wb > b { font-size:21px; } .bento .wb small { font-size:11.5px; } .bento .art { width:50px; height:46px; } .bento .wb > span { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } }
+    @container (max-width:560px) { .bento .wb { min-height:0; padding:calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); } .bento .wb small { font-size:11.5px; } .bento .art { width:50px; height:46px; } .bento .wb > span { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } }
     h3 { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 2px 0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     h3 small { font-size:13px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); } h3 .w { color:var(--halcyon-accent, var(--primary-color)); font-variant-numeric:tabular-nums; }
     .muted, .none { color:var(--halcyon-muted, var(--secondary-text-color)); } .none { font-size:13.5px; padding:6px 2px; }
@@ -1883,7 +2072,7 @@
     .pill.ok.on { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 12%, transparent); border-color:color-mix(in srgb, #7ee2a8 30%, transparent); }
     .ec { display:flex; flex-direction:column; gap:14px; padding:18px 18px 14px; border-radius:calc(22px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, color-mix(in srgb, currentColor 5%, transparent)); }
     .et { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
-    .tot b { font-size:44px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; } .tot span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tot b { font-size:clamp(38px, 8cqi, 44px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; } .tot span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:8px; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); } .meta b { color:var(--halcyon-text, var(--primary-text-color)); }
     .meta em { font-style:normal; font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); padding:3px 9px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
     .meta em.down { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 14%, transparent); } .meta em.up { color:#ff7a90; background:color-mix(in srgb, #ff7a90 14%, transparent); }
@@ -1904,7 +2093,7 @@
     .dv { grid-template-columns:10px minmax(120px, 1.1fr) minmax(60px, 2fr) 92px; gap:14px; padding:12px 16px; border-radius:calc(18px * var(--halcyon-round, 1)); } .dv.zero { opacity:.5; }
     .lv { grid-template-columns:10px minmax(0, 1.2fr) minmax(40px, 1fr) 62px; gap:10px; padding:10px 14px; font-size:14px; }
     .dv .br, .lv .br { height:8px; border-radius:999px; } .dv .br em, .lv .br em { border-radius:inherit; } .dv .k { font-size:15px; } .lv > b { font-size:14px; }
-    @container (max-width:560px) { .dv { grid-template-columns:10px minmax(0, 1fr) 84px; } .dv .br { display:none; } .chart { grid-template-rows:150px auto; } .tot b { font-size:38px; } }
+    @container (max-width:560px) { .dv { grid-template-columns:10px minmax(0, 1fr) 84px; } .dv .br { display:none; } .chart { grid-template-rows:150px auto; } }
     .dot { width:10px; height:10px; border-radius:50%; } .n { display:flex; flex-direction:column; min-width:0; } .n b { font-size:15px; font-weight:calc(620 + var(--halcyon-weight-shift, 0)); } .n small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .lv > span:not(.br), .n b, .n small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .br { height:6px; border-radius:3px; background:color-mix(in srgb, currentColor 10%, transparent); overflow:hidden; } .br em { display:block; height:100%; border-radius:3px; }
@@ -1973,7 +2162,7 @@
     }
   }
   SensorCard.css = `
-    .wrap { position:relative; width:100%; height:100%; box-sizing:border-box; padding:14px 16px; display:flex; flex-direction:column; gap:6px; overflow:hidden; }
+    .wrap { position:relative; width:100%; height:100%; box-sizing:border-box; padding:calc(14px * var(--halcyon-pad, 1)) calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:6px; overflow:hidden; }
     .top { display:flex; align-items:center; gap:10px; position:relative; z-index:1; } .bubble { width:34px; height:34px; --mdc-icon-size:18px; }
     .n { font-size:14px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .v { font-size:30px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:1.1; position:relative; z-index:1; font-variant-numeric:tabular-nums; } .v small { font-size:15px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:3px; opacity:.7; }
@@ -2094,7 +2283,7 @@
     .ic.on { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .ic img { width:100%; height:100%; object-fit:cover; }
     .tt { flex:1; display:flex; flex-direction:column; min-width:0; } .tt b { font-size:15px; } .tt small { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .it em { font-style:normal; font-size:13.5px; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .wrap { height:100%; box-sizing:border-box; padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+    .wrap { height:100%; box-sizing:border-box; padding:calc(14px * var(--halcyon-pad, 1)) calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
     .h { display:flex; justify-content:space-between; align-items:baseline; } .h b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .h span { font-size:13px; }
     .row { display:flex; gap:14px; overflow-x:auto; scrollbar-width:none; }
     .p { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:64px; }
@@ -2245,7 +2434,7 @@
     }
   }
   LightCard.css = `
-    .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
     .top { display:flex; align-items:center; gap:12px; } .bubble { width:44px; height:44px; --mdc-icon-size:22px; }
     .on .bubble { background:var(--lc); color:#1a1a1a; box-shadow:0 0 24px color-mix(in srgb, var(--lc) 55%, transparent); }
     .tx { display:flex; flex-direction:column; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
@@ -2290,7 +2479,7 @@
     }
   }
   AgendaCard.css = `
-    .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:8px; overflow:hidden; }
     .h { display:flex; align-items:center; gap:10px; margin-bottom:4px; } .h b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .h .bubble { width:34px; height:34px; --mdc-icon-size:18px; }
     .day { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-transform:var(--halcyon-label-case, none); letter-spacing:.02em; margin-top:4px; }
     .ev { display:flex; gap:12px; align-items:stretch; }
@@ -2325,7 +2514,7 @@
     }
   }
   VacuumCard.css = `
-    .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:14px; }
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:space-between; gap:14px; }
     .top { display:flex; align-items:center; gap:14px; width:100%; }
     .bot { width:56px; height:56px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:30px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .busy .bot { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
@@ -2337,6 +2526,11 @@
     .ctl small { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .ctl.main { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
   `;
+
+  WelcomeCard.glassLook = glassRules(".panel, .chip, .pp, .pcp, .npe", ".muted, p, .ph, .px small, .px .pa, .chip small");
+  WeatherCard.glassLook = glassRules(".days", ".muted, .d small");
+  // the player keeps a white play button and bar on artwork, and the page a white Play, unless an accent is picked
+  MediaCard.glassLook = ({ accent: a, ink }) => (a ? `.art .ctl.main, .btns .go { background:${a} !important; color:${ink} !important; } .bar i { background:${a} !important; } .vol { accent-color:${a}; }` : "");
 
   // ---------- Halcyon pop-up: opens for an entity with the matching Halcyon card inside, and a way to Home Assistant's own pop-up
   // Use it from: Halcyon cards (default), any card's tap action (action: fire-dom-event, halcyon_popup: light.kitchen),
@@ -2397,7 +2591,8 @@
         { name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true } } },
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "compact", label: "Compact tiles" }, { value: "large", label: "Large tiles with a switch and readings" }] } } },
-        { type: "grid", name: "", schema: [{ name: "tabs", selector: { boolean: {} } }, { name: "search", selector: { boolean: {} } }] },
+        { name: "tabs", selector: { select: { mode: "dropdown", options: [{ value: "always", label: "Always" }, { value: "phone", label: "Only on a phone" }, { value: "never", label: "Never" }] } }, values: { always: undefined, phone: "phone", never: false } },
+        { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
       ], computeLabel: (s) => ({ title: "Title", entities: "Devices", style: "Tiles", tabs: "A tab for each room",
@@ -2485,7 +2680,7 @@
         // a climate device that is on says its set point too: "Heat · 28° · Living room"
         const t8 = s && x.entity.startsWith("climate.") && !["off", "unavailable"].includes(s.state) && Number.isFinite(num(s.attributes.temperature)) ? ` · ${fmt(num(s.attributes.temperature), Number.isInteger(num(s.attributes.temperature)) ? 0 : 1)}°` : "";
         const sub = st8 ? esc(st8) : np ? esc(np.attributes.media_title) : `${esc(this._state(s))}${t8}${!this._room && place ? ` · ${esc(place)}` : ""}`;
-        const busy = st8 ? (alert ? " busy alert" : " busy") : "";
+        const busy = st8 && this._hxState !== "off" ? (alert ? " busy alert" : " busy") : "";
         // looks: [{ status (the line starts with it) and/or entity, attribute, state; icon, color }]: the first that fits sets the
         // tile's icon and its busy colour, such as a pause icon while the line says "Paused", or an app's icon while it plays
         const look = (x.looks || []).find((k) => {
@@ -2500,7 +2695,10 @@
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
         // color: the tile while on; busy_color: the tile while its status line says something (a colour or a gradient)
-        const paint = busy && (look?.color || x.busy_color) ? ` style="--busy:${esc(look?.color || x.busy_color)}"` : isOn && x.color ? ` style="background:${esc(x.color)}; color:${esc(x.color_ink || "#fff")}"` : "";
+        const ink = x.color_ink ? `; --busy-ink:${esc(x.color_ink)}` : "";
+        // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
+        const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
+        const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
         return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="Turn ${esc(this._name(x.entity, x.name))} ${isOn ? "off" : "on"}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
@@ -2539,17 +2737,17 @@
     /* a tile whose status line says something: the deep accent of the panel tiles, or the warning colour */
     .tog.busy { background:linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, #191c46), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 34%, #14163a)); color:#fff; box-shadow:var(--halcyon-tile-shadow, none); }
     /* each kind of device has its own colour while busy (busy_color sets one per device) */
-    .tog.busy.k-climate { background:linear-gradient(160deg, #238690 0%, #1b7f9e 100%); }
-    .tog.busy.k-fan, .tog.busy.k-humidifier { background:linear-gradient(160deg, #2d8960 0%, #1f8f63 100%); }
-    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:linear-gradient(160deg, #447cc0 0%, #2f5fd0 100%); }
-    .tog.busy.k-media_player { background:linear-gradient(160deg, #be5974 0%, #c0365e 100%); }
-    .tog.busy[style*="--busy"] { background:var(--busy); }
+    .tog.busy.k-climate { background:var(--hx-kind_climate, linear-gradient(160deg, #238690 0%, #1b7f9e 100%)); color:var(--hx-kind_climate-ink, #fff); }
+    .tog.busy.k-fan, .tog.busy.k-humidifier { background:var(--hx-kind_fan, linear-gradient(160deg, #2d8960 0%, #1f8f63 100%)); color:var(--hx-kind_fan-ink, #fff); }
+    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:var(--hx-kind_vacuum, linear-gradient(160deg, #447cc0 0%, #2f5fd0 100%)); color:var(--hx-kind_vacuum-ink, #fff); }
+    .tog.busy.k-media_player { background:var(--hx-kind_media, linear-gradient(160deg, #be5974 0%, #c0365e 100%)); color:var(--hx-kind_media-ink, #fff); }
+    .tog.busy[style*="--busy"] { background:var(--busy); color:var(--busy-ink, #fff); } ${OWN_OFF}
     /* the styled looks paint a busy tile in their art colour instead */
     @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) {
       .tog.busy:not(.alert) { background:var(--halcyon-art-bg, var(--halcyon-surface-2)) !important; }
     }
     .tog.busy.alert { background:linear-gradient(160deg, #bd6039 0%, #c44d28 100%); }
-    .tog.busy .bubble { background:rgba(255,255,255,.14); color:inherit; } .tog.busy .muted { color:rgba(255,255,255,.82); }
+    .tog.busy .bubble { background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; } .tog.busy .muted { color:color-mix(in srgb, currentColor 82%, transparent); }
     .dd .warn b { color:#ffb36b; } .tog.busy .dd .warn b { color:#ffe08a; }
     .tog:active, .more:active { transform:scale(.98); }
     .more { display:flex; flex-direction:column; justify-content:flex-end; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
@@ -2559,7 +2757,8 @@
     .large .grid { flex:1; min-height:0; grid-auto-rows:minmax(0, 1fr); gap:calc(14px * var(--halcyon-gap, 1)); }
     .dev { gap:0; justify-content:flex-start; padding:16px; border-radius:calc(22px * var(--halcyon-round, 1)); cursor:pointer; overflow:hidden; min-height:0; container:tile / inline-size; }
     .dev:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
-    .dev.gone { opacity:.5; }
+    .dev.gone > .dt { opacity:.45; } /* offline: the icon and switch fade; the name and "Offline" stay readable (fading the whole tile left them near 2:1) */
+    .dev.gone .dn { color:var(--halcyon-text-2, var(--primary-text-color)); } .dev.gone { box-shadow:inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line, rgba(127,127,127,.2)); background:transparent; }
     .dt { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:auto; }
     .dd { display:flex; gap:16px; margin-top:14px; min-width:0; }
     .dd > span { display:flex; flex-direction:column; min-width:0; }
@@ -2855,7 +3054,7 @@
 
   // A tariff from the energy card's settings: { day_price, night_price, night_from, night_to, cheap_sunday }, each a number, a time or an entity
   const tariffOf = (st, T = {}, price) => {
-    T = T || {}; const v = (x) => (typeof x === "number" ? x : num(st(x)?.state)), hhmm = (x, d) => String(st(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
+    T = T || {}; const v = (x) => (typeof x === "number" || /^\s*-?[\d.]+\s*$/.test(x ?? "") ? +x : num(st(x)?.state)), hhmm = (x, d) => String(st(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
     const pDay = v(T.day_price ?? price), pNight = v(T.night_price), nS = hhmm(T.night_from, "23:00"), nE = hhmm(T.night_to, "07:00");
     const sunday = T.cheap_sunday ? st(T.cheap_sunday)?.state === "on" : false, two = Number.isFinite(pNight);
     const cheapAt = (d) => two && ((sunday && d.getDay() === 0) || (() => { const m = d.getHours() * 60 + d.getMinutes(), a = mins(nS), b = mins(nE); return a > b ? m >= a || m < b : m >= a && m < b; })());
@@ -2895,8 +3094,19 @@
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
           { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage"].map((v) => ({ value: v, label: word(v) })) } } },
         ] },
+        { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
+          ROW("buttons", "Buttons", BLOCK.buttons, "Any action, with a name and an icon."), ROW("buttons_title", "Buttons heading", TXT, "Empty: Actions."),
+          ROW("bars", "Bars", BLOCK.bars, "Readings drawn as bars, from lowest to highest (0 and 100 when left empty)."),
+          { type: "grid", name: "", schema: [ROW("bars_title", "Bars heading", TXT), ROW("bars_sort", "Bars order", SEL(["asc", "Lowest first"], ["desc", "Highest first"])), ROW("bars_style", "Bars look", SEL(["slim", "Slim"]))] },
+          ROW("alerts", "Alerts", BLOCK.alerts, "A line under the head while it holds. {name} and {value} are filled in."),
+          groupOf("ok", "When no alert holds", BLOCK.ok),
+          ROW("links", "Links", BLOCK.links, "A row each that opens a page, a web address or the entity."), ROW("links_title", "Links heading", TXT, "Empty: Apps."),
+          ROW("lists", "Ranked lists", BLOCK.lists), ROW("groups", "Boxes", BLOCK.groups, "A box each, such as a machine with its load."), ROW("groups_title", "Boxes heading", TXT),
+          { type: "grid", name: "", schema: [ROW("updates", "Updates waiting", BOOL), ROW("updates_title", "Updates heading", TXT)] },
+        ] },
         { type: "expandable", name: "", title: "Linked devices", icon: "mdi:link-variant", schema: [
           { type: "grid", name: "", schema: [{ name: "weather", selector: { entity: { domain: "weather" } } }, { name: "remote", selector: { entity: { domain: "remote" } } }] },
+          { type: "grid", name: "", schema: [ROW("camera", "Camera", ENT("camera")), ROW("icon", "Icon", IC)] },
         ] },
       ], computeLabel: (s) => ({ entity: "Device", name: "Name", area: "Line above the name", sections: "Blocks, in order",
         tiles: "Tiles", rows: "Extra buttons", weather: "Weather", remote: "Remote" })[s.name],
@@ -2904,7 +3114,8 @@
         rows: "Dropdowns get a row each; switches and scenes share one.", weather: "For the Outside tile.", remote: "For a TV. Empty: the one on the same device." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a device"); }
-    getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6 }; }
+    // a whole device panel: the full width of its section, since half a section squeezes its rows of buttons
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
     getCardSize() { return 8; }
     _dom() { return this._c.entity.split(".")[0]; }
     // the other entities of the same device, kept until the entity list changes
@@ -3732,8 +3943,7 @@
     .inc-b .b:hover::after { display:block; } .inc-b .b:nth-child(-n+5):hover::after { left:0; transform:none; } .inc-b .b:nth-last-child(-n+5):hover::after { left:auto; right:0; transform:none; }
     .inc-x { display:grid; grid-template-columns:repeat(24, minmax(0,1fr)); gap:3px; margin-left:34px; } .inc-x span { font-size:11px; color:var(--halcyon-muted); white-space:nowrap; }
     .inc-w { height:130px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
-    .ctl { box-sizing:border-box; padding:calc(20px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); }
-    @media (max-width:640px) { .ctl { padding:calc(16px * var(--halcyon-pad, 1)); } }
+    .ctl { box-sizing:border-box; padding:calc(clamp(16px, 1.2cqi + 12px, 20px) * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); }
     button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
     button:disabled { opacity:.4; cursor:default; }
     .hd { display:flex; align-items:center; gap:12px; }
@@ -3804,7 +4014,7 @@
     .pi-w.bad { color:var(--halcyon-red, #ff7a90); } .pi-note { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pi-none { padding:12px 14px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(22px * var(--halcyon-round, 1)); padding:18px 18px 14px; display:flex; flex-direction:column; gap:14px; }
-    .pc-big { display:flex; align-items:baseline; gap:6px; } .pc-big b { font-size:44px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+    .pc-big { display:flex; align-items:baseline; gap:6px; } .pc-big b { font-size:clamp(38px, 10.5cqi, 44px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
     .pc-big span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta { display:flex; align-items:center; gap:10px; height:26px; margin-top:8px; overflow:hidden; white-space:nowrap; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta b { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
@@ -3818,7 +4028,7 @@
     .pc-x { line-height:16px; } .pc-x span { font-size:11.5px; white-space:nowrap; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-legend { display:flex; gap:16px; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .pc-legend span { display:flex; align-items:center; gap:6px; }
     .pc-legend i { width:9px; height:9px; border-radius:3px; } .pc-legend .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .pc-legend .b { background:#ff7a90; }
-    .ptwo { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; } .ptwo section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+    .ptwo { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap:18px; } .ptwo section { display:flex; flex-direction:column; gap:10px; min-width:0; }
     .pl { display:flex; flex-direction:column; gap:6px; }
     .pr, .pd, .pk { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(14px * var(--halcyon-round, 1)); font-size:13.5px; align-items:center; }
     .pr { display:grid; grid-template-columns:18px minmax(0, 1fr) 60px 44px; gap:10px; padding:9px 12px; } .pr > i { font-style:normal; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; }
@@ -3836,8 +4046,7 @@
     .pw-k { display:flex; flex-wrap:wrap; gap:6px; } .pw-k span { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pw-k i { font-style:normal; font-size:12.5px; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--halcyon-green, #7ee2a8) 12%, transparent); color:var(--halcyon-green, #7ee2a8); }
     .pw-k i.new { background:color-mix(in srgb, #ff7a90 16%, transparent); color:#ff7a90; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
-    @container (max-width: 560px) { .ptwo { grid-template-columns:1fr; } }
-    @container (max-width: 420px) { .pr { grid-template-columns:18px minmax(0, 1fr) 44px; } .pr .br { display:none; } .pc-chart { grid-template-rows:150px 26px; } .pc-big b { font-size:38px; } } .acts.one .pri:disabled { opacity:1; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    @container (max-width: 420px) { .pr { grid-template-columns:18px minmax(0, 1fr) 44px; } .pr .br { display:none; } .pc-chart { grid-template-rows:150px 26px; } } .acts.one .pri:disabled { opacity:1; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .more { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .acts .pri { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .pcam { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:#000; cursor:pointer; }
@@ -3882,16 +4091,16 @@
     .tvr { display:flex; flex-direction:column; align-items:center; gap:16px; padding:18px 16px 16px; border-radius:calc(24px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .tvr.off { opacity:.55; }
     .tk:active { transform:scale(.9); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 22%, transparent); }
-    .dpad { position:relative; width:196px; height:196px; flex:none; border-radius:var(--halcyon-circle, 50%);
+    .dpad { --dp:196px; position:relative; width:var(--dp); height:var(--dp); flex:none; border-radius:var(--halcyon-circle, 50%);
       background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--halcyon-hi, #fff) 12%, var(--halcyon-surface-2, #262b3a)), color-mix(in srgb, var(--halcyon-surface, #151927) 80%, transparent) 75%);
       box-shadow:inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent), 0 10px 30px color-mix(in srgb, var(--halcyon-lo, #000) 25%, transparent); }
     .dpad .tk { position:absolute; width:56px; height:56px; background:transparent; color:color-mix(in srgb, currentColor 75%, transparent); --mdc-icon-size:30px; }
-    .dpad .u { top:6px; left:70px; } .dpad .d { bottom:6px; left:70px; } .dpad .l { left:6px; top:70px; } .dpad .r { right:6px; top:70px; }
-    .dpad .ok { position:absolute; inset:54px; margin:0; padding:0; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-size:15px; letter-spacing:.04em;
+    .dpad .u { top:6px; left:calc(50% - 28px); } .dpad .d { bottom:6px; left:calc(50% - 28px); } .dpad .l { left:6px; top:calc(50% - 28px); } .dpad .r { right:6px; top:calc(50% - 28px); }
+    .dpad .ok { position:absolute; inset:27.6%; margin:0; padding:0; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-size:15px; letter-spacing:.04em;
       background:linear-gradient(150deg, var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 72%, #fff)), var(--halcyon-ok-2, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 72%, #3b2fe0)));
       color:var(--halcyon-ok-ink, #0f1222); box-shadow:0 6px 20px color-mix(in srgb, var(--halcyon-accent, #6d6af0) 45%, transparent); }
     .dpad .ok:active { transform:scale(.94); filter:brightness(1.12); }
-    @media (max-width:640px) { .dpad { width:210px; height:210px; } .dpad .u, .dpad .d { left:77px; } .dpad .l, .dpad .r { top:77px; } .dpad .ok { inset:58px; } }
+    @media (max-width:640px) { .dpad { --dp:210px; } } /* the bottom sheet on a phone: a bigger pad for a thumb */
     .keys { display:flex; justify-content:center; gap:14px; }
     .keys .tk { width:50px; height:50px; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
     .keys .tk.muted { background:color-mix(in srgb, #ff7a90 20%, transparent); color:#ff9aac; }
@@ -3910,8 +4119,9 @@
       if (!hass) return;
       const domain = entityId.split(".")[0], kind = opts.card || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
       if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
-      this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog aria-label="${esc(s?.attributes.friendly_name || entityId)}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
-        <header><ha-state-icon class="hi"></ha-state-icon><span class="tx"><b>${esc(s?.attributes.friendly_name || entityId)}</b><small class="st"></small></span>
+      const title = typeof opts.title === "string" && opts.title ? opts.title : s?.attributes.friendly_name || entityId;
+      this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog aria-label="${esc(title)}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
+        <header>${opts.title_icon ? `<ha-icon class="hi" icon="${esc(opts.title_icon)}"></ha-icon>` : `<ha-state-icon class="hi"></ha-state-icon>`}<span class="tx"><b>${esc(title)}</b><small class="st"></small></span>
           <button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="body"></div>
         ${opts.footer === false ? "" : `<footer><button class="more" data-act="ha"><ha-icon icon="${esc(opts.footer_icon || "mdi:tune-variant")}"></ha-icon>${esc(typeof opts.footer === "string" ? opts.footer : "All settings")}</button></footer>`}</div></dialog>`;
@@ -3923,13 +4133,17 @@
         if (kind === "sensor") conf.hours = 24;
         if (kind === "weather") { conf.detail = true; conf.close = true; conf.css += " .sw { padding:6px 10px 4px; }"; this.shadowRoot.querySelector("dialog").classList.add("own"); }
         // the pop-up's own options for this entity (any option of the card it shows); its css comes after the pop-up's
-        const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, ...more } = opts; Object.assign(conf, more);
+        const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, title: _ti, title_icon: _tic, subtitle: _su, also, ...more } = opts; Object.assign(conf, more);
         // the Control card brings its own header (room, name, power and close), so the pop-up's own one steps aside
         if (kind === "control") { conf.close = true; conf.css = "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .ctl { padding:6px 10px 4px; }";
           this.shadowRoot.querySelector("dialog").classList.add("own"); }
         if (ownCss) conf.css += ownCss;
         card.setConfig(conf); card.style.setProperty("--h", { light: "260px", climate: "360px", sensor: "120px", media: "160px", remote: "420px" }[kind] || "0");
         body.append(card); this._card = card;
+        // also: more entities shown the same way, each with its own options ({ entity, name, ... })
+        this._more = (Array.isArray(also) ? also : []).filter((x) => x?.entity).map((x) => {
+          const c2 = document.createElement(`halcyon-${kind}-card`); c2.setConfig({ ...conf, ...x, type: `custom:halcyon-${kind}-card` });
+          c2.style.setProperty("--h", card.style.getPropertyValue("--h")); body.append(c2); return c2; });
         const foot = this.shadowRoot.querySelector("footer"); if (foot) body.append(foot);  // under the panel, not pinned over it
       } else { this._card = null; }
       const d = this.shadowRoot.querySelector("dialog");
@@ -3937,7 +4151,7 @@
         if (ev.target === d) return d.close();
         const path = ev.composedPath(), el = path.find((n) => n.dataset?.act); if (!el) return;
         if (el.dataset.act === "close") return d.close();
-        if (this._card && path.includes(this._card)) return;  // the card inside handles its own buttons
+        if (this._card && (path.includes(this._card) || this._more?.some((c) => path.includes(c)))) return;  // the cards inside handle their own buttons
         else if (el.dataset.act === "ha") { d.close(); ha.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); }
         else if (el.dataset.act === "toggle") HalcyonCard.prototype._toggle.call({ _h: ha.hass, _s: (i) => ha.hass.states[i], _call: (sv, data) => { const [a, b] = sv.split("."); return ha.hass.callService(a, b, data); }, _more: () => {} }, entityId);
         else if (el.dataset.act === "svc") { const [a, b] = el.dataset.svc.split("."); ha.hass.callService(a, b, { entity_id: entityId }); }
@@ -3945,10 +4159,10 @@
       d.addEventListener("close", () => { clearInterval(this._t); this.remove(); });
       const tick = () => {
         const h = ha.hass, st = h.states[entityId];
-        const hi = this.shadowRoot.querySelector(".hi"); hi.hass = h; hi.stateObj = st;
+        const hi = this.shadowRoot.querySelector("ha-state-icon.hi"); if (hi) { hi.hass = h; hi.stateObj = st; }
         let txt = st ? st.state : ""; try { txt = h.formatEntityState(st); } catch {}
-        this.shadowRoot.querySelector(".st").textContent = txt;
-        if (this._card) this._card.hass = h;
+        this.shadowRoot.querySelector(".st").textContent = typeof opts.subtitle === "string" ? opts.subtitle : txt;
+        if (this._card) { this._card.hass = h; this._more?.forEach((c) => { c.hass = h; }); }
         else if (this._gen !== st?.last_updated) { this._gen = st?.last_updated; body.innerHTML = this._generic(h, st, domain, txt); body.querySelectorAll("ha-state-icon").forEach((e) => { e.hass = h; e.stateObj = st; }); }
       };
       tick(); this._t = setInterval(tick, 400);
@@ -3992,7 +4206,12 @@
   // YAML box instead of "[object Object]"; a message with a template gets a code box. Empty fields leave the YAML.
   const isTpl = (v) => typeof v === "string" && /\{[{%]/.test(v);
   const idOf = (x) => (typeof x === "string" ? x : x?.entity);
+  const plain = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  const fitsAll = (fields, o) => Object.entries(fields).every(([k, f]) => o[k] == null || fits(f.selector, o[k]));
   const fits = (sel, v) => {
+    // rows of a list (a plain ID stands for { entity: ID }) and a group of fields: each value has to fit its own field
+    if (sel.object?.fields) return sel.object.multiple ? Array.isArray(v) && v.every((x) => (typeof x === "string" && "entity" in sel.object.fields) || (plain(x) && fitsAll(sel.object.fields, x)))
+      : plain(v) && fitsAll(sel.object.fields, v);
     if (sel.object || sel.template) return true;
     if (sel.entity) return sel.entity.multiple ? Array.isArray(v) && v.every((x) => typeof idOf(x) === "string") : typeof v === "string";
     if (sel.text?.multiple || sel.select?.multiple) return Array.isArray(v) && v.every((x) => typeof x === "string");
@@ -4000,39 +4219,484 @@
     if (sel.number) return typeof v === "number" || (typeof v === "string" && v !== "" && !isNaN(v));
     return typeof v === "string" || typeof v === "number";
   };
+  // Options outside a card's own form, shown under "More settings": [label, selector, help, value when left out]
+  const OBJ = { object: {} }, TXT = { text: {} }, BOOL = { boolean: {} };
+  // Settings that hold a list or a group of values get real fields. A list is rows to add, edit, drag and delete (Home
+  // Assistant's object selector with fields); a group is a fold-out of fields, saved as one object. Each field:
+  // [name, label, selector, help or required]. Keys a field doesn't show stay as they are.
+  const IC = { icon: {} }, NUM = { number: { mode: "box", step: "any" } }, ENT = (domain) => ({ entity: domain ? { domain } : {} });
+  const SEL = (...o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
+  const LIST = (fields, label_field, description_field) => ({ object: { multiple: true, ...(label_field ? { label_field } : {}), ...(description_field ? { description_field } : {}),
+    fields: Object.fromEntries(fields.map(([k, label, selector, req]) => [k, { label, selector, ...(req === true ? { required: true } : {}) }])) } });
+  const GROUP = (icon, fields) => ({ group: fields, icon });
+  const ROW = (name, label, selector, helper) => ({ name, selector, label, ...(helper ? { helper } : {}) });
+  const groupOf = (name, title, g) => ({ type: "expandable", name, title, icon: g.icon, schema: g.group.map(([n, l, sel, help]) => ROW(n, l, sel, typeof help === "string" ? help : undefined)) });
+  const KEY_NAMES = { up: "Up", down: "Down", left: "Left", right: "Right", ok: "OK", back: "Back", home: "Home", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", play_pause: "Play and pause" };
+  const BLOCK = {
+    buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["action", "Action", TXT, true], ["entity", "Entity", ENT()], ["data", "Data", OBJ]], "name", "action"),
+    bars: LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["min", "Lowest", NUM], ["max", "Highest", NUM], ["warn_below", "Warn below", NUM], ["warn_above", "Warn above", NUM],
+      ["color", "Colour", TXT], ["unit", "Unit", TXT]], "name", "entity"),
+    alerts: LIST([["entity", "Entity", ENT()], ["state", "When its state is", TXT], ["above", "When above", NUM], ["below", "When below", NUM], ["title", "Title", TXT], ["text", "Text", TXT],
+      ["icon", "Icon", IC], ["color", "Colour", TXT]], "title", "entity"),
+    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Entity", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT]], "name", "entity"),
+    lists: LIST([["source", "From", SEL(["sensor", "A sensor's attribute"], ["pihole", "Pi-hole"])], ["entity", "Sensor", ENT()], ["attribute", "Attribute", TXT],
+      ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT]], "title", "entity"),
+    groups: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Entity", ENT()], ["text", "Line under the name", TXT], ["text_entity", "Value for {value}", ENT()],
+      ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ]], "name", "entity"),
+    ok: GROUP("mdi:check-circle-outline", [["title", "Title", TXT, "Empty: All good."], ["text", "Text", TXT], ["icon", "Icon", IC], ["color", "Colour", TXT]]),
+  };
+  const OPT = {
+    color: ["Colour", TXT, "Any CSS colour, for example #7cc4ff. Empty: the theme's accent."],
+    color_ink: ["Text on that colour", TXT, "The colour of text and icons on it. Empty: picked to stay readable."],
+    css: ["Custom CSS", { text: { multiline: true } }, "Styles added inside this card, for example ha-card { min-height: 240px; }"],
+    popups: ["Pop-ups", OBJ, "Per entity, what its pop-up shows: popups: { light.desk: { name: Desk lamp } }."],
+    more_info: ["Pop-up", OBJ, "This card's own pop-up options."],
+    locale: ["Language", TXT, "For days and times, for example en-GB. Empty: your profile's language."],
+    play: ["Play action", GROUP("mdi:play-circle-outline", [["action", "Action", TXT, "Such as script.play_title. Its data can use {title}, {season} and {episode}."], ["data", "Data", OBJ],
+      ["busy", "Words while it starts", TXT], ["busy_seconds", "For how many seconds", NUM]])],
+    now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Logo address", TXT], ["color", "Colour", TXT]], "name", "id"), "Names and icons for the TV's apps, by app id."],
+    phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
+    bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],
+    phone_now: ["Phone summary", GROUP("mdi:cellphone-text", [["inside", "Inside temperature", ENT("sensor")], ["humidity", "Inside humidity", ENT("sensor")],
+      ["inside_name", "Room name", TXT, "Shown when there is no humidity."],
+      ["running", "Devices that count as running", LIST([["entity", "Device", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC]], "name", "entity")],
+      ["alerts", "A row when a value is low", LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["below", "Below", NUM], ["unit", "Unit", TXT]], "name", "entity")],
+      ["offline", "A row when off or offline", LIST([["entity", "Entity", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
+      ["comfort", "Colder or warmer than you like", { object: { fields: { climate: { label: "Thermostat", selector: ENT("climate") }, margin: { label: "By at least", selector: NUM } } } }]])],
+    colors: ["A colour for each kind", BOOL, "On: a tile that is on takes its kind's colour. Off: every tile takes the theme's accent.", true],
+    area: ["Room name", TXT, "Shown with the reading. Empty: the device's room."],
+    humidity: ["Humidity", { entity: { domain: "sensor" } }],
+    top: ["Devices listed", { number: { min: 1, max: 12, mode: "box" } }, "How many of the biggest users are listed. Empty: 4."],
+    tariff: ["Tariff", GROUP("mdi:cash-clock", [["day_price", "Day price", TXT, "A number, or a sensor with the price."], ["night_price", "Night price", TXT, "Empty: one price all day."],
+      ["night_from", "Night from", TXT, "Such as 23:00, or an entity."], ["night_to", "Night until", TXT, "Such as 07:00."], ["cheap_sunday", "Cheap Sunday", ENT(), "A switch that is on on cheap Sundays."]])],
+    cost: ["Cost sensors", GROUP("mdi:cash", [["today", "Today", ENT("sensor")], ["week", "This week", ENT("sensor")], ["month", "This month", ENT("sensor")]])],
+    button: ["Header button", GROUP("mdi:gesture-tap-button", [["entity", "Entity to switch", ENT()], ["name", "Name", TXT], ["name_on", "Name while on", TXT], ["icon", "Icon", IC],
+      ["action", "Action", TXT, "Instead of an entity: such as script.tv_on."], ["data", "Data", OBJ], ["path", "Page to open", TXT]])],
+    aspect: ["Shape", { select: { mode: "dropdown", custom_value: true, options: ["16/9", "21/9", "4/3", "3/2", "1/1", "3/4"] } }, "Width / height of the main card. Type your own, such as 5/4."],
+    height: ["Height", TXT, "The main card's height, for example 420px or 60vh."],
+    flat: ["No frame", BOOL, "The main card sits on the page without its own background."],
+    more: ["More cards", OBJ, "Cards under the main one."],
+    joined: ["Joined", BOOL, "The main card and the side panel as one."],
+    long: ["Long side panel", BOOL, "The side panel scrolls with the page instead of inside itself."],
+    detail: ["Full view", BOOL, "Everything this card can show, as in its pop-up."],
+    recent: ["Recently played", { entity: {} }],
+    now: ["Now playing", { entity: {} }],
+    now_app: ["Only for this app", TXT, "An app id: Now playing shows only while it runs."],
+    lookup: ["Look up titles", BOOL, "Finds a film's or a series' poster and details by its title."],
+    title: ["Title", TXT], subtitle: ["Subtitle", TXT],
+    status_on: ["Status when on", TXT], status_off: ["Status when off", TXT], play_where: ["Plays on", TXT, "Shown under the play buttons, for example on TV."],
+    actions: ["Buttons", LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["action", "Action", TXT, true], ["data", "Data", OBJ], ["toast", "Message after", TXT]], "name", "action"), "More buttons beside Play."],
+    commands: ["Keys", GROUP("mdi:remote", Object.entries(KEY_NAMES).map(([k, l]) => [k, l, TXT])), "The command each key sends. Empty: the TV's own."],
+    apps: ["Apps", { text: { multiple: true } }, "Names from the TV's list of apps."],
+    videos: ["Own videos", GROUP("mdi:video-outline", [["sun", "Sun"], ["pcloud", "Some clouds"], ["cloud", "Cloudy"], ["cloudnight", "Cloudy night"], ["night", "Clear night"], ["rain", "Rain"],
+      ["snow", "Snow"], ["fog", "Fog"], ["wind", "Wind"]].map(([k, l]) => [k, l, TXT, "A video address."])), "A video for each kind of sky, in place of Halcyon's."],
+    style: ["Look", SEL(["totals", "Totals"], ["cards", "Cards (whole page)"]), "Empty: the usual one."], lead: ["Starts with", SEL(["speedtest", "The speed test"]), "Empty: the speed now."],
+    statistic: ["Statistic", TXT, "A statistic id, for energy kept as a statistic, not a sensor."], device: ["Device", TXT, "Sent with each key, for remotes with several devices (Harmony, Broadlink)."],
+    icon: ["Icon", IC], status: ["Status line", { text: { multiline: true } }, "Words or a template."], camera: ["Camera", ENT("camera")], apps_style: ["Apps as", SEL(["chips", "Chips"])],
+    test_every: ["Tests run", TXT, "Shown as text, for example every 6 hours."],
+    traffic_title: ["Traffic title", TXT], traffic_note: ["Traffic note", TXT], entities_title: ["List title", TXT], entities_path: ["List opens", TXT, "A page address."],
+    hours_to_show: ["Hours of history", { number: { min: 1, max: 168, mode: "box" } }], hours: ["Hours", { number: { min: 1, max: 168, mode: "box" } }],
+    entities: ["Entities", { entity: { multiple: true } }], card: ["Main card", OBJ, "Any card, in YAML."], side: ["Side panel", OBJ, "A device panel's settings, in YAML."],
+    zones: ["Zones", { entity: { multiple: true, domain: "zone" } }, "Empty: every zone."],
+    kinds: ["Names of kinds", GROUP("mdi:shape-outline", [["series", "Series", TXT], ["movie", "Films", TXT]])],
+  };
+  const HIDDEN = new Set(["type", "grid_options", "view_layout", "layout_options", "visibility", "card_mod", "close", "color", "color_ink", "look"]);
+  // The Style section of every card's editor: names, kinds and what a value means; left as the theme's, nothing is saved
+  const COL = { halcyon_colour: {} }, PCT = (min, max) => ({ number: { min, max, step: 5, mode: "slider", unit_of_measurement: "%" } });
+  // A colour field for the editors: a swatch that opens the colour picker, the hex code to type or paste, a row of colours one tap
+  // away (the theme's own first), and the way back to the theme's colour. Home Assistant's form shows it for { halcyon_colour: {} };
+  // selector.halcyon_colour.theme is the theme's colour (shown when the value is empty), .palette the theme's colours.
+  const VIVID = ["#f97316", "#ef4444", "#ec4899", "#a855f7", "#3b82f6", "#06b6d4", "#22c55e", "#eab308"];
+  const hex6 = (v) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(v ?? "").trim()) || /^#?([0-9a-f]{3})$/i.exec(String(v ?? "").trim()); if (!m) return null;
+    const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]; return "#" + h.toLowerCase(); };
+  if (!customElements.get("ha-selector-halcyon_colour")) customElements.define("ha-selector-halcyon_colour", class extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: "open" });
+      r.innerHTML = `<style>
+        :host { display: block; }
+        .lab { font-size: 13.5px; font-weight: calc(550 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text, var(--primary-text-color)); margin: 0 0 8px 2px; display: flex; align-items: center; gap: 8px; }
+        .lab b { font: inherit; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .row { display: flex; gap: 8px; align-items: center; }
+        .sw { position: relative; flex: 0 0 auto; inline-size: 38px; block-size: 38px; border-radius: calc(10px * var(--halcyon-round, 1)); background: var(--c, transparent); cursor: pointer;
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent); }
+        .sw:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent), 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 35%, transparent); }
+        .pick { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+        .hex { flex: 1; min-inline-size: 0; block-size: 38px; box-sizing: border-box; padding: 0 12px; border-radius: calc(10px * var(--halcyon-round, 1));
+          border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); background: color-mix(in srgb, var(--halcyon-surface-2, transparent) 55%, transparent);
+          color: var(--halcyon-text, var(--primary-text-color)); font: 500 14px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .02em; text-transform: uppercase; outline: none;
+          transition: border-color .15s, box-shadow .15s; }
+        .hex:hover { border-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 28%, transparent); }
+        .hex:focus { border-color: var(--halcyon-accent, var(--primary-color)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent); }
+        .hex[aria-invalid=true] { border-color: var(--error-color, #e5484d); }
+        .tag { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; border: 0; font-family: inherit;
+          color: var(--halcyon-muted, var(--secondary-text-color)); background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, transparent); }
+        button.tag { cursor: pointer; color: var(--halcyon-accent-text, var(--primary-color)); background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, transparent); }
+        button.tag:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 22%, transparent); }
+        button.tag:focus-visible, .dot:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+        .dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+        .dot { inline-size: 18px; block-size: 18px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--c);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 25%, transparent); }
+        .dot[aria-pressed=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 25%, transparent), 0 0 0 2px var(--halcyon-surface, var(--card-background-color)), 0 0 0 4px var(--halcyon-accent, var(--primary-color)); }
+        .gap { inline-size: 1px; align-self: stretch; margin: 2px 2px; background: var(--halcyon-line, var(--divider-color)); }
+        .help { font-size: 12.5px; color: var(--halcyon-muted, var(--secondary-text-color)); margin: 8px 2px 0; }
+        .help:empty { display: none; }
+      </style><div class="lab"><b></b><span class="tag" hidden>Theme</span><button type="button" class="tag back" hidden>Use theme</button></div>
+      <div class="row"><label class="sw"><input class="pick" type="color" tabindex="-1" aria-hidden="true"></label><input class="hex" spellcheck="false" autocomplete="off" maxlength="7"></div>
+      <div class="dots" role="group"></div><div class="help"></div>`;
+      const $ = (q) => r.querySelector(q);
+      this._e = { lab: $(".lab b"), tag: $("span.tag"), back: $(".back"), sw: $(".sw"), pick: $(".pick"), hex: $(".hex"), dots: $(".dots"), help: $(".help") };
+      this._e.pick.addEventListener("input", () => { this._picking = true; this._set(this._e.pick.value); });
+      this._e.pick.addEventListener("change", () => { this._picking = false; this._set(this._e.pick.value); });
+      this._e.pick.addEventListener("blur", () => { this._picking = false; });
+      this._e.hex.addEventListener("input", () => { const h = hex6(this._e.hex.value); this._e.hex.setAttribute("aria-invalid", String(!h && this._e.hex.value !== "")); if (h) this._set(h, true); });
+      this._e.hex.addEventListener("blur", () => { this._e.hex.removeAttribute("aria-invalid"); this._draw(); });
+      this._e.hex.addEventListener("keydown", (e) => { if (e.key === "Enter") this._e.hex.blur(); });
+      this._e.sw.addEventListener("click", () => this._e.pick.click());
+      this._e.back.addEventListener("click", () => this._set(""));
+      this._e.dots.addEventListener("click", (e) => { const d = e.target.closest(".dot"); if (d) this._set(d.dataset.c); });
+    }
+    set hass(h) {} set required(v) {} set disabled(v) { this._e.hex.disabled = this._e.pick.disabled = !!v; }
+    set label(v) { this._e.lab.textContent = v ?? ""; this._e.hex.setAttribute("aria-label", `${v ?? ""}, hex code`); this._e.dots.setAttribute("aria-label", `${v ?? ""}: quick colours`); }
+    set helper(v) { this._e.help.textContent = v ?? ""; }
+    set selector(v) { this._sel = v?.halcyon_colour || {}; this._draw(); }
+    set value(v) { this._v = v; this._draw(); }
+    get value() { return this._v; }
+    _now() { return hex6(this._v) || hex6(this._sel?.theme) || "#000000"; }
+    _draw() {
+      const e = this._e; if (!e) return;
+      const now = this._now(), theme = hex6(this._sel?.theme), isTheme = !hex6(this._v) || (theme && now === theme);
+      e.sw.style.setProperty("--c", now); if (!this._picking && e.pick.value.toLowerCase() !== now.toLowerCase()) e.pick.value = now;
+      if (this.shadowRoot.activeElement !== e.hex) e.hex.value = now.toUpperCase();
+      e.tag.hidden = !isTheme || !theme; e.back.hidden = isTheme || !theme;
+      // one row of eight: up to four of the theme's colours (near-twins dropped, such as two dark greys), then vivid ones
+      const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => rgb(a).reduce((n, v, i) => n + Math.abs(v - rgb(b)[i]), 0) > 60;
+      const pal = []; for (const c of (this._sel?.palette || []).map(hex6).filter(Boolean)) if (pal.length < 4 && pal.every((p) => far(p, c))) pal.push(c);
+      const viv = VIVID.filter((c) => pal.every((p) => far(p, c))).slice(0, 8 - pal.length);
+      const key = pal.join() + "|" + viv.join();
+      if (e.dots._key !== key) {
+        e.dots._key = key;
+        const dot = (c, t) => `<button type="button" class="dot" data-c="${c}" style="--c:${c}" aria-label="${t} ${c}" title="${c.toUpperCase()}"></button>`;
+        e.dots.innerHTML = pal.map((c) => dot(c, "Theme colour")).join("") + (pal.length ? '<i class="gap"></i>' : "") + viv.map((c) => dot(c, "Colour")).join("");
+      }
+      for (const d of e.dots.querySelectorAll(".dot")) d.setAttribute("aria-pressed", String(d.dataset.c === now));
+    }
+    _set(v, typing) {
+      this._v = v; if (!typing) this._draw(); else { const now = this._now(); this._e.sw.style.setProperty("--c", now); if (!this._picking) this._e.pick.value = now; }
+      this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: v }, bubbles: true, composed: true }));
+    }
+  });
+  // the kinds of device that have a colour of their own on the Room and Devices cards: field, label, default, help, classes
+  const KINDS = [
+    ["kind_climate", "Heating and cooling", "#1d727a", "Thermostats and air conditioners", ["climate"]],
+    ["kind_fan", "Fans and air", "#257450", "Fans, purifiers and humidifiers", ["fan", "humidifier"]],
+    ["kind_vacuum", "Vacuums and mowers", "#3a6aa6", "Also valves", ["vacuum", "lawn_mower", "valve"]],
+    ["kind_media", "TV and media", "#a84a63", "TVs, speakers and players", ["media_player"]],
+    ["kind_lock", "Locks and doors", "#a5512f", "Locks and door sensors", ["lock", "binary_sensor"]],
+  ];
+  const LOOK = [
+    ["Colours", "mdi:palette-outline", [
+      ["accent", "Accent", COL, "Buttons, bars, and tiles that are on"],
+      ["accent_ink", "Text on the accent", COL, "Readable on the accent unless you pick one"],
+      ["background", "Card background", COL],
+      ["tiles", "Tiles and fields", COL, "The boxes inside the card"],
+      ["tiles_ink", "Text on tiles", COL, "Text and icons on those boxes"],
+      ["text", "Text", COL],
+      ["secondary", "Secondary text", COL, "Labels, hints and states"],
+      ["border", "Border", COL],
+      // Room and Devices: a colour for each kind of device while it is on (heating, fans, ...)
+      ...KINDS.map(([name, label, , help]) => [name, label, COL, help]), ...KINDS.map(([name, label, , help]) => [`${name}_off`, label, COL, help]),
+    ]],
+    ["Shape and spacing", "mdi:shape-outline", [
+      ["corners", "Card corners", { number: { min: 0, max: 48, step: 1, mode: "slider", unit_of_measurement: "px" } }],
+      ["roundness", "Inner corners", PCT(0, 200), "Tiles, buttons and fields, against the theme's"],
+      ["padding", "Padding", PCT(25, 200), "Space inside the card, against the theme's"],
+      ["spacing", "Spacing", PCT(0, 200), "Space between tiles and rows"],
+      ["border_width", "Border width", { number: { min: 0, max: 6, step: 0.5, mode: "slider", unit_of_measurement: "px" } }],
+      ["shadow", "Shadow", { select: { mode: "dropdown", options: [{ value: "theme", label: "The theme's" }, { value: "none", label: "None" }, { value: "soft", label: "Soft" }, { value: "lifted", label: "Lifted" }] } }],
+    ]],
+    ["Text", "mdi:format-font", [
+      ["font", "Font", { select: { mode: "dropdown", options: [{ value: "theme", label: "The theme's" }, { value: "system", label: "System" }, { value: "rounded", label: "Rounded (Nunito)" }, { value: "geometric", label: "Geometric (Figtree)" }, { value: "mono", label: "Monospace (JetBrains Mono)" }, { value: "dot", label: "Dot matrix (Doto)" }] } }],
+      ["weight", "Weight", { select: { mode: "dropdown", options: [{ value: "-200", label: "Light" }, { value: "-100", label: "Lighter" }, { value: "0", label: "The theme's" }, { value: "100", label: "Bolder" }, { value: "200", label: "Bold" }] } }],
+      ["scale", "Size", PCT(60, 160), "The whole card, text and all"],
+    ]],
+  ];
+  const LOOK_DEF = { roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
+  // Starting points for Style: each sets a few of its fields, which can be changed again after
+  const PRESETS = {
+    compact: ["Compact", { padding: 75, spacing: 70, roundness: 80 }],
+    airy: ["Airy", { padding: 140, spacing: 135 }],
+    flat: ["Flat", { shadow: "none", border_width: 0, roundness: 60, corners: 12 }],
+    outlined: ["Outlined", { shadow: "none", border_width: 1.5 }],
+    soft: ["Soft and round", { shadow: "soft", corners: 30, roundness: 150 }],
+    bold: ["Bold", { weight: "100", scale: 105 }],
+  };
+  const GROUP_RESET = { Colours: "reset_colours", "Shape and spacing": "reset_shape", Text: "reset_text" };
+  const optLabel = (k) => OPT[k]?.[0] || k.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
+  const guess = (v) => (typeof v === "boolean" ? BOOL : typeof v === "number" ? { number: { mode: "box" } } : isTpl(v) ? { template: {} } : typeof v === "string" ? TXT : OBJ);
   class HalcyonCardEditor extends HTMLElement {
     setConfig(config) { this._c = config; this._render(); }
-    set hass(h) { this._h = h; if (this._f) this._f.hass = h; else this._render(); }
+    set hass(h) {
+      // a theme changed while editing (or still settling when the editor opened): Style's fields show the new theme's colours
+      const theme = h && JSON.stringify([h.selectedTheme, h.themes?.darkMode, h.themes?.theme]), turned = this._theme !== undefined && theme !== this._theme;
+      this._theme = theme; this._h = h;
+      if (turned) {
+        // Home Assistant lays the new theme on a little later: redraw once its colours have actually changed (looking for up to 3 s)
+        if (this._f) this._f.hass = h;
+        const paint = () => { const cs = getComputedStyle(this.isConnected ? this : document.documentElement); return ["--halcyon-bg", "--halcyon-accent", "--ha-card-background", "--primary-text-color"].map((n) => cs.getPropertyValue(n)).join(); };
+        const was = paint(); let n = 0; clearInterval(this._themeT);
+        this._themeT = setInterval(() => { if (paint() !== was || ++n > 15) { clearInterval(this._themeT); this._render(); } }, 200);
+      }
+      else if (this._f) this._f.hass = h; else this._render();
+    }
     _render() {
       if (!this._h || !this._c || !this.card) return;
       const form = this.card.getConfigForm(), c = this._c, data = { ...c };
-      this._keep = {};
+      this._keep = {}; this._fields = {};
+      this._groups = new Set();
       const adapt = (schema) => schema.map((f) => {
+        // a group of fields saved as one object (tariff: {...}): shown as fields while every value fits, else as YAML
+        if (f.schema && f.name && f.type === "expandable") {
+          const v = c[f.name]; this._fields[f.name] = f;
+          if (v != null && !(plain(v) && f.schema.every((x) => v[x.name] == null || fits(x.selector || {}, v[x.name])))) return { name: f.name, selector: OBJ, yaml: true };
+          this._groups.add(f.name); return f;
+        }
         if (f.schema) return { ...f, schema: adapt(f.schema) };
+        this._fields[f.name] = f;
         const v = c[f.name], sel = f.selector || {};
+        // a choice that stands for another value (tabs: "never" is false), and a switch that is on when left out
+        if (f.values) { data[f.name] = Object.keys(f.values).find((k) => f.values[k] === v) ?? (v == null ? Object.keys(f.values)[0] : undefined); return f; }
+        if (v == null && f.default !== undefined) { data[f.name] = f.default; return f; }
         if (v == null || v === "") return f;
         if (!fits(sel, v)) return { name: f.name, selector: { object: {} }, yaml: true };
         if (sel.entity?.multiple && v.some((x) => typeof x !== "string")) { this._keep[f.name] = v; data[f.name] = v.map(idOf); }
+        if (sel.object?.multiple && sel.object.fields) { this._groups.add(f.name); data[f.name] = v.map((x) => (typeof x === "string" ? { entity: x } : x)); }
         if (sel.text && !sel.text.multiple && isTpl(v)) return { ...f, selector: { template: {} } };
         return f;
       });
+      const schema = adapt(form.schema);
+      // Style: what the card looks like, shown as it is now (the theme's colours where nothing is set)
+      const now = this._lookNow(), look = { ...LOOK_DEF, ...now };
+      const pal = ["accent", "background", "tiles", "text", "secondary", "border"].map((k) => now[k]).filter(Boolean);
+      for (const [k, v] of Object.entries(c.look || {})) look[k] = k === "weight" ? String(v) : v;
+      if (c.color) look.accent = hex6(c.color) || hexOf(c.color) || look.accent;
+      if (c.color_ink) look.accent_ink = hex6(c.color_ink) || hexOf(c.color_ink) || look.accent_ink;
+      // Devices: each device's own colour (its tile while on, and while it shows a status), as the first colour of what is set
+      this._devs = [];
+      if (this.card.deviceColors) (Array.isArray(c.entities) ? c.entities : []).forEach((x, i) => {
+        const id = idOf(x); if (!id) return;
+        const own = typeof x === "object" ? (x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[id.split(".")[0]] ? x.busy_color : null) || x.color : null, first = own && (hex6(own) || (/#[0-9a-f]{6}/i.exec(String(own)) || [])[0]);
+        const kind = KINDS.find((k) => k[4].includes(id.split(".")[0]));
+        // the field's "theme" is what the tile shows without a colour of its own, so Use theme takes that colour off again
+        const name = `dev_${i}`, def = kind && c.colors !== false ? look[kind[0]] : look.accent, shown = first ? first.toLowerCase() : def;
+        const label = (typeof x === "object" && x.name) || this._h?.states[id]?.attributes.friendly_name || id;
+        look[name] = shown; this._devs.push({ name, id, label, theme: def });
+        // and while off: its off_color, else its kind's off colour, else the tiles'
+        const offOwn = typeof x === "object" && x.off_color && (hex6(x.off_color) || (/#[0-9a-f]{6}/i.exec(String(x.off_color)) || [])[0]);
+        const offName = `doff_${i}`, offDef = (kind && look[`${kind[0]}_off`]) || look.tiles, offShown = offOwn ? offOwn.toLowerCase() : offDef;
+        look[offName] = offShown; this._devs.push({ name: offName, id, label, theme: offDef, off: true });
+      });
+      this._lookBase = { ...look };
+      data.look = look;
+      // Style options this card has no part for are left out (unless one is already set, so it can be cleared)
+      const noLook = (typeof this.card.noLook === "function" ? this.card.noLook(c) : this.card.noLook) || [];
+      schema.push({ type: "expandable", name: "look", title: "Style", icon: "mdi:brush-variant", schema: [
+        // colours two to a row (Home Assistant's grid wraps them to one on a narrow screen)
+        { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Keep as it is" }, ...Object.entries(PRESETS).map(([value, [label]]) => ({ value, label }))] } } },
+        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent_ink" && c.color_ink))])
+          .filter(([, , fields]) => fields.length).map(([title, icon, fields]) => { const f = fields.map(([name, , selector]) => ({ name, selector: selector === COL ? { halcyon_colour: { theme: now[name], palette: pal } } : selector }));
+          const grid = (x) => ({ type: "grid", name: "", column_min_width: "196px", schema: x }), reset = { name: GROUP_RESET[title], selector: { boolean: {} } };
+          // a card with parts that turn on and off: its colours as the card's own, then on, then off, each pair side by side
+          if (title === "Colours" && this.card.hasStates) {
+            const pick = (names, labels = {}) => f.filter((x) => names.includes(x.name)).map((x) => ({ ...x, ...(labels[x.name] ? { label: labels[x.name][0], helper: labels[x.name][1] } : {}) }));
+            const own = pick(["background", "text", "secondary", "border"]);
+            const on = pick(["accent", "accent_ink"], { accent: ["Background", this.card.kindColors && c.colors !== false
+              ? "Tiles that are on. Heating, fans, vacuums, TVs and locks have their own colour under Each kind"
+              : "Tiles, buttons and bars that are on"], accent_ink: ["Text and icons", "Readable on it unless you pick one"] });
+            const off = pick(["tiles", "tiles_ink"], { tiles: ["Background", "Tiles and buttons that are off, and fields"], tiles_ink: ["Text and icons", "Empty: the card's text colour"] });
+            const kinds = f.filter((x) => x.name.startsWith("kind_") && !x.name.endsWith("_off")), kindsOff = f.filter((x) => x.name.startsWith("kind_") && x.name.endsWith("_off"));
+            const devField = (d) => ({ name: d.name, label: d.label, helper: d.off ? "Its tile while off" : "Its tile while on", selector: { halcyon_colour: { theme: d.theme, palette: pal } } });
+            const devs = (this._devs || []).filter((d) => !d.off).map(devField), devsOff = (this._devs || []).filter((d) => d.off).map(devField);
+            if (off[0] && (kindsOff.length || devsOff.length)) off[0] = { ...off[0], helper: "Tiles and buttons that are off, and fields. Each kind and Each device below can differ" };
+            return [{ type: "expandable", name: "", title, icon, schema: [grid(own)] },
+              ...(on.length ? [{ type: "expandable", name: "", title: "When on", icon: "mdi:toggle-switch", schema: [grid(on),
+                ...(kinds.length ? [{ type: "expandable", name: "", title: "Each kind", icon: "mdi:shape-outline", schema: [grid(kinds)] }] : []),
+                ...(devs.length ? [{ type: "expandable", name: "", title: "Each device", icon: "mdi:devices", schema: [grid(devs)] }] : [])] }] : []),
+              { type: "expandable", name: "", title: off.length ? "When off" : "Colours", icon: "mdi:toggle-switch-off-outline", schema: [...(off.length ? [grid(off)] : []),
+                ...(kindsOff.length ? [{ type: "expandable", name: "", title: "Each kind", icon: "mdi:shape-outline", schema: [grid(kindsOff)] }] : []),
+                ...(devsOff.length ? [{ type: "expandable", name: "", title: "Each device", icon: "mdi:devices", schema: [grid(devsOff)] }] : []),
+                { ...reset, helper: "Puts back every colour" }] }];
+          }
+          // each group can go back to the theme's on its own
+          return [{ type: "expandable", name: "", title, icon, schema: [...(title === "Colours" ? [grid(f)] : f), reset] }]; }).flat(),
+        { name: "reset", selector: { boolean: {} } },
+      ] });
+      // every other option the card reads, set or not, so nothing needs the code editor
+      const extra = [...new Set([...(this.card.options || []), ...Object.keys(c), "color", "css", "popups"])]
+        .filter((k) => !HIDDEN.has(k) && !this._fields[k] && (k !== "detail" || k in c) && (k !== "more_info" || k in c));
+      if (extra.length) schema.push({ type: "expandable", name: "", title: "More settings", icon: "mdi:tune-variant", schema: adapt(extra.map((k) => {
+        const o = OPT[k], v = c[k];
+        if (o?.[1]?.group) return { ...groupOf(k, o[0], o[1]), ...(o[2] ? { helper: o[2] } : {}) };
+        let sel = o?.[1] || guess(v);
+        if (v != null && !fits(sel, v)) sel = OBJ;
+        return { name: k, selector: sel, ...(o?.[3] !== undefined ? { default: o[3] } : {}) };
+      })) });
       if (!this._f) {
         this._f = document.createElement("ha-form");
         this._f.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
         this.append(this._f);
       }
-      this._f.computeLabel = (s) => form.computeLabel?.(s) ?? s.title;
-      this._f.computeHelper = (s) => (s.yaml ? "Set in YAML, since it holds more than this field shows." : form.computeHelper?.(s));
+      const lk = (n) => LOOK.flatMap((x) => x[2]).find((x) => x[0] === n);
+      const SPECIAL = { reset: ["Back to the theme's look", "Clears everything in Style"], reset_colours: ["The theme's colours", "Puts back the colours above"],
+        reset_shape: ["The theme's shape and spacing", "Puts back the settings above"], reset_text: ["The theme's text", "Puts back the settings above"],
+        preset: ["Start from", "Sets a few of the settings below; change any of them after"] };
+      // a closed group says how many of its settings are set, so you know where to look ("Now playing · 3 set")
+      const lookSrc = { ...(c.look || {}), accent: c.color, accent_ink: c.color_ink };
+      const setIn = (sch, src) => sch.reduce((n, f) => n + (f.schema ? setIn(f.schema, f.name === "look" ? lookSrc : f.name ? src?.[f.name] : src)
+        : SPECIAL[f.name] ? 0 : f.name && src?.[f.name] != null && src[f.name] !== "" ? 1 : 0), 0);
+      const label = (s) => s.label ?? (SPECIAL[s.name]?.[0] ?? lk(s.name)?.[1]) ?? form.computeLabel?.(s) ?? s.title ?? optLabel(s.name);
+      this._f.computeLabel = label;
+      // (Home Assistant shows a group's title as it is, so the count goes into the title)
+      const titled = (sch, src) => sch.map((f) => {
+        if (!f.schema) return f;
+        const inner = { ...f, schema: titled(f.schema, f.name === "look" ? lookSrc : f.name ? src?.[f.name] : src) };
+        if (f.type !== "expandable") return inner;
+        const n = setIn([f], src), t = f.title ?? label(f);
+        return { ...inner, title: n ? `${t} · ${n} set` : t };
+      });
+      schema.splice(0, schema.length, ...titled(schema, c));
+      this._f.computeHelper = (s) => (s.yaml ? "Set in YAML, since it holds more than these fields show." : s.helper ? s.helper : SPECIAL[s.name] ? SPECIAL[s.name][1] : lk(s.name) ? lk(s.name)[3] : form.computeHelper?.(s) ?? OPT[s.name]?.[2]);
       this._f.hass = this._h;
-      this._f.schema = adapt(form.schema);
+      this._f.schema = schema;
       this._f.data = data;
+      this._bar(schema);
+    }
+    // A bar of the form's parts at its top, staying in view while the form scrolls: a tap opens that group and brings it up,
+    // so a long form needs no hunting. A number says how many settings a group holds.
+    _bar(schema) {
+      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      const groups = schema.filter((f) => f.type === "expandable" && f.title).map((f) => ({ t: f.title.replace(/ · \d+ set$/, ""), n: / · (\d+) set$/.exec(f.title)?.[1] }));
+      if (!this._jump) {
+        const st = document.createElement("style");
+        st.textContent = `
+          .hx-jump { position: sticky; top: -12px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 14px 2px 10px; margin: -14px 0 10px;
+            /* the row scrolls sideways when the parts don't fit: its far edge fades so that shows */
+            -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            background: var(--ha-dialog-surface-background, var(--halcyon-surface, var(--card-background-color))); }
+          .hx-jump::-webkit-scrollbar { display: none; }
+          .hx-jump[hidden] { display: none; }
+          .hx-jump button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; block-size: 30px; padding: 0 12px; cursor: pointer; font: inherit; font-size: 13px;
+            font-weight: calc(550 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text-2, var(--halcyon-muted, var(--secondary-text-color))); background: transparent;
+            border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+          .hx-jump button:hover { color: var(--halcyon-text, var(--primary-text-color)); border-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 30%, transparent); }
+          .hx-jump button:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+          .hx-jump span { min-inline-size: 18px; block-size: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700;
+            color: var(--halcyon-accent-text, var(--primary-color)); background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }`;
+        this.style.display = "block"; // (an inline box gives the bar nothing to stick in)
+        this._jump = document.createElement("nav");
+        this._jump.className = "hx-jump";
+        this._jump.setAttribute("aria-label", "Parts of these settings");
+        this._jump.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) this._go(b.dataset.t); });
+        this.prepend(st, this._jump);
+      }
+      this._jump.hidden = groups.length < 2;
+      const html = `<button type="button" data-t="">Basics</button>` + groups.map((g) => `<button type="button" data-t="${esc(g.t)}">${esc(g.t)}${g.n ? `<span aria-label="${g.n} set">${g.n}</span>` : ""}</button>`).join("");
+      if (this._jump._html !== html) this._jump.innerHTML = this._jump._html = html;
+    }
+    _go(title) {
+      if (!title) { this.scrollIntoView({ block: "start" }); return; }
+      const x = [...(this._f?.shadowRoot?.querySelectorAll("ha-form-expandable") || [])].find((el) => el.schema?.title?.replace(/ · \d+ set$/, "") === title);
+      if (!x) return;
+      const p = x.shadowRoot?.querySelector("ha-expansion-panel");
+      if (p) p.expanded = true;
+      x.style.scrollMarginTop = "56px";
+      requestAnimationFrame(() => x.scrollIntoView({ block: "start" }));
+    }
+    // the colours this card has now, from the theme (the editor shows them in its colour fields)
+    _lookNow() {
+      const cs = getComputedStyle(this.isConnected ? this : document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
+      // each colour as it shows: see-through ones laid over the card (the card over the page)
+      const page = hexOf(v("--halcyon-bg")) || hexOf(v("--primary-background-color")) || "#ffffff";
+      const background = hexOf(v("--ha-card-background"), page) || hexOf(v("--card-background-color"), page) || page, g = (n) => hexOf(v(n), background);
+      const accent = g("--halcyon-accent") || g("--primary-color");
+      const text = g("--halcyon-text") || g("--primary-text-color");
+      return { ...Object.fromEntries(KINDS.map(([name, , def]) => [name, def])), ...Object.fromEntries(KINDS.map(([name]) => [`${name}_off`, g("--halcyon-surface-2")])), accent, accent_ink: g("--halcyon-on-ink") || inkFor(accent), background, tiles: g("--halcyon-surface-2"), tiles_ink: text,
+        text, secondary: g("--halcyon-muted") || g("--secondary-text-color"), border: g("--halcyon-line") || g("--divider-color"),
+        // the sliders start where the theme is, not at 0
+        ...this._measure() };
+    }
+    // a card's corners and border as the theme draws them (its values may be calc() sums, so the browser works them out)
+    _measure() {
+      if (this._measured) return this._measured;
+      // best: a card of this kind on the page, as the theme and Halcyon's styles draw it
+      const tag = String(this._c?.type || "").replace(/^custom:/, ""), find = (root) => {
+        for (const el of root.querySelectorAll("*")) {
+          if (el.localName === tag && el.shadowRoot?.querySelector("ha-card") && !el._c?.look) return el.shadowRoot.querySelector("ha-card");
+          const f = el.shadowRoot && find(el.shadowRoot); if (f) return f;
+        }
+        return null;
+      };
+      const real = tag && find(document.body);
+      if (real) { const cs = getComputedStyle(real); return (this._measured = { corners: px(cs.borderTopLeftRadius, 12), border_width: px(cs.borderTopWidth, 0) }); }
+      const p = document.createElement("div");
+      p.style.cssText = "position:absolute;visibility:hidden;width:0;height:0;border-style:solid;border-radius:var(--ha-card-border-radius, 12px);border-width:var(--ha-card-border-width, 1px)";
+      (this.isConnected ? this : document.body).append(p);
+      const cs = getComputedStyle(p), out = { corners: px(cs.borderTopLeftRadius, 12), border_width: px(cs.borderTopWidth, 1) };
+      p.remove(); return out;
     }
     _changed(value) {
-      const config = { ...value };
+      const config = { ...value }, devPick = {};
+      // Style: keep only what differs from how the card looked when the editor opened (the theme's, or what was set)
+      if (config.look) {
+        const l = { ...config.look }, base = this._lookBase || {}, was = { ...(this._c.look || {}) };
+        delete config.look;
+        for (const d of this._devs || []) { const v = l[d.name]; delete l[d.name]; if (v != null && v !== base[d.name]) (devPick[d.id] ||= {})[d.off ? "off" : "on"] = v; }
+        if (l.preset && PRESETS[l.preset]) Object.assign(l, PRESETS[l.preset][1]);
+        delete l.preset;
+        // a group put back: its settings return to the theme's (dropped from what was set, and from what the fields hold)
+        for (const [title, key] of Object.entries(GROUP_RESET)) {
+          if (!l[key]) continue;
+          for (const [name] of LOOK.find((x) => x[0] === title)[2]) { l[name] = base[name]; delete was[name]; if (name === "accent") delete config.color; if (name === "accent_ink") delete config.color_ink; }
+        }
+        if (l.accent === "") delete config.color;
+        if (l.accent_ink === "") delete config.color_ink;
+        if (l.reset) { delete config.color; delete config.color_ink; }
+        else {
+          const keep = {};
+          for (const [k, v] of Object.entries(l)) {
+            if (k === "reset" || k.startsWith("reset_") || v == null || v === "") continue;
+            const changed = v !== base[k], before = k === "accent" ? config.color : k === "accent_ink" ? config.color_ink : was[k];
+            if (!changed && before == null) continue; // still the theme's
+            if (LOOK_DEF[k] !== undefined && String(v) === String(LOOK_DEF[k])) continue;
+            if (k === "accent") config.color = changed ? v : config.color;
+            else if (k === "accent_ink") config.color_ink = changed ? v : config.color_ink;
+            else keep[k] = k === "weight" ? Number(v) : changed ? v : was[k];
+          }
+          if (Object.keys(keep).length) config.look = keep;
+        }
+      }
       for (const [k, was] of Object.entries(this._keep)) {
         if (Array.isArray(config[k])) config[k] = config[k].map((id) => was.find((x) => idOf(x) === id) ?? id);
       }
-      for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)) delete config[k];
+      if (Object.keys(devPick).length && Array.isArray(config.entities)) config.entities = config.entities.map((x) => {
+        const id = idOf(x), v = devPick[id]; if (!v) return x;
+        const o = { ...(typeof x === "object" ? x : { entity: id }) };
+        // an empty value (Use theme) takes the device's own colour off
+        if (v.on === "") { delete o.color; delete o.busy_color; delete o.color_ink; } else if (v.on) Object.assign(o, { color: v.on, busy_color: v.on, color_ink: inkFor(v.on) });
+        if (v.off === "") { delete o.off_color; delete o.off_color_ink; } else if (v.off) Object.assign(o, { off_color: v.off, off_color_ink: inkFor(v.off) });
+        return Object.keys(o).length === 1 ? id : o;
+      });
+      for (const [k, f] of Object.entries(this._fields)) {
+        if (f.values && k in config) config[k] = f.values[config[k]];
+        if (f.default !== undefined && config[k] === f.default) delete config[k]; // left out means the same
+      }
+      const bare = (o) => Object.fromEntries(Object.entries(o).filter(([, x]) => !(x === "" || x == null || (Array.isArray(x) && !x.length))));
+      for (const k of this._groups || []) {
+        if (plain(config[k])) { config[k] = bare(config[k]); if (!Object.keys(config[k]).length) delete config[k]; }
+        else if (Array.isArray(config[k])) config[k] = config[k].map((x) => (plain(x) ? bare(x) : x));
+      }
+      for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)
+        || (config[k] && typeof config[k] === "object" && !Array.isArray(config[k]) && !Object.keys(config[k]).length && !(k in this._c))) delete config[k];
       this._c = config;
       this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
     }
@@ -4203,12 +4867,27 @@
   if (!window.customStrategies.some((s) => s.type === "halcyon")) window.customStrategies.push({ type: "halcyon", strategyType: "dashboard", name: "Halcyon", description: "Your home in the Halcyon layout: welcome, weather, modes, a card for each room, climate, media and more.", documentationURL: DOCS });
 
   // For bug reports: Halcyon.report() in the browser console lists the versions, the browser and every Halcyon card on the
-  // page with its config and the state of its entities, and copies it. Picture links, tokens, keys, passwords and
-  // locations are left out, so the text is safe to paste into a public issue.
+  // page with its config and the state of its entities, and copies it. Picture links, tokens, keys, passwords,
+  // addresses, locations, links and IP addresses are left out, so the text is safe to paste into a public issue.
   const report = () => {
     const ha = document.querySelector("home-assistant"), h = ha?.hass;
-    const secret = /token|password|passwd|secret|api_?key|entity_picture|access|latitude|longitude|gps|ssid|mac|ip_address|serial|email|stream_source|url$/i;
-    const clean = (o) => JSON.parse(JSON.stringify(o ?? null, (k, v) => (k && secret.test(k) ? "(removed)" : v)));
+    // A name is split into words ("Postal Code", "postalCode" and "postal_code" all give postal_code), and a word
+    // has to match whole, so "mac" removes mac_address but leaves machine_state and macro alone.
+    const norm = (k) => String(k).replace(/([a-z\d])([A-Z])/g, "$1_$2").replace(/[\s-]+/g, "_").toLowerCase();
+    const secret = /(^|[^a-z0-9])(tokens?|password|passwd|secret|api_?key|auth|authorization|cookie|credentials?|entity_picture|latitude|longitude|location|gps|ssid|bssid|mac|ip|host|hostname|serial|email|stream_source|address|thoroughfare|postal_?code|zip|street|media_content_id|urls?|uri|webhook)([^a-z0-9]|$)/;
+    // Values are checked too: a link, a token in text, or an IP address is removed whatever the setting is called.
+    const risky = (v) => typeof v === "string" && /:\/\/|token=|[?&](auth|key|sig|signature|api_?key)=|\b\d{1,3}(\.\d{1,3}){3}\b/i.test(v);
+    const clean = (o) => JSON.parse(JSON.stringify(o ?? null, (k, v) => (k && secret.test(norm(k))) || risky(v) ? "(removed)" : v));
+    // A phone's geocoded location sensor holds the street address in its state, so such a sensor keeps only its name.
+    const place = (id, a) => /geocoded/.test(id) || Object.keys(a || {}).some((k) => /(^|_)(thoroughfare|postal_code|locality|iso_country_code)$/.test(norm(k)));
+    const entity = (id) => {
+      const st = h?.states[id];
+      if (!st) return `${id}: (missing)`;
+      const platform = h.entities?.[id]?.platform;
+      const body = place(id, st.attributes) ? { state: "(removed, an address)", attributes: { friendly_name: st.attributes?.friendly_name }, platform }
+        : { state: st.state, attributes: st.attributes, platform };
+      return `${id}: ${JSON.stringify(clean(body))}`;
+    };
     const cards = [];
     const walk = (root) => { for (const el of root.querySelectorAll("*")) { if (el.localName.startsWith("halcyon-") && el._c) cards.push(el); if (el.shadowRoot) walk(el.shadowRoot); } };
     walk(document);
@@ -4220,11 +4899,18 @@
     for (const c of cards) {
       const ent = [...new Set(c._deps?.() || [])].filter(Boolean).slice(0, 20);
       lines.push(`### ${c.localName}`, "", "```yaml", "# config", JSON.stringify(clean(c._c), null, 2), "# entities",
-        ...ent.map((id) => { const st = h?.states[id]; return `${id}: ${st ? JSON.stringify(clean({ state: st.state, attributes: st.attributes, platform: h.entities?.[id]?.platform })) : "(missing)"}`; }), "```", "");
+        ...ent.map(entity), "```", "");
     }
     if (!cards.length) lines.push("No Halcyon cards on this page.");
     const text = lines.join("\n");
-    navigator.clipboard?.writeText(text).then(() => console.info("Halcyon: the report is copied. Paste it into the issue."), () => {});
+    // The clipboard is missing on plain http pages, and Chrome refuses it while the console has focus. Say so, and
+    // print the report so it can be copied by hand, instead of leaving whatever was on the clipboard to be pasted.
+    const failed = () => {
+      console.warn("Halcyon: the report could not be copied (the page is on plain http, or the console has focus). Run copy(Halcyon.report()) instead, or select the text below and copy it.");
+      console.log(text);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => console.info("Halcyon: the report is copied. Paste it into the issue."), failed);
+    else failed();
     return text;
   };
 
@@ -4307,7 +4993,25 @@
       this._pts = { ...out, n: Date.now() };
       this._paint();
     }
-    _act(act, el) { if (act === "range") { this._range = num(el.dataset.r, 24); this._pts = null; this._paint(); this._load(); } }
+    _act(act, el) {
+      if (act === "range") { this._range = num(el.dataset.r, 24); this._pts = null; this._paint(); this._load(); }
+      if (act === "period") this._period((this._c.data || []).map(item).filter((x) => x.entity)[num(el.dataset.i, 0)]);
+    }
+    // a period of data (today, this week): its total in the title, then what came in and what went out, each with its history
+    _period(x) {
+      if (!x) return;
+      if (this._c.more_info === "home-assistant") return super._more(x.entity);
+      const b = (id) => { const s = this._s(id), u = s?.attributes.unit_of_measurement; return SIZE[u] ? num(s.state) * SIZE[u] : NaN; };
+      const name = x.name || this._name(x.entity), d = b(x.entity), u = x.upload ? b(x.upload) : NaN;
+      const t = (Number.isFinite(d) ? d : 0) + (Number.isFinite(u) ? u : 0);
+      // as the tiles write them: two decimals under 10, one under 100
+      const dec = (v) => { let y = Math.abs(v); while (y >= 1000) y /= 1000; return y < 10 ? 2 : y < 100 ? 1 : 0; };
+      const gb = (v) => { const k = ["B", "kB", "MB", "GB", "TB", "PB"]; let i = 0, y = Math.abs(v); while (y >= 1000 && i < k.length - 1) { y /= 1000; i++; } return `${fmt(y, dec(v))} ${k[i]}`; };
+      const key = `${x.entity} ${x.upload || ""} ${name}`.toLowerCase(), hours = /month/.test(key) ? 24 * 31 : /week/.test(key) ? 168 : 24;
+      const one = (id, v) => { const u = this._s(id)?.attributes.unit_of_measurement; return SIZE[u] ? { format: "bytes", scale: SIZE[u], unit: "", precision: Number.isFinite(v) ? dec(v) : 1 } : {}; };
+      popup(x.entity, { card: "sensor", title: name, title_icon: "mdi:swap-vertical", subtitle: Number.isFinite(d) || Number.isFinite(u) ? `${gb(t)} in all` : "", name: "Received", icon: "mdi:arrow-down", hours, ...one(x.entity, d),
+        also: x.upload ? [{ entity: x.upload, name: "Sent", icon: "mdi:arrow-up", ...one(x.upload, u) }] : [], footer: false });
+    }
     // download and upload as two lines on one scale
     _chart(tall) {
       const c = this._c, d = [...(this._pts?.[c.download] || [])], u = c.upload ? [...(this._pts?.[c.upload] || [])] : [];
@@ -4346,8 +5050,8 @@
       const c = this._c, b = (id) => { const x = this._s(id), u = x?.attributes.unit_of_measurement || "B", v = num(x?.state); return x && Number.isFinite(v) && SIZE[u] ? v * SIZE[u] : NaN; };
       const mb = (bps) => { const m = bps / 1e6; return Number.isFinite(m) ? fmt(m, m < 1 ? 2 : m < 10 ? 1 : 0) : "–"; };
       const sz = (x) => { if (!Number.isFinite(x)) return ["–", ""]; const [u, f] = x >= 1e12 ? ["TB", 1e12] : x >= 1e9 ? ["GB", 1e9] : x >= 1e6 ? ["MB", 1e6] : ["kB", 1e3]; const y = x / f; return [fmt(y, y < 10 ? 2 : y < 100 ? 1 : 0), u]; };
-      const rows = (c.data || []).map(item).filter((x) => x.entity).map((x) => { const d = b(x.entity), u = b(x.upload), has = Number.isFinite(d) || Number.isFinite(u), t = (Number.isFinite(d) ? d : 0) + (Number.isFinite(u) ? u : 0), [n, un] = has ? sz(t) : ["–", ""];
-        return `<button class="tt" data-act="more" data-e="${esc(x.entity)}"><span>${esc(x.name || this._name(x.entity))}</span><div class="v"><b class="disp">${n}</b><em>${un}</em></div>
+      const rows = (c.data || []).map(item).filter((x) => x.entity).map((x, i) => { const d = b(x.entity), u = b(x.upload), has = Number.isFinite(d) || Number.isFinite(u), t = (Number.isFinite(d) ? d : 0) + (Number.isFinite(u) ? u : 0), [n, un] = has ? sz(t) : ["–", ""];
+        return `<button class="tt" data-act="period" data-i="${i}"><span>${esc(x.name || this._name(x.entity))}</span><div class="v"><b class="disp">${n}</b><em>${un}</em></div>
           <div class="split ${!has || t <= 0 ? "none" : ""}"><i style="flex:${Number.isFinite(d) ? d : 0} 1 0"></i>${x.upload ? `<i style="flex:${Number.isFinite(u) ? u : 0} 1 0"></i>` : ""}</div>
           <div class="tdl"><span class="d"><ha-icon icon="mdi:arrow-down"></ha-icon>${sz(d).join(" ")}</span>${x.upload ? `<span class="u"><ha-icon icon="mdi:arrow-up"></ha-icon>${sz(u).join(" ")}</span>` : ""}</div></button>`; }).join("");
       const sd = this._bps(c.download), su = c.upload ? this._bps(c.upload) : NaN;
@@ -4477,13 +5181,13 @@
     .n-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:calc(12px * var(--halcyon-gap, 1)); }
     .n-t { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:calc(16px * var(--halcyon-pad, 1)); min-width:0; display:grid; gap:8px; align-content:start; }
     .n-t > span { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); } .n-t > span i { width:9px; height:9px; border-radius:50%; }
-    .n-v { display:flex; align-items:baseline; gap:6px; min-width:0; } .n-v b { font-size:30px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .n-v { display:flex; align-items:baseline; gap:6px; min-width:0; } .n-v b { font-size:clamp(24px, 5.4cqi, 30px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .n-v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-pa { display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; }
     .n-t i.dl { background:var(--halcyon-accent, var(--primary-color)); } .n-t i.ul { background:var(--halcyon-teal, #5ec4b6); }
     .n-plot { height:clamp(160px, 26vh, 260px); margin:6px 0 20px; }
     @container (max-width: 560px) { .n-card { padding:calc(18px * var(--halcyon-pad, 1)); } .n-grid { grid-template-columns:1fr 1fr; gap:8px; } .n-grid > .n-t:nth-child(3):last-child { grid-column:1 / -1; }
-      .n-v b { font-size:24px; } .n-head:has(.n-run) h2 { flex-basis:100%; } .n-head .n-run { margin-left:auto; } }
+      .n-head:has(.n-run) h2 { flex-basis:100%; } .n-head .n-run { margin-left:auto; } }
     .totals { gap:12px; container-type:inline-size; }
     /* wide: the label on top and a bigger number, three across */
     @container (min-width: 461px) { .totals .tg { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; } .totals .tt { grid-template-columns:1fr; gap:14px; padding:calc(16px * var(--halcyon-pad, 1)); }
@@ -4501,7 +5205,8 @@
     .split.none i { flex:1 !important; background:transparent; border:1.5px dashed color-mix(in srgb, currentColor 12%, transparent); } .split.none i + i { display:none; }
     .tdl { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; --mdc-icon-size:14px; }
     .tdl span { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; } .tdl .d ha-icon { color:var(--halcyon-accent, var(--primary-color)); }
-    .lkr { display:flex; align-items:center; gap:12px; padding:12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); text-align:left; }
+    /* the same quiet wash as the link rows of a device panel (All statistics), so it reads on any card colour */
+    .lkr { display:flex; align-items:center; gap:12px; padding:12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); text-align:left; }
     .lkr .ic { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
     .lkr .tx { flex:1; display:flex; flex-direction:column; min-width:0; } .lkr .tx b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .lkr .tx small { font-size:13px; } .lkr .chev { opacity:.5; }
     .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
@@ -4655,13 +5360,14 @@
     ha-card:has(.pg) { container-type:inline-size; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; overflow:visible; }
     .pg { display:grid; grid-template-columns:minmax(0, 1fr); gap:calc(18px * var(--halcyon-gap, 1)); align-items:start; }
     @container (min-width:880px) { .pg:not(.one) { grid-template-columns:minmax(0, 1fr) minmax(340px, 32%); }
-      /* side by side, both stay in view: the page fits the window and a long panel scrolls inside itself */
-      .pg:not(.one) > .mm { height:auto; align-self:start; position:sticky; top:calc(var(--header-height, 56px) + 40px); }
-      .pg:not(.one):not(.long) > .side { position:sticky; top:calc(var(--header-height, 56px) + 40px); max-height:calc(100dvh - 176px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; border-radius:calc(28px * var(--halcyon-round, 1)); } }
-    .mm { display:flex; flex-direction:column; gap:calc(16px * var(--halcyon-gap, 1)); min-width:0; padding:calc(22px * var(--halcyon-pad, 1)); box-sizing:border-box; }
-    /* a phone: a button with a name goes to its own line under the title, so the title and status keep the width */
-    @media (max-width:640px) { .hd { flex-wrap:wrap; row-gap:12px; } .hd:has(> .pb:not(.round):not(.pill)) > div { flex-basis:calc(100% - 80px); } .hd > .pb:not(.round):not(.pill) { order:3; height:34px; padding:0 12px; font-size:13px; gap:6px; --mdc-icon-size:16px; }
-      .mm { padding:calc(16px * var(--halcyon-pad, 1)); } .mm .slot.flat { margin:calc(-16px * var(--halcyon-pad, 1)) calc(-16px * var(--halcyon-pad, 1)) !important; } }
+      /* side by side, both stay in view: the page fits the window and a long panel scrolls inside itself. They stick just under
+         the header, higher than where the view starts, so at rest neither is pushed down and both columns start level */
+      .pg:not(.one) > .mm { height:auto; align-self:start; position:sticky; top:calc(var(--header-height, 56px) + 8px); }
+      .pg:not(.one):not(.long) > .side { position:sticky; top:calc(var(--header-height, 56px) + 8px); max-height:calc(100dvh - var(--header-height, 56px) - 40px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; border-radius:calc(28px * var(--halcyon-round, 1)); } }
+    .mm { --mp:calc(clamp(16px, 1.6cqi + 10px, 22px) * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(16px * var(--halcyon-gap, 1)); min-width:0; padding:var(--mp); box-sizing:border-box; }
+    /* a narrow card: a button with a name goes to its own line under the title, so the title and status keep the width */
+    @container (max-width:600px) { .hd { flex-wrap:wrap; row-gap:12px; } .hd:has(> .pb:not(.round):not(.pill)) > div { flex-basis:calc(100% - 80px); } .hd > .pb:not(.round):not(.pill) { order:3; height:34px; padding:0 12px; font-size:13px; gap:6px; --mdc-icon-size:16px; }
+      .mm .slot.flat { margin:calc(-1 * var(--mp)) !important; } }
     .hd { display:flex; align-items:center; gap:14px; } .hd > div { flex:1; display:flex; flex-direction:column; min-width:0; } .hd b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.25; }
     .hd small, .hd span { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .sq { flex:none; width:48px; height:48px; display:grid; place-items:center; border-radius:calc(15px * var(--halcyon-round, 1));
@@ -4679,7 +5385,7 @@
     .slot.asp { height:auto; aspect-ratio:var(--pg-aspect); }
     /* one column (a phone): with aspect (such as 16/9) the card takes that shape, else 62% of the screen's height (at least 380px) */
     @container (max-width:879px) { .slot.asp:not(.flat) { height:auto !important; } .slot:not(.flat):not(.asp) { height:62vh !important; min-height:380px; } }
-    .slot.flat { height:auto; background:none; border-radius:0; overflow:visible; margin:0 calc(-22px * var(--halcyon-pad, 1)) calc(-22px * var(--halcyon-pad, 1)); }
+    .slot.flat { height:auto; background:none; border-radius:0; overflow:visible; margin:0 calc(-1 * var(--mp, 22px)) calc(-1 * var(--mp, 22px)); }
     .slot.flat > * { height:auto; --halcyon-flat:1; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-border-width:0; --ha-card-box-shadow:none; --ha-card-backdrop-filter:none; }
     .side { display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); } .side > * { display:block; }
     /* joined: the panel and the cards under it read as one card, as sections of it */
@@ -4713,6 +5419,70 @@
     ["halcyon-network-card", NetworkCard, "Halcyon Network", "Download and upload now with a line of the last hours, ping, speed test and data used. Make it a whole network page with detail: true."],
     ["halcyon-vacuum-card", VacuumCard, "Halcyon Vacuum", "A robot vacuum's status, battery and buttons."],
   ];
+  // Style options a card has nothing to show with: left out of its editor
+  WelcomeCard.noLook = (c) => (c.phone_head ? [] : ["accent_ink"]); // only the phone header has text on the accent
+  WeatherCard.noLook = ["accent_ink"];
+  SensorCard.noLook = ["accent_ink", "roundness"];
+  AgendaCard.noLook = ["accent_ink", "roundness"];
+  CameraCard.noLook = ["tiles", "tiles_ink"];
+  // cards with parts that turn on and off: Style groups their colours by state, and the preview can show each state
+  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, ControlCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
+  RoomCard.kindColors = DevicesCard.kindColors = true;
+  RoomCard.deviceColors = DevicesCard.deviceColors = true;
+  // Ready-made setups: the cards the Home layout and the example pages use, under their own names in Add card. Each is only a
+  // starting point for a card above (it saves as that card), filled in from your own devices where it can find them.
+  const pick = (hass, domain, re, not) => Object.keys(hass?.states || {}).find((id) => id.startsWith(domain + ".") && re.test(id) && !(not && not.test(id)));
+  const piHole = (hass) => {
+    const sw = pick(hass, "switch", /pi_?hole/), sensor = (re, not) => pick(hass, "sensor", new RegExp(`pi_?hole.*${re.source}`), not);
+    const pihole = { queries: sensor(/queries/, /cached|forward|unique/), ads: sensor(/ads_blocked|blocked/, /percent|domains/), percent: sensor(/percent/), cached: sensor(/cached/), domains: sensor(/domains/) };
+    for (const k of Object.keys(pihole)) if (!pihole[k]) delete pihole[k];
+    return { entity: sw, pihole };
+  };
+  // data used: download and upload sensors for today, this week and this month, paired by period
+  const dataUsed = (hass) => {
+    const all = Object.keys(hass?.states || {}).filter((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "data_size");
+    return [["today", "Today"], ["week", "This week"], ["month", "This month"]].map(([k, name]) => {
+      const of = all.filter((id) => id.includes(k)), up = of.find((id) => /upload|sent|tx\b|_out/.test(id)), down = of.find((id) => id !== up && /download|receiv|recv|rx\b|_in\b/.test(id)) || of.find((id) => id !== up);
+      return down ? { entity: down, ...(up ? { upload: up } : {}), name } : null; }).filter(Boolean);
+  };
+  const netNow = (hass) => { const s = NetworkCard.getStubConfig(hass); delete s.type; return s; };
+  const piPanel = (hass) => ({ type: "custom:halcyon-control-card", ...piHole(hass), sections: ["pi_hint", "pi_tiles", "pi_chart", "pi_lists"] });
+  const piSide = (hass) => { const p = piHole(hass); return { ...p, sections: ["buttons", "pi_devices", "pi_answers", "pi_types"], buttons_title: "Pause blocking for",
+    buttons: [["5 min", "00:05:00"], ["30 min", "00:30:00"], ["1 hour", "01:00:00"]].map(([name, duration]) => ({ name, icon: "mdi:pause", action: "pi_hole.disable", ...(p.entity ? { entity: p.entity } : {}), data: { duration } })) }; };
+  const server = (hass) => {
+    const tile = (re, name, color) => { const e = pick(hass, "sensor", re); return e ? { entity: e, name, art: "ring", color, precision: 0 } : null; };
+    const tiles = [tile(/processor_use|cpu_(usage|use|percent|load)/, "CPU", "blue"), tile(/memory_(use_percent|usage)/, "Memory", "teal"), tile(/disk_(use_percent|usage)/, "Disk", "pink")].filter(Boolean);
+    tiles.push({ count: { domain: "update", state: "on" }, name: "Updates", icon: "mdi:arrow-up-circle-outline", zero: "All up to date", foot: "Ready to install" });
+    return { type: "custom:halcyon-control-card", entity: tiles[0]?.entity || pick(hass, "update", /./), name: "Home server", sections: ["tiles", "updates"], tiles, updates: true };
+  };
+  const netTotals = (hass) => ({ type: "custom:halcyon-network-card", name: "Network", style: "totals", ...netNow(hass), data: dataUsed(hass) });
+  const READY = [
+    ["halcyon-all-devices", DevicesCard, "Halcyon All devices", "Every device as large tiles with a switch and readings, three to a row, as in the Home layout.",
+      () => ({ type: "custom:halcyon-devices-card", title: "All devices", style: "large", tabs: false, search: false, columns: 3, rows: 2 })],
+    ["halcyon-home-greeting", WelcomeCard, "Halcyon Home greeting", "The Home layout's greeting: the date, a summary of your home, and what's playing or paused on your TVs.",
+      (hass) => ({ type: "custom:halcyon-welcome-card", media: stub(hass, ["media_player"]).slice(0, 4), weather: stub(hass, ["weather"])[0] })],
+    ["halcyon-wall-clock", WelcomeCard, "Halcyon Wall clock", "A big clock with the date and a greeting, for a tablet on the wall.",
+      (hass) => ({ type: "custom:halcyon-welcome-card", clock: true, weather: stub(hass, ["weather"])[0] })],
+    ["halcyon-compact-weather", WeatherCard, "Halcyon Compact weather", "Today's weather on its sky in one short card, without the next five days.",
+      (hass) => ({ type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0], forecast: false })],
+    ["halcyon-network-totals", NetworkCard, "Halcyon Network totals", "The speed now, and the data used today, this week and this month, split into download and upload.", netTotals],
+    ["halcyon-network-page", NetworkCard, "Halcyon Network page", "A whole page about your network: speed, ping, speed tests, traffic over time and data used. Best in a panel view.",
+      (hass) => { const sp = (re) => pick(hass, "sensor", re);
+        const c = { type: "custom:halcyon-network-card", detail: true, style: "cards", ...netNow(hass), latency: sp(/ping|latency/), speedtest_download: sp(/speedtest.*down/), speedtest_upload: sp(/speedtest.*up/), speedtest_ping: sp(/speedtest.*ping/), data: dataUsed(hass), grid_options: { columns: "full" } };
+        for (const k of Object.keys(c)) if (c[k] == null) delete c[k];
+        return c; }],
+    ["halcyon-ad-blocking", ControlCard, "Halcyon Ad blocking", "Pi-hole at a glance: what was blocked today, requests by the hour, and the sites blocked most.", piPanel],
+    ["halcyon-ad-blocking-page", PageCard, "Halcyon Ad blocking page", "A whole Pi-hole page: today's numbers, the chart and top lists, with pause buttons and the busiest devices beside them.",
+      (hass) => { const p = piHole(hass); return { type: "custom:halcyon-page-card", title: "Ad blocking", subtitle: "Pi-hole", icon: "mdi:shield-check-outline", ...(p.entity ? { entity: p.entity, button: { entity: p.entity, style: "pill" } } : {}),
+        card: piPanel(hass), flat: true, side: piSide(hass), joined: true, long: true, grid_options: { columns: "full" } }; }],
+    ["halcyon-server", ControlCard, "Halcyon Server", "A home server's load (CPU, memory, disk) and the updates waiting to install.", server],
+    ["halcyon-server-page", PageCard, "Halcyon Server page", "A whole page for your server: its load and updates on the left, and your network's speed and data used on the right.",
+      (hass) => ({ type: "custom:halcyon-page-card", title: "Home server", icon: "mdi:server", card: server(hass), flat: true, more: [netTotals(hass)], joined: true, grid_options: { columns: "full" } })],
+  ];
+  for (const [tag, base, name, description, make] of READY) {
+    if (!customElements.get(tag)) customElements.define(tag, class extends base { static getStubConfig(hass) { return make(hass); } });
+    CARDS.push([tag, customElements.get(tag), name, description]);
+  }
   window.customCards = window.customCards || [];
   for (const [tag, cls, name, description] of CARDS) {
     if (!customElements.get(tag)) customElements.define(tag, cls);

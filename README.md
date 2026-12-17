@@ -28,7 +28,7 @@ The YAML for each one is in **[Example layouts](docs/layouts.md)**. Copy it and 
 ## What you get
 
 - **Ten themes**, each with a light and a dark mode: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and Night.
-- **Nineteen cards**, each with a visual editor. You'll find them under **Add card**.
+- **Nineteen cards**, each with a [visual editor](docs/visual-editor.md) that covers nearly every option, colours and spacing included. You'll find them under **Add card**, along with [ready-made setups](docs/cards.md#ready-made-setups) such as the Home layout's All devices section.
 - **Device panels** for air conditioners, heaters, fans, purifiers, TVs and vacuums, with the controls each device has. You can build your own from blocks.
 - **The Halcyon pop-up**, which opens those panels when you tap a device. Use it from any card, or turn it on everywhere.
 - **Two ready-made dashboards** that build themselves from your areas and devices.
@@ -64,6 +64,7 @@ To install without a GitHub account, download the zip from the [latest release](
 | --- | --- |
 | [Build the Home layout](docs/home-layout.md) | The dashboard at the top of this page, step by step, without YAML |
 | [Example layouts](docs/layouts.md) | Four dashboards to copy: a wall tablet, a phone, a column per room, energy and cameras |
+| [The visual editor](docs/visual-editor.md) | Every card's form: the preview sizes, Style, and lists you edit as rows |
 | [Cards](docs/cards.md) | All nineteen cards and their options |
 | [The six-device card](docs/devices-card.md) | The All devices card from the Home layout, option by option |
 | [Device panels](docs/device-panels.md) | The full panel for one device, and how to build your own |
@@ -148,7 +149,7 @@ Halcyon loads as three small scripts and a style sheet, compressed, that your br
 
 ## Something not working?
 
-Open the dashboard, open the browser console and run `Halcyon.report()`. It copies the versions, your browser and each card's settings and device states, with tokens, keys and locations removed. Paste it into a [new issue](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml). [When a card doesn't work](docs/reporting-problems.md) walks you through it.
+Open the dashboard, open the browser console and run `Halcyon.report()`. It copies the versions, your browser and each card's settings and device states, with tokens, keys, addresses, locations and links removed. Paste it into a [new issue](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml). [When a card doesn't work](docs/reporting-problems.md) walks you through it.
 
 ## Questions, ideas and your dashboards
 

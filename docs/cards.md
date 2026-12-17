@@ -1,8 +1,11 @@
 # Cards
 
-Halcyon has nineteen cards. Each has a visual editor: press **Add card** and type "Halcyon". [Edit any card](home-layout.md#4-edit-any-card) shows what the editor looks like. In the editor each option has a line of help under it, and the less used ones fold away in groups. A setting the form can't show as a field, such as a background for each part of the day, opens as a small YAML box, so editing never loses it. This page lists what each card shows and the options you'll reach for first, then the options every card shares.
+Halcyon has nineteen cards. Each has a visual editor: press **Add card** and type "Halcyon". Every option on this page is in the form, with a line of help under it, and the rarer ones are under **More settings** at the end. [The visual editor](visual-editor.md) shows how the form works: the jump bar, the preview at **Mobile**, **Tablet**, **Desktop** and **Wide** sizes, the **Style** part, and lists you edit as rows. A screen-size rule under **Visibility** shows as ticks when it uses Home Assistant's own sizes.
+
+This page lists what each card shows and the options you'll reach for first, then the options every card shares.
 
 - [All cards](#all-cards)
+- [Ready-made setups](#ready-made-setups)
 - [Readings](#readings)
 - [Options every card takes](#options-every-card-takes)
 - [The remote](#the-remote)
@@ -42,6 +45,25 @@ Related: [Device panels](device-panels.md), [The Halcyon pop-up](popup.md), [The
 | `halcyon-camera-card` | A still that refreshes every 10 seconds, or the live stream with `live: true`. Tap for the live view | `entity`, `live`, `title`, `subtitle` |
 
 Most cards also take `name`. Lists of entities take plain IDs, or `{entity, name, icon}` to rename a device or change its icon.
+
+## Ready-made setups
+
+The cards on the Home layout and on the example pages are ordinary Halcyon cards with a few settings changed. To add one on its own, search for its name under **Add card**. It fills in what it can from your own devices, and saves as the card in brackets, so you can change anything after.
+
+| Name in Add card | What you get |
+| --- | --- |
+| Halcyon All devices | The **All devices** section of the Home layout: large tiles, three to a row, no room tabs or search (Devices) |
+| Halcyon Home greeting | The Home layout's greeting, with your TVs under **Continue watching** (Welcome) |
+| Halcyon Wall clock | A big clock with the date, for a wall tablet (Welcome) |
+| Halcyon Compact weather | Today's weather without the next five days (Weather) |
+| Halcyon Network totals | Speed now and data used today, this week and this month (Network) |
+| Halcyon Network page | A whole page about your network (Network) |
+| Halcyon Ad blocking | Pi-hole's numbers, chart and top lists (Control) |
+| Halcyon Ad blocking page | The same, as a page with pause buttons and the busiest devices beside it (Page) |
+| Halcyon Server | CPU, memory and disk from the System Monitor integration, and updates waiting (Control) |
+| Halcyon Server page | The server on the left and your network on the right (Page) |
+
+Data used needs sensors that count bytes and have "today", "week" or "month" in their ID, such as the ones the Utility Meter helper makes. The ad blocking cards need the Pi-hole integration. If a device is missing, the card says what to pick.
 
 ## Readings
 
@@ -85,11 +107,45 @@ To build the six-tile card from the Home layout, with a line under each name and
 
 ```yaml
 color: "#ff8a65"              # this card's accent: tiles that are on, buttons, bars
-color_ink: "#1a1a1a"          # text on that accent
+color_ink: "#1a1a1a"          # text on that accent (left out: dark or light, whichever reads better)
 more_info: home-assistant     # open Home Assistant's pop-up instead of Halcyon's
+look:                         # this card's own look; every key is optional
+  background: "#20304a"       # card background
+  tiles: "#2a3b57"            # the tiles, fields and boxes inside it (on a card with on and off: tiles that are off)
+  tiles_ink: "#f2f4f8"        # text and icons on those tiles
+  text: "#f2f4f8"
+  secondary: "#a9b3c4"        # labels, hints and states
+  border: "#3a4a66"
+  border_width: 1             # px
+  corners: 16                 # the card's corners, px
+  roundness: 60               # the corners inside it (tiles, buttons, fields), % of the theme's
+  padding: 120                # space inside the card, % of the theme's
+  spacing: 80                 # space between tiles and rows, % of the theme's
+  shadow: soft                # none, soft or lifted
+  font: geometric             # system, rounded, geometric, mono or dot
+  weight: 100                 # -200 to 200: lighter or bolder than the theme
+  scale: 110                  # the whole card, %
 css: |                        # your own styles for this card, no card-mod needed
   .tog { border-radius: 8px; }
 ```
+
+The Room and Devices cards also take a colour for each kind of device, while on and while off, and a colour for one device:
+
+```yaml
+look:
+  kind_climate: "#d35400"     # heating and cooling while on; also kind_fan, kind_vacuum, kind_media, kind_lock
+  kind_climate_off: "#5a1d1d" # the same kinds while off: kind_fan_off, kind_vacuum_off and so on
+entities:
+  - entity: switch.camera
+    color: "#f97316"          # this tile while on
+    busy_color: "#f97316"     # while its status line says something (Devices card; the form sets both)
+    off_color: "#1e3a8a"      # this tile while off
+    # color_ink and off_color_ink set the text on them; left out, it is picked to stay readable
+```
+
+Style > When on and When off set all of these from the form (see [The visual editor](visual-editor.md#colours-for-each-kind-and-each-device)).
+
+You don't need YAML for any of this. Every card's editor has a **Style** part with Colours, Shape and spacing, and Text, which set the same keys. Each setting changes the theme's own values inside that one card, so all of its parts (tiles, bars, buttons, texts) follow. Anything you leave alone keeps following the theme, in light and dark. [The visual editor](visual-editor.md#style) has the details.
 
 ## The remote
 

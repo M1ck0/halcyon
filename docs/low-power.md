@@ -82,4 +82,4 @@ Nothing is built yet; these settle the design for when it is.
 3. Tactile, Dot and Monochrome lose their heavy effects in lite only where measurement shows they are too heavy.
 4. The redraw throttle is lite only.
 5. Yes: split the pop-up and editors out of the main file, as its own change first.
-6. No more sky video: the welcome and weather cards show the still picture only, for everyone. This also removes cost 2 and most of cost 1 above for all devices.
+6. The sky video stays as an option. In lite the welcome and weather cards always show the still picture, never the video, which removes cost 2 and most of cost 1 above on low-end devices. (Corrected 2026-12-17: an earlier note said the video goes for everyone.)
