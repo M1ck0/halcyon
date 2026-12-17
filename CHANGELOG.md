@@ -4,6 +4,11 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Docs
+
+- **An accessibility statement** in [ACCESSIBILITY.md](ACCESSIBILITY.md): what Halcyon aims for, what works by keyboard today, the barriers we know about with workarounds, and how to report one. A new issue form, **Accessibility barrier**, asks for what's needed without asking about disabilities.
+- **The pull request checklist** asks for a keyboard check, a focus ring, names for controls, and reduced motion.
+
 ## 1.4.0 (2026-12-17)
 
 ### First install
