@@ -130,4 +130,8 @@ customElements.whenDefined("hui-root").then(() => {
     if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
     m.hass = this.hass;
   };
+  // A header already on screen when this file loads would otherwise wait for its next redraw, which comes only when
+  // some device changes (10 seconds or more in a quiet home): redraw the ones there now
+  const find = (n, out = []) => { for (const el of n.querySelectorAll("*")) { if (el.localName === "hui-root") out.push(el); else if (el.shadowRoot) find(el.shadowRoot, out); } return out; };
+  for (const r of find(document)) r.requestUpdate?.();
 });

@@ -4,6 +4,103 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Docs
+
+- **A new guide to the visual editor**: the jump bar, the preview sizes, Style, lists you edit as rows, and what still needs YAML.
+- **New screenshots of the editor** in Halcyon Modern: adding the dashboard, its settings, Take control, edit mode, the Devices card's form, and the Welcome card's form on a tablet.
+- **New pictures of the four layouts**: the wall tablet, phones, rooms and control room.
+- **New theme galleries**: the home page, cards, pop-ups and Home Assistant's own pages in all ten themes, light and dark, on a computer and a phone.
+
+### Bug reports
+
+- **`Halcyon.report()` leaves out more.** Addresses, locations, host names, links, IP addresses and media IDs are removed now, under any name ("Postal Code", `postalCode` or `postal_code`), and so is any text with a link or `token=` in it. A phone's geocoded location sensor shows only its name, since its state is the street address.
+- **Fewer settings removed by mistake.** A name has to match a whole word, so `mac` removes `mac_address` but keeps `machine_state` and `macro`, and `accessory_mode` stays.
+- **It says when it can't copy.** On plain `http://` pages, or while the console has focus, it warns, prints the report to copy by hand and suggests `copy(Halcyon.report())`, instead of leaving the old clipboard to be pasted.
+- **The issue form:** the report no longer shows half as code and half as page, it is optional for problems only in the phone or tablet app, and a new field takes the app version and the phone or tablet model.
+
+### Editing cards
+
+- **Every option is in the editor.** Each card's editor ends with **More settings**: every other option the card reads (pop-ups, custom CSS, colour, tariffs, header buttons, titles), as a switch, a number, a text box or a small YAML box. No option needs the code editor anymore.
+- **Switches show what the card does.** An option that is on when left out (Weather video, Next five days, Search field) shows as on, and turning it back on leaves it out of the YAML again. "A tab for each room" is a choice: Always, Only on a phone or Never.
+- **The preview is the real size.** The preview draws the card at the width it has on the page and scales it to fit, so a card that shows 3 tiles a row on the page shows 3 in the preview too, at its own height. **Mobile**, **Tablet**, **Desktop** and **Wide** above it switch between Home Assistant's own screen sizes, the same as the Screen condition: under 768 px, 768 to 1023, 1024 to 1279, and 1280 and up. Each shows a typical screen of its size (390, 820, 1200, 1600 px, less the sidebar), or your own screen's width when you are on that size; the tooltip says which.
+- **Editing on a phone:** the preview sits above the form, at a little under half the screen, with the whole card scaled into it, and the page buttons step aside so Home Assistant's own tab bar (with "+") is the only one at the bottom. Beside the form on a wider screen, the preview is never taller than the dialog.
+- **Long YAML boxes scroll inside themselves** in the editor instead of making the form several screens long.
+
+### Editing a dashboard
+
+- **The page you are on can be edited again.** Its tab holds a drag handle and a pencil (the page's settings); both were drawn in the accent colour on the accent pill, so they could not be seen. They now take the pill's text colour, on a phone, a tablet and a wide screen.
+- **Calmer frames.** Sections are framed by a soft solid line tinted with the theme's accent instead of dashes, and the frame firms up under the pointer or while a card in it has keyboard focus. The title and badge area matches.
+- **Buttons say what they do.** "Add card" is a full-width button at the end of each section and "Create section" shows its name, both in your language (taken from Home Assistant's own label), instead of a lone "+" or icon. "Add title" and "Add badge" read in the theme's text colour.
+- **Bigger targets.** A section's move handle and menu are 34px round buttons, a card's menu 36px, the card pencil 44px.
+- **Keyboard:** a focused card shows a solid accent frame with a ring (Home Assistant removes the outline); the add buttons, page tabs and section menus show a focus ring too.
+- **Fonts follow the theme everywhere in edit mode.** "Add title", "Add badge" and "Add footer" were drawn in Arial.
+- **Readable hints on dark themes.** Field hints ("This value will become part of the URL"), the small "Icon" or "Area" label above a picked value and a radio under the pointer used Home Assistant's light-page greys; they take the theme's muted colour now. Inactive tabs in the editors and the preview size switch use the theme's second text colour instead of its muted one. Checked: no text in the page, view, card, section or Add card dialogs below 4.5:1 in Halcyon Night and Modern; the tabs and the preview switch at 6.7:1 or more in all ten themes.
+- **Phones:** the page bar scrolls under a soft fade at its end instead of cutting the last tab in half.
+- **The dashboard's name while editing** ends in "…" when long, with its pencil (rename) whole after it, instead of the pencil being cut off.
+- **The arrow to more tabs** shows its chevron (Home Assistant drew it in a transparent colour, an empty circle), sits centred in the bar and frosts the tab names that scroll under it.
+
+### Layout
+
+- **Sizes follow the space, not the screen.** Paddings and big numbers (energy, power, network, weather, the control and page cards) scale smoothly with the card's width (`clamp()` and container units) instead of jumping at one screen width; the power card's two columns fold to one when they don't fit; the page card moves its header button under the title when the card, not the screen, is narrow. Checked at 360, 430, 600, 820 and 1440px.
+- **The devices card grows on any narrow section** (a phone, or the phone preview), so it never scrolls inside itself and traps the page's scroll.
+- **Tablets:** a one-column section left alone on the last row, after a full-width one, takes the whole row instead of half.
+
+### Fixes
+
+- **The devices card's switch turns an air conditioner or thermostat on and off** (back in the mode it had), and starts a vacuum or sends it home, instead of opening the details.
+- **Style any card without YAML.** Every card's editor has a **Style** section:
+  - **Colours:** accent, text on the accent, card background, tiles and fields, text, secondary text and border.
+  - **Shape and spacing:** card corners, inner corners, padding, spacing, border width and shadow.
+  - **Text:** font, weight and size.
+  - **Back to the theme's look** clears it all.
+  - **Start from:** Compact, Airy, Flat, Outlined, Soft and round, or Bold sets a few settings at once; change any of them after.
+  - Each of the three groups can go back to the theme's on its own.
+- **A modern editor.** The card editors and settings take the clean, quiet shape of today's UI kits, in each theme's own colours, corners and weights:
+  - Text fields, pickers and dropdowns are outlined boxes on a faint fill, with a soft accent ring when focused.
+  - A list of entities (Devices, Chips) is one bordered box with a hairline between rows; "Add entity" is a dashed row below it.
+  - Switches are a compact pill (the accent when on); sliders have a 6px track and a knob outlined in the accent; number boxes sit level with their slider.
+  - Groups are cards with a hairline; Config, Visibility and Layout are a segmented control; Cancel is an outlined button beside Save.
+  - Dropdown menus are a panel with rounded rows and a check beside the chosen one.
+  - Settings sit closer together.
+- **Almost every setting has a field.** Settings that used to need the code editor are now fields in the visual editor:
+  - Lists, such as a panel's buttons, bars, alerts, links, ranked lists and boxes, show as rows you add, edit, drag and delete. A plain entity ID in such a list becomes `{entity: ...}`, which means the same.
+  - Settings that hold a few values, such as the energy tariff, the cost sensors, the page's header button, the remote's keys, the weather videos, the welcome card's play action and phone summary, open as a group of fields.
+  - The device panel's editor has a "Your own blocks" group, and its camera and icon sit under Linked devices.
+  - The page card's shape is a list (16/9, 4/3 and more, or your own), and the network card's look is a list.
+  - A value richer than its fields, such as a key that runs a script, still opens in YAML, so nothing is lost.
+  - A tariff price typed in the editor works like a number.
+- **Colour fields side by side have room to breathe.** Two colours on a row sit further apart, and the quick colours under each fit on one line, so it's clear which dots belong to which colour.
+- **The Network card's Today, This week and This month open the whole period.** The pop-up used to show only the download sensor, in GiB with six decimals and under its raw ID. It now has the period's name and total, then what was received and sent, each with its history, written the same way as on the tile.
+- **Style on and off.** Cards with things that turn on and off group their colours into **When on** and **When off**, and off tiles can have their own text colour. The preview can show the card with everything on or everything off (**Now**, **On**, **Off**), without touching your devices.
+- **A colour for each kind of device.** On the Room and Devices cards, Style > When on > Each kind sets the colour of heating, fan, vacuum, TV and lock tiles. Before, those colours were fixed. The Room and Devices cards add **Each device**, a colour for a single tile, and both now reach tiles that show a status line, which kept their own colour before.
+- **Colours while off.** Style > When off now has Each kind and Each device too, so a tile can have one colour while on and another while off. The Off preview shows every tile off, even one with a status line.
+- **The editor preview stays steady.** While you drag a colour, other tiles no longer flash a different colour or briefly show their real state.
+- **Use theme takes a device's colour off.** In Each device, Use theme now removes that device's own colour, and a device with its own colour no longer shows Theme. A light colour picked for a tile gets dark text without being asked.
+- **Colours stay as you pick them.** On a Mac the editor read colours back slightly off (#DD1133 came back as #DB1031) and pushed that into the colour picker while you dragged, so the picker fought you. Colours are now kept exactly as picked, and the picker is left alone while it's open.
+- **Style lists only what a card can show.** Options a card has no part for are left out of its editor, such as text on the accent on the Weather card, or tile colours on the Camera card.
+- **The Media card's accent works.** The play button on artwork, the power button while the TV is off, and the big Play on the media page now take the accent and its text colour.
+- **Padding and Spacing work on every card.** Spacing used to reach only a few cards, and the Vacuum, Room, Light, Sensor, Agenda and People cards ignored Padding. On the Welcome and Weather cards, a tile or secondary text colour picked under Style now reaches the glass on the sky too.
+- **An easier Add card.** Previews are drawn at a card's usual width and kept short, so a page card no longer runs for several screens. Four fit in a row where three did, the group with the Halcyon cards comes right after the suggestions, and the group titles stay on top while you scroll.
+- **Every part of the example pages can be added on its own.** Search **Add card** for All devices, Home greeting, Wall clock, Compact weather, Network totals, Network page, Ad blocking, Ad blocking page, Server or Server page. Each fills in what it can from your own devices and saves as the usual Halcyon card, so the editor works as before.
+- **Tiles and buttons stand out from their card in every theme.** In nine themes the fill used for tiles, buttons and switches inside a card was almost the same colour as the card, so off tiles, mode buttons and the network totals nearly disappeared. Those fills are now a little stronger, about as strong as the rows of a device panel, and keep each theme's tint. Modern, Night, Mission, Tactile, Minimal, Condensed and Monochrome changed; Glass and Mono already stood out.
+- **Network details matches the rows around it.** The link at the bottom of the Network card had a solid fill that almost disappeared on some cards. It now has the same light wash as All statistics.
+- **Page columns start level.** On a page with a column on the right (Server, Ad blocking), the right column started a little lower than the main one. Both now line up and still stay in view as you scroll.
+- **A new Control card takes the whole section width.** It used to start at half a section, which squeezed its rows of buttons into a narrow column. You can still make it narrower in the Layout tab.
+- **No stray line under an empty entity list.** "Leave out" in the layout settings, and other lists of entities, showed an empty box as a thin line until you added one.
+- **The preview size switch fits on a tablet.** When the preview is too narrow for the names, the switch shows icons only (the names stay in the tooltip and for screen readers) instead of cutting off "Wide".
+- **A new colour field.** A swatch that opens the colour picker, the hex code to type or paste, a row of quick colours (the theme's own first), and "Use theme" to go back. Theme colours that are see-through, such as a faint border, show as they look on the card. The fields follow a theme change while the editor is open.
+- **Jump to any part of a card's settings.** A bar at the top of the form lists its parts (Basics, Now playing, Style, More settings...) and stays in view while you scroll; a tap opens that part and brings it up. A number shows how many settings each holds.
+- **Settings groups say what's inside.** A closed group shows how many of its settings are set, such as "Now playing · 6 set", so you know where to look.
+
+  The fields start at the card's current look, and only changed values are saved, under `look:` (the accent stays `color:` / `color_ink:`). Each value sets the theme's own variables inside that card, so every part of it follows. An accent with no text colour set now gets dark or light text, whichever reads better (before, always dark).
+- **The editor preview stays in view.** On a wide screen the preview beside a long form no longer scrolls away.
+- **Settings groups inside settings groups open fully.** An open group kept the height it had when it opened, so a group opened inside it spilled over what came next.
+- **Switching a device shows that it is working.** Tapping a switch (a device tile, a card's power button, a mode, a switch in a pop-up) puts a soft veil and a spinner over that tile, or over the whole card when the control has no tile, until the device reports its new state (at most 15 seconds). Before, the switch stayed off for a few seconds and then jumped. A second tap while it waits does nothing, so it can't undo the first; a refused command clears the spinner at once.
+- **The theme button shows with the header.** When its file loaded after the dashboard header had already drawn, the button waited for the next redraw, which comes only when some device changes (6 to 14 seconds measured in a quiet home); headers already on screen are now redrawn as soon as it loads.
+- **An offline device is readable.** Its tile in the devices card was faded as a whole, leaving the name and "Offline" near 2:1; now the icon and switch fade, the tile becomes an outline, and the text stays at 5:1 or better in every theme.
+- **Tip lines are readable on dark themes.** The second line under a tip ("Holding the temperature", the weather pop-up's day tip) used the muted colour on a tinted box (3.9:1 in Night); it takes the theme's second text colour, 6.4:1 or better in every theme.
+- **The weather pop-up shows its sky** (video or picture) behind the day's banner again; it was drawn behind the banner's own background.
+
 ## 1.3.0 (2026-12-16)
 
 ### Easier to read
@@ -103,7 +200,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **Editing on a wide screen:** pointing at a card while editing lays a light veil over it, with an outline that follows the card's rounded corners, instead of a heavy grey blur that hid which card it was.
 - **Fixes:** the "By entity / By card" switch in Add card no longer spills its second tab past the end of the switch.
 - **The Home layout settings** (Edit dashboard) use short names with a help line too: Rooms, Leave out, Name in the greeting.
-
 ### Docs
 
 - **New guide: [the six-device card](docs/devices-card.md).** The All devices card from the Home layout, with every option for the status line, readings and pop-ups.

@@ -15,7 +15,7 @@ Open the dashboard with the broken card, then open the browser console:
 
 - **Chrome, Edge or Firefox on a computer**: F12, or right-click the page > Inspect, then the Console tab.
 - **Safari on a Mac**: turn on Settings > Advanced > Show features for web developers, then press Option+Cmd+C.
-- **Phone or tablet**: open the same dashboard on a computer if the problem shows there too. If it only happens on the phone, skip the console and send a screenshot plus the device and app version.
+- **Phone or tablet**: open the same dashboard on a computer if the problem shows there too. If it only happens in the phone or tablet app, skip the console: leave the report field empty and fill in **Phone or tablet app** with the app version (Settings > Companion app > About) and the phone or tablet model, plus a screenshot.
 
 Type this into the console and press Enter:
 
@@ -23,7 +23,15 @@ Type this into the console and press Enter:
 Halcyon.report()
 ```
 
-The report is copied to your clipboard. It holds the Halcyon and Home Assistant versions, your browser and screen size, the theme, and for every Halcyon card on the page its settings and what each of its entities reports. Picture links, tokens, keys, passwords, addresses and locations are removed before it is copied. Read it once before you paste it anyway: names of rooms and devices stay in.
+The report is copied to your clipboard. It holds the Halcyon and Home Assistant versions, your browser and screen size, the theme, and for every Halcyon card on the page its settings and what each of its entities reports. Picture links, tokens, keys, passwords, addresses, locations, links and IP addresses are removed before it is copied, and a phone's geocoded location sensor shows only its name. Read it once before you paste it anyway: names of rooms and devices stay in.
+
+If the console says the report could not be copied, which happens when Home Assistant is opened over plain `http://` or when the console has focus, run this instead:
+
+```js
+copy(Halcyon.report())
+```
+
+The report is also printed in the console, so you can select it and copy it by hand.
 
 While the console is open, copy any red lines that mention `halcyon`. They tell us where the code broke.
 
@@ -33,7 +41,7 @@ Use [New issue > Card or page problem](https://github.com/M1ck0/halcyon/issues/n
 
 - **What you expected and what you see.** "The climate dial shows 0° while the thermostat is at 21°" beats "climate card broken".
 - **The device**: brand and model, and the integration it uses (shown in the report as `platform`, such as `androidtv_remote` or `tado`).
-- **The report** from `Halcyon.report()`.
+- **The report** from `Halcyon.report()`, or, for a problem only in the phone or tablet app, the app version and the phone or tablet model.
 - **A screenshot** of the card. Crop it to the card if the rest of the page shows things you'd rather keep private.
 - **Console errors**, if there were any.
 

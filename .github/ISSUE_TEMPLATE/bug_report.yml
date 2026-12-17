@@ -29,10 +29,15 @@ body:
     id: report
     attributes:
       label: Report from Halcyon.report()
-      description: Open the dashboard, open the browser console, run `Halcyon.report()` and paste here. Tokens, keys, passwords and locations are already removed.
-      render: markdown
+      description: Open the dashboard, open the browser console, run `Halcyon.report()` and paste here. Tokens, keys, passwords, addresses, locations and links are already removed. Leave it empty if the problem only shows in the phone or tablet app.
     validations:
-      required: true
+      required: false
+  - type: input
+    id: app
+    attributes:
+      label: Phone or tablet app
+      description: Only if the problem shows in the Home Assistant app. The version is under Settings > Companion app > About.
+      placeholder: Companion app 2026.12.1 on a Pixel 8, Android 16
   - type: textarea
     id: errors
     attributes:

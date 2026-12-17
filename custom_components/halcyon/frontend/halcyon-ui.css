@@ -11,7 +11,7 @@ ha-tab-group::part(nav) { display: flex; }
 ha-tab-group::part(tabs) { box-sizing: border-box; height: 52px; width: fit-content !important; flex: 0 0 auto !important; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--halcyon-surface); border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
 ha-tab-group-tab { height: 42px !important; min-height: 0 !important; display: flex !important; align-items: center; }
 ha-tab-group-tab.hide-tab { display: none !important; } /* subviews and hidden views stay out of the bar, as Home Assistant has them */
-ha-tab-group-tab::part(base) { box-sizing: border-box; height: 42px; padding: 0 20px !important; display: flex; align-items: center; justify-content: center; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-muted); transition: background .2s, color .2s; }
+ha-tab-group-tab::part(base) { box-sizing: border-box; height: 42px; padding: 0 20px !important; display: flex; align-items: center; justify-content: center; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text-2, var(--halcyon-muted)); transition: background .2s, color .2s; }
 ha-tab-group-tab:hover::part(base) { color: var(--halcyon-text); background: color-mix(in srgb, var(--halcyon-hi) 4%, transparent); }
 ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); box-shadow: var(--halcyon-nav-on-shadow, none); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
 ha-tab-group-tab ha-icon { --mdc-icon-size: 20px; }
@@ -253,7 +253,7 @@ ha-tab-group { --track-width: 0; --indicator-color: transparent; --track-color: 
 ha-tab-group::part(base), ha-tab-group::part(nav) { width: auto !important; background: none !important; border: 0 !important; }
 ha-tab-group::part(nav) { display: flex; justify-content: center; }
 ha-tab-group::part(tabs) { box-sizing: border-box; height: 48px; width: fit-content !important; flex: 0 0 auto !important; margin: 4px auto; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--halcyon-surface); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); box-shadow: inset 0 0 0 1px var(--halcyon-line); }
-ha-tab-group-tab::part(base) { height: 40px; padding: 0 18px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); }
+ha-tab-group-tab::part(base) { height: 40px; padding: 0 18px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-text-2, var(--halcyon-muted)); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); }
 ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
 .header, .toolbar { background: transparent !important; border-bottom: 0 !important; }
 
@@ -263,7 +263,7 @@ div, button { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-rou
 
 /* ===== Popups (more-info and every other dialog): the Home card sheet look =====
    Sheet surface #151922 with a hairline edge and a deep shadow, 28 px corners, round header buttons,
-   the state as a big bold number, controls and charts on #1c212b tiles. */
+   the state as a big bold number, controls and charts on the theme's tiles. */
 
 /*@ ha-dialog */
 wa-dialog::part(dialog) {
@@ -343,6 +343,12 @@ ha-tip a { color: var(--halcyon-accent-text, var(--primary-color)) !important; }
 /* Pickers (icon, area, labels...): the same rounded filled tile as text fields */
 .field { border-radius: calc(14px * var(--halcyon-round, 1)) !important; box-shadow: none !important; }
 .field::after, .field::before { display: none !important; }
+/* the small name above a picked value ("Icon", "Area"): Home Assistant draws it in a fixed 60% black, unreadable on a dark theme */
+[slot=overline] { color: var(--halcyon-muted, var(--secondary-text-color)) !important; font-size: 12px !important; }
+
+/*@ ha-radio-option */
+/* a radio under the pointer: a faint ring of the theme's text colour (Home Assistant's is light grey, a white disc on a dark theme) */
+:host(:hover:not([aria-checked="true"])) [part~="control"] { background-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 10%, transparent) !important; }
 
 /*@ ha-labels-picker */
 ha-chip-set { background-color: var(--ha-color-form-background, var(--halcyon-surface-2)) !important; border-bottom: 0 !important; border-radius: calc(14px * var(--halcyon-round, 1)) !important; }
@@ -445,39 +451,76 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
     width: 64px; height: 64px; --mdc-icon-button-size: 64px; --ha-icon-button-size: 64px; --mdc-icon-size: 26px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-text);
     background: color-mix(in srgb, var(--halcyon-surface-2, var(--halcyon-surface)) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
   .edit-mode:has(.tab-bar ha-icon[title]) hui-view-container { padding-top: calc(76px + env(safe-area-inset-top)) !important; }
+  /* editing: every page is in the bar (with its handle and pencil on the current one), so tabs keep a thumb's width and the bar scrolls sideways instead of squeezing them */
+  .edit-mode ha-tab-group:has(ha-icon[title]) ha-tab-group-tab { flex: 0 0 auto; min-width: 52px; }
+  .edit-mode ha-tab-group:has(ha-icon[title])::part(tabs) { justify-content: flex-start; }
+  /* the bar's frame moves to the wrapper so the strip of tabs inside can scroll under a soft fade at its end, instead of a tab cut in half at a hard edge */
+  .edit-mode ha-tab-group:has(ha-icon[title])::part(nav) { box-sizing: border-box; height: 64px; padding: 6px; overflow: hidden; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1));
+    background: color-mix(in srgb, var(--halcyon-surface-2, var(--halcyon-surface)) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
+  .edit-mode ha-tab-group:has(ha-icon[title])::part(tabs) { height: 52px !important; padding: 0 28px 0 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); }
 }
+
+/* Editing: the current page's tab holds a drag handle and a pencil (page settings). They take the pill's ink, not the accent,
+   so they show on the accent pill instead of vanishing into it; each is a round target with a ring on keyboard focus */
+.edit-mode ha-tab-group-tab[active] .edit-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; --ha-color-on-neutral-quiet: currentColor; --ha-color-on-neutral-normal: currentColor;
+  --ha-color-fill-neutral-quiet-hover: color-mix(in srgb, currentColor 16%, transparent); --ha-color-fill-neutral-quiet-active: color-mix(in srgb, currentColor 24%, transparent); }
+.edit-mode ha-tab-group-tab[active] .edit-icon.handle { opacity: .72; cursor: grab; }
+.edit-mode ha-tab-group-tab .edit-icon:focus-visible, .edit-mode ha-tab-group-tab:focus-visible::part(base) { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
 
 /*@ hui-section-edit-mode */
 /* Section frame: soft accent outline with all corners round, actions as a floating pill */
-.section-wrapper { border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-accent) 28%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 2.5%, transparent); padding: 10px !important; }
+/* a calm solid frame tinted with the accent (dashes read as noise across a whole page); it firms up under the pointer or keyboard */
+.section-wrapper { border: 1.5px solid color-mix(in srgb, var(--halcyon-accent) 16%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 3%, transparent); padding: 10px !important; transition: border-color .2s, background .2s; }
+:host(:hover) .section-wrapper, :host(:focus-within) .section-wrapper { border-color: color-mix(in srgb, var(--halcyon-accent) 38%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 5%, transparent); }
+@media (prefers-reduced-motion: reduce) { .section-wrapper { transition: none; } }
 .section-header { height: 44px !important; }
-.section-actions { bottom: 6px !important; inset-inline-end: 10px !important; height: 34px !important; padding: 0 3px; gap: 0; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important;
-  background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent), 0 8px 20px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); --ha-icon-button-size: 30px; --mdc-icon-size: 18px; }
-.handle { padding: 6px !important; --mdc-icon-size: 18px; }
+.section-actions { bottom: 6px !important; inset-inline-end: 10px !important; height: 40px !important; padding: 0 4px; gap: 2px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important;
+  background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent), 0 8px 20px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); --ha-icon-button-size: 34px; --mdc-icon-size: 20px; }
+.handle { padding: 7px !important; --mdc-icon-size: 20px; border-radius: var(--halcyon-circle, 50%); cursor: grab; }
+.handle:hover, .section-actions ha-icon-button:hover { color: var(--halcyon-strong, var(--halcyon-text)); }
+.section-actions ha-icon-button:focus-within { border-radius: var(--halcyon-circle, 50%); box-shadow: 0 0 0 2px var(--halcyon-accent-text, var(--primary-color)); }
 .edit-overlay:before { background: color-mix(in srgb, var(--halcyon-bg-2) 70%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 35%, transparent) !important; }
 
 /*@ hui-grid-section */
 /* Phones: a welcome card with its own header (phone_head) and the devices card are as tall as what they show */
 /* A tablet: the player with its remote underneath grows the card to fit, instead of cutting the remote off */
 .card:has(> hui-card > halcyon-welcome-card[np][narrow]) { grid-row: auto !important; height: auto !important; }
-@media (max-width: 640px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
-/* "+" add-card tile */
-.add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 6%, transparent) !important; color: color-mix(in srgb, var(--halcyon-accent-text) 82%, var(--halcyon-accent)) !important; border-radius: calc(18px * var(--halcyon-round, 1)) !important; }
+:host { container-type: inline-size; }
+/* a narrow section (a phone, or the phone preview in the card editor): those two grow with what they show */
+@container (max-width: 600px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
+/* "Add card": a full-width button at the section's end with its name written out (from Home Assistant's own label, so it follows
+   the language), instead of a lone "+" tile the size of a small card */
+.add { grid-column: 1 / -1 !important; min-height: 52px; height: 52px !important; display: flex !important; align-items: center; justify-content: center; gap: 8px; font: inherit; font-family: var(--halcyon-font, var(--ha-font-family-body)); font-size: 14.5px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+.add::after { content: attr(aria-label); }
+.add ha-svg-icon { --mdc-icon-size: 20px; }
+.add:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)) !important; outline-offset: 2px; }
+.add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 6%, transparent) !important; color: var(--halcyon-accent-text) !important; border-radius: calc(18px * var(--halcyon-round, 1)) !important; }
 .add:hover { background: color-mix(in srgb, var(--halcyon-accent) 12%, transparent) !important; border-color: color-mix(in srgb, var(--halcyon-accent) 70%, transparent) !important; }
 .add:focus-visible { border-style: solid !important; }
 .sortable-ghost { border-radius: calc(20px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 14%, transparent) !important; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--halcyon-accent) 60%, transparent); }
 
 /*@ hui-sections-view */
+/* Two columns (a tablet): a one-column section left alone on the last row, after a full-width one, takes the whole row
+   instead of leaving the right half empty. CSS only; where style queries are missing it stays as Home Assistant places it */
+@container style(--column-count: 2) { .section:is([style*="--column-span: 2"], [style*="--column-span:2"]) + .section:is([style*="--column-span: 1"], [style*="--column-span:1"]):last-child { grid-column: 1 / -1 !important; } }
 /* "Create section" and drop target */
-.create-section, .drop-helper { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 40%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 5%, transparent) !important; color: color-mix(in srgb, var(--halcyon-accent-text) 82%, var(--halcyon-accent)) !important; }
+.create-section, .drop-helper { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 40%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 5%, transparent) !important; color: var(--halcyon-accent-text) !important; }
+.create-section { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-family: var(--halcyon-font, var(--ha-font-family-body)); font-size: 14.5px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+.create-section::after { content: attr(aria-label); }
+.create-section:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)) !important; outline-offset: 3px; }
 .create-section:hover, .drop-helper:hover { background: color-mix(in srgb, var(--halcyon-accent) 10%, transparent) !important; }
 .sortable-ghost { border-radius: calc(30px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-accent) 10%, transparent) !important; }
 
 /*@ hui-view-header, hui-view-footer, hui-view-badges */
 /* "Add title", "Add badge", "Add footer" as soft pills; the header frame matches the sections */
-.add { border: 1.5px dashed color-mix(in srgb, var(--halcyon-accent) 45%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 7%, transparent) !important; color: var(--halcyon-accent-text) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 16px !important; }
+.add { border: 1px solid color-mix(in srgb, var(--halcyon-accent) 26%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 8%, transparent) !important; color: var(--halcyon-text, var(--primary-text-color)) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 16px !important; min-height: 38px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+.add:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)) !important; outline-offset: 2px; }
+.add ha-svg-icon { color: var(--halcyon-accent-text, var(--primary-color)); } /* the name in the text colour (readable on the tint in every theme), the "+" in the accent */
+/* buttons don't take the page's font on their own (they fell back to Arial): the theme's font, like every other label */
+button { font-family: var(--halcyon-font, var(--ha-font-family-body)) !important; font-size: 14px; }
 .add:hover { background: color-mix(in srgb, var(--halcyon-accent) 14%, transparent) !important; }
-.container.edit-mode { border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-accent) 28%, transparent) !important; border-radius: calc(30px * var(--halcyon-round, 1)) !important; }
+.container.edit-mode { border: 1.5px solid color-mix(in srgb, var(--halcyon-accent) 16%, transparent) !important; background: color-mix(in srgb, var(--halcyon-accent) 3%, transparent); border-radius: calc(30px * var(--halcyon-round, 1)) !important; }
 .actions { border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 6%, transparent), 0 8px 20px color-mix(in srgb, var(--halcyon-lo) 35%, transparent); }
 
 /*@ hui-card-edit-mode, hui-badge-edit-mode */
@@ -485,8 +528,10 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 /* a light veil, so you still see which card you are about to edit; its corners follow the card's own */
 .control-overlay { background: color-mix(in srgb, var(--halcyon-bg-2, var(--primary-background-color)) 30%, transparent) !important; opacity: 1 !important; border: 2px solid color-mix(in srgb, var(--halcyon-accent) 60%, transparent) !important;
   border-radius: var(--ha-card-border-radius, calc(28px * var(--halcyon-round, 1))) !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.control ha-svg-icon { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; padding: 11px !important; --mdc-icon-size: 20px; box-shadow: 0 10px 24px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
-.more ha-icon-button { --ha-icon-button-size: 34px !important; top: 8px !important; right: 8px !important; inset-inline-end: 8px !important;
+/* keyboard: Home Assistant removes the focus outline, so the veil's frame turns solid accent with a ring around it */
+:host(:focus-within) .control-overlay { border-color: var(--halcyon-accent-text, var(--primary-color)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent) 30%, transparent); }
+.control ha-svg-icon { background: var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; padding: 12px !important; --mdc-icon-size: 20px; box-shadow: 0 10px 24px color-mix(in srgb, var(--halcyon-lo) 45%, transparent); }
+.more ha-icon-button { --ha-icon-button-size: 36px !important; top: 8px !important; right: 8px !important; inset-inline-end: 8px !important;
   background: var(--halcyon-surface-2) !important; color: var(--halcyon-text-2) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--halcyon-hi) 8%, transparent), 0 8px 18px color-mix(in srgb, var(--halcyon-lo) 40%, transparent); }
 
 /*@ hui-dialog-create-card, hui-dialog-edit-card, hui-dialog-create-badge, hui-dialog-edit-badge, hui-dialog-edit-view, hui-dialog-edit-section */
@@ -497,7 +542,7 @@ ha-tab-group::part(nav) { display: flex; justify-content: center; }
 ha-tab-group::part(tabs) { box-sizing: border-box; width: max-content !important; min-width: min(380px, calc(100vw - 72px)); /* sized from the screen, since the box around it shrinks to fit */ flex: 0 0 auto !important; margin: 4px auto 8px; display: flex; gap: 2px; padding: 4px; height: 46px;
   background: var(--halcyon-surface-2); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
 ha-tab-group-tab { flex: 1; }
-ha-tab-group-tab::part(base) { height: 38px; padding: 0 16px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
+ha-tab-group-tab::part(base) { height: 38px; padding: 0 16px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-text-2, var(--halcyon-muted)); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
 ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
 
 /*@ hui-card-picker */
@@ -509,6 +554,20 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 .card-header { text-align: start !important; padding: 14px 52px 6px 16px !important; font-size: 15px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
 .preview.description { color: var(--halcyon-muted) !important; font-size: 13px; text-align: start !important; padding-inline: 16px !important; }
 .favorite { top: 6px !important; right: 6px !important; color: var(--halcyon-muted); }
+
+/* Easier to browse: previews no taller than a short card, fading out at the bottom instead of a page card running several screens,
+   four to a row where three fitted, and the group with Halcyon's cards right after the suggestions */
+.cards-container { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)) !important; align-items: start; }
+.card { max-height: 300px; }
+/* drawn at the width a card normally has and scaled down, so the text inside wraps as it would on the dashboard */
+.card .preview:not(.description) { zoom: .72; max-height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); pointer-events: none; }
+.ha-scrollbar { display: flex; flex-direction: column; }
+.ha-scrollbar > * { flex: none; }
+.ha-scrollbar > div:has(.cards-container-header) { order: -2; }
+.ha-scrollbar > ha-expansion-panel:has(.overlay[aria-label^="Halcyon "]) { order: -1; }
+/* a group's title stays on top while its cards scroll under it (the panel's own header row is what sticks, see ha-expansion-panel) */
+ha-expansion-panel { --hx-panel-sticky: sticky; }
+
 
 /*@ hui-suggestion-picker */
 .sidebar { border-inline-end: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
@@ -653,6 +712,12 @@ body { font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif); }
 }
 
 /*@ :root */
+/* Home Assistant's newer fields take their hint and label grey from colours a theme rarely sets, with light-page defaults
+   (#5e5e5e and 60% black): on a dark theme hints like "This value will become part of the URL" were hard to read.
+   They follow the theme's own muted text colour instead (the plain secondary colour where no Halcyon colour is set).
+   Set on <body>: Home Assistant writes its defaults inline on <html>, which no stylesheet rule there can beat */
+body { --ha-color-text-secondary: var(--halcyon-muted, var(--secondary-text-color)); --mdc-text-field-label-ink-color: var(--halcyon-muted, var(--secondary-text-color)); }
+/*@ :root */
 /* colours switch instantly, movement still animates */
 *, *::before, *::after { transition-property:transform, translate, scale, rotate, opacity !important; }
 
@@ -768,7 +833,7 @@ ha-tab-group::part(nav) { display: flex; justify-content: center; }
 ha-tab-group::part(tabs) { box-sizing: border-box; width: 100% !important; flex: 0 0 auto !important; margin: 2px 0 14px; display: flex; gap: 2px; padding: 4px; height: 46px;
   background: var(--halcyon-surface-2); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
 ha-tab-group-tab { flex: 1; }
-ha-tab-group-tab::part(base) { height: 38px; padding: 0 14px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-muted); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
+ha-tab-group-tab::part(base) { height: 38px; padding: 0 14px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-text-2, var(--halcyon-muted)); font-weight: calc(550 + var(--halcyon-weight-shift, 0)); justify-content: center; }
 ha-tab-group-tab:hover::part(base) { color: var(--halcyon-text); }
 ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight: calc(650 + var(--halcyon-weight-shift, 0)); box-shadow: var(--halcyon-nav-on-shadow, none); }
 /*@ hui-dialog-edit-card, hui-dialog-edit-badge, hui-dialog-create-card, hui-dialog-create-badge, hui-dialog-edit-section, hui-dialog-edit-view */
@@ -799,8 +864,8 @@ ha-tab-group-tab[active]::part(base) { background: var(--halcyon-nav-on, var(--p
 ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
 /*@ hui-card-picker */
 /* Group titles stay on top while you scroll, as a rounded frosted bar instead of a solid band */
-.cards-container-header { background: color-mix(in srgb, var(--halcyon-surface) 82%, transparent) !important; -webkit-backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))); backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1)));
-  border-radius: calc(16px * var(--halcyon-round, 1)) !important; margin: 6px 0 !important; padding-inline: 14px !important; top: 56px !important; }
+.cards-container-header { background: color-mix(in srgb, var(--halcyon-surface) 95%, transparent) !important; -webkit-backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1))); backdrop-filter: blur(calc(14px * var(--halcyon-blur, 1)));
+  border-radius: calc(16px * var(--halcyon-round, 1)) !important; margin: 6px 0 !important; padding-inline: 14px !important; }
 @container style(--halcyon-style: glass) { .cards-container-header { background: color-mix(in srgb, var(--halcyon-bg) 38%, transparent) !important; } }
 /*@ ha-code-editor */
 .cm-scroller { max-height: var(--code-mirror-max-height, none); }
@@ -813,22 +878,33 @@ ha-dropdown-item ha-svg-icon { --mdc-icon-size: 18px; width: 18px; height: 18px;
 .code-editor-toolbar { border-bottom: var(--halcyon-line-width, 1px) solid var(--halcyon-line) !important; }
 @container style(--halcyon-style: glass) { .cm-editor, .code-editor-toolbar { background: color-mix(in srgb, var(--halcyon-lo, #000) 14%, transparent) !important; } }
 /*@ hui-dialog-edit-card, hui-dialog-edit-badge */
-/* A tablet (700 to 999px): the form and the live preview side by side, as on a wide screen, the preview staying in view
-   while the form scrolls. Home Assistant stacks them below 1000px, which puts the preview a screen or more under the form */
-@media (min-width: 700px) and (max-width: 999px) {
-  .content { flex-direction: row !important; align-items: flex-start; gap: 4px; }
-  .content > .element-editor { flex: 1 1 0; min-width: 0; }
-  .content > .element-preview { flex: 1 1 0; min-width: 0; position: sticky; top: 0; margin-top: 0 !important; }
-}
+/* The form and the live preview side by side whenever both fit (a tablet or wider), the preview staying in view while the form scrolls;
+   they wrap to one column on their own when the dialog is narrow. No breakpoint: Home Assistant stacks them below 1000px */
+.content { flex-flow: row wrap !important; align-items: flex-start; gap: 4px; }
+.content > .element-editor { flex: 1 1 320px; min-width: 0; }
+.content > .element-preview { flex: 1 1 300px; min-width: 0; position: sticky; top: 0; margin-top: 0 !important; }
+/* the editor's box grows with its form, so the preview beside it stays in view the whole way down (Home Assistant caps the
+   box at the dialog's height, and the preview, pinned inside it, scrolled away with a long form) */
+.content { height: auto !important; max-height: none !important; align-items: flex-start !important; }
+/* and the form's box doesn't scroll on its own (the dialog does), so the bar of the form's parts can stay at the top */
+.element-editor { overflow: visible !important; }
 /*@ hui-root */
 /* A tablet, editing: the current page's tab holds a drag handle and a pencil, so the tabs get tighter to fit in the bar,
    and the arrow to the tabs past the edge is a round chip instead of a thin sliver */
 @media (min-width: 641px) and (max-width: 1100px) {
   .edit-mode ha-tab-group-tab::part(base) { padding: 0 13px !important; font-size: 14.5px; }
-  .edit-mode ha-tab-group-tab .handle { padding: 4px !important; --mdc-icon-size: 18px; width: auto !important; }
+  .edit-mode ha-tab-group-tab .handle { padding: 4px !important; --mdc-icon-size: 18px; width: 18px !important; height: 18px !important; flex: 0 0 auto; }
   .edit-mode ha-tab-group-tab ha-icon-button.edit-icon:not(.move) { --mdc-icon-button-size: 32px; --ha-icon-button-size: 32px; --mdc-icon-size: 18px; width: 32px; height: 32px; }
 }
-.edit-mode ha-tab-group::part(scroll-button) { align-self: center; width: 34px; height: 34px; margin: 0 4px; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2, var(--halcyon-surface)) !important;
+/* the dashboard's name while editing: a long name ends in "…" and its pencil (rename) stays whole at the end, instead of being cut off with the name */
+.edit-mode .main-title { display: block !important; flex: 0 1 auto !important; position: relative; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-inline-end: 40px; line-height: 48px; }
+.edit-mode .main-title > ha-icon-button.edit-icon { position: absolute; inset-inline-end: 0; top: 6px; --mdc-icon-button-size: 36px; --ha-icon-button-size: 36px; --mdc-icon-size: 20px; width: 36px; height: 36px; }
+/* the arrow to more tabs: Home Assistant leaves its chevron a transparent colour (an empty circle); it takes the text colour, filling the chip */
+ha-tab-group::part(scroll-button__base) { color: var(--halcyon-text, var(--primary-text-color)) !important; width: 100%; height: 100%; padding: 0; border-radius: inherit; }
+ha-tab-group::part(scroll-button__base):focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+/* the arrow to more tabs frosts what scrolls under it, so a tab's name never shows through a see-through theme (Glass) */
+.edit-mode ha-tab-group::part(scroll-button) { -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.edit-mode ha-tab-group::part(scroll-button) { align-self: center; width: 34px; height: 34px; margin: auto 4px; /* top and bottom are pinned: auto centres it in the bar */ border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface-2, var(--halcyon-surface)) !important;
   color: var(--halcyon-text); box-shadow: 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line), 0 6px 16px color-mix(in srgb, var(--halcyon-lo, #000) 25%, transparent); }
 /*@ ha-form-expandable */
 /* Fold-out groups in the card editors ("Now playing", "Blocks"): a rounded frame with a hairline, the icon in the accent colour */
@@ -837,10 +913,18 @@ ha-expansion-panel ha-icon[slot=leading-icon] { color: var(--halcyon-accent-text
 [slot=header] { font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
 .content { padding: 4px 14px 14px !important; }
 /*@ ha-expansion-panel */
+/* in the card picker, the header row of each group sticks to the top while you scroll (set from hui-card-picker) */
+.top { position: var(--hx-panel-sticky, static); top: 0; z-index: 3; }
 .top { border-radius: inherit !important; }
+/* An open panel fits what it holds: Home Assistant frees its height only when its opening animation ends, which may not
+   come (reduced motion), and a panel opened inside it (Style, then Colours) then spilled over what follows */
+.container.expanded { height: auto !important; }
 /*@ ha-selector-template */
 /* A long template in a card editor scrolls inside its box instead of making the form a screen tall */
 ha-code-editor { --code-mirror-max-height: 260px; }
+/*@ ha-selector-object */
+/* the same for settings written as YAML (Pop-ups, Tariff): a box that scrolls, not a form many screens long */
+ha-yaml-editor { --code-mirror-max-height: 320px; }
 /*@ ha-picker-combo-box */
 /* Picker lists: the highlighted row is a rounded tile inside the list, and the type ("Climate") sits level with the name */
 ha-list-item-option::part(base), ha-list-item-option::part(ripple) { border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
@@ -1013,3 +1097,133 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
 /*@ hui-view-badges */
 @container style(--halcyon-style: condensed) { .badges { gap: 4px !important; } }
 @container style(--halcyon-less: on) { ha-badge, hui-badge { --ha-badge-icon-size: 0px; } }
+
+/*@ wa-input */
+/* Colour fields: a rounded swatch the width of the field, instead of the browser's square box with a grey frame */
+/* (the field keeps room at the top for its name, so the swatch sits below it) */
+input[type=color] { -webkit-appearance: none; appearance: none; inline-size: 100%; block-size: 24px !important; padding: 0 !important; margin: 24px 0 0 !important; border: 0; background: none; cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: calc(10px * var(--halcyon-round, 1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent); }
+input[type=color]::-moz-color-swatch { border: 0; border-radius: calc(10px * var(--halcyon-round, 1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent); }
+input[type=color]:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; border-radius: calc(10px * var(--halcyon-round, 1)); }
+/*@ ha-form-grid */
+/* fields side by side (the Style colours): rows closer together, since each field already keeps room for its hint */
+:host { row-gap: 10px !important; }
+/* the Style colours (their grid asks for 196px columns): more room between the two pickers, so each row of quick colours reads as its own */
+:host([style*="196px"]) { column-gap: 32px !important; row-gap: 18px !important; }
+
+/* ===== Form controls, modern and quiet (the shape of shadcn/ui, the colours of the theme) =====
+   Fields: a 1px border in the theme's line colour on a faint fill, medium corners, the accent as a soft ring when focused.
+   The sizes are fixed; colours, corners (halcyon-round) and weights come from the theme, so every theme keeps its own look. */
+/*@ ha-input */
+.input::part(base) { background-color: color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent) !important;
+  border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)) !important; border-radius: calc(10px * var(--halcyon-round, 1)) !important;
+  transition: border-color .15s, box-shadow .15s; }
+.input:hover::part(base) { border-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 28%, transparent) !important; }
+.input:focus-within::part(base) { border-color: var(--halcyon-accent, var(--primary-color)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent) !important; outline: none !important; }
+.input::part(hint) { font-size: 12.5px; padding-inline: 2px !important; margin-top: 6px; color: var(--halcyon-muted, var(--secondary-text-color)); }
+/*@ ha-picker-field */
+.field { background-color: var(--hx-field-bg, color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent)) !important;
+  border: var(--halcyon-line-width, 1px) solid var(--hx-field-line, var(--halcyon-line, var(--divider-color))) !important; border-radius: var(--hx-field-round, calc(10px * var(--halcyon-round, 1))) !important; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.field:hover { border-color: var(--hx-field-line-hover, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 28%, transparent)) !important; background-color: var(--hx-field-bg-hover, var(--hx-field-bg, color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent))) !important; }
+.field:focus-visible, :host(:focus-within) .field { border-color: var(--halcyon-accent, var(--primary-color)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent) !important; outline: none !important; }
+ha-icon-button, ha-svg-icon { color: var(--halcyon-muted, var(--secondary-text-color)); }
+/*@ ha-input-helper-text */
+:host { font-size: 12.5px !important; padding-inline: 2px 0 !important; color: var(--halcyon-muted, var(--secondary-text-color)) !important; }
+/*@ ha-switch */
+/* a compact pill: a 2px inset knob, the accent when on */
+:host { --height: 20px; --width: 36px; --thumb-size: 16px; }
+.switch { border: 0 !important; background-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 22%, transparent) !important; transition: background-color .15s; }
+.switch .thumb { background-color: #fff !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+.checked .switch { background-color: var(--halcyon-accent, var(--primary-color)) !important; }
+.checked .switch .thumb { background-color: var(--halcyon-on-ink, #fff) !important; }
+.input:focus-visible + .switch { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 35%, transparent); }
+/*@ ha-slider */
+/* a 6px track, the accent fill, a 16px knob in the page colour outlined in the accent */
+:host { --track-size: 6px; --thumb-width: 16px; --thumb-height: 16px; }
+#track { background-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 13%, transparent); border-radius: 999px; }
+#indicator { background-color: var(--halcyon-accent, var(--primary-color)); border-radius: 999px; }
+#thumb { background-color: var(--halcyon-bg, #fff) !important; border: 0 !important; box-shadow: 0 0 0 1.5px var(--halcyon-accent, var(--primary-color)), 0 1px 3px rgb(0 0 0 / .25) !important; transition: box-shadow .15s; }
+#slider:hover #thumb, #slider:focus-visible #thumb { box-shadow: 0 0 0 1.5px var(--halcyon-accent, var(--primary-color)), 0 0 0 5px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 28%, transparent) !important; }
+#slider:focus-visible { outline: none; }
+/*@ ha-form-expandable */
+/* groups: a card with a hairline and a faint shadow, a medium-weight title, the chevron quiet */
+ha-expansion-panel { border-radius: calc(12px * var(--halcyon-round, 1)) !important; background: color-mix(in srgb, var(--halcyon-surface-2, transparent) 30%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--halcyon-lo, #000) 10%, transparent); --expansion-panel-summary-padding: 2px 14px; }
+[slot=header] { font-size: 14.5px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+ha-expansion-panel ha-icon[slot=leading-icon] { --mdc-icon-size: 18px; }
+/*@ ha-expansion-panel */
+.summary-icon, ha-svg-icon.summary-icon { color: var(--halcyon-muted, var(--secondary-text-color)); }
+/*@ hui-card-element-editor, hui-badge-element-editor, hui-section-settings-editor, hui-view-editor, hui-dialog-edit-view, hui-dialog-edit-section */
+/* Config / Visibility / Layout: a segmented control, the chosen one a raised tile in the card colour */
+ha-tab-group::part(tabs) { height: 40px; padding: 3px; border-radius: calc(12px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2); }
+ha-tab-group-tab::part(base) { height: 34px; border-radius: calc(9px * var(--halcyon-round, 1)); font-size: 14px; }
+ha-tab-group-tab[active]::part(base) { background: var(--halcyon-surface, var(--card-background-color)); color: var(--halcyon-text, var(--primary-text-color));
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--halcyon-lo, #000) 18%, transparent), 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line); }
+/*@ ha-entities-picker */
+/* a list of entities: one bordered box with a hairline between the rows (a settings list), its name a small bold label */
+label { display: block; font-size: 14px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); margin: 0 0 8px 2px; color: var(--halcyon-text, var(--primary-text-color)); }
+.list { display: flex; flex-direction: column; gap: 0 !important; border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); border-radius: calc(12px * var(--halcyon-round, 1)); overflow: hidden;
+  background: color-mix(in srgb, var(--halcyon-surface-2, transparent) 40%, transparent); margin-bottom: 8px; }
+/* no entities yet: no box (Lit leaves comment markers inside, so :empty never matches) */
+.list:not(:has(.entity)) { display: none; }
+.list .entity { margin: 0 !important; --hx-field-bg: transparent; --hx-field-line: transparent; --hx-field-line-hover: transparent; --hx-field-round: 0;
+  --hx-field-bg-hover: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 5%, transparent); }
+.list .entity + .entity { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); }
+/*@ ha-generic-picker */
+/* "Add entity" and the like: a full-width dashed row, quiet until pointed at */
+ha-button.add, ha-button[slot=trigger], :host > ha-button { width: 100%; }
+ha-button::part(base) { width: 100%; justify-content: flex-start; background: transparent !important; color: var(--halcyon-text-2, var(--halcyon-muted)) !important;
+  border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 22%, transparent) !important; border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
+ha-button:hover::part(base) { color: var(--halcyon-text, var(--primary-text-color)) !important; border-color: var(--halcyon-accent, var(--primary-color)) !important; background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 7%, transparent) !important; }
+/*@ ha-selector-number */
+/* the number beside a slider: a compact box level with the slider */
+.input { align-items: center !important; }
+ha-slider + ha-input, .input:has(ha-slider) ha-input { max-width: 84px; }
+/* a number on its own takes the whole row, so its label fits */
+.input:not(:has(ha-slider)) ha-input { flex: 1; max-width: none; }
+/*@ hui-dialog-edit-card, hui-dialog-edit-badge, hui-dialog-create-card, hui-dialog-create-badge, hui-dialog-edit-section, hui-dialog-edit-view */
+/* header and footer: a smaller, firmer title; Cancel an outlined button beside Save, the code-editor switch a quiet text button */
+[slot=headerTitle], .title-enlargeable { font-size: 18px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.01em; }
+ha-button[slot=secondaryAction]:not(.gui-mode-button)::part(base) { border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)) !important; color: var(--halcyon-text, var(--primary-text-color)) !important; }
+ha-button[slot=secondaryAction]:not(.gui-mode-button):hover::part(base) { background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 6%, transparent) !important; }
+ha-button.gui-mode-button::part(base) { color: var(--halcyon-text-2, var(--halcyon-muted)) !important; }
+ha-button.gui-mode-button:hover::part(base) { color: var(--halcyon-text, var(--primary-text-color)) !important; }
+/*@ ha-form */
+/* settings in a form sit a little closer, like a settings page rather than a long questionnaire (Home Assistant: 24px) */
+.root > *:not(:last-child) { margin-bottom: 16px !important; }
+/*@ ha-selector-boolean */
+/* an on/off row is as tall as its text, not a 56px slot with the switch floating in it */
+ha-switch, ha-formfield { min-height: 0 !important; height: auto !important; }
+/*@ ha-input */
+/* a number box (beside a slider): 40px tall, the number centred */
+:host([type=number]:not(.single)) .input::part(base) { height: 40px !important; min-height: 0 !important; }
+/*@ ha-dropdown, wa-dropdown */
+/* Menus (dropdown choices, the card menu): a panel with a hairline and a soft shadow, rows inset with rounded highlights */
+[part~=menu] { padding: 4px !important; border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
+/* (Glass keeps its own frosted edge and shadow) */
+@container not style(--halcyon-style: glass) { [part~=menu] { border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)) !important;
+  box-shadow: 0 10px 30px -6px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent), 0 2px 6px color-mix(in srgb, var(--halcyon-lo, #000) 14%, transparent) !important; } }
+/*@ ha-dropdown-item */
+:host { border-radius: calc(8px * var(--halcyon-round, 1)); min-height: 36px; font-size: 14.5px; }
+:host(:hover:not([aria-disabled=true])), :host(:focus-visible) { background-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, transparent) !important; outline: none; }
+/* the chosen row: the text colour with a check at its end, instead of an accent-tinted row */
+:host([selected]) { background-color: transparent; color: var(--halcyon-text, var(--primary-text-color)) !important; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+:host([selected]) #details::after { content: ""; display: inline-block; inline-size: 16px; block-size: 16px; margin-inline-start: 10px; vertical-align: middle; background: var(--halcyon-accent-text, var(--primary-color));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#details { margin-inline-start: auto; display: inline-flex; align-items: center; }
+/*@ ha-selector-object */
+/* a list of rows (bars, buttons, alerts...): one bordered box with a hairline between the rows, and a dashed Add row, as the entity lists */
+label { display: block; font-size: 14px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); margin: 0 0 8px 2px; color: var(--halcyon-text, var(--primary-text-color)); }
+.items-container ha-list-base { display: block; border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); border-radius: calc(12px * var(--halcyon-round, 1)); overflow: hidden;
+  background: color-mix(in srgb, var(--halcyon-surface-2, transparent) 40%, transparent); margin-bottom: 8px; }
+.items-container ha-list-base:not(:has(.item)) { display: none; }
+.items-container .item { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+.items-container .item + .item { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)) !important; }
+.items-container .handle { color: var(--halcyon-muted, var(--secondary-text-color)); cursor: grab; }
+.items-container > ha-button { display: block; width: 100%; }
+.items-container > ha-button::part(base) { width: 100%; justify-content: flex-start; background: transparent !important; color: var(--halcyon-text-2, var(--halcyon-muted)) !important;
+  border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 22%, transparent) !important; border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
+.items-container > ha-button:hover::part(base) { color: var(--halcyon-text, var(--primary-text-color)) !important; border-color: var(--halcyon-accent, var(--primary-color)) !important;
+  background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 7%, transparent) !important; }

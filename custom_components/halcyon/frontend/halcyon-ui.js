@@ -256,7 +256,8 @@
     const cur = location.pathname.split("/")[2] || views?.[0]?.path || "";
     const key = on ? views.map((v) => v.path + v.icon).join(",") + "|" + dash : "";
     if (key !== navKey) { navKey = key; navEl.innerHTML = on ? views.map((v) => `<button data-path="/${dash}/${v.path}${location.search.includes("kiosk") ? "?kiosk" : ""}" data-v="${v.path}" aria-label="${v.name}" title="${v.name}"><ha-icon icon="${v.icon}"></ha-icon></button>`).join("") : ""; }
-    navEl.classList.toggle("show", on && PHONE.matches);
+    // while editing, Home Assistant's own tab bar (with "+") is at the bottom instead, so this one steps aside
+    navEl.classList.toggle("show", on && PHONE.matches && !root?.lovelace?.editMode);
     navEl.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === cur));
     root?.toggleAttribute("halcyon-phone-nav", on);
     return !!root;
@@ -282,4 +283,135 @@
       apply(t);
     })
     .catch(() => {});
+})();
+
+// Card editor preview at the real size. Home Assistant draws the preview in whatever width its box has (about 400 px), so a card
+// that changes with its width (3 tiles a row on the page, 2 in the box) looks different and spills over its rows. Here the
+// preview section gets the width it would have on a mobile, tablet, desktop or wide screen, and is scaled down to fit the box.
+(() => {
+  const KEY = "halcyon-preview-size";
+  // Home Assistant's own screen sizes (the Screen condition): mobile under 768 px, tablet to 1023, desktop to 1279, wide from 1280.
+  // Each previews at a typical screen of its range, or at this screen's own width when this screen is of that size.
+  const SIZES = [["mobile", "mdi:cellphone", "Mobile", 0, 390], ["tablet", "mdi:tablet", "Tablet", 768, 820], ["desktop", "mdi:monitor", "Desktop", 1024, 1200], ["wide", "mdi:monitor-screenshot", "Wide", 1280, 1600]];
+  const sizeOf = (w) => SIZES.reduce((hit, x) => (w >= x[3] ? x[0] : hit), "mobile");
+  const auto = () => sizeOf(innerWidth);
+  const saved = () => { const v = localStorage.getItem(KEY); return v === "phone" ? "mobile" : SIZES.some((x) => x[0] === v) ? v : null; };
+  const deepFind = (root, sel) => {
+    const hit = root.querySelector(sel);
+    if (hit) return hit;
+    for (const el of root.querySelectorAll("*")) { const f = el.shadowRoot && deepFind(el.shadowRoot, sel); if (f) return f; }
+    return null;
+  };
+  // how wide one section is on a screen this wide, by the same rules as the sections view
+  const sectionWidth = (size, span) => {
+    const view = deepFind(document.querySelector("home-assistant").shadowRoot, "hui-sections-view");
+    const cs = view && getComputedStyle(view);
+    const num = (v, d) => parseFloat(v) || d;
+    const minW = num(cs?.getPropertyValue("--column-min-width"), 320), maxW = num(cs?.getPropertyValue("--column-max-width"), 500);
+    const gap = num(cs?.getPropertyValue("--column-gap"), 8), pad = 32;
+    const maxCols = view?.lovelace?.config?.views?.[view.index]?.max_columns || 4;
+    // the size this screen is: the width a section of this span has on the page behind the dialog
+    if (view && size === sizeOf(innerWidth)) {
+      const same = [...view.shadowRoot.querySelectorAll("hui-section")].find((x) => (x.config?.column_span || 1) === (span || 1));
+      if (same) return Math.round(same.getBoundingClientRect().width);
+    }
+    // a screen of that size, less the sidebar it shows there (Home Assistant hides it under 870 px; folded it is 56 px)
+    const screen = SIZES.find((x) => x[0] === size)[4], side = document.querySelector("home-assistant")?.hass?.dockedSidebar;
+    const W = screen - (screen < 870 || side === "always_hidden" ? 0 : side === "auto" ? 56 : 256);
+    const cols = Math.max(1, Math.min(maxCols, Math.floor((W - pad + gap) / (minW + gap))));
+    const colW = Math.min(maxW, (W - pad - (cols - 1) * gap) / cols), s = Math.min(span || 1, cols);
+    return Math.round(s * colW + (s - 1) * gap);
+  };
+  const fit = (dlg) => {
+    const root = dlg.shadowRoot, pv = root?.querySelector(".element-preview");
+    const sec = pv?.querySelector(":scope > hui-section");
+    if (!sec) { pv?.querySelector(".hx-size")?.remove(); return; }
+    let bar = pv.querySelector(":scope > .hx-size");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "hx-size";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Preview size");
+      for (const [id, icon, label, from, typical] of SIZES) {
+        const b = document.createElement("button"), next = SIZES[SIZES.findIndex((x) => x[0] === id) + 1];
+        b.type = "button"; b.dataset.size = id; b.setAttribute("aria-label", label);
+        b.title = `${label}: ${next ? (from ? `${from} to ${next[3] - 1} px` : `under ${next[3]} px`) : `${from} px and wider`} (shown at ${id === sizeOf(innerWidth) ? innerWidth : typical} px)`;
+        b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span>${label}</span>`;
+        b.addEventListener("click", () => { localStorage.setItem(KEY, id); fit(dlg); });
+        bar.append(b);
+      }
+      // a card with parts that turn on and off can be previewed as it is now, with everything on, or with everything off,
+      // to style both; only the preview pretends (its taps are off meanwhile), nothing is sent to a device
+      const states = document.createElement("div");
+      states.className = "hx-states"; states.setAttribute("role", "group"); states.setAttribute("aria-label", "Preview as");
+      for (const [id, label, tip] of [["", "Now", "As your devices are now"], ["on", "On", "As if every device were on"], ["off", "Off", "As if every device were off"]]) {
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.state = id; b.title = tip; b.innerHTML = `<b>${label}</b>`;
+        b.addEventListener("click", () => { dlg._hxState = id; fit(dlg); });
+        states.append(b);
+      }
+      bar.append(states);
+      const st = document.createElement("style");
+      st.textContent = `.hx-size { display:flex; width:max-content; max-width:100%; margin:0 auto 12px; padding:3px; gap:2px; border-radius:999px; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+        .hx-size button { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:0; border-radius:999px; background:none; color:var(--halcyon-text-2, var(--primary-text-color)); font:inherit; font-size:13px; cursor:pointer; --mdc-icon-size:18px; }
+        .hx-size button[aria-pressed=true] { background:var(--card-background-color, #fff); color:var(--primary-text-color); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+        .hx-size button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
+        .hx-size + hui-section, .element-preview > hui-section { margin-inline:auto; }
+        .content { container-type:inline-size; }
+        /* beside the form: never taller than the dialog shows, the card scaled to fit, so its end is never under the buttons */
+        .content > .element-preview { max-height:max(300px, calc(100dvh - 250px)); overflow:hidden !important; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; }
+        /* a narrow dialog (a phone): the preview first, above the form, a little under half the screen tall with the whole card
+           scaled into it, so it is in view while you edit and never scrolls inside itself */
+        @container (max-width: 640px) {
+          .content > .element-preview { order:-1; position:static !important; flex-basis:100%; max-height:46dvh; overflow:hidden !important;
+            margin:0 0 12px !important; padding:10px !important; border-radius:20px !important; }
+          .hx-size { margin-bottom:8px; } .hx-size button { height:28px; padding:0 10px; font-size:12px; }
+        }
+        @container (max-width: 440px) { .hx-size span { display:none; } .hx-size button { padding:0 12px; } }
+        /* a preview too narrow for the names (a tablet): icons only, the names stay in the tooltip and for screen readers */
+        .hx-size.icons span { display:none; } .hx-size.icons button { padding:0 12px; }
+        .hx-states { display:flex; gap:2px; margin-inline-start:4px; padding-inline-start:6px; border-inline-start:1px solid color-mix(in srgb, var(--primary-text-color) 14%, transparent); }
+        .hx-states[hidden] { display:none; } .hx-states b { font-weight:inherit; }
+        .hx-pretend { pointer-events:none; }`;
+      bar.prepend(st);
+      pv.prepend(bar);
+      new ResizeObserver(() => fit(dlg)).observe(pv);
+    }
+    const size = saved() || auto();
+    for (const b of bar.querySelectorAll("button[data-size]")) b.setAttribute("aria-pressed", String(b.dataset.size === size));
+    // on and off: only for cards that have them; the Halcyon cards in the preview are told which to show
+    const cards = [], walk = (r) => { for (const el of r.querySelectorAll("*")) { if (el.constructor?.hasStates !== undefined || "hxState" in el) cards.push(el); if (el.shadowRoot && !el.localName.startsWith("halcyon-")) walk(el.shadowRoot); } };
+    walk(sec); if (sec.shadowRoot) walk(sec.shadowRoot);
+    const can = cards.some((el) => el.constructor?.hasStates), state = can ? dlg._hxState || "" : "", sb = bar.querySelector(".hx-states");
+    if (sb) { sb.hidden = !can; for (const b of sb.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.state === state)); }
+    for (const el of cards) if ("hxState" in el && el.hxState !== state) el.hxState = state;
+    sec.classList.toggle("hx-pretend", !!state);
+    const w = sectionWidth(size, dlg._params?.sectionConfig?.column_span);
+    const ps = getComputedStyle(pv), room = pv.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+    // names only when all four fit; otherwise icons
+    bar.classList.remove("icons");
+    if (bar.scrollWidth > room) bar.classList.add("icons");
+    sec.style.setProperty("width", w + "px", "important");
+    sec.style.setProperty("max-width", "none", "important");
+    // fit the width, and where the preview has a height limit (a narrow dialog) the height too, so the whole card shows
+    let z = Math.min(1, room / w);
+    const maxH = parseFloat(ps.maxHeight);
+    if (Number.isFinite(maxH)) {
+      const was = parseFloat(sec.style.zoom) || 1, h = sec.getBoundingClientRect().height / was;
+      const roomH = maxH - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom) - bar.offsetHeight - 8;
+      if (h > 0) z = Math.min(z, roomH / h);
+    }
+    sec.style.setProperty("zoom", String(Math.max(0.3, z)));
+    bar.dataset.width = w;
+  };
+  customElements.whenDefined("hui-dialog-edit-card").then((cls) => {
+    const p = cls.prototype;
+    if (p.__halcyonPreview) return;
+    p.__halcyonPreview = true;
+    const orig = p.updated;
+    p.updated = function (changed) {
+      orig?.call(this, changed);
+      requestAnimationFrame(() => fit(this));
+    };
+  });
 })();

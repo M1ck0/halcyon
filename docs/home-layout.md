@@ -14,7 +14,7 @@ You can build it without writing any YAML. It takes about five minutes.
 
 ## 1. Add the dashboard
 
-Go to **Settings > Dashboards** and press **Add dashboard**. Scroll to **Community dashboards** and pick **Halcyon Home**. Give it a name and an icon, then press **Create**.
+Go to **Settings > Dashboards** and press **Add dashboard**. Scroll to **Community dashboards**, or type "Halcyon" in the search field, and pick **Halcyon Home**. Give it a name and an icon, then press **Create**.
 
 ![Halcyon Home in the Add dashboard dialog](guide/1-add-dashboard.webp)
 
@@ -48,7 +48,9 @@ In edit mode, pointing at a card lays a light veil over it, so you can see which
 
 ![Edit mode on a computer, with the pointer over the welcome card](screenshots/edit-mode-desktop-light.webp)
 
-Every Halcyon card has a form, so you don't need YAML here either. Each option has a short name with a line of help under it, and options that belong together fold away in groups, such as **Now playing** on the Welcome card. The Devices card, for example, lets you pick which devices to show, choose large or compact tiles, turn the room tabs and the search field on or off, and choose how many tiles go in a row.
+Every Halcyon card has a form, so you don't need YAML here either. Each option has a short name with a line of help under it, and options that belong together fold away in groups, such as **Now playing** on the Welcome card. The bar at the top jumps to any group. The preview on the right shows the card at its real width, and the switch above it shows it on a mobile, tablet, desktop or wide screen. The Devices card, for example, lets you pick which devices to show, choose large or compact tiles, turn the room tabs and the search field on or off, and choose how many tiles go in a row.
+
+[The visual editor](visual-editor.md) goes through the form part by part, including **Style** for colours and spacing.
 
 ![The Devices card's settings](guide/6-card-editor.webp)
 
@@ -61,7 +63,7 @@ A few settings worth knowing for this layout:
 - **Camera**: **Title above the picture** puts the picture in a frame with a heading.
 - **Security**: add what you want to watch under **What to watch**, a **Second line**, and a **Button at the bottom**, such as a switch or a lock.
 
-On a tablet, from 700 px wide, the form and the live preview sit side by side, and the preview stays in view while you scroll.
+On a tablet the form and the live preview sit side by side, and the preview stays in view while you scroll.
 
 <details><summary>The Welcome card's settings on a tablet</summary>
 
@@ -71,7 +73,7 @@ On a tablet, from 700 px wide, the form and the live preview sit side by side, a
 
 The **Layout** tab sets the card's width and height. You can also drag cards between columns.
 
-Every card also has **Show code editor** at the bottom, which gives you three extra settings:
+If you'd rather write YAML, every card also has **Show code editor** at the bottom. These three, for example, do the same as **Style > Colours > Accent**, **More settings > Pop-up** and **More settings > Custom CSS** in the form:
 
 ```yaml
 color: "#ff8a65"            # this card's own highlight colour

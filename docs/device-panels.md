@@ -81,6 +81,6 @@ More you can set on a panel:
 - **Tiles:** `foot` can hold `{value}` from `foot_entity` (a list is added up). `percent_with` shows the share of two sensors (used and free space), `percent_of` the share of a whole. `count: {domain: update, state: "on"}` counts entities.
 - **Rows:** each row can be `{entity, name, icon, options}`. A number gets `-` and `+`. Switches next to each other share one row, named by `rows_title`. Rows keep the order you list them in.
 
-Leave out `sections` to get the usual blocks for that kind of device, with an alert under the head and your buttons and bars at the end. The visual editor has the blocks, tiles and rows; `buttons`, `bars` and `alerts` are set in YAML.
+Leave out `sections` to get the usual blocks for that kind of device, with an alert under the head and your buttons and bars at the end. The visual editor has all of these: the blocks, tiles and rows, and under "Your own blocks" the buttons, bars, alerts, links, ranked lists and boxes, each a list of rows you add, edit and drag.
 
 To open a panel from a tap on any card, see [The Halcyon pop-up](popup.md).

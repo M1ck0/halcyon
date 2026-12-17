@@ -10,6 +10,7 @@ Start with the [readme](../README.md) for what Halcyon is and how to install it.
 
 ## Reference
 
+- [The visual editor](visual-editor.md): the card form part by part, the preview sizes, Style, and lists you edit as rows.
 - [Cards](cards.md): all nineteen cards, the options they share, and the remote, weather and network cards in more detail.
 - [Device panels](device-panels.md): the full panel for one device, its blocks, and panels of your own.
 - [The Halcyon pop-up](popup.md): turning it on, pop-ups of your own, and what each card's pop-up can do.
