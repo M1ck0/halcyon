@@ -105,7 +105,7 @@ Each card's **Style** part changes how that one card looks, without touching the
 - **Start from** sets a few fields at once: Compact, Airy, Flat, Outlined, Soft and round, or Bold. It's a starting point, so change anything after.
 - **Colours**: the accent, the text on the accent, the card background, the tiles and fields inside it and the text on them, text, secondary text and the border, and **Gradients**: a soft shine on the buttons and tiles in colour, on or off for this card, or as picked in the theme menu. On a card with things that turn on and off, these come in three groups instead:
   - the card's own colours: background, text, secondary text and border;
-  - **When on**: the background and the text of a tile or button that is on;
+  - **When on**: the background and the text of a tile or button that is on, and **Gradients**, since the shine only shows on tiles that are on;
   - **When off**: the same for one that is off.
 - **Shape and spacing**: the card's corners, the corners inside it, padding, spacing between tiles, border width and shadow.
 - **Text**: font, weight and the size of the whole card.

@@ -23,7 +23,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Themes
 
-- **Gradients in every style.** A soft shine on buttons and tiles in colour, now the same on every coloured part. It's on by default in Modern and Night, as before, and off in the other styles. **Gradients** in the theme menu turns it on or off for every style, kept on your account, and **Gradients** in a card's Style does it for one card.
+- **Gradients in every style.** A soft shine on buttons and tiles in colour, now the same on every coloured part. It's on by default in Modern and Night, as before, and off in the other styles. **Gradients** in the theme menu turns it on or off for every style, kept on your account, and **Gradients** in a card's Style does it for one card. On cards with Now, On and Off it sits under Style > When on.
 
 ### Fixes
 

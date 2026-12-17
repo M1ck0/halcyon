@@ -5333,7 +5333,7 @@
           if (title === "Colours" && this.card.hasStates) {
             const pick = (names, labels = {}) => f.filter((x) => names.includes(x.name)).map((x) => ({ ...x, ...(labels[x.name] ? { label: labels[x.name][0], helper: labels[x.name][1] } : {}) }));
             const own = pick(["background", "text", "secondary", "border"]);
-            const on = pick(["accent", "accent_ink"], { accent: ["Background", this.card.kindColors && c.colors !== false
+            const on = pick(["accent", "accent_ink", "gradients"], { accent: ["Background", this.card.kindColors && c.colors !== false
               ? "Tiles that are on. Heating, fans, vacuums, TVs and locks have their own colour under Each kind"
               : "Tiles, buttons and bars that are on"], accent_ink: ["Text and icons", "Readable on it unless you pick one"] });
             const off = pick(["tiles", "tiles_ink"], { tiles: ["Background", "Tiles and buttons that are off, and fields"], tiles_ink: ["Text and icons", "Empty: the card's text colour"] });
