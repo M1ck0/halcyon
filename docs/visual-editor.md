@@ -114,7 +114,16 @@ Every colour field has a swatch that opens your system's colour picker, a box fo
 
 The fields start at what the card shows now, so you always edit from the current look. Only what you change is saved. Anything you leave alone keeps following the theme, in light and dark mode.
 
-A card only lists what it can show. The Camera card has no tiles, for example, so it has no tile colours.
+A card only lists what it can show. A colour that would change nothing on that card isn't offered:
+
+- **Weather** and **Welcome** draw white text on the sky, with no accent, so they have no Accent, Text on the accent or Text. The whole forecast (the weather pop-up) does take Text. The Welcome card's phone header does use all three.
+- **Camera**: the picture fills the card, so only Card background and Border are left.
+- **Media**: the player sits on its artwork in white, so it has no Text, Secondary text or Text on tiles. The media page (`detail: true`) has them, but no Text on the accent.
+- **People** has no tiles and no text on the accent. Its whole page (`detail: true`) has tiles.
+- **Page**: its boxes are the cards inside it, which keep their own Style, so it has no tile colours.
+- **Sensor** and **Agenda** have no text on the accent.
+
+A colour you already set stays in the list, so you can take it off again.
 
 ![The Style part with When on open, its Each kind and Each device groups, and When off below](screenshots/editor-style.webp)
 
