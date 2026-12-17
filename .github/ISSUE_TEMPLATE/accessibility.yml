@@ -1,0 +1,64 @@
+name: Accessibility barrier
+description: Something in Halcyon is hard or impossible to use with a keyboard, a screen reader, zoom, or because of colours or motion.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. You don't need to know any accessibility terms, and you don't need to tell us about a disability. "I can't reach the volume with Tab" is a great report. [Accessibility](https://github.com/M1ck0/halcyon/blob/main/ACCESSIBILITY.md) lists the problems we already know about and what happens after you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you were trying to do, and what got in the way
+      placeholder: I wanted to turn the kitchen light off. With the keyboard I can reach the tile, but Enter does nothing.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which card, pop-up or page
+      placeholder: Halcyon Devices card, the pop-up for a light, Settings > Devices
+    validations:
+      required: true
+  - type: input
+    id: theme
+    attributes:
+      label: Theme, light or dark
+      placeholder: Halcyon Glass, dark
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps that lead to the problem, if you can list them.
+      placeholder: |
+        1. Open the Home dashboard
+        2. Press Tab until the kitchen light is focused
+        3. Press Enter
+  - type: input
+    id: setup
+    attributes:
+      label: Your device, browser or app, and assistive technology
+      description: With versions if you know them. Leave out anything you'd rather not share.
+      placeholder: Windows 11, Firefox 146, NVDA 2026.1
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How much does it get in the way?
+      description: Pick your best guess, or leave it. We'll sort it either way.
+      options:
+        - "Blocks me: I can't do it at all"
+        - "Hard: I can do it, but only with a lot of effort or a workaround"
+        - "Annoying: it works, but it's confusing or inconsistent"
+        - "Small: a detail that barely gets in the way"
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot or recording
+      description: Only if you're happy to share one. Drag it here.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - label: The screenshot or recording holds no addresses, stream links or other private details.
+          required: false

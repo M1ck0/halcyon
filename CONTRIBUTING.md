@@ -101,7 +101,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
-- **Readable in all ten themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard.
+- **Readable in all ten themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.
 - **Private data stays out:** no tokens, keys, stream addresses, real locations or your own entity names in code, tests, screenshots or issues. Use generic names like `climate.living_room_ac`.
 - **Plain, short words** in the interface and the docs, written for someone who doesn't know Home Assistant's internals.

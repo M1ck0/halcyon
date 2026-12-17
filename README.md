@@ -149,6 +149,8 @@ Halcyon loads as three small scripts and a style sheet, compressed, that your br
 
 Open the dashboard, open the browser console and run `Halcyon.report()`. It copies the versions, your browser and each card's settings and device states, with tokens, keys, addresses, locations and links removed. Paste it into a [new issue](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml). [When a card doesn't work](docs/reporting-problems.md) walks you through it.
 
+If something is hard to use with a keyboard, a screen reader, zoom or because of its colours, read [Accessibility](ACCESSIBILITY.md) for what works, what we know is missing, and how to [report a barrier](https://github.com/M1ck0/halcyon/issues/new?template=accessibility.yml).
+
 ## Questions, ideas and your dashboards
 
 Use [Discussions](https://github.com/M1ck0/halcyon/discussions): ask in [Q&A](https://github.com/M1ck0/halcyon/discussions/categories/q-a), suggest a card, theme or device panel in [Ideas](https://github.com/M1ck0/halcyon/discussions/categories/ideas), and post a screenshot of what you built in [Show and tell](https://github.com/M1ck0/halcyon/discussions/categories/show-and-tell). Issues are for things that are broken. Want to help build it? Read [Contributing](CONTRIBUTING.md).
