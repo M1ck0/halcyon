@@ -1912,6 +1912,14 @@
         const max = Math.max(0.001, ...days.map((x) => x.v || 0));
         bars = `<div class="bars">${days.map((x, i) => `<div class="bar ${i === 6 ? "now" : ""} ${!x.v ? "none" : ""}"><small>${x.v ? fmt(x.v, 1) : ""}</small><i style="--h:${x.v ? Math.max(3, x.v / max * 100).toFixed(1) : 60}%"></i><span>${esc(x.d.toLocaleDateString(lang, { weekday: "short" }))}</span></div>`).join("")}</div>`;
       }
+      // a new meter, or one Home Assistant keeps no history for: say so instead of drawing empty bars
+      const empty = st && !Number.isFinite(first);
+      if (empty) {
+        const meter = (id) => ["total", "total_increasing"].includes(this._s(id)?.attributes.state_class);
+        const label = main ? this._s(main)?.attributes.friendly_name || main : "these devices";
+        bars = `<div class="nodata muted">${ids1.every(meter) ? "No use recorded yet. Home Assistant adds up the meter once an hour, so the first bar shows after the next full hour."
+          : `Home Assistant keeps no history for ${esc(label)}. Pick a meter in kWh that only counts up, such as one from your energy settings.`}</div>`;
+      }
       const p = this._s(this._c.power), w = num(p?.state);
       const delta = range !== "day" && prev > 0.05 ? Math.round(((total - prev) / prev) * 100) : null;
       const chip = range === "day" ? "Today" : delta != null ? `${delta > 0 ? "+" : ""}${delta}% vs last week`
@@ -1934,7 +1942,7 @@
       const users = devs.length ? `<div class="eu">${devs.map((x, i) => `<button class="u" data-act="more" data-e="${esc(x.id)}"><i style="background:${E_COLORS[i % E_COLORS.length]}"></i><span>${esc(x.name)}</span><b>${fmt(x.v, x.v < 10 ? 2 : 1)} kWh</b><em>${fmt(Math.min(100, x.v / uSum * 100), 0)}%</em></button>`).join("")}</div>` : "";
       return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || "Energy")}</button>
           <div class="seg">${[["day", "Day"], ["week", "Week"]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${l}</button>`).join("")}</div></div>
-        <div class="kwh"><b class="disp">${st ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
+        <div class="kwh"><b class="disp">${st && !empty ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
         ${cost}${bars}${users}</div>`;
     }
     // ---- the whole page (detail: true)
@@ -2033,6 +2041,7 @@
     .kwh em i { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--success-color, #3ec46d); margin-right:6px; vertical-align:middle; position:relative; top:-1px; }
     .cost { font-size:13.5px; margin-top:-4px; }
     .bars { flex:1; min-height:64px; display:flex; align-items:stretch; gap:10px; }
+    .nodata { flex:1; min-height:64px; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px 8px; font-size:13px; line-height:1.45; border:1px dashed color-mix(in srgb, currentColor 18%, transparent); border-radius:calc(14px * var(--halcyon-round, 1)); }
     .bars.day { gap:3px; }
     .bar { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; min-width:0; }
     .bar i { width:100%; height:var(--h); border-radius:calc(10px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 36%, transparent); }
@@ -4828,10 +4837,12 @@
       // The Home layout, row by row: the greeting (8 of 12 columns) beside weather and modes, every device beside climate, then energy, camera and security.
       // Fixed heights keep the rows level: 7 rows of the grid each, weather 3 and modes 4.
       const R = (rows) => ({ grid_options: { columns: "full", rows } });
+      // Without a Modes card (no mode helper, scenes or scripts yet) the weather takes its place, with the forecast, so both columns still end level.
+      const wRows = B.modes().length ? 3 : 7, mRows = B.weather().length ? 4 : 7;
       const HOME = [
         { blocks: [{ welcome: { card: { media: players.slice(0, 4), ...R(7) } } },
           { devices: { card: { title: "All devices", style: "large", tabs: false, search: false, columns: 3, rows: 2, entities: mix, ...R(7) } } }], span: 2 },
-        { blocks: [{ weather: { card: { forecast: false, ...R(3) } } }, { modes: { card: { title: "Modes", columns: 2, ...R(4) } } },
+        { blocks: [{ weather: { card: { forecast: wRows > 3, ...R(wRows) } } }, { modes: { card: { title: "Modes", columns: 2, ...R(mRows) } } },
           { climate: { card: { dial: "ticks", name: "Climate", ...R(7) } } }] },
         { blocks: [{ energy: { card: R(7) } }] },
         { blocks: [{ camera: { card: { title: "Camera", ...R(7) } } }] },
