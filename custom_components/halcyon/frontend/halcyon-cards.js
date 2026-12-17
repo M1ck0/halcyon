@@ -5326,7 +5326,7 @@
       schema.push({ type: "expandable", name: "look", title: "Style", icon: "mdi:brush-variant", schema: [
         // colours two to a row (Home Assistant's grid wraps them to one on a narrow screen)
         { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Keep as it is" }, ...Object.entries(PRESETS).map(([value, [label]]) => ({ value, label }))] } } },
-        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent_ink" && c.color_ink))])
+        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent" && c.color) || (name === "accent_ink" && c.color_ink))])
           .filter(([, , fields]) => fields.length).map(([title, icon, fields]) => { const f = fields.map(([name, , selector]) => ({ name, selector: selector === COL ? { halcyon_colour: { theme: now[name], palette: pal } } : selector }));
           const grid = (x) => ({ type: "grid", name: "", column_min_width: "196px", schema: x }), reset = { name: GROUP_RESET[title], selector: { boolean: {} } };
           // a card with parts that turn on and off: its colours as the card's own, then on, then off, each pair side by side
@@ -6312,11 +6312,20 @@
   // a part of the form that changes with what devices do: the preview outlines its area and can show it in each state (pretend only)
   WelcomeCard.previewParts = { "Now playing": { sel: ".panel, .pcw", states: (c) => [["", "As now"], ["off:media_player", "Nothing playing"], ["on:media_player", "Playing"],
     ...(c?.player ? [] : [["on:media_player+player", "As the player"]])] } };
-  WelcomeCard.noLook = (c) => (c.phone_head ? [] : ["accent_ink"]); // only the phone header has text on the accent
-  WeatherCard.noLook = ["accent_ink"];
+  // (found by drawing each card with every colour picked, in its usual setups, as it is now and with everything on and off)
+  // On the sky the welcome text is white and has no accent; only the phone header (and its "now" rows) take them
+  WelcomeCard.noLook = (c) => (c.phone_head ? [] : c.phone_now ? ["accent_ink", "text"] : ["accent", "accent_ink", "text"]);
+  // white on the sky; the whole forecast (detail) is on the card's own background and takes the text colour
+  WeatherCard.noLook = (c) => (c.detail ? ["accent", "accent_ink"] : ["accent", "accent_ink", "text"]);
   SensorCard.noLook = ["accent_ink", "roundness"];
   AgendaCard.noLook = ["accent_ink", "roundness"];
-  CameraCard.noLook = ["tiles", "tiles_ink"];
+  // the picture fills the card and its name sits on dark glass: only the card itself can change
+  CameraCard.noLook = ["accent", "accent_ink", "tiles", "tiles_ink", "text", "secondary"];
+  // the player is drawn on its artwork in white; the media page is on the card's own colours
+  MediaCard.noLook = (c) => (c.detail ? ["accent_ink"] : ["tiles_ink", "text", "secondary"]);
+  PeopleCard.noLook = (c) => (c.detail ? ["tiles_ink"] : ["accent_ink", "tiles", "tiles_ink"]);
+  // a page's boxes are the cards inside it, which keep their own Style
+  PageCard.noLook = ["tiles", "tiles_ink"];
   // cards with parts that turn on and off: Style groups their colours by state, and the preview can show each state
   for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
   RoomCard.kindColors = DevicesCard.kindColors = true;

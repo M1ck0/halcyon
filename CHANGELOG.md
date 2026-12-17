@@ -52,6 +52,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **Your own actions.** Buttons and the top button take Home Assistant's own tap actions, picked in the editor, and a button can show only in some states. The top button can do one thing, another while the device is on, and its own thing in any state you list, such as clean a favourite area, pause, then resume.
 - **Covers, valves and locks** get open, stop and close (only what the device supports), or lock and unlock.
 
+### Style
+
+- **Style only offers colours a card can show.** The Weather card no longer lists Accent, Text on the accent or Text, which did nothing on the sky. The same goes for the Welcome card outside its phone header, Camera (only the background and border are left), Media, People and Page. Each card was drawn with every colour picked, as it is and with everything on and off, to find which ones change it. A colour you already set stays listed, so you can clear it.
+
 ### Docs
 
 - **The readme now shows the Adaptive and Favourites cards**, and the device panels guide is now called The Adaptive card.
