@@ -4,6 +4,14 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+## 1.4.0 (2026-12-17)
+
+### First install
+
+- **The Home layout stays level on a new home.** Without a mode helper, scenes or scripts there is no Modes card, so the weather takes its place with the five-day forecast, and the right column ends with the devices beside it instead of leaving a gap under Climate.
+- **The Energy card says why it's empty.** A new meter shows a dash and "No use recorded yet" until Home Assistant has recorded its first hour, instead of 0.00 kWh over seven empty bars. A sensor Home Assistant keeps no history for says so, and asks for a meter in kWh that only counts up.
+- **Simpler install steps in the readme.** The Marketplace now offers to set Halcyon up right after Install, with no restart.
+
 ### Docs
 
 - **A new guide to the visual editor**: the jump bar, the preview sizes, Style, lists you edit as rows, and what still needs YAML.

@@ -45,10 +45,8 @@ The themes and the restyled pages apply only while a Halcyon theme is selected. 
 From the Marketplace (Home Assistant 2026.12 or newer):
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account. Halcyon is waiting to join the Marketplace catalog; once it's in, you can search for it there and you won't need GitHub.
-2. Open **Halcyon** in the Marketplace and download it.
-3. Restart Home Assistant.
-4. Go to **Settings > Devices & services > Add integration > Halcyon**.
-5. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
+2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
+3. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
 
 In the integration's options (**Settings > Devices & services > Halcyon > Configure**) you can also:
 
@@ -56,7 +54,7 @@ In the integration's options (**Settings > Devices & services > Halcyon > Config
 - or let a dashboard follow each person's style (`halcyon-home=match`): their Halcyon theme, or the Halcyon theme with the same style name as a theme from another set,
 - use Halcyon pop-ups on every card.
 
-To install without a GitHub account, download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart, then follow steps 4 and 5.
+To install without a GitHub account, download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart Home Assistant, then add the integration under **Settings > Devices & services > Add integration > Halcyon** and follow step 3.
 
 ## Guides
 
