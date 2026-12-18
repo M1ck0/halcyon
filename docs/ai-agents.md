@@ -588,8 +588,8 @@ views:
 These are easy to get wrong. Each was checked against the code of 1.5.0.
 
 - **The Style options are `look:`, not `style:`.** `color` and `color_ink` sit at the top level of the card, beside `look`, not inside it. On the Devices and Modes cards `style` is a different option (the kind of tiles, or `chips`).
-- **A console line saying a card "doesn't know the option `look`" is a false alarm.** In 1.5.0 the Welcome, Media, Page and Adaptive cards print it (suggesting `clock`, `lookup`, `long` or `ok`), but `look` works on every card. Apart from `colors` (below), any other "doesn't know the option" line is real: you have a typo.
-- **`colors: false` on the Devices or Room card is real too,** although the console asks whether you meant `color`. It gives every tile that's on the theme's accent instead of a colour for its kind.
+- **A console line saying a card "doesn't know the option" is real: you have a typo.** (Halcyon 1.5.0 also printed it for `look` on the Welcome, Media, Page and Adaptive cards, and for `colors` on the Devices and Room cards. Those two work on every card; newer versions don't warn about them.)
+- **`colors: false` on the Devices or Room card** gives every tile that's on the theme's accent instead of a colour for its kind.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.
@@ -607,7 +607,7 @@ Don't hand over a dashboard you haven't looked at. In order:
 
 1. **It saves.** The raw configuration editor or the API takes it without an error.
 2. **Every card draws.** A card that can't draw shows a box saying why ("Pick a weather entity", "… is not in Home Assistant"). Fix every one.
-3. **The console is clean.** Open the browser console on the dashboard. Lines starting with `Halcyon:` point at a wrong option name or a wrong kind of entity (except the false alarms about `look` and `colors` above). Red errors that mention `halcyon` are bugs.
+3. **The console is clean.** Open the browser console on the dashboard. Lines starting with `Halcyon:` point at a wrong option name or a wrong kind of entity (on 1.5.0, except the false alarms about `look` and `colors` above). Red errors that mention `halcyon` are bugs.
 4. **It looks right.** If you can take screenshots, look at the dashboard on a phone-sized screen (about 390 px wide) and a desktop one, and in at least one light and one dark theme. Text on a coloured tile should be easy to read.
 5. **It works.** Tap one device of each kind once, if the person agrees, and see it respond.
 

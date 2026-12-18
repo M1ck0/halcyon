@@ -260,7 +260,7 @@
   // "Halcyon Weather card" from halcyon-weather-card, for messages
   const cardName = (tag) => "Halcyon " + tag.replace(/^halcyon-/, "").replace(/-card$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " card";
   // Options every card takes, besides the ones in its editor
-  const SHARED = ["type", "color", "color_ink", "css", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
+  const SHARED = ["type", "look", "color", "color_ink", "colors", "css", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
   const schemaFields = (schema, out = []) => {
     for (const f of schema || []) { if (f.name) out.push(f); if (f.schema) schemaFields(f.schema, out); }
     return out;
