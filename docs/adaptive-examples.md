@@ -40,11 +40,11 @@ A photo as the whole top of the card, with the battery and the range pinned on i
 </td>
 </tr></table>
 
-**Its pop-ups.** The battery, the charging power, this charge and the range each open a pop-up in the car's black and lime: charge-limit buttons, kWh with its cost and range, and tyre pressures that turn amber when one is low.
+**Its pop-ups.** The battery, the charging power, this charge and the range each open a pop-up. They have no `look`, so they follow your theme, while the card keeps its black and lime. They show charge-limit buttons, kWh with its cost and range, and tyre pressures that stand out when one is low.
 
 <img src="screenshots/showcase-car-popups.webp" width="760" alt="The Family car card's pop-ups">
 
-<details><summary>The YAML (439 lines)</summary>
+<details><summary>The YAML (398 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -253,17 +253,7 @@ popups:
       icon: mdi:chart-line
       entity: sensor.ev_charging_power
       foot: last 24 hours
-    look:
-      background: "#0a0b0d"
-      tiles: "#131519"
-      text: "#f3f4f6"
-      secondary: "#7b808a"
-      corners: 28
-      font: geometric
-    color: "#c8ff3c"
-    color_ink: "#0a0b0d"
     footer: All car settings
-    css: ".wb { background: #0f1012 !important; color: #f3f4f6; box-shadow: none; } .wb b i { color: #c8ff3c; } .wb .art { color: #c8ff3c; } .wb:first-child .art svg { filter: drop-shadow(0 0 8px rgba(200,255,60,.6)); } .rb .br { height: 10px; border-radius: 99px; } .rb .br em { border-radius: 99px; } .rb:first-child .br em { background: linear-gradient(90deg, #4bff9a, #c8ff3c) !important; box-shadow: 0 0 14px rgba(200,255,60,.5); } .hd .ap { background: #0f1012; color: #c8ff3c; } .chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .chips button { justify-content: center; border-radius: 14px; font-weight: 600; } .chips button.cur { background: #c8ff3c; color: #0a0b0d; }"
   sensor.ev_range:
     card: adaptive
     name: The car
@@ -328,16 +318,6 @@ popups:
         perform_action: input_boolean.toggle
         target:
           entity_id: input_boolean.ev_locked
-    look:
-      background: "#0a0b0d"
-      tiles: "#131519"
-      text: "#f3f4f6"
-      secondary: "#7b808a"
-      corners: 28
-      font: geometric
-    color: "#c8ff3c"
-    color_ink: "#0a0b0d"
-    css: ".bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wb { background: #0f1012 !important; color: #f3f4f6; box-shadow: none; min-height: 0; } .wb .art { color: #c8ff3c; } .wb.warn { background: linear-gradient(135deg, #3a2410, #1a1208) !important; } .wb.warn .art, .wb.warn > span { color: #ff9f43; } .hd .ap { background: #0f1012; color: #c8ff3c; } .chips button.cur { background: #c8ff3c; color: #0a0b0d; }"
   sensor.ev_charging_power:
     card: adaptive
     name: Charging
@@ -372,7 +352,6 @@ popups:
       unit: " kW"
       name: Power
       max: 11000
-      color: "#c8ff3c"
     buttons_title: ''
     buttons:
     - name: Pause charging
@@ -393,16 +372,6 @@ popups:
           entity_id: switch.ev_charger
       when: 'off'
       when_entity: switch.ev_charger
-    look:
-      background: "#0a0b0d"
-      tiles: "#131519"
-      text: "#f3f4f6"
-      secondary: "#7b808a"
-      corners: 32
-      font: geometric
-      shadow: lifted
-    color: "#c8ff3c"
-    color_ink: "#0a0b0d"
     footer: History
     footer_icon: mdi:chart-line
   sensor.ev_energy_added:
@@ -430,16 +399,6 @@ popups:
       value: "{{ '%.2f' | format(states('sensor.ev_energy_added') | float(0) * 0.28) }}"
       unit: " €"
       foot: at 0.28 €/kWh
-    look:
-      background: "#0a0b0d"
-      tiles: "#131519"
-      text: "#f3f4f6"
-      secondary: "#7b808a"
-      corners: 32
-      font: geometric
-      shadow: lifted
-    color: "#c8ff3c"
-    color_ink: "#0a0b0d"
     footer: History
     footer_icon: mdi:chart-line
 look:
@@ -503,11 +462,11 @@ A big tile across the top for what the panels make now, with both strings in its
 </td>
 </tr></table>
 
-**Its pop-ups.** The panels, the house battery, the grid, the house and self-run open cream pop-ups: each side of the roof in kW, what the house uses now, and today's kWh bought and sold.
+**Its pop-ups.** The grid, the house and self-run open cream pop-ups. The panels and the house battery follow the theme, like the car's, because the car card opens them too. Between them they show each side of the roof in kW, what the house uses now, and today's kWh bought and sold.
 
 <img src="screenshots/showcase-solar-popups.webp" width="760" alt="The Solar roof card's pop-ups">
 
-<details><summary>The YAML (377 lines)</summary>
+<details><summary>The YAML (355 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -662,17 +621,6 @@ popups:
         perform_action: switch.toggle
         target:
           entity_id: switch.hot_water_boost
-    color: "#ff9f1a"
-    css: ".hd .ap { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe08a, #ffad1f); color: #fff; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; } .wb + .wb { background: linear-gradient(120deg, #ffcf5a, #ffa31a) !important; color: #3b2a05; } .chips button.cur { background: linear-gradient(120deg, #ffb31a, #ff7a1a); }"
-    look:
-      background: "#fff8ea"
-      tiles: "#ffffff"
-      text: "#2d2312"
-      secondary: "#8c7a5b"
-      corners: 30
-      font: rounded
-      shadow: soft
-    color_ink: "#2b1d05"
   sensor.solar_power:
     card: adaptive
     name: Solar panels
@@ -715,17 +663,6 @@ popups:
       name: West
       max: 3100
       color: "#ff7a1a"
-    look:
-      background: "#fff8ea"
-      tiles: "#ffffff"
-      text: "#2d2312"
-      secondary: "#8c7a5b"
-      corners: 30
-      font: rounded
-      shadow: soft
-    color: "#ff9f1a"
-    color_ink: "#2b1d05"
-    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.grid_power:
