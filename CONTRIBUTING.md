@@ -45,6 +45,7 @@ Everything that ships is in `custom_components/halcyon`:
 Outside it:
 
 - `tests/check_files.py` checks the theme file and the style sheet, `tests/test_themes.py` tests short themes, and `tests/install_test.py` installs Halcyon into a real Home Assistant.
+- `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), and `docs/card-reference.json`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them.
 
@@ -91,6 +92,12 @@ Short themes:
 
 ```bash
 python3 tests/test_themes.py
+```
+
+The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the card's table in [docs/ai-agents.md](docs/ai-agents.md):
+
+```bash
+python3 tests/check_docs.py
 ```
 
 The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable and beta for every pull request, so running it yourself is optional. The steps are in the `install` job of `.github/workflows/validate.yml`.

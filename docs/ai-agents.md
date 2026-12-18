@@ -2,7 +2,7 @@
 
 This page is for AI agents (and the people who run them) that build or change Home Assistant dashboards with Halcyon. It puts everything you need in one place: how a dashboard is put together, every card and its options, which card to pick, the mistakes that are easy to make, and how to check your work. The other guides in [docs/](README.md) have more detail and screenshots; this page links to them where it helps.
 
-Written for Halcyon 1.5.0 and Home Assistant 2026.12. The option tables below were read from the cards' own editors in `halcyon-cards.js`, so they match the code. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.5.0 and Home Assistant 2026.12. The option tables below were read from the cards' own editors in `halcyon-cards.js`, so they match the code. The same options are in [card-reference.json](card-reference.json), generated from the editors, for tools that want them as data. CI checks that every option there is in the tables here, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)

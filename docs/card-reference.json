@@ -1,0 +1,1243 @@
+{
+ "about": "Generated from Halcyon's card editors by tests/card_reference.mjs. Don't edit by hand. Options every card takes, such as look, css and grid_options, are in docs/ai-agents.md.",
+ "cards": {
+  "custom:halcyon-adaptive-card": {
+   "options": {
+    "device": {
+     "label": "Device",
+     "help": "The device this card is about. You can also pick just one switch or reading below.",
+     "kind": "device"
+    },
+    "entity": {
+     "label": "Main control",
+     "help": "Empty: picked for you from the device.",
+     "kind": "entity",
+     "domains": [
+      "climate",
+      "water_heater",
+      "humidifier",
+      "fan",
+      "media_player",
+      "remote",
+      "vacuum",
+      "cover",
+      "valve",
+      "lock",
+      "switch",
+      "input_boolean",
+      "light",
+      "select",
+      "number",
+      "sensor",
+      "binary_sensor",
+      "update",
+      "camera"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "area": {
+     "label": "Line above the name",
+     "help": "Empty: the room.",
+     "kind": "text"
+    },
+    "profile": {
+     "label": "Kind of device",
+     "help": "A kind it knows gets a picture of its own, such as the air flow of a ventilation unit.",
+     "kind": "select",
+     "choices": [
+      "auto",
+      "none",
+      "ventilation"
+     ]
+    },
+    "tiles": {
+     "label": "Tiles",
+     "help": "Empty: picked from the device. Set: only these, in this order.",
+     "group": "Your own tiles and buttons",
+     "kind": "entity",
+     "multiple": true
+    },
+    "rows": {
+     "label": "Extra buttons",
+     "help": "Dropdowns get a row each; switches and scenes share one.",
+     "group": "Your own tiles and buttons",
+     "kind": "entity",
+     "domains": [
+      "select",
+      "input_select",
+      "switch",
+      "input_boolean",
+      "button",
+      "scene",
+      "script"
+     ],
+     "multiple": true
+    },
+    "picture": {
+     "label": "Picture",
+     "help": "Upload one, or pick it from your media.",
+     "group": "Picture",
+     "kind": "media"
+    },
+    "picture_alt": {
+     "label": "Description",
+     "help": "Read out by screen readers. Empty: the picture is only decoration.",
+     "group": "Picture",
+     "kind": "text"
+    },
+    "head_action": {
+     "label": "Tap",
+     "help": "Empty: the device's own (power, or none for a vacuum).",
+     "group": "Top button",
+     "kind": "ui_action"
+    },
+    "head_action_on": {
+     "label": "Tap while it's on",
+     "help": "Such as pause while it cleans. Empty: the same as Tap.",
+     "group": "Top button",
+     "kind": "ui_action"
+    },
+    "head_icon": {
+     "label": "Icon",
+     "group": "Top button",
+     "kind": "icon"
+    },
+    "head_icon_on": {
+     "label": "Icon while on",
+     "group": "Top button",
+     "kind": "icon"
+    },
+    "head_states": {
+     "label": "Per state",
+     "help": "Its own action, icon and name in a state, such as paused: resume. In YAML.",
+     "group": "Top button",
+     "kind": "object"
+    },
+    "head_name": {
+     "label": "Name",
+     "help": "Read out by screen readers. Empty: Start, or Pause while on.",
+     "group": "Top button",
+     "kind": "text"
+    },
+    "sections": {
+     "label": "Blocks, in order",
+     "help": "Empty: the usual ones for this kind of device.",
+     "group": "Blocks",
+     "kind": "select",
+     "choices": [
+      "head",
+      "hint",
+      "alert",
+      "status",
+      "profile",
+      "picture",
+      "target",
+      "tiles",
+      "modes",
+      "fan",
+      "swing",
+      "presets",
+      "speed",
+      "suction",
+      "actions",
+      "options",
+      "now",
+      "apps",
+      "remote",
+      "buttons",
+      "bars",
+      "links",
+      "updates",
+      "lists",
+      "rooms",
+      "picks",
+      "water",
+      "parts",
+      "camera",
+      "scale",
+      "chart",
+      "control",
+      "use",
+      "usage",
+      "more"
+     ]
+    },
+    "buttons": {
+     "label": "Buttons",
+     "help": "Any action, with a name and an icon.",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "buttons_title": {
+     "label": "Buttons heading",
+     "help": "Empty: Actions.",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "bars": {
+     "label": "Bars",
+     "help": "Readings drawn as bars, from lowest to highest (0 and 100 when left empty).",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "bars_title": {
+     "label": "Bars heading",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "bars_sort": {
+     "label": "Bars order",
+     "group": "Your own blocks",
+     "kind": "select",
+     "choices": [
+      "asc",
+      "desc"
+     ]
+    },
+    "bars_style": {
+     "label": "Bars look",
+     "group": "Your own blocks",
+     "kind": "select",
+     "choices": [
+      "slim"
+     ]
+    },
+    "alerts": {
+     "label": "Alerts",
+     "help": "A line under the head while it holds. {name} and {value} are filled in.",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "ok": {
+     "label": "When no alert holds",
+     "group": "Your own blocks",
+     "kind": "group",
+     "fields": {
+      "title": {
+       "label": "Title",
+       "help": "Empty: All good.",
+       "kind": "text"
+      },
+      "text": {
+       "label": "Text",
+       "kind": "text"
+      },
+      "icon": {
+       "label": "Icon",
+       "kind": "icon"
+      },
+      "color": {
+       "label": "Colour",
+       "kind": "text"
+      }
+     }
+    },
+    "links": {
+     "label": "Links",
+     "help": "A row each that opens a page, a web address or the device's details.",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "links_title": {
+     "label": "Links heading",
+     "help": "Empty: Apps.",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "lists": {
+     "label": "Ranked lists",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "groups": {
+     "label": "Boxes",
+     "help": "A box each, such as a machine with its load.",
+     "group": "Your own blocks",
+     "kind": "object"
+    },
+    "groups_title": {
+     "label": "Boxes heading",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "updates": {
+     "label": "Updates waiting",
+     "group": "Your own blocks",
+     "kind": "boolean"
+    },
+    "updates_title": {
+     "label": "Updates heading",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "weather": {
+     "label": "Weather",
+     "help": "For the Outside tile.",
+     "group": "Linked devices",
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "remote": {
+     "label": "Remote",
+     "help": "For a TV. Empty: the one on the same device.",
+     "group": "Linked devices",
+     "kind": "entity",
+     "domains": [
+      "remote"
+     ]
+    },
+    "camera": {
+     "label": "Camera",
+     "group": "Linked devices",
+     "kind": "entity",
+     "domains": [
+      "camera"
+     ]
+    },
+    "icon": {
+     "label": "Icon",
+     "group": "Linked devices",
+     "kind": "icon"
+    }
+   },
+   "more_settings": [
+    "close",
+    "entities",
+    "pins",
+    "rows_title",
+    "status",
+    "status_title"
+   ],
+   "example": {
+    "type": "custom:halcyon-adaptive-card"
+   }
+  },
+  "custom:halcyon-agenda-card": {
+   "options": {
+    "entities": {
+     "label": "Calendars",
+     "kind": "entity",
+     "domains": [
+      "calendar"
+     ],
+     "multiple": true
+    },
+    "days": {
+     "label": "Days ahead (default 7)",
+     "kind": "number",
+     "min": 1,
+     "max": 30
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-agenda-card",
+    "entities": []
+   }
+  },
+  "custom:halcyon-camera-card": {
+   "options": {
+    "entity": {
+     "label": "Camera",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "camera"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "live": {
+     "label": "Live video in the card",
+     "help": "Needs a camera that streams, and uses more data.",
+     "kind": "boolean"
+    },
+    "navigation_path": {
+     "label": "Page to open",
+     "help": "Opens when tapped, such as your camera page. Empty: the camera itself opens.",
+     "kind": "text"
+    },
+    "title": {
+     "label": "Title above the picture",
+     "help": "Puts the picture in a frame.",
+     "group": "Frame",
+     "kind": "text"
+    },
+    "subtitle": {
+     "label": "Text beside the title",
+     "group": "Frame",
+     "kind": "text"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-camera-card"
+   }
+  },
+  "custom:halcyon-climate-card": {
+   "options": {
+    "entity": {
+     "label": "Thermostat or air conditioner",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "climate"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "dial": {
+     "label": "Dial",
+     "kind": "select",
+     "choices": [
+      "arc",
+      "ticks"
+     ]
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-climate-card"
+   }
+  },
+  "custom:halcyon-control-card": {
+   "renamed": "custom:halcyon-adaptive-card",
+   "note": "The old name of the Adaptive card. It still works; use the new name."
+  },
+  "custom:halcyon-devices-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "kind": "text"
+    },
+    "entities": {
+     "label": "Devices",
+     "help": "Empty: every light, switch, fan, cover, lock and player.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "style": {
+     "label": "Tiles",
+     "help": "Empty: compact tiles.",
+     "kind": "select",
+     "choices": [
+      "compact",
+      "large"
+     ]
+    },
+    "tabs": {
+     "label": "A tab for each room",
+     "kind": "select",
+     "choices": [
+      "always",
+      "phone",
+      "never"
+     ]
+    },
+    "search": {
+     "label": "Search field",
+     "kind": "boolean"
+    },
+    "columns": {
+     "label": "Tiles per row",
+     "kind": "number",
+     "min": 2,
+     "max": 6
+    },
+    "rows": {
+     "label": "Rows before Show all",
+     "help": "0: no limit.",
+     "kind": "number",
+     "min": 0,
+     "max": 12
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-devices-card",
+    "title": "Devices",
+    "tabs": true,
+    "search": true,
+    "columns": 3,
+    "rows": 3
+   }
+  },
+  "custom:halcyon-energy-card": {
+   "options": {
+    "entity": {
+     "label": "Energy meter",
+     "help": "In kWh. On a whole page, empty: the sum of the devices.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "power": {
+     "label": "Power now",
+     "help": "Optional.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "devices": {
+     "label": "Devices",
+     "help": "Their own energy sensors, listed underneath. On a whole page, empty: the devices in the Energy settings.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ],
+     "multiple": true
+    },
+    "price": {
+     "label": "Price per kWh",
+     "help": "Optional: shows what it cost.",
+     "kind": "number",
+     "min": 0,
+     "max": 10,
+     "step": 0.001
+    },
+    "detail": {
+     "label": "Whole energy page",
+     "help": "Tiles, tariff, Today, Week and Month, and where it went.",
+     "kind": "boolean"
+    }
+   },
+   "more_settings": [
+    "cost",
+    "entities",
+    "statistic",
+    "tariff"
+   ],
+   "example": {
+    "type": "custom:halcyon-energy-card"
+   }
+  },
+  "custom:halcyon-favorites-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: Favourites.",
+     "kind": "text"
+    },
+    "favorites": {
+     "label": "Favourites",
+     "help": "Pick what to play from your media, type a link or ID, or open an app on a TV. What you pick brings its own picture unless you add one.",
+     "kind": "object"
+    },
+    "speakers": {
+     "label": "Speakers to pick from",
+     "help": "Empty: every speaker and player that can play media.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "size": {
+     "label": "Picture size",
+     "help": "Empty: medium.",
+     "kind": "select",
+     "choices": [
+      "small",
+      "medium",
+      "large"
+     ]
+    },
+    "group": {
+     "label": "Group speakers so they play in step",
+     "help": "With several speakers, the ones that can be grouped join the first. This changes their grouping until you change it back.",
+     "kind": "boolean"
+    }
+   },
+   "more_settings": [
+    "enqueue",
+    "last_first"
+   ],
+   "example": {
+    "type": "custom:halcyon-favorites-card",
+    "favorites": []
+   }
+  },
+  "custom:halcyon-light-card": {
+   "options": {
+    "entity": {
+     "label": "Light",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "light"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-light-card"
+   }
+  },
+  "custom:halcyon-media-card": {
+   "options": {
+    "entity": {
+     "label": "Player",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "media_player"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "actions",
+    "attribute",
+    "detail",
+    "icon",
+    "kinds",
+    "locale",
+    "lookup",
+    "now",
+    "now_app",
+    "play",
+    "play_where",
+    "recent",
+    "status_off",
+    "status_on",
+    "subtitle"
+   ],
+   "example": {
+    "type": "custom:halcyon-media-card"
+   }
+  },
+  "custom:halcyon-modes-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Optional.",
+     "kind": "text"
+    },
+    "entities": {
+     "label": "Buttons",
+     "help": "Scenes, scripts or switches.",
+     "kind": "entity",
+     "domains": [
+      "scene",
+      "script",
+      "input_boolean",
+      "switch",
+      "automation",
+      "button",
+      "input_button"
+     ],
+     "multiple": true
+    },
+    "entity": {
+     "label": "Or a dropdown helper",
+     "help": "One button for each of its options, the current one lit.",
+     "kind": "entity",
+     "domains": [
+      "input_select",
+      "select"
+     ]
+    },
+    "style": {
+     "label": "Style",
+     "help": "Empty: buttons in a panel.",
+     "kind": "select",
+     "choices": [
+      "panel",
+      "chips"
+     ]
+    },
+    "columns": {
+     "label": "Buttons per row",
+     "help": "Empty: all in one row.",
+     "kind": "number",
+     "min": 1,
+     "max": 6
+    },
+    "subtitles": {
+     "label": "Line under each button",
+     "help": "One line per button, in order.",
+     "group": "Text on the buttons",
+     "kind": "text"
+    },
+    "options": {
+     "label": "Names for the dropdown's options",
+     "help": "Such as All Record: 24/7.",
+     "group": "Text on the buttons",
+     "kind": "object"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-modes-card",
+    "entities": []
+   }
+  },
+  "custom:halcyon-network-card": {
+   "options": {
+    "download": {
+     "label": "Download now",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "upload": {
+     "label": "Upload now",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "online": {
+     "label": "Internet connection",
+     "help": "Optional.",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor"
+     ]
+    },
+    "latency": {
+     "label": "Ping",
+     "help": "Optional, in ms.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "detail": {
+     "label": "Whole page",
+     "help": "Put it in a panel view.",
+     "kind": "boolean"
+    },
+    "bytes": {
+     "label": "Show bytes",
+     "help": "MB/s instead of Mbit/s.",
+     "kind": "boolean"
+    },
+    "speedtest_download": {
+     "label": "Download",
+     "group": "Speed test",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "speedtest_upload": {
+     "label": "Upload",
+     "group": "Speed test",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "speedtest_ping": {
+     "label": "Ping",
+     "group": "Speed test",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "data": {
+     "label": "Data used",
+     "group": "More rows",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ],
+     "multiple": true
+    },
+    "devices": {
+     "label": "Devices online",
+     "help": "Empty: every device the router tracks.",
+     "group": "More rows",
+     "kind": "entity",
+     "domains": [
+      "device_tracker",
+      "sensor"
+     ],
+     "multiple": true
+    },
+    "entities": {
+     "label": "Other rows",
+     "help": "Such as Pi-hole.",
+     "group": "More rows",
+     "kind": "entity",
+     "multiple": true
+    },
+    "navigation_path": {
+     "label": "Page to open",
+     "help": "Opens when tapped, such as your network page.",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "entities_path",
+    "entities_title",
+    "hours",
+    "lead",
+    "style",
+    "test_every",
+    "traffic_note",
+    "traffic_title"
+   ],
+   "example": {
+    "type": "custom:halcyon-network-card"
+   }
+  },
+  "custom:halcyon-page-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "kind": "text"
+    },
+    "subtitle": {
+     "label": "Line above the title",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "kind": "icon"
+    },
+    "entity": {
+     "label": "Status from",
+     "help": "Optional.",
+     "kind": "entity"
+    },
+    "status": {
+     "label": "Status line",
+     "help": "Your own words. Empty: what the device is doing now.",
+     "kind": "text"
+    },
+    "card": {
+     "label": "Card",
+     "help": "Any card, shown large on the left, in YAML.",
+     "group": "Main card",
+     "kind": "object"
+    },
+    "side": {
+     "label": "Cards",
+     "help": "The cards on the right, in YAML.",
+     "group": "Side panel",
+     "kind": "object"
+    }
+   },
+   "more_settings": [
+    "aspect",
+    "button",
+    "flat",
+    "height",
+    "joined",
+    "long",
+    "more"
+   ],
+   "example": {
+    "type": "custom:halcyon-page-card",
+    "title": "Camera",
+    "icon": "mdi:cctv",
+    "card": {
+     "type": "picture-entity",
+     "show_name": false,
+     "show_state": false
+    }
+   }
+  },
+  "custom:halcyon-people-card": {
+   "options": {
+    "entities": {
+     "label": "People",
+     "kind": "entity",
+     "domains": [
+      "person",
+      "device_tracker"
+     ],
+     "multiple": true
+    }
+   },
+   "more_settings": [
+    "detail",
+    "hours_to_show",
+    "zones"
+   ],
+   "example": {
+    "type": "custom:halcyon-people-card",
+    "entities": []
+   }
+  },
+  "custom:halcyon-remote-card": {
+   "options": {
+    "entity": {
+     "label": "Remote",
+     "help": "Or an LG webOS TV.",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "remote",
+      "media_player"
+     ]
+    },
+    "media": {
+     "label": "The TV's player",
+     "help": "Optional: for what's playing and the volume.",
+     "kind": "entity",
+     "domains": [
+      "media_player"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "apps": {
+     "label": "App buttons",
+     "help": "Optional: names from the remote's activity list.",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "commands",
+    "device"
+   ],
+   "example": {
+    "type": "custom:halcyon-remote-card"
+   }
+  },
+  "custom:halcyon-room-card": {
+   "options": {
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "kind": "icon"
+    },
+    "temperature": {
+     "label": "Temperature",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "humidity": {
+     "label": "Humidity",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "entities": {
+     "label": "Devices",
+     "help": "Each gets an on and off switch.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "navigation_path": {
+     "label": "Page to open",
+     "help": "Opens when the name is tapped, such as /dashboard-home/kitchen.",
+     "kind": "text"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-room-card",
+    "name": "Living room",
+    "icon": "mdi:sofa-outline",
+    "entities": []
+   }
+  },
+  "custom:halcyon-security-card": {
+   "options": {
+    "alarm": {
+     "label": "Alarm",
+     "help": "Optional.",
+     "kind": "entity",
+     "domains": [
+      "alarm_control_panel"
+     ]
+    },
+    "entities": {
+     "label": "What to watch",
+     "help": "Locks, doors, windows, cameras or servers.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "message": {
+     "label": "Second line",
+     "help": "Optional.",
+     "kind": "text"
+    },
+    "action": {
+     "label": "Button at the bottom",
+     "help": "Optional.",
+     "kind": "entity",
+     "domains": [
+      "switch",
+      "input_boolean",
+      "light",
+      "script",
+      "scene",
+      "button",
+      "input_button",
+      "lock",
+      "camera"
+     ]
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-security-card",
+    "entities": []
+   }
+  },
+  "custom:halcyon-sensor-card": {
+   "options": {
+    "entity": {
+     "label": "Reading",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "kind": "icon"
+    },
+    "hours": {
+     "label": "Hours of history",
+     "help": "Default 24.",
+     "kind": "number",
+     "min": 1,
+     "max": 168
+    },
+    "format": {
+     "label": "Show the value as",
+     "group": "How the value reads",
+     "kind": "select",
+     "choices": [
+      "bytes",
+      "duration"
+     ]
+    },
+    "precision": {
+     "label": "Decimals",
+     "group": "How the value reads",
+     "kind": "number",
+     "min": 0,
+     "max": 4
+    },
+    "states": {
+     "label": "Names for values",
+     "help": "Such as 0: OK.",
+     "group": "How the value reads",
+     "kind": "object"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-sensor-card"
+   }
+  },
+  "custom:halcyon-vacuum-card": {
+   "options": {
+    "entity": {
+     "label": "Vacuum",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "vacuum"
+     ]
+    },
+    "battery": {
+     "label": "Battery",
+     "help": "Optional: when the battery is a separate reading.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-vacuum-card"
+   }
+  },
+  "custom:halcyon-weather-card": {
+   "options": {
+    "entity": {
+     "label": "Weather",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "forecast": {
+     "label": "Next five days",
+     "help": "Off: one compact line.",
+     "kind": "boolean"
+    },
+    "video": {
+     "label": "Weather video",
+     "help": "Off: a drawn sky.",
+     "kind": "boolean"
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, shown instead of the moving sky.",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "close",
+    "detail",
+    "locale",
+    "videos"
+   ],
+   "example": {
+    "type": "custom:halcyon-weather-card"
+   }
+  },
+  "custom:halcyon-welcome-card": {
+   "options": {
+    "name": {
+     "label": "Name",
+     "help": "Empty: your first name.",
+     "kind": "text"
+    },
+    "clock": {
+     "label": "Show the time",
+     "kind": "boolean"
+    },
+    "weather": {
+     "label": "Weather",
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "message": {
+     "label": "Message",
+     "help": "Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on.",
+     "kind": "text"
+    },
+    "entities": {
+     "label": "Small readings",
+     "help": "Small readings along the bottom, such as the inside temperature or the alarm.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "media": {
+     "label": "Players",
+     "help": "Shown in a panel on the right.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "media_player"
+     ],
+     "multiple": true
+    },
+    "media_title": {
+     "label": "Panel title",
+     "help": "Empty: Now playing.",
+     "group": "Now playing",
+     "kind": "text"
+    },
+    "recent": {
+     "label": "Recently watched",
+     "help": "What you watched lately, shown when nothing plays. Needs a sensor that keeps that list.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "player": {
+     "label": "Turn into the player",
+     "help": "While one of the players plays, the card becomes its player.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "remote": {
+     "label": "Remote",
+     "help": "Its arrows and OK drive the player.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "remote"
+     ]
+    },
+    "lookup": {
+     "label": "Look up posters online",
+     "help": "Posters and episode details from TVmaze and Wikipedia.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "now": {
+     "label": "What a TV app plays",
+     "help": "Only if you have one: a reading with the title that a TV app is playing.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "now_seek": {
+     "label": "Jump in a video",
+     "help": "Only if you have one: a script that moves to a point in that app. Most people leave this empty.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "script"
+     ]
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, such as /local/sky.jpg. Empty: a sky that follows the time of day.",
+     "group": "Background",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "bell",
+    "commands",
+    "locale",
+    "now_apps",
+    "phone_head",
+    "phone_now",
+    "play"
+   ],
+   "example": {
+    "type": "custom:halcyon-welcome-card",
+    "entities": []
+   }
+  }
+ }
+}
