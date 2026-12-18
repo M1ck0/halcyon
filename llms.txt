@@ -1,0 +1,26 @@
+# Halcyon
+
+> Themes, cards, device panels and a pop-up for Home Assistant 2026.12 or newer, with a matching look for Home Assistant's own pages. Cards are `custom:halcyon-*-card` in a sections view; any device without a card of its own gets the Adaptive card (`custom:halcyon-adaptive-card`).
+
+Start with the guide for AI agents. Use only entity IDs that exist in the person's Home Assistant, keep their existing dashboard unless they ask to replace it, and check that every card draws before handing it over.
+
+## For agents
+
+- [Building dashboards with Halcyon: a guide for AI agents](docs/ai-agents.md): structure, which card to pick, every card's options, sizes, gotchas, how to check your work, and when to open an issue
+- [Card reference (JSON)](docs/card-reference.json): every card's options, generated from its visual editor
+- [AGENTS.md](AGENTS.md): the short version
+
+## Guides
+
+- [Cards](docs/cards.md): all 20 cards, a basic example of each, and the options every card takes
+- [The Adaptive card](docs/device-panels.md): a panel for any device, and why each entity lands where it does
+- [Example layouts](docs/layouts.md): four complete dashboards to copy, with what each needs
+- [Build the Home layout](docs/home-layout.md): the ready-made dashboard
+- [The pop-up](docs/popup.md), [The Favourites card](docs/favorites.md), [The six-device card](docs/devices-card.md), [Phones](docs/phones.md)
+- [Questions people ask](docs/faq.md)
+
+## Optional
+
+- [When a card doesn't work](docs/reporting-problems.md)
+- [Make it your own](docs/customise.md)
+- [Contributing](CONTRIBUTING.md)

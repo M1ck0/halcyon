@@ -1,6 +1,6 @@
 # Example layouts
 
-Four dashboards built only from Halcyon cards and Home Assistant's own sections view. Copy one, then swap the entity IDs for your own.
+Four dashboards built only from Halcyon cards and Home Assistant's own sections view. Copy one, then swap the entity IDs for your own. They're a starting point, not a finished dashboard: each one lists what it uses, so you can see what to swap before you paste, and leave out a card for something you don't have. A card whose entity isn't in your Home Assistant says so in place of drawing.
 
 To use one: open a dashboard, press the pencil, open the three-dot menu and choose **Raw configuration editor**. Paste the YAML in place of what's there and save. Start from a new, empty dashboard if you want to keep your current one.
 
@@ -11,6 +11,8 @@ Every card in these layouts also has a visual editor, so you can build the same 
 ![A wall tablet](screenshots/layout-wall.webp)
 
 A tablet on the wall, one screen and no scrolling: the time, the house mode, the thermostat, what's on TV, the garden camera and a remote. Three columns at 1280 by 800, with the sidebar hidden.
+
+**What you need:** a weather entity, an outside temperature sensor, a dropdown helper for the house mode (`input_select`), a thermostat, a TV as a media player and a remote, and a camera.
 
 ```yaml
 views:
@@ -60,6 +62,8 @@ views:
 
 One column for a phone: the greeting, every device with a tab per room, the thermostat, the alarm and who's home.
 
+**What you need:** a weather entity, an outside temperature sensor, a thermostat, an alarm panel, locks and a motion sensor, and a person or device tracker for each member of the house. The Devices card finds your lights, switches, fans, covers, locks and players by itself.
+
 ```yaml
 views:
   - title: Home
@@ -102,6 +106,8 @@ views:
 ![A column per room](screenshots/layout-rooms.webp)
 
 Four rooms side by side. Each has a Room card, a light, and its own climate, sensor or player.
+
+**What you need:** for each room, its lights and covers, and a thermostat, air conditioner, fan or speaker; an outside temperature and humidity sensor. Four rooms fit a wide screen; with fewer, drop a column.
 
 ```yaml
 views:
@@ -208,6 +214,8 @@ views:
 ![Energy, security and cameras](screenshots/layout-control.webp)
 
 A page for keeping an eye on the house: the week's energy with three sensors, the alarm and the calendar, two cameras (one live) and two vacuums.
+
+**What you need:** a total energy sensor in kWh and one per device you want listed, a power sensor, a CO2 sensor, an alarm panel, locks, a garage door and a motion sensor, a camera, one or more calendars, and a vacuum. Leave out the vacuum or camera section if you have none.
 
 ```yaml
 views:

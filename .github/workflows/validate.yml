@@ -45,6 +45,9 @@ jobs:
           python3 tests/check_files.py
       - name: Short themes
         run: python3 tests/test_themes.py
+      - name: Docs match the code
+        # every link and anchor works, every YAML example loads in the real cards, and the card reference is current
+        run: python3 tests/check_docs.py
 
   install:
     # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page
