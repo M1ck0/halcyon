@@ -18,6 +18,7 @@ Start with the [readme](../README.md) for what Halcyon is and how to install it.
 - [The Halcyon pop-up](popup.md): turning it on, pop-ups of your own, and what each card's pop-up can do.
 - [Phones](phones.md): tabs at the bottom, an app-like layout without the top bar, the welcome card's header and "now" card, and how cards fit a narrow screen.
 - [Make your own](customise.md): your own theme from tokens, your own card, and changing Halcyon itself.
+- [For AI agents](ai-agents.md): one page with everything an AI agent needs to build a dashboard: every card's options, which card to pick, the Adaptive card for anything else, gotchas, checks, and when to open an issue.
 
 ## Help
 

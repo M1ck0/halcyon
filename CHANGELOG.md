@@ -4,6 +4,11 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Docs
+
+- **A guide for AI agents** that build dashboards with Halcyon: every card's options read from its editor, which card to pick, the Adaptive card for anything without a card of its own, sizes, gotchas, how to check the result, and when an agent may open an issue. See [docs/ai-agents.md](docs/ai-agents.md), and `AGENTS.md` at the top of the repository.
+- The Adaptive card guide named its Style setting `style`; it's `look`, with `color` and `color_ink` beside it.
+
 ## 1.5.0 (2026-12-17)
 
 ### Adaptive card
