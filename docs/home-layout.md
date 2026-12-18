@@ -4,7 +4,7 @@ The Home layout has three rows. The first has a big greeting with what's playing
 
 ![The Home layout in the Glass theme](screenshots/hero.webp)
 
-You can build it without writing any YAML. It takes about five minutes.
+You can build it without writing any YAML. It takes about five minutes once your devices are in areas.
 
 ## Before you start
 

@@ -182,7 +182,7 @@ Write a theme in a few lines that starts from a Halcyon theme and changes only w
 
 Home Assistant 2026.12 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
-Halcyon loads as three small scripts and a style sheet, compressed, that your browser keeps until they change. A card only redraws when one of its own devices changes, so large homes stay fast.
+Halcyon loads as three small scripts and a style sheet, compressed, that your browser keeps until they change. A card only redraws when one of its own devices changes, not on every change in the house. How fast a page feels still depends on the device showing it and how much is on the page.
 
 ## Something not working?
 
