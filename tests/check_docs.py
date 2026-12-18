@@ -25,10 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 DOCS = sorted([*REPO.glob("*.md"), *(REPO / "docs").glob("*.md")])
 
 # Warnings the cards give today for options they do read. Remove a line once the card stops giving it.
-KNOWN = [
-    r'option "look"',  # look is read by every card, but isn't in the list the spelling check uses
-    r'option "colors"',  # the same for colors on the Devices card
-]
+KNOWN: list[str] = []
 
 problems: list[str] = []
 
