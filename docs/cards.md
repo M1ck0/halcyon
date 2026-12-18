@@ -72,7 +72,7 @@ Data used needs sensors that count bytes and have "today", "week" or "month" in 
 Readings follow Home Assistant's own display precision and unit. Where a sensor gives a raw number, say how to show it. This works on the sensor card, on device tiles (`data`), and in device panel bars and alerts:
 
 ```yaml
-format: bytes            # 243092158 shows as 243 MB; or duration: seconds as 3 h 20 min
+format: bytes            # 243092158 shows as 243 MB; duration: seconds as 3 h 20 min; short: 9447 as 9.4k; since: a time as how long ago
 scale: 1024              # multiply first, such as a size given in KiB
 precision: 1             # decimals
 unit: " GB"              # your own unit
@@ -123,10 +123,11 @@ look:                         # this card's own look; every key is optional
   roundness: 60               # the corners inside it (tiles, buttons, fields), % of the theme's
   padding: 120                # space inside the card, % of the theme's
   spacing: 80                 # space between tiles and rows, % of the theme's
-  shadow: soft                # none, soft or lifted
-  font: geometric             # system, rounded, geometric, mono or dot
+  shadow: soft                # theme, none, soft or lifted
+  font: geometric             # theme, system, rounded, geometric, mono or dot
   weight: 100                 # -200 to 200: lighter or bolder than the theme
   scale: 110                  # the whole card, %
+  gradients: "on"             # a soft shine on tiles and buttons in colour: theme, "on" or "off" (quote them)
 css: |                        # your own styles for this card, no card-mod needed
   .tog { border-radius: 8px; }
 ```

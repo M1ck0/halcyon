@@ -132,7 +132,7 @@ A colour you already set stays in the list, so you can take it off again.
 On the Room and Devices cards, **When on** and **When off** each have two more groups:
 
 - **Each kind**: a colour for heating and cooling, fans and air, vacuums and mowers, TV and media, and locks and doors. Under **When on** these start at Halcyon's own colours for each kind. They show while **A colour for each kind** is on (it is, unless you turn it off in **More settings**). Under **When off** they start at the theme's tile colour.
-- **Each device** (Room card): a colour for one device's tile, such as a camera or a Pi-hole switch. It wins over its kind.
+- **Each device** (Room and Devices cards): a colour for one device's tile, such as a camera or a Pi-hole switch. It wins over its kind.
 
 So a tile can have one colour while on and another while off. A tile with a status line ("Recording 24/7") uses the **When on** colours while it shows one. The text on each tile is picked to stay readable, dark on a light colour and white on a dark one.
 

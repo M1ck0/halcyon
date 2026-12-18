@@ -205,7 +205,7 @@ states: { 0: OK, 1: Error }  # words for values
 
 ## Every card's options
 
-Each table lists the fields of the card's visual editor, so each also has a form in Home Assistant. **required** means the card can't draw without it. "YAML only" lists options the card reads that its form doesn't show; the linked guides explain them. Lists of items with their own keys (such as a Devices card tile's `data`, `status` and `looks`, or a favourite's `target`) are explained in [The six-device card](devices-card.md), [The Favourites card](favorites.md) and [The Adaptive card](device-panels.md).
+Each table lists the fields of the card's visual editor, so each also has a form in Home Assistant. **required** means the card can't draw without it. "Under More settings" lists the rarer options the card reads: the editor shows them in its last part, **More settings**, and the linked guides explain them. Lists of items with their own keys (such as a Devices card tile's `data`, `status` and `looks`, or a favourite's `target`) are explained in [The six-device card](devices-card.md), [The Favourites card](favorites.md) and [The Adaptive card](device-panels.md).
 
 #### `halcyon-welcome-card`
 
@@ -226,7 +226,7 @@ Each table lists the fields of the card's visual editor, so each also has a form
 | `now_seek` | entity (script) | Only if you have one: a script that moves to a point in that app. Most people leave this empty. |
 | `image` | text | A link to a picture, such as /local/sky.jpg. Empty: a sky that follows the time of day. |
 
-YAML only (not in the form): `commands`, `now_apps`, `locale`, `play`, `phone_head`, `bell`, `phone_now`.
+Under More settings: `commands`, `now_apps`, `locale`, `play`, `phone_head`, `bell`, `phone_now`.
 
 #### `halcyon-weather-card`
 
@@ -238,7 +238,7 @@ YAML only (not in the form): `commands`, `now_apps`, `locale`, `play`, `phone_he
 | `video` | true/false | Off: a drawn sky. |
 | `image` | text | A link to a picture, shown instead of the moving sky. |
 
-YAML only (not in the form): `videos`, `detail`, `close`, `locale`.
+Under More settings: `videos`, `detail`, `close`, `locale`.
 
 #### `halcyon-room-card`
 
@@ -266,7 +266,7 @@ YAML only (not in the form): `videos`, `detail`, `close`, `locale`.
 | `entity` **required** | entity (media_player) | Player |
 | `name` | text | Name |
 
-YAML only (not in the form): `detail`, `recent`, `attribute`, `play`, `actions`, `kinds`, `now`, `now_app`, `lookup`, `subtitle`, `status_on`, `status_off`, `play_where`, `icon`, `locale`.
+Under More settings: `detail`, `recent`, `attribute`, `play`, `actions`, `kinds`, `now`, `now_app`, `lookup`, `subtitle`, `status_on`, `status_off`, `play_where`, `icon`, `locale`.
 
 #### `halcyon-favorites-card`
 
@@ -278,7 +278,7 @@ YAML only (not in the form): `detail`, `recent`, `attribute`, `play`, `actions`,
 | `size` | one of `small`, `medium`, `large` | Empty: medium. |
 | `group` | true/false | With several speakers, the ones that can be grouped join the first. This changes their grouping until you change it back. |
 
-YAML only (not in the form): `enqueue`, `last_first`.
+Under More settings: `enqueue`, `last_first`.
 
 #### `halcyon-modes-card`
 
@@ -303,7 +303,7 @@ YAML only (not in the form): `enqueue`, `last_first`.
 | `price` | number | Optional: shows what it cost. |
 | `detail` | true/false | Tiles, tariff, Today, Week and Month, and where it went. |
 
-YAML only (not in the form): `statistic`, `cost`, `tariff`, `entities`.
+Under More settings: `statistic`, `cost`, `tariff`, `entities`.
 
 #### `halcyon-sensor-card`
 
@@ -329,7 +329,7 @@ YAML only (not in the form): `statistic`, `cost`, `tariff`, `entities`.
 | `card` | YAML object or list | Any card, shown large on the left, in YAML. |
 | `side` | YAML object or list | The cards on the right, in YAML. |
 
-YAML only (not in the form): `button`, `height`, `flat`, `more`, `aspect`, `long`, `joined`.
+Under More settings: `button`, `height`, `flat`, `more`, `aspect`, `long`, `joined`.
 
 #### `halcyon-people-card`
 
@@ -337,7 +337,7 @@ YAML only (not in the form): `button`, `height`, `flat`, `more`, `aspect`, `long
 | --- | --- | --- |
 | `entities` | list of entities (person, device_tracker) | People |
 
-YAML only (not in the form): `detail`, `zones`, `hours_to_show`.
+Under More settings: `detail`, `zones`, `hours_to_show`.
 
 #### `halcyon-security-card`
 
@@ -421,7 +421,7 @@ YAML only (not in the form): `detail`, `zones`, `hours_to_show`.
 | `camera` | entity (camera) | A live picture that belongs with the device. |
 | `icon` | icon (`mdi:...`) | Icon |
 
-YAML only (not in the form): `status`, `card`, `rooms`, `rooms_title`, `humidity`, `humidity_off`, `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale`, `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `close`, `commands`, `media`, `rows_title`, `entities`, `status_title`, `pins`.
+Under More settings: `status`, `card`, `rooms`, `rooms_title`, `humidity`, `humidity_off`, `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale`, `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `close`, `commands`, `media`, `rows_title`, `entities`, `status_title`, `pins`.
 
 #### `halcyon-remote-card`
 
@@ -432,7 +432,7 @@ YAML only (not in the form): `status`, `card`, `rooms`, `rooms_title`, `humidity
 | `name` | text | Name |
 | `apps` | text | Optional: names from the remote's activity list. |
 
-YAML only (not in the form): `commands`, `device`.
+Under More settings: `commands`, `device`.
 
 #### `halcyon-network-card`
 
@@ -453,7 +453,7 @@ YAML only (not in the form): `commands`, `device`.
 | `entities` | list of entities | Such as Pi-hole. |
 | `navigation_path` | text | Opens when tapped, such as your network page. |
 
-YAML only (not in the form): `hours`, `lead`, `style`, `test_every`, `traffic_title`, `traffic_note`, `entities_title`, `entities_path`.
+Under More settings: `hours`, `lead`, `style`, `test_every`, `traffic_title`, `traffic_note`, `entities_title`, `entities_path`.
 
 #### `halcyon-vacuum-card`
 
@@ -588,7 +588,8 @@ views:
 These are easy to get wrong. Each was checked against the code of 1.5.0.
 
 - **The Style options are `look:`, not `style:`.** `color` and `color_ink` sit at the top level of the card, beside `look`, not inside it. On the Devices and Modes cards `style` is a different option (the kind of tiles, or `chips`).
-- **A console line saying a card "doesn't know the option `look`" is a false alarm.** In 1.5.0 the Welcome, Media, Page and Adaptive cards print it (suggesting `clock`, `lookup`, `long` or `ok`), but `look` works on every card. Any other "doesn't know the option" line is real: you have a typo.
+- **A console line saying a card "doesn't know the option `look`" is a false alarm.** In 1.5.0 the Welcome, Media, Page and Adaptive cards print it (suggesting `clock`, `lookup`, `long` or `ok`), but `look` works on every card. Apart from `colors` (below), any other "doesn't know the option" line is real: you have a typo.
+- **`colors: false` on the Devices or Room card is real too,** although the console asks whether you meant `color`. It gives every tile that's on the theme's accent instead of a colour for its kind.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.
@@ -606,7 +607,7 @@ Don't hand over a dashboard you haven't looked at. In order:
 
 1. **It saves.** The raw configuration editor or the API takes it without an error.
 2. **Every card draws.** A card that can't draw shows a box saying why ("Pick a weather entity", "… is not in Home Assistant"). Fix every one.
-3. **The console is clean.** Open the browser console on the dashboard. Lines starting with `Halcyon:` point at a wrong option name or a wrong kind of entity (except the `look` false alarm above). Red errors that mention `halcyon` are bugs.
+3. **The console is clean.** Open the browser console on the dashboard. Lines starting with `Halcyon:` point at a wrong option name or a wrong kind of entity (except the false alarms about `look` and `colors` above). Red errors that mention `halcyon` are bugs.
 4. **It looks right.** If you can take screenshots, look at the dashboard on a phone-sized screen (about 390 px wide) and a desktop one, and in at least one light and one dark theme. Text on a coloured tile should be easy to read.
 5. **It works.** Tap one device of each kind once, if the person agrees, and see it respond.
 
