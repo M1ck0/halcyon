@@ -185,7 +185,7 @@ tiles:
     foot: Right now                     # a small line at the bottom
 rows:
   - select.ac_light                     # each dropdown gets its own row of buttons
-  - switch.ac_sleep                     # switches, buttons and scenes share one row
+  - switch.ac_sleep                     # switches, lights, locks, buttons and scenes share one row
 ```
 
 ## Blocks
@@ -212,7 +212,7 @@ rows:
 | `links` | Your `links`: a row each that opens a page or another app, with a reading and a dot that is green while `ok` holds | all |
 | `updates` | The updates waiting to install (`updates: true` for all of them, or a list) | all |
 | `lists` | Ranked lists with bars, from a sensor attribute or from Pi-hole (`source: pihole`, `list: blocked`, `domains` or `clients`) | all |
-| `groups` | Your `groups`: a box each, such as a machine with its load as bars and a dot for whether it is up | all |
+| `groups` | Your `groups`: a box each, such as a machine with its load as bars and a dot: green while on, grey while off, red while it's down (unavailable, or a connectivity sensor that's off) | all |
 | `# Any words` | A heading between blocks | all |
 
 ## Panels for things that aren't one appliance

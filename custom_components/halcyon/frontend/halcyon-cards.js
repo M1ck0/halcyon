@@ -417,9 +417,10 @@
       if (!Number.isFinite(n)) return { v: o.attribute ? String(raw) : this._state(st), u: "" };
       if (o.format === "bytes") { const k = ["B", "kB", "MB", "GB", "TB", "PB"]; let i = 0, x = Math.abs(n); while (x >= 1000 && i < k.length - 1) { x /= 1000; i++; }
         return { v: fmt(Math.sign(n) * x, o.precision != null ? num(o.precision, 0) : x < 10 && i ? 1 : 0), u: " " + k[i] }; }
-      // format: short, as 9.6k, 56k or 1.3M
-      if (o.format === "short") { const x = Math.abs(n);
-        return { v: x >= 1e6 ? fmt(n / 1e6, 1) + "M" : x >= 1e4 ? Math.round(n / 1e3) + "k" : x >= 1e3 ? fmt(n / 1e3, 1) + "k" : String(Math.round(n)), u: o.unit ?? "" }; }
+      // format: short, as 9.6k, 56k or 1.3M; with a unit the prefix joins it, as 7.4 kW
+      if (o.format === "short") { const x = Math.abs(n), [v, k] = x >= 1e6 ? [fmt(n / 1e6, 1), "M"] : x >= 1e4 ? [String(Math.round(n / 1e3)), "k"] : x >= 1e3 ? [fmt(n / 1e3, 1), "k"] : [String(Math.round(n)), ""];
+        const u = String(o.unit ?? "").trim();
+        return u ? { v, u: (u === "%" ? "" : " ") + k + u } : { v: v + k, u: "" }; }
       if (o.format === "duration") { const m = Math.round(Math.abs(n) / 60), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
         return { v: d ? `${d} d${h ? ` ${h} h` : ""}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`, u: "" }; }
       if (o.precision != null) return { v: fmt(n, num(o.precision, 0)), u: unit };
@@ -2102,6 +2103,8 @@
     .wb > b { grid-column:1; grid-row:2; font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.02em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .wb > b i { font-style:normal; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     /* a long value (a range like 20–28.8°): smaller as the card narrows, so it fits beside the gauge */
     .wb > b.lng { font-size:clamp(18px, 4.8cqi, 22px); }
+    /* words that don't fit one line (a programme such as "Cottons 40°") wrap to a second line, smaller, before they're cut */
+    .wb > b.wrap, .bento .wb > b.wrap { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:clamp(15px, 3.8cqi, 19px); line-height:1.12; }
     .wb > span { grid-column:1 / -1; grid-row:3; align-self:end; margin-top:6px; font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .art { grid-column:2; grid-row:1 / 3; width:48px; height:46px; display:flex; align-items:center; justify-content:center; } .art svg { width:100%; height:100%; } .art .big { --mdc-icon-size:34px; opacity:.9; }
     /* each kind has its colour; a theme with halcyon-art-bg gives every tile but a warning that one colour */
@@ -3811,11 +3814,11 @@
       const items = list.filter(Boolean).slice(0, 6);
       for (const t of items) if (t.e) { this._seen?.add(t.e); this._tileIds?.add(t.e); }
       return items.length ? `<div class="bento">${items.map((t) => `<button class="wb ${t.cls}" ${t.e ? `data-act="more" data-e="${esc(t.e)}"` : "tabindex=\"-1\""} ${t.style ? `style="${esc(t.style)}"` : ""}><small>${esc(t.label)}</small>
-        <b${String(t.value ?? "").length + (t.unit ? String(t.unit).length : 0) > 7 || String(t.value ?? "").length > 5 ? ' class="lng"' : ""}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
+        <b${((v, n) => /\s/.test(v) && v.length > 8 && !Number.isFinite(parseFloat(v)) ? ' class="lng wrap"' : n > 7 || v.length > 5 ? ' class="lng"' : "")(String(t.value ?? ""), String(t.value ?? "").length + (t.unit ? String(t.unit).length : 0))}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
         <div class="art">${t.art || ""}</div><span>${t.foot ? esc(t.foot) : "&nbsp;"}</span></button>`).join("")}</div>` : "";
     }
     _chips(title, items) {
-      return items.length ? `<div class="sec"><small>${esc(title)}</small><div class="chips">${items.map((x) =>
+      return items.length ? `<div class="sec">${title === "" ? "" : `<small>${esc(title)}</small>`}<div class="chips">${items.map((x) =>
         `<button class="${x.on ? "cur" : ""}" ${x.attrs} ${x.disabled ? "disabled" : ""}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.label)}</button>`).join("")}</div></div>` : "";
     }
     // a tile for any sensor, styled by what it measures
@@ -3857,12 +3860,13 @@
         art: ART.icon(n ? x.icon || "mdi:arrow-up-circle-outline" : x.zero_icon || "mdi:check-decagram-outline"), foot: n ? x.foot || "" : x.zero || "" };
     }
     _userTiles() { return this._c.tiles?.length ? this._c.tiles.map((x) => (x?.count ? this._countTile(x) : this._sensorTile(x))) : null; }
+    // buttons_title: "" for no heading, as links_title
     // buttons: [{ name, icon, tap_action, when, when_entity }] or the older [{ name, icon, action: "pi_hole.disable", data: { duration: "00:05:00" }, entity, lit: { entity, state } }]
     // tap_action: Home Assistant's own (perform-action, toggle, more-info, navigate, url), as in its cards; an action with no target works on the card's entity
     // when: a state or a list of them (of when_entity, else the button's entity, else the card's): the button shows only then, such as Pause only while cleaning
     _buttonsBlock() {
       const l = (this._c.buttons || []).map((b, i) => ({ b, i })).filter(({ b }) => (plain(b?.tap_action) || /^[a-z_]+\.[a-z0-9_]+$/.test(b?.action || "")) && this._when(b));
-      return this._chips(this._c.buttons_title || "Actions", l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
+      return this._chips(this._c.buttons_title ?? "Actions", l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
         const what = b.tap_action?.perform_action || b.tap_action?.service || b.action || "";
         return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit,
           attrs: plain(b.tap_action) ? `data-act="hact" data-k="b${i}"` : this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
@@ -3884,7 +3888,8 @@
         return this._h.callService(d, sv, data, target).catch((err) => this._fire("hass-notification", { message: err?.message || String(err) }));
       }
       if (a.action === "toggle") return e && this._toggle(e);
-      if (a.action === "more-info") return e && this._fire("hass-more-info", { entityId: e });
+      // more-info opens the same pop-up a tile does (with this card's popups: for that entity), or Home Assistant's own with more_info: home-assistant
+      if (a.action === "more-info") return e && this._more(e);
       if (a.action === "navigate" && a.navigation_path) return this._nav(a.navigation_path);
       if (a.action === "url" && a.url_path) return window.open(a.url_path, "_blank", "noopener");
     }
@@ -4043,12 +4048,16 @@
           <div class="pw-k">${(d.known || []).length ? d.known.map((x) => `<i class="${al.some((a) => a.device === d.name && a.base === x) ? "new" : ""}">${esc(x)}</i>`).join("") : "<span>Nothing seen yet</span>"}</div></div>`).join("")}
         ${this._c.watch_note ? `<span class="pi-note">${esc(this._text(this._c.watch_note))}${W.last_check ? ` Last check ${ago(Date.parse(W.last_check))}.` : ""}</span>` : ""}</div>`;
     }
-    // groups: [{ name, icon, entity (on/off: the dot), text, text_entity, text_format, bars: [...] }]: a box each, like a machine
-    // with its load; text is a line under the name with {value} from text_entity (formatted with text_format)
+    // groups: [{ name, icon, entity (on/off: the dot), text, text_entity, text_format, off_text, bars: [...] }]: a box each, like a machine
+    // with its load; text is a line under the name with {value} from text_entity (formatted with text_format).
+    // The dot: green while on, grey while simply off (a closed valve, a switched-off washer), red only while it's down:
+    // unavailable, unknown, or a connectivity sensor that's off. off_text is the line while off or down.
     _groupsBlock() {
       const G = (this._c.groups || []).filter(Boolean); if (!G.length) return "";
       return `${this._c.groups_title ? `<h3 class="sh">${esc(this._c.groups_title)}</h3>` : ""}<div class="grps">${G.map((g) => {
-        const st = this._s(g.entity), on = st ? this._isOnState(st) : true, ts = g.text_entity && this._s(g.text_entity), tv = ts ? this._value(ts, g.text_format || {}) : null;
+        const st = this._s(g.entity), ts = g.text_entity && this._s(g.text_entity), tv = ts ? this._value(ts, g.text_format || {}) : null;
+        const down = !!st && (["unavailable", "unknown"].includes(st.state) || (st.entity_id.startsWith("binary_sensor.") && st.attributes.device_class === "connectivity" && st.state === "off"));
+        const on = !st || (!down && this._isOnState(st) && !["closed", "paused", "not_home"].includes(st.state));
         const text = g.text != null ? String(this._text(g.text)).replace(/\{value\}/g, tv ? tv.v + tv.u : "–") : st ? this._state(st) : "";
         const bars = (g.bars || []).map(item).filter((x) => this._s(x.entity)).map((x) => {
           const s = this._s(x.entity), n = num(s.state), lo = num(x.min, 0), hi = num(x.max, 100), r = this._value(s, x);
@@ -4056,8 +4065,9 @@
           const warn = (x.warn_below != null && n < num(x.warn_below)) || (x.warn_above != null && n > num(x.warn_above));
           return `<button class="rb ${warn ? "warn" : ""}" data-act="more" data-e="${esc(x.entity)}"><span>${esc(this._name(x.entity, x.name))}</span>
             <span class="br"><em style="width:${Number.isFinite(n) ? Math.max(2, pct).toFixed(1) : 0}%${x.color && !warn ? `;background:${esc(x.color)}` : ""}"></em></span><b>${esc(r.v + r.u)}</b></button>`; }).join("");
-        return `<div class="grp ${on ? "" : "down"}"><button class="gh" ${st ? `data-act="more" data-e="${esc(g.entity)}"` : ""}><span class="ic"><ha-icon icon="${esc(g.icon || "mdi:server")}"></ha-icon></span>
-          <span class="tx"><b>${esc(g.name || (st ? this._name(g.entity) : ""))}</b><small class="muted">${esc(on ? text : g.off_text || "Not responding")}</small></span>${st ? `<i class="dot ${on ? "ok" : "bad"}"></i>` : ""}</button>
+        const line = on ? text : down ? (g.off_text || "Not responding") : g.off_text != null ? String(this._text(g.off_text)) : this._state(st);
+        return `<div class="grp ${down ? "down" : on ? "" : "off"}"><button class="gh" ${st ? `data-act="more" data-e="${esc(g.entity)}"` : ""}><span class="ic"><ha-icon icon="${esc(g.icon || "mdi:server")}"></ha-icon></span>
+          <span class="tx"><b>${esc(g.name || (st ? this._name(g.entity) : ""))}</b><small class="muted">${esc(line)}</small></span>${st ? `<i class="dot ${down ? "bad" : on ? "ok" : "idle"}"></i>` : ""}</button>
           ${bars ? `<div class="rbars slim">${bars}</div>` : ""}</div>`; }).join("")}</div>`;
     }
     // rows from your own list, or from the device: each dropdown its own row, switches together under Options
@@ -4072,10 +4082,13 @@
       const isSel = (x) => /^(select|input_select)\./.test(x.entity), isNum = (x) => /^(number|input_number)\./.test(x.entity);
       const nm = (x) => x.name || this._h.entities?.[x.entity]?.name || this._name(x.entity);
       const out = []; let sw = [];
-      const flush = () => { if (sw.length) out.push(this._chips(this._c.rows_title || "Options", sw.map((x) => { const id = x.entity, s = this._s(id), d = id.split(".")[0], on = s?.state === "on";
+      // a lock is lit while locked and has no toggle, so a tap locks or unlocks it; a valve is lit while open; a light keeps its bulb
+      const flush = () => { if (sw.length) out.push(this._chips(this._c.rows_title ?? "Options", sw.map((x) => { const id = x.entity, s = this._s(id), d = id.split(".")[0];
+          const on = d === "lock" ? s?.state === "locked" : d === "valve" ? s?.state === "open" : s?.state === "on";
           if (s) this._seen?.add(id);
-          return s && { label: nm(x), icon: fit(x, s) || (/button$/.test(d) ? "mdi:gesture-tap-button" : on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline"), on,
-            attrs: /button$/.test(d) ? this._svc(`${d}.press`, {}, id) : /^(scene|script)$/.test(d) ? this._svc(`${d}.turn_on`, {}, id) : this._svc(`${d}.toggle`, {}, id) }; }).filter(Boolean))); sw = []; };
+          const own = /button$/.test(d) ? "mdi:gesture-tap-button" : d === "lock" ? (on ? "mdi:lock" : "mdi:lock-open-variant-outline") : Array.isArray(DOM_ICON[d]) || d === "fan" || d === "valve" || d === "siren" ? domIcon(s, on) : on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline";
+          return s && { label: nm(x), icon: fit(x, s) || own, on,
+            attrs: /button$/.test(d) ? this._svc(`${d}.press`, {}, id) : /^(scene|script)$/.test(d) ? this._svc(`${d}.turn_on`, {}, id) : d === "lock" ? this._svc(on ? "lock.unlock" : "lock.lock", {}, id) : this._svc(`${d}.toggle`, {}, id) }; }).filter(Boolean))); sw = []; };
       for (const x of list) {
         const id = x.entity, s = this._s(id); if (!s) continue;
         if (!isSel(x) && !isNum(x)) { sw.push(x); continue; }
@@ -4744,7 +4757,7 @@
     .gh { display:flex; align-items:center; gap:12px; width:100%; text-align:left; }
     .gh .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 9%, transparent); --mdc-icon-size:20px; }
     .gh .tx { flex:1; min-width:0; display:flex; flex-direction:column; } .gh b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .gh small { font-size:12.5px; }
-    .gh .dot { width:8px; height:8px; border-radius:50%; flex:none; } .gh .dot.ok { background:var(--success-color, #3ec46d); box-shadow:0 0 0 3px color-mix(in srgb, var(--success-color, #3ec46d) 25%, transparent); } .gh .dot.bad { background:#ff7a90; }
+    .gh .dot { width:8px; height:8px; border-radius:50%; flex:none; } .gh .dot.ok { background:var(--success-color, #3ec46d); box-shadow:0 0 0 3px color-mix(in srgb, var(--success-color, #3ec46d) 25%, transparent); } .gh .dot.bad { background:#ff7a90; } .gh .dot.idle { background:color-mix(in srgb, currentColor 30%, transparent); }
     .grp .rb { background:none; padding:4px 2px; }
     .lk { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; box-sizing:border-box; text-align:left; border-radius:calc(14px * var(--halcyon-round, 1));
       background:color-mix(in srgb, currentColor 5%, transparent); }
@@ -4918,7 +4931,11 @@
         const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, title: _ti, title_icon: _tic, subtitle: _su, also, ...more } = opts; Object.assign(conf, more);
         // the Adaptive card brings its own header (room, name, power and close), so the pop-up's own one steps aside
         if (kind === "control") { conf.close = true; conf.css = "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .ctl { padding:6px 10px 4px; }";
-          this.shadowRoot.querySelector("dialog").classList.add("own"); }
+          this.shadowRoot.querySelector("dialog").classList.add("own");
+          // its look's background and text colour go on the pop-up itself, since the card inside it is see-through
+          const lk = plain(opts.look) ? opts.look : {}, dlg = this.shadowRoot.querySelector("dialog");
+          if (typeof lk.background === "string" && lk.background) dlg.style.setProperty("--halcyon-dialog", lk.background);
+          if (typeof lk.text === "string" && lk.text) dlg.style.color = lk.text; }
         if (ownCss) conf.css += ownCss;
         card.setConfig(conf); card.style.setProperty("--h", { light: "260px", climate: "360px", sensor: "120px", media: "160px", remote: "420px" }[kind] || "0");
         body.append(card); this._card = card;
@@ -5012,7 +5029,7 @@
   // the Adaptive card's own tiles and buttons, which take over from the ones it picks
   const OWN_TILES = [{ type: "expandable", name: "", title: "Your own tiles and buttons", icon: "mdi:view-grid-plus-outline", schema: [
     { name: "tiles", selector: { entity: { multiple: true } } },
-    { name: "rows", selector: { entity: { multiple: true, domain: ["select", "input_select", "switch", "input_boolean", "button", "scene", "script"] } } }] }];
+    { name: "rows", selector: { entity: { multiple: true, domain: ["select", "input_select", "number", "input_number", "switch", "input_boolean", "light", "fan", "siren", "valve", "lock", "button", "input_button", "scene", "script"] } } }] }];
   const PIN_PCT = { number: { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" } };
   const SEL = (...o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
   const LIST = (fields, label_field, description_field) => ({ object: { multiple: true, ...(label_field ? { label_field } : {}), ...(description_field ? { description_field } : {}),
