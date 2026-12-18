@@ -29,7 +29,7 @@ The YAML for each one is in **[Example layouts](docs/layouts.md)**. Copy it and 
 
 ## What you get
 
-- **Ten themes**, each with a light and a dark mode: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and Night.
+- **Ten themes**: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed and Glass, each with a light and a dark mode, and Night, which is dark only.
 - **Twenty cards**, each with a [visual editor](docs/visual-editor.md) that covers nearly every option, colours and spacing included. You'll find them under **Add card**, along with [ready-made setups](docs/cards.md#ready-made-setups) such as the Home layout's All devices section.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. Pick a device and it works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Favourites card](docs/favorites.md)**: your favourite music as pictures. Tap one and pick the speaker, or play it on several at once.
