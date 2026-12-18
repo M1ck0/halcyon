@@ -4,6 +4,8 @@ Twelve Adaptive cards from the Halcyon demo home, each with its own look. They u
 
 Every reading, pin and tile that opens a pop-up has one of its own in the card's look, under `popups:` at the end of each card's YAML. [Your own pop-ups](popup.md#your-own-pop-ups) explains the options. Pop-ups belong to the page, not the card: when two cards on one page set a pop-up for the same entity, the later one wins on both. So on the demo, a reading two cards share (the solar power, the car's charging power, the heat pump's power, the outside temperature) has its pop-up in one card only. When you copy a single card, add those back if you want them.
 
+Each pop-up is as round as its card: `look: { corners: ... }` sets the pop-up's own corners, and a short `css` line sets its tiles, icons, buttons and bars to the same corners as the card's. The pop-up's own corners need [#19](https://github.com/M1ck0/halcyon/pull/19); until then they keep the theme's.
+
 The pictures are on the demo home under `/local/showcase/`. Put your own in Home Assistant's `www` folder and change `picture` to match. The [photo credits](#photo-credits) are at the end.
 
 <table>
@@ -40,11 +42,11 @@ A photo as the whole top of the card, with the battery and the range pinned on i
 </td>
 </tr></table>
 
-**Its pop-ups.** The battery, the charging power, this charge and the range each open a pop-up. They have no `look`, so they follow your theme, while the card keeps its black and lime. They show charge-limit buttons, kWh with its cost and range, and tyre pressures that stand out when one is low.
+**Its pop-ups.** The battery, the charging power, this charge and the range each open a pop-up. Their `look` sets only the corners, so they follow your theme, while the card keeps its black and lime. They show charge-limit buttons, kWh with its cost and range, and tyre pressures that stand out when one is low.
 
 <img src="screenshots/showcase-car-popups.webp" width="760" alt="The Family car card's pop-ups">
 
-<details><summary>The YAML (398 lines)</summary>
+<details><summary>The YAML (410 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -254,6 +256,9 @@ popups:
       entity: sensor.ev_charging_power
       foot: last 24 hours
     footer: All car settings
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 16px !important; } .pri, .chips button { border-radius: 22px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 32
   sensor.ev_range:
     card: adaptive
     name: The car
@@ -318,6 +323,9 @@ popups:
         perform_action: input_boolean.toggle
         target:
           entity_id: input_boolean.ev_locked
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 16px !important; } .pri, .chips button { border-radius: 22px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 32
   sensor.ev_charging_power:
     card: adaptive
     name: Charging
@@ -374,6 +382,9 @@ popups:
       when_entity: switch.ev_charger
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 16px !important; } .pri, .chips button { border-radius: 22px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 32
   sensor.ev_energy_added:
     card: adaptive
     name: This charge
@@ -401,6 +412,9 @@ popups:
       foot: at 0.28 €/kWh
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 16px !important; } .pri, .chips button { border-radius: 22px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 32
 look:
   background: "#0a0b0d"
   tiles: "#131519"
@@ -466,7 +480,7 @@ A big tile across the top for what the panels make now, with both strings in its
 
 <img src="screenshots/showcase-solar-popups.webp" width="760" alt="The Solar roof card's pop-ups">
 
-<details><summary>The YAML (355 lines)</summary>
+<details><summary>The YAML (361 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -621,6 +635,9 @@ popups:
         perform_action: switch.toggle
         target:
           entity_id: switch.hot_water_boost
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 30
   sensor.solar_power:
     card: adaptive
     name: Solar panels
@@ -665,6 +682,9 @@ popups:
       color: "#ff7a1a"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
+    look:
+      corners: 30
   sensor.grid_power:
     card: adaptive
     name: Grid
@@ -698,7 +718,7 @@ popups:
       shadow: soft
     color: "#ff9f1a"
     color_ink: "#2b1d05"
-    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.self_sufficiency:
@@ -733,7 +753,7 @@ popups:
       shadow: soft
     color: "#ff9f1a"
     color_ink: "#2b1d05"
-    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.house_power:
@@ -786,7 +806,7 @@ popups:
       shadow: soft
     color: "#ff9f1a"
     color_ink: "#2b1d05"
-    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
 look:
@@ -1075,7 +1095,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.heat_pump_cop:
@@ -1125,7 +1145,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.heat_pump_power:
@@ -1201,7 +1221,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.heat_pump_compressor:
@@ -1272,7 +1292,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.heat_pump_flow_temperature:
@@ -1312,7 +1332,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.heat_pump_return_temperature:
@@ -1352,7 +1372,7 @@ popups:
       shadow: none
     color: "#26548c"
     color_ink: "#ffffff"
-    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 6px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 2px !important; }"
     footer: History
     footer_icon: mdi:chart-line
 ```
@@ -1376,7 +1396,7 @@ The target drawn as a thermostat dial with CSS alone, the state in a sentence, t
 
 <img src="screenshots/showcase-living-room-popups.webp" width="570" alt="The Living room card's pop-ups">
 
-<details><summary>The YAML (125 lines)</summary>
+<details><summary>The YAML (127 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1404,7 +1424,7 @@ popups:
     climate_name: Heating
     name: Living room
     weather: weather.test_home
-    css: ".big b, .sc b { font-weight: 300; } .wb { box-shadow: none; }"
+    css: ".big b, .sc b { font-weight: 300; } .wb { box-shadow: none; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     look:
       background: "#14100d"
       tiles: "#1f1814"
@@ -1444,6 +1464,7 @@ popups:
     color_ink: "#1a0f0a"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
   sensor.outside_temperature:
     card: adaptive
     name: Outside
@@ -1472,6 +1493,7 @@ popups:
     color_ink: "#1a0f0a"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
 look:
   background: "#14100d"
   tiles: "#1f1814"
@@ -1590,7 +1612,7 @@ popups:
     - fan
     footer: All settings
     footer_icon: mdi:tune-variant
-    css: ".wb { background: #ffffff !important; color: #0d2240; box-shadow: 0 2px 10px rgba(47,123,255,.10); } .wb small, .wb > span { color: #5d7697; }"
+    css: ".wb { background: #ffffff !important; color: #0d2240; box-shadow: 0 2px 10px rgba(47,123,255,.10); } .wb small, .wb > span { color: #5d7697; } .wb, .tip, .ins, .inc, .pcam { border-radius: 23.4px !important; } .hd .ap { border-radius: 19.5px !important; } .pri, .chips button { border-radius: 20px !important; } .br, .br em { border-radius: 99px !important; }"
     look:
       background: "#eef5ff"
       tiles: "#ffffff"
@@ -1707,7 +1729,7 @@ popups:
       shadow: none
     color: "#6e1a2e"
     color_ink: "#f4ebdc"
-    css: ".wb { background: #6e1a2e !important; color: #f4ebdc; }"
+    css: ".wb { background: #6e1a2e !important; color: #f4ebdc; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 4.5px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 99px !important; }"
     climate_name: Cooling
   sensor.wine_cellar_humidity:
     card: adaptive
@@ -1749,7 +1771,7 @@ popups:
       shadow: none
     color: "#6e1a2e"
     color_ink: "#f4ebdc"
-    css: ".wb { background: transparent !important; border: 1px solid #c9b49a; color: #3a1420; box-shadow: none; } .wb small, .wb > span { color: #8a6a5c; } .wb .art { color: #6e1a2e; }"
+    css: ".wb { background: transparent !important; border: 1px solid #c9b49a; color: #3a1420; box-shadow: none; } .wb small, .wb > span { color: #8a6a5c; } .wb .art { color: #6e1a2e; } .wb, .tip, .ins, .inc, .pcam { border-radius: 4px !important; } .hd .ap { border-radius: 4.5px !important; } .pri, .chips button { border-radius: 4px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
 ```
@@ -1773,7 +1795,7 @@ The time left as an LCD display in a dot font, tiles for the dryer and the dishw
 
 <img src="screenshots/showcase-laundry-popups.webp" width="570" alt="The Laundry card's pop-ups">
 
-<details><summary>The YAML (236 lines)</summary>
+<details><summary>The YAML (238 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1852,7 +1874,7 @@ popups:
       unit: " L"
       icon: mdi:water-outline
       color: blue
-    css: ".wb:first-child { background: radial-gradient(120% 120% at 30% 20%, #20321f, #0f170f) !important; color: #b9ff8a; font-family: 'Doto', monospace; } .wb:first-child b { font-size: 40px; font-weight: 800; text-shadow: 0 0 12px rgba(150,255,100,.5); } .wb:first-child small, .wb:first-child > span { color: #7fd85a; }"
+    css: ".wb:first-child { background: radial-gradient(120% 120% at 30% 20%, #20321f, #0f170f) !important; color: #b9ff8a; font-family: 'Doto', monospace; } .wb:first-child b { font-size: 40px; font-weight: 800; text-shadow: 0 0 12px rgba(150,255,100,.5); } .wb:first-child small, .wb:first-child > span { color: #7fd85a; } .wb, .tip, .ins, .inc, .pcam { border-radius: 16px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     look:
       background: "#ecece8"
       tiles: "#fbfbf8"
@@ -1905,7 +1927,7 @@ popups:
       roundness: 110
       shadow: soft
     color: "#e0452b"
-    css: ".wb { background: #fbfbf8 !important; color: #1d1d1b; } .wb small, .wb > span { color: #6b6b66; }"
+    css: ".wb { background: #fbfbf8 !important; color: #1d1d1b; } .wb small, .wb > span { color: #6b6b66; } .wb, .tip, .ins, .inc, .pcam { border-radius: 16px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   switch.dryer:
@@ -1948,6 +1970,7 @@ popups:
     color: "#e0452b"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 16px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
   switch.dishwasher:
     card: adaptive
     name: Dishwasher
@@ -1988,6 +2011,7 @@ popups:
     color: "#e0452b"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 16px !important; } .hd .ap { border-radius: 50% !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
 look:
   background: "#ecece8"
   tiles: "#fbfbf8"
@@ -2244,7 +2268,7 @@ popups:
       shadow: lifted
     color: "#ff3dd2"
     color_ink: "#ffffff"
-    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 14px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.printer_nozzle:
@@ -2275,7 +2299,7 @@ popups:
       shadow: lifted
     color: "#ff3dd2"
     color_ink: "#ffffff"
-    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 14px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.printer_bed:
@@ -2306,7 +2330,7 @@ popups:
       shadow: lifted
     color: "#ff3dd2"
     color_ink: "#ffffff"
-    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 14px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.printer_layer:
@@ -2345,7 +2369,7 @@ popups:
       shadow: lifted
     color: "#ff3dd2"
     color_ink: "#ffffff"
-    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 14px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
   sensor.printer_filament:
@@ -2385,7 +2409,7 @@ popups:
       shadow: lifted
     color: "#ff3dd2"
     color_ink: "#ffffff"
-    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 14px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
 ```
@@ -2527,7 +2551,7 @@ popups:
       icon: mdi:water-check
       color: "#1abc9c"
     color: "#16a3b8"
-    css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; } .hd .ap { background: #e6f8fb; color: #0b6e83; }"
+    css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; } .hd .ap { background: #e6f8fb; color: #0b6e83; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     look:
       background: "#0a4a6e"
       tiles: rgba(255,255,255,.12)
@@ -2547,7 +2571,7 @@ popups:
       corners: 30
     color: "#4fd1e8"
     color_ink: "#04303a"
-    css: ".wb { background: rgba(255,255,255,.14) !important; }"
+    css: ".wb { background: rgba(255,255,255,.14) !important; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     climate_name: Heating
   sensor.pool_chlorine:
     card: adaptive
@@ -2589,7 +2613,7 @@ popups:
       corners: 30
     color: "#4fd1e8"
     color_ink: "#04303a"
-    css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; color: #f1fbff; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; }"
+    css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; color: #f1fbff; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; } .wb, .tip, .ins, .inc, .pcam { border-radius: 25.2px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     footer: History
     footer_icon: mdi:chart-line
 look:
@@ -2637,7 +2661,7 @@ The photo is the whole card's background, with the temperature pinned on it in h
 
 <img src="screenshots/showcase-sauna-popups.webp" width="380" alt="The Sauna card's pop-ups">
 
-<details><summary>The YAML (141 lines)</summary>
+<details><summary>The YAML (142 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -2731,7 +2755,7 @@ popups:
       font: rounded
       weight: 40
     color: "#ff7b3a"
-    css: ".wb { background: #3d1d0f !important; }"
+    css: ".wb { background: #3d1d0f !important; } .wb, .tip, .ins, .inc, .pcam { border-radius: 22px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
     climate_name: Heater
   light.sauna_light:
     card: adaptive
@@ -2781,6 +2805,7 @@ popups:
     color: "#ff7b3a"
     footer: History
     footer_icon: mdi:chart-line
+    css: ".wb, .tip, .ins, .inc, .pcam { border-radius: 22px !important; } .hd .ap { border-radius: 21px !important; } .pri, .chips button { border-radius: 99px !important; } .br, .br em { border-radius: 99px !important; }"
 ```
 
 </details>
