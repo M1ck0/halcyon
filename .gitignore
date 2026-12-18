@@ -4,3 +4,7 @@ __pycache__/
 ._*
 *.gz
 *.gz.tmp
+
+# Internal notes, kept locally and never committed
+docs/improvements.md
+docs/low-power.md

@@ -10,6 +10,8 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 *Halcyon Glass, dark. The screenshots come from a demo home with made-up devices.*
 
+**[Install](#install)** · [Themes](#ten-themes) · [Cards](#cards) · [The Adaptive card](#the-adaptive-card) · [Ready-made dashboards](#ready-made-dashboards) · [Guides](#guides) · [Requirements](#requirements) · [Something not working?](#something-not-working)
+
 ## Build the dashboard you want
 
 The cards fit any layout: a wall tablet that fits one screen, a phone, a column per room, a page for energy and cameras. All four below use the same cards, in four different themes.
@@ -47,21 +49,29 @@ The themes and the restyled pages apply only while a Halcyon theme is selected. 
 
 Halcyon is an integration for Home Assistant 2026.12 or newer. You install it once, and there's no YAML to edit.
 
-From the Marketplace:
+There are three ways to install it.
+
+### From the Marketplace (recommended)
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account. Halcyon is waiting to join the Marketplace catalog; once it's in, you can search for it there and you won't need GitHub.
 2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
 3. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
+
+### With HACS
+
+Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, install **Halcyon**, restart Home Assistant, then add the integration under **Settings > Devices & services** and pick a Halcyon theme, as in step 3 above.
+
+### By hand
+
+Without a GitHub account: download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart Home Assistant, then add the integration under **Settings > Devices & services > Add integration > Halcyon** and follow step 3.
+
+### Options
 
 In the integration's options (**Settings > Devices & services > Halcyon > Configure**) you can also:
 
 - give a dashboard a theme of its own (`halcyon-home=Halcyon Glass`), shown to everyone whatever theme they picked, in their own light or dark,
 - or let a dashboard follow each person's style (`halcyon-home=match`): their Halcyon theme, or the Halcyon theme with the same style name as a theme from another set,
 - use Halcyon pop-ups on every card.
-
-To install without a GitHub account, download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart Home Assistant, then add the integration under **Settings > Devices & services > Add integration > Halcyon** and follow step 3.
-
-HACS works too: add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, install **Halcyon**, restart Home Assistant, then add the integration and follow step 3.
 
 ## Guides
 
@@ -123,7 +133,15 @@ Each theme changes colour, type and shape. Condensed and Minimal also change how
 
 ![Energy, security and more in all ten themes](docs/screenshots/cards-desktop-dark.webp)
 
-Twenty cards, each with a visual editor: a greeting, weather, devices, rooms, climate, a TV remote, media, your favourite music, modes, energy, network, sensors, people, security, lights, an agenda, a vacuum, a camera, and a page card that puts any of them next to a device panel. Every card takes your own accent colour and your own CSS, so you don't need card-mod.
+Twenty cards, each with a visual editor. Every card takes your own accent colour and your own CSS, so you don't need card-mod.
+
+| For | Cards |
+| --- | --- |
+| The top of a page | Welcome (a greeting, the time and a few readings), Weather, Agenda, People |
+| Devices and rooms | Devices, Room, Light, Climate, Vacuum, Camera, and the [Adaptive card](#the-adaptive-card) for anything else |
+| Music and TV | Media, [Favourites](#favourites), Remote |
+| Keeping an eye on things | Energy, Network, Sensor, Security |
+| The house as a whole | Modes (scenes and house modes), Page (any card next to a device panel) |
 
 **[See every card and its options](docs/cards.md)**
 
@@ -171,6 +189,8 @@ Both fill themselves in from your areas and devices, and they update when you ad
 **[Step by step: build the Home layout without YAML](docs/home-layout.md)**. Its last section lists every option for YAML.
 
 ## Home Assistant's own pages
+
+With a Halcyon theme selected, Home Assistant's own pages take the same look: the sidebar, Settings, the lists of entities and devices, History, Activity, dialogs and menus. Halcyon styles them from the outside and doesn't change Home Assistant's files.
 
 ![Settings on phones in all ten themes](docs/screenshots/settings-phone-light.webp)
 

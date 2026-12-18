@@ -10,6 +10,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Docs
 
+- The readme has links to each part under the picture at the top, three install routes (Marketplace, HACS, by hand) under their own headings, the cards grouped by what they're for, and a line on what the restyled pages cover.
 - The readme says how to install from HACS, shows the version, Home Assistant version, check status and licence at the top, and splits the guides into where to start and the rest. It no longer says Night has a light mode: it's dark only.
 - [When a card doesn't work](docs/reporting-problems.md) starts with a table of common problems and what to do about each.
 - **New:** [Questions people ask](docs/faq.md), a basic example of every card in [Cards](docs/cards.md#a-basic-example-of-each-card), and a table in [The Adaptive card](docs/device-panels.md#why-is-it-there) of why an entity lands where it does.
