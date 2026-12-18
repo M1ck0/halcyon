@@ -6,6 +6,14 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- **Adaptive card:**
+  - Lights, fans, numbers and locks can go in `rows`. A light keeps its bulb icon, and a lock locks or unlocks: it used to call `lock.toggle`, which doesn't exist.
+  - In `groups`, a closed valve or a switched-off washer shows a grey dot with its own words, not a green one or a red "Not responding". Red is kept for a device that's down.
+  - A button with `tap_action: more-info` opens the same pop-up as a tile, with the card's `popups` for that entity. `more_info: home-assistant` still opens Home Assistant's own.
+  - A pop-up of `card: adaptive` takes the background and text colour from its `look`.
+  - `buttons_title: ""` and `rows_title: ""` leave the heading out, as `links_title: ""` does.
+  - A tile's words that don't fit one line, such as "Cottons 40°", wrap to a second line before they are cut off.
+  - A pin or reading with `format: short` and a unit reads "7.4 kW", not "7.4kW".
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs

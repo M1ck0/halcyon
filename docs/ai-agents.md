@@ -395,7 +395,7 @@ Under More settings: `detail`, `zones`, `hours_to_show`.
 | `area` | text | Empty: the room. |
 | `profile` | one of `auto`, `none`, `ventilation` | A kind it knows gets a picture of its own, such as the air flow of a ventilation unit. |
 | `tiles` | list of entities | Empty: picked from the device. Set: only these, in this order. |
-| `rows` | list of entities (select, input_select, switch, input_boolean, button, scene, script) | Dropdowns get a row each; switches and scenes share one. |
+| `rows` | list of entities (select, input_select, number, input_number, switch, input_boolean, light, fan, siren, valve, lock, button, input_button, scene, script) | Dropdowns get a row each, a number gets − and +; switches, lights, locks and scenes share one. A lock locks or unlocks. |
 | `picture` | picture | Upload one, or pick it from your media. |
 | `picture_alt` | text | Read out by screen readers. Empty: the picture is only decoration. |
 | `head_action` | action (like `tap_action`) | What the round top button does. |
@@ -406,7 +406,7 @@ Under More settings: `detail`, `zones`, `hours_to_show`.
 | `head_name` | text | What a screen reader calls it. |
 | `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device. |
 | `buttons` | list | `{ name, icon, tap_action, when, when_entity }`; older `action` + `data` still work. |
-| `buttons_title`, `bars_title`, `links_title`, `groups_title`, `updates_title` | text | A heading over that block. |
+| `buttons_title`, `bars_title`, `links_title`, `groups_title`, `updates_title` | text | A heading over that block. `buttons_title: ""` and `links_title: ""` leave it out. |
 | `bars` | list | `{ entity, name, min, max, warn_below, warn_above }`; min and max default to 0 and 100. |
 | `bars_sort` | `asc` or `desc` | `asc` puts the lowest first. |
 | `bars_style` | `slim` | Thinner bars. |
@@ -414,7 +414,7 @@ Under More settings: `detail`, `zones`, `hours_to_show`.
 | `ok` | `{ title, text, icon, color }` | The line shown when no alert holds. |
 | `links` | list | A row each that opens a page or app, with a reading and a dot that is green while `ok` holds. |
 | `lists` | list | Ranked lists with bars, from a sensor attribute or Pi-hole (`source: pihole`). |
-| `groups` | list | A box each, such as a machine with its load as bars and an up/down dot. |
+| `groups` | list | A box each, such as a machine with its load as bars and a dot: green on, grey off, red down. |
 | `updates` | `true` or a list | Updates waiting to install. |
 | `weather` | entity (weather) | For the Outside tile. |
 | `remote` | entity (remote) | For a TV. Empty: the one on the same device. |

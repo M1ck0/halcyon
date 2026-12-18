@@ -68,9 +68,17 @@
      "domains": [
       "select",
       "input_select",
+      "number",
+      "input_number",
       "switch",
       "input_boolean",
+      "light",
+      "fan",
+      "siren",
+      "valve",
+      "lock",
       "button",
+      "input_button",
       "scene",
       "script"
      ],
