@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
+
 ### Docs
 
 - The readme says how to install from HACS, shows the version, Home Assistant version, check status and licence at the top, and splits the guides into where to start and the rest. It no longer says Night has a light mode: it's dark only.
