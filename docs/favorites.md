@@ -1,10 +1,10 @@
 # The Favourites card
 
-![The Favourites card with six favourites, one of them playing in the bedroom](screenshots/favorites-card-dark.webp)
+<img src="screenshots/favorites-card-dark.webp" width="380" alt="The Favourites card with six favourites, one of them playing in the bedroom">
 
 The Favourites card puts the music you play most on your dashboard as pictures: playlists, radio stations, albums, podcasts, a rain sounds track for the kids' room. Tap one and the card asks where to play it, with every speaker and what it's playing now. Tap a speaker and it starts.
 
-![Tapping Rain sounds opens Play on; tapping Bedroom starts it there, and the ring moves to Rain sounds](screenshots/favorites-play.gif)
+<img src="screenshots/favorites-play.gif" width="560" alt="Tapping Rain sounds opens Play on; tapping Bedroom starts it there, and the ring moves to Rain sounds">
 
 You keep one list of favourites for the whole house, not a copy of each one for every speaker.
 
@@ -70,7 +70,7 @@ A link has no picture of its own, so add one under **Picture**.
 
 ## Where it plays
 
-![Play on: the speakers to choose from, with what each one is playing](screenshots/favorites-play-on-dark.webp)
+<img src="screenshots/favorites-play-on-dark.webp" width="360" alt="Play on: the speakers to choose from, with what each one is playing">
 
 A tap on a favourite opens **Play on**. Each speaker shows what it's playing now, or that it's free or off. A tap on a speaker starts the favourite there and closes the list.
 
@@ -115,7 +115,7 @@ If YouTube on your TV is an app that replaces YouTube, such as SmartTube or Tize
 
 ## Several speakers at once
 
-![Pick several: two speakers ticked, ready to play](screenshots/favorites-several-dark.webp)
+<img src="screenshots/favorites-several-dark.webp" width="360" alt="Pick several: two speakers ticked, ready to play">
 
 At the bottom of **Play on**:
 

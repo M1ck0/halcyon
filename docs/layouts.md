@@ -8,7 +8,7 @@ Every card in these layouts also has a visual editor, so you can build the same 
 
 ## A wall tablet
 
-![A wall tablet](screenshots/layout-wall.webp)
+<img src="screenshots/layout-wall.webp" width="720" alt="A wall tablet">
 
 A tablet on the wall, one screen and no scrolling: the time, the house mode, the thermostat, what's on TV, the garden camera and a remote. Three columns at 1280 by 800, with the sidebar hidden.
 
@@ -58,7 +58,7 @@ views:
 
 ## A phone
 
-![A phone](screenshots/layout-phones.webp)
+<img src="screenshots/layout-phones.webp" width="640" alt="A phone">
 
 One column for a phone: the greeting, every device with a tab per room, the thermostat, the alarm and who's home.
 
@@ -103,7 +103,7 @@ views:
 
 ## A column per room
 
-![A column per room](screenshots/layout-rooms.webp)
+<img src="screenshots/layout-rooms.webp" width="720" alt="A column per room">
 
 Four rooms side by side. Each has a Room card, a light, and its own climate, sensor or player.
 
@@ -211,7 +211,7 @@ views:
 
 ## Energy, security and cameras
 
-![Energy, security and cameras](screenshots/layout-control.webp)
+<img src="screenshots/layout-control.webp" width="720" alt="Energy, security and cameras">
 
 A page for keeping an eye on the house: the week's energy with three sensors, the alarm and the calendar, two cameras (one live) and two vacuums.
 

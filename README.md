@@ -6,7 +6,7 @@
 
 Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Assistant's own pages. Use all of it, or only the parts you like.
 
-![The Halcyon Home dashboard in the Glass theme](docs/screenshots/hero.webp)
+<img src="docs/screenshots/hero.webp" width="600" alt="The Halcyon Home dashboard in the Glass theme">
 
 *Halcyon Glass, dark. The screenshots come from a demo home with made-up devices.*
 
@@ -101,7 +101,7 @@ Reference and making it your own:
 
 ## Ten themes
 
-![The dashboard in all ten themes, dark](docs/screenshots/home-desktop-dark.webp)
+<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all ten themes, dark">
 
 Each theme changes colour, type and shape. Condensed and Minimal also change how much you see:
 
@@ -118,20 +118,20 @@ Each theme changes colour, type and shape. Condensed and Minimal also change how
 
 <details><summary>The same in light mode</summary>
 
-![The dashboard in all ten themes, light](docs/screenshots/home-desktop-light.webp)
+<img src="docs/screenshots/home-desktop-light.webp" width="640" alt="The dashboard in all ten themes, light">
 
 </details>
 
 <details><summary>On phones</summary>
 
-![The dashboard on phones in all ten themes, dark](docs/screenshots/home-phone-dark.webp)
-![The dashboard on phones in all ten themes, light](docs/screenshots/home-phone-light.webp)
+<img src="docs/screenshots/home-phone-dark.webp" width="640" alt="The dashboard on phones in all ten themes, dark">
+<img src="docs/screenshots/home-phone-light.webp" width="640" alt="The dashboard on phones in all ten themes, light">
 
 </details>
 
 ## Cards
 
-![Energy, security and more in all ten themes](docs/screenshots/cards-desktop-dark.webp)
+<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
 
 Twenty cards, each with a visual editor. Every card takes your own accent colour and your own CSS, so you don't need card-mod.
 
@@ -149,8 +149,10 @@ Twenty cards, each with a visual editor. Every card takes your own accent colour
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/adaptive-ventilation-dark.webp" alt="The Adaptive card for a ventilation unit, with the air flow and four temperatures"></td>
-<td width="50%"><img src="docs/screenshots/adaptive-own-actions-dark.webp" alt="The Adaptive card for a robot vacuum, with a favourite area on the top button and a button for each room"></td>
+<td width="25%" valign="top"><img src="docs/screenshots/adaptive-ventilation-dark.webp" alt="The Adaptive card for a ventilation unit, with the air flow and four temperatures"></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#family-car"><img src="docs/screenshots/showcase-car.webp" alt="An Adaptive card for an electric car, with a night photo, the battery and range pinned on it, and round buttons"></a></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#living-room"><img src="docs/screenshots/showcase-living-room.webp" alt="An Adaptive card for underfloor heating, with the target as a thermostat dial"></a></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#pool"><img src="docs/screenshots/showcase-pool.webp" alt="An Adaptive card for a pool, with a photo and the water as gauges"></a></td>
 </tr>
 </table>
 
@@ -167,7 +169,7 @@ Then it's yours to change, in the visual editor or in YAML:
 
 Tap a device on any Halcyon card and the Halcyon pop-up opens its panel. For most devices that's the same panel the Adaptive card draws, so the options you give one work in the other. Lights, sensors, alarms, weather and calendars get their own: a brightness slider and colours, a chart, arm buttons, the full forecast, upcoming events. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
 
-**[The Adaptive card](docs/device-panels.md)** · **[The Halcyon pop-up](docs/popup.md)**
+**[The Adaptive card](docs/device-panels.md)** · **[Twelve examples to copy](docs/adaptive-examples.md)** · **[The Halcyon pop-up](docs/popup.md)**
 
 ## Favourites
 
@@ -192,13 +194,13 @@ Both fill themselves in from your areas and devices, and they update when you ad
 
 With a Halcyon theme selected, Home Assistant's own pages take the same look: the sidebar, Settings, the lists of entities and devices, History, Activity, dialogs and menus. Halcyon styles them from the outside and doesn't change Home Assistant's files.
 
-![Settings on phones in all ten themes](docs/screenshots/settings-phone-light.webp)
+<img src="docs/screenshots/settings-phone-light.webp" width="640" alt="Settings on phones in all ten themes">
 
 <details><summary>Settings, Entities and Devices & services on a computer</summary>
 
-![Settings in all ten themes](docs/screenshots/settings-desktop-dark.webp)
-![Entities in all ten themes, light](docs/screenshots/entities-desktop-light.webp)
-![Devices and services in all ten themes](docs/screenshots/integrations-desktop-dark.webp)
+<img src="docs/screenshots/settings-desktop-dark.webp" width="640" alt="Settings in all ten themes">
+<img src="docs/screenshots/entities-desktop-light.webp" width="640" alt="Entities in all ten themes, light">
+<img src="docs/screenshots/integrations-desktop-dark.webp" width="640" alt="Devices and services in all ten themes">
 
 </details>
 

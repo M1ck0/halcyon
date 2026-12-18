@@ -2,7 +2,7 @@
 
 Every Halcyon card comes with a form, so you can set up a whole dashboard, colours and spacing included, without writing any YAML. The form uses plain words, starts with only the settings most people need, and shows the real card next to it as you work.
 
-![The Welcome card's settings in the Modern theme: the form on the left with Simple and All settings at the top, and the card on the right under a tip](screenshots/editor-modern-light.webp)
+<img src="screenshots/editor-modern-light.webp" width="640" alt="The Welcome card's settings in the Modern theme: the form on the left with Simple and All settings at the top, and the card on the right under a tip">
 
 - [Opening it](#opening-it)
 - [How the editor is laid out](#how-the-editor-is-laid-out)
@@ -61,7 +61,7 @@ The switch above it shows the card at Home Assistant's own screen sizes, the sam
 
 When the size matches the screen you're on, the preview uses your own screen's width instead. The tooltip on each button says which. Your choice is remembered for the next card.
 
-![The preview at Mobile size, with the Now, On and Off buttons beside the sizes](screenshots/editor-preview-mobile.webp)
+<img src="screenshots/editor-preview-mobile.webp" width="380" alt="The preview at Mobile size, with the Now, On and Off buttons beside the sizes">
 
 Cards with things that turn on and off (Room, Devices, Light, Climate, Media, Modes, Adaptive, Remote, Vacuum and Security) have three more buttons beside the sizes:
 
@@ -69,7 +69,7 @@ Cards with things that turn on and off (Room, Devices, Light, Climate, Media, Mo
 - **On** shows the card as if every device in it were on.
 - **Off** shows it as if every one were off. A tile with a status line ("Recording 24/7") shows as off too.
 
-![The Devices card in the Mission theme, switched between Off, On and Now](screenshots/editor-now-on-off.gif)
+<img src="screenshots/editor-now-on-off.gif" width="560" alt="The Devices card in the Mission theme, switched between Off, On and Now">
 
 So you can style both looks without touching a switch.
 
@@ -84,7 +84,7 @@ The banner above the preview is a reminder that the card itself is a way into th
 
 This is the quickest way to answer "where do I change that?": click the thing you want to change.
 
-![Clicking the outside temperature in the preview opens Small readings and outlines it; clicking a show in the Continue watching panel opens Now playing](screenshots/editor-click-to-find.gif)
+<img src="screenshots/editor-click-to-find.gif" width="560" alt="Clicking the outside temperature in the preview opens Small readings and outlines it; clicking a show in the Continue watching panel opens Now playing">
 
 ## See a part in each state
 
@@ -97,7 +97,7 @@ When you open a part like that in the form, the preview outlines it, and the ban
 - **Playing**: as if every player were playing. Only the players change; your lights and alarm stay as they are.
 - **As the player**: the card as it looks when **Turn into the player** is on. This one shows even while that setting is off, so you can see what it would do before you turn it on.
 
-![Opening Now playing in the Tactile theme, then switching the preview between Nothing playing, Playing, As the player and As now](screenshots/editor-part-states.gif)
+<img src="screenshots/editor-part-states.gif" width="560" alt="Opening Now playing in the Tactile theme, then switching the preview between Nothing playing, Playing, As the player and As now">
 
 As with **On** and **Off**, only the preview pretends. Close the part, or pick **As now**, to go back to your real devices.
 
@@ -105,7 +105,7 @@ As with **On** and **Off**, only the preview pretends. Close the part, or pick *
 
 Each card's **Style** part changes how that one card looks, without touching the theme or any other card.
 
-![The Devices card's Style part in the Mission theme, with the preview set to Off](screenshots/editor-style-mission.webp)
+<img src="screenshots/editor-style-mission.webp" width="600" alt="The Devices card's Style part in the Mission theme, with the preview set to Off">
 
 - **Start from** sets a few fields at once: Compact, Airy, Flat, Outlined, Soft and round, or Bold. It's a starting point, so change anything after.
 - **Colours**: the accent, the text on the accent, the card background, the tiles and fields inside it and the text on them, text, secondary text and the border, and **Gradients**: a soft shine on the buttons and tiles in colour, on or off for this card, or as picked in the theme menu. On a card with things that turn on and off, these come in three groups instead:
@@ -130,7 +130,7 @@ A card only lists what it can show. A colour that would change nothing on that c
 
 A colour you already set stays in the list, so you can take it off again.
 
-![The Style part with When on open, its Each kind and Each device groups, and When off below](screenshots/editor-style.webp)
+<img src="screenshots/editor-style.webp" width="600" alt="The Style part with When on open, its Each kind and Each device groups, and When off below">
 
 ### Colours for each kind and each device
 
@@ -141,7 +141,7 @@ On the Room and Devices cards, **When on** and **When off** each have two more g
 
 So a tile can have one colour while on and another while off. A tile with a status line ("Recording 24/7") uses the **When on** colours while it shows one. The text on each tile is picked to stay readable, dark on a light colour and white on a dark one.
 
-![When off with Each device open: the TV dark and the bed light pale yellow in the Off preview](screenshots/editor-off-colours.webp)
+<img src="screenshots/editor-off-colours.webp" width="600" alt="When off with Each device open: the TV dark and the bed light pale yellow in the Off preview">
 
 A field that shows **Theme** has no colour of its own and follows the card. Pick a colour and it shows **Use theme**; press that to take the colour off again.
 
@@ -151,7 +151,7 @@ Each group (Colours, Shape and spacing, Text) has a switch at the end that takes
 
 Settings that hold a list show as rows. The Adaptive card's own blocks are a good example: buttons, bars, alerts, links, ranked lists and boxes are all lists.
 
-![Buttons and bars of a device panel as rows](screenshots/editor-rows.webp)
+<img src="screenshots/editor-rows.webp" width="600" alt="Buttons and bars of a device panel as rows">
 
 - **Add** puts a new row at the end.
 - The pencil opens the row in a small dialog with its own fields.
@@ -202,7 +202,7 @@ On a phone the preview sits above the form, a little under half the screen tall,
 
 On a tablet the form and the preview sit side by side. When the preview is too narrow for the size names, the switch shows icons only there too.
 
-![The Welcome card's settings on a tablet](screenshots/editor-tablet-light.webp)
+<img src="screenshots/editor-tablet-light.webp" width="480" alt="The Welcome card's settings on a tablet">
 
 ## Keyboard and screen readers
 
