@@ -5,6 +5,7 @@ Halcyon has twenty cards. Each has a visual editor: press **Add card** and type 
 This page lists what each card shows and the options you'll reach for first, then the options every card shares.
 
 - [All cards](#all-cards)
+- [A basic example of each card](#a-basic-example-of-each-card)
 - [Ready-made setups](#ready-made-setups)
 - [Readings](#readings)
 - [Options every card takes](#options-every-card-takes)
@@ -47,6 +48,129 @@ Related: [The Adaptive card](device-panels.md), [The Favourites card](favorites.
 | `halcyon-camera-card` | A still that refreshes every 10 seconds, or the live stream with `live: true`. Tap for the live view | `entity`, `live`, `title`, `subtitle` |
 
 Most cards also take `name`. Lists of entities take plain IDs, or `{entity, name, icon}` to rename a device or change its icon.
+
+## A basic example of each card
+
+The least each card needs, to paste under **Show code editor** and change from there. Swap the entity IDs for your own. Each card's other options are in the table above and in its own guide.
+
+```yaml
+type: custom:halcyon-welcome-card       # nothing is required
+weather: weather.home
+entities: [sensor.living_room_temperature]
+```
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home                    # a weather entity
+forecast: false                         # one compact line instead of five days
+```
+
+```yaml
+type: custom:halcyon-network-card
+download: sensor.router_download_speed  # a download speed sensor
+upload: sensor.router_upload_speed
+```
+
+```yaml
+type: custom:halcyon-devices-card       # empty entities: every light, switch, fan, cover, lock and player
+style: large
+columns: 3
+rows: 2
+```
+
+```yaml
+type: custom:halcyon-room-card
+name: Kitchen
+temperature: sensor.kitchen_temperature
+entities: [light.kitchen, switch.coffee_machine]
+```
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: climate.bedroom_ac              # any entity of the device, or device: with its ID
+```
+
+```yaml
+type: custom:halcyon-climate-card
+entity: climate.living_room             # a climate entity
+dial: ticks
+```
+
+```yaml
+type: custom:halcyon-remote-card
+entity: remote.living_room_tv           # a remote, or an LG webOS media player
+media: media_player.living_room_tv
+```
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.living_room_tv     # a media player
+```
+
+```yaml
+type: custom:halcyon-favorites-card
+favorites:
+  - { name: Morning radio, media_content_id: https://example.com/stream.mp3, media_content_type: music }
+speakers: [media_player.kitchen_speaker]
+```
+
+```yaml
+type: custom:halcyon-page-card
+title: Garden
+card: { type: custom:halcyon-camera-card, entity: camera.garden }
+side: { entity: switch.garden_lights }  # a device panel, with the Adaptive card's options
+```
+
+```yaml
+type: custom:halcyon-modes-card
+entity: input_select.house_mode         # one button per option; or entities: [scene..., script...]
+```
+
+```yaml
+type: custom:halcyon-energy-card
+entity: sensor.total_energy_kwh         # an energy sensor in kWh
+devices: [sensor.tv_energy, sensor.dishwasher_energy]
+price: 0.25
+```
+
+```yaml
+type: custom:halcyon-sensor-card
+entity: sensor.living_room_co2          # a sensor
+hours: 24
+```
+
+```yaml
+type: custom:halcyon-people-card
+entities: [person.ana, person.sam]      # people or device trackers
+```
+
+```yaml
+type: custom:halcyon-security-card
+alarm: alarm_control_panel.home
+entities: [lock.front_door, binary_sensor.back_door]
+```
+
+```yaml
+type: custom:halcyon-light-card
+entity: light.living_room               # a light
+```
+
+```yaml
+type: custom:halcyon-agenda-card
+entities: [calendar.family]             # calendars
+days: 7
+```
+
+```yaml
+type: custom:halcyon-vacuum-card
+entity: vacuum.robot                    # a vacuum
+```
+
+```yaml
+type: custom:halcyon-camera-card
+entity: camera.garden                   # a camera
+live: false
+```
 
 ## Ready-made setups
 

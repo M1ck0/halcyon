@@ -161,6 +161,7 @@ Rules that only apply in one style go inside `@container style(--halcyon-style: 
 - Every change a user can notice gets a line in the **Unreleased** section of [CHANGELOG.md](CHANGELOG.md), under the heading that fits. Say what changed for the user, then the option names.
 - Update the guide that covers the part you changed. [docs/README.md](docs/README.md) lists them all. The README itself stays short: it links to the guides instead of holding the detail.
 - Screenshots come from a demo home with made-up devices, never your own. They're WebP files in `docs/screenshots/`.
+- Two working notes for the maintainer live in `docs/` but stay out of the docs index: [Making Halcyon easier to work with](docs/improvements.md) and [Halcyon on low-power devices](docs/low-power.md).
 
 ## Pull requests
 
@@ -183,3 +184,12 @@ For the maintainer:
 4. Tag it `vX.Y.Z` and publish a GitHub release named "Halcyon X.Y.Z", with that version's changelog section as the notes. HACS and the Marketplace pick up the new release from there.
 
 Use a patch version (1.2.1) for fixes only, and a minor version (1.3.0) when you add options, cards or themes.
+
+Before you tag a release, check the docs:
+
+- Versions match in `const.py`, `manifest.json`, the changelog and any guide that names one.
+- Every new option, card or block is in its guide, and in the option tables of [For AI agents](docs/ai-agents.md).
+- Renamed or retired names (such as `halcyon-control-card`) are explained where people will look for them.
+- The card count and the theme list agree in the README, `docs/cards.md`, `docs/home-layout.md` and `docs/ai-agents.md`.
+- Every YAML example still loads, and every link works.
+- Screenshots show what the release looks like.

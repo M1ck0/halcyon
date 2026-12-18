@@ -2,6 +2,8 @@
 
 # Halcyon
 
+[![Latest release](https://img.shields.io/github/v/release/M1ck0/halcyon)](https://github.com/M1ck0/halcyon/releases/latest) [![Home Assistant 2026.12 or newer](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-41BDF5)](#requirements) [![Validate](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml/badge.svg)](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml) [![MIT licence](https://img.shields.io/github/license/M1ck0/halcyon)](LICENSE)
+
 Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Assistant's own pages. Use all of it, or only the parts you like.
 
 ![The Halcyon Home dashboard in the Glass theme](docs/screenshots/hero.webp)
@@ -27,7 +29,7 @@ The YAML for each one is in **[Example layouts](docs/layouts.md)**. Copy it and 
 
 ## What you get
 
-- **Ten themes**, each with a light and a dark mode: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and Night.
+- **Ten themes**: Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed and Glass, each with a light and a dark mode, and Night, which is dark only.
 - **Twenty cards**, each with a [visual editor](docs/visual-editor.md) that covers nearly every option, colours and spacing included. You'll find them under **Add card**, along with [ready-made setups](docs/cards.md#ready-made-setups) such as the Home layout's All devices section.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. Pick a device and it works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Favourites card](docs/favorites.md)**: your favourite music as pictures. Tap one and pick the speaker, or play it on several at once.
@@ -43,7 +45,9 @@ The themes and the restyled pages apply only while a Halcyon theme is selected. 
 
 ## Install
 
-From the Marketplace (Home Assistant 2026.12 or newer):
+Halcyon is an integration for Home Assistant 2026.12 or newer. You install it once, and there's no YAML to edit.
+
+From the Marketplace:
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account. Halcyon is waiting to join the Marketplace catalog; once it's in, you can search for it there and you won't need GitHub.
 2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
@@ -57,21 +61,31 @@ In the integration's options (**Settings > Devices & services > Halcyon > Config
 
 To install without a GitHub account, download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest), copy its `custom_components/halcyon` folder into the `custom_components` folder of your config, restart Home Assistant, then add the integration under **Settings > Devices & services > Add integration > Halcyon** and follow step 3.
 
+HACS works too: add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, install **Halcyon**, restart Home Assistant, then add the integration and follow step 3.
+
 ## Guides
+
+Start here:
 
 | Guide | What's in it |
 | --- | --- |
 | [Build the Home layout](docs/home-layout.md) | The dashboard at the top of this page, step by step, without YAML |
 | [Example layouts](docs/layouts.md) | Four dashboards to copy: a wall tablet, a phone, a column per room, energy and cameras |
-| [The visual editor](docs/visual-editor.md) | Every card's form: Simple and All settings, click the card to find a setting, preview states, Style, and what each card has |
 | [Cards](docs/cards.md) | All twenty cards and their options |
+| [Questions people ask](docs/faq.md) | Themes, card-mod, YAML, other cards, updates, browsers and speed, in short answers |
+| [When a card doesn't work](docs/reporting-problems.md) | Common problems, and what to collect before you open an issue |
+
+Reference and making it your own:
+
+| Guide | What's in it |
+| --- | --- |
+| [The visual editor](docs/visual-editor.md) | Every card's form: Simple and All settings, click the card to find a setting, preview states, Style, and what each card has |
 | [The six-device card](docs/devices-card.md) | The All devices card from the Home layout, option by option |
 | [The Adaptive card](docs/device-panels.md) | One card for any device: what it picks, how to change it, your own picture, your own actions, and its editor |
 | [The Favourites card](docs/favorites.md) | Your favourite music as pictures, played on the speaker you pick |
 | [The Halcyon pop-up](docs/popup.md) | Turning it on, and pop-ups of your own |
 | [Phones](docs/phones.md) | Tabs at the bottom, an app-like layout without the top bar, and the welcome card's phone header |
 | [Make your own](docs/customise.md) | Your own theme, your own card, and changing Halcyon itself |
-| [When a card doesn't work](docs/reporting-problems.md) | What to collect before you open an issue |
 | [For AI agents](docs/ai-agents.md) | Everything an AI agent needs to build a Halcyon dashboard: every card's options, gotchas, checks, and when to open an issue |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 
@@ -168,11 +182,17 @@ Write a theme in a few lines that starts from a Halcyon theme and changes only w
 
 Home Assistant 2026.12 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
-Halcyon loads as three small scripts and a style sheet, compressed, that your browser keeps until they change. A card only redraws when one of its own devices changes, so large homes stay fast.
+Halcyon loads as three small scripts and a style sheet, compressed, that your browser keeps until they change. A card only redraws when one of its own devices changes, not on every change in the house. How fast a page feels still depends on the device showing it and how much is on the page.
 
 ## Something not working?
 
-Open the dashboard, open the browser console and run `Halcyon.report()`. It copies the versions, your browser and each card's settings and device states, with tokens, keys, addresses, locations and links removed. Paste it into a [new issue](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml). [When a card doesn't work](docs/reporting-problems.md) walks you through it.
+Open the dashboard, open the browser console and run:
+
+```js
+Halcyon.report()
+```
+
+It copies the versions, your browser and each card's settings and device states, with tokens, keys, addresses, locations and links removed. Paste it into a [new issue](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml). [When a card doesn't work](docs/reporting-problems.md) walks you through it.
 
 If something is hard to use with a keyboard, a screen reader, zoom or because of its colours, read [Accessibility](ACCESSIBILITY.md) for what works, what we know is missing, and how to [report a barrier](https://github.com/M1ck0/halcyon/issues/new?template=accessibility.yml).
 
@@ -193,6 +213,6 @@ Once a week, a test installs Halcyon into a fresh copy of the current Home Assis
 
 ## Licence
 
-MIT. The bundled fonts (Figtree, Nunito, JetBrains Mono and Doto) are under the SIL Open Font License; each font folder holds its licence. The weather videos come from Pexels and are used under the [Pexels licence](https://www.pexels.com/license/).
+[MIT](LICENSE). The bundled fonts (Figtree, Nunito, JetBrains Mono and Doto) are under the SIL Open Font License; each font folder holds its licence. The weather videos come from Pexels and are used under the [Pexels licence](https://www.pexels.com/license/).
 
 The garden in the camera screenshots is a [CC0 photo by Abraham](https://commons.wikimedia.org/wiki/File:20240527_garden_cottage_from_Katowice_Panewniki.jpg) from Wikimedia Commons.
