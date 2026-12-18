@@ -2,6 +2,8 @@
 
 Twelve Adaptive cards from the Halcyon demo home, each with its own look. They use only the Adaptive card and the YAML inside it: no other cards and no card-mod. Copy one, change the entity IDs to your own, and take out what you don't have.
 
+Every reading, pin and tile that opens a pop-up has one of its own in the card's look, under `popups:` at the end of each card's YAML. [Your own pop-ups](popup.md#your-own-pop-ups) explains the options. Pop-ups belong to the page, not the card: when two cards on one page set a pop-up for the same entity, the later one wins on both. So on the demo, a reading two cards share (the solar power, the car's charging power, the heat pump's power, the outside temperature) has its pop-up in one card only. When you copy a single card, add those back if you want them.
+
 The pictures are on the demo home under `/local/showcase/`. Put your own in Home Assistant's `www` folder and change `picture` to match. The [photo credits](#photo-credits) are at the end.
 
 <table>
@@ -33,12 +35,16 @@ The pictures are on the demo home under `/local/showcase/`. Put your own in Home
 
 **An electric car on its charger**, in black and lime, a geometric font.
 
-A photo as the whole top of the card, with the battery and the range pinned on it in big numbers. A bar for the charge with the limit and the finish time in its title, tiles in kW, and round buttons that light up while charging, pre-heating, locked or with the garage open. An alert shows when the battery is low. The battery and the range open their own pop-ups: charge-limit buttons, and tyre pressures that turn amber when one is low.
+A photo as the whole top of the card, with the battery and the range pinned on it in big numbers. A bar for the charge with the limit and the finish time in its title, tiles in kW, and round buttons that light up while charging, pre-heating, locked or with the garage open. An alert shows when the battery is low.
 
 </td>
 </tr></table>
 
-<details><summary>The YAML (335 lines)</summary>
+**Its pop-ups.** The battery, the charging power, this charge and the range each open a pop-up in the car's black and lime: charge-limit buttons, kWh with its cost and range, and tyre pressures that turn amber when one is low.
+
+<img src="screenshots/showcase-car-popups.webp" width="760" alt="The Family car card's pop-ups">
+
+<details><summary>The YAML (439 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -332,6 +338,110 @@ popups:
     color: "#c8ff3c"
     color_ink: "#0a0b0d"
     css: ".bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wb { background: #0f1012 !important; color: #f3f4f6; box-shadow: none; min-height: 0; } .wb .art { color: #c8ff3c; } .wb.warn { background: linear-gradient(135deg, #3a2410, #1a1208) !important; } .wb.warn .art, .wb.warn > span { color: #ff9f43; } .hd .ap { background: #0f1012; color: #c8ff3c; } .chips button.cur { background: #c8ff3c; color: #0a0b0d; }"
+  sensor.ev_charging_power:
+    card: adaptive
+    name: Charging
+    icon: mdi:ev-station
+    area: Family car
+    sections:
+    - head
+    - tiles
+    - bars
+    - buttons
+    status: "{{ 'Adding about ' ~ (states('sensor.ev_charging_power') | float(0) / 1000 * 4.2 * 100 / 75) | round(0) | int ~ ' km of range an hour' if is_state('switch.ev_charger', 'on') else 'Plugged in, not charging' }}"
+    tiles:
+    - entity: sensor.ev_charging_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: Now
+      foot: of 11 kW
+    - entity: sensor.ev_time_to_full
+      name: Full in
+      icon: mdi:timer-outline
+      unit: " min"
+      foot: "{{ 'to ' ~ states('input_number.ev_charge_limit') | int(80) ~ '%' }}"
+    - entity: sensor.ev_energy_added
+      name: Added
+      foot: this charge
+    bars_title: Of the charger
+    bars:
+    - entity: sensor.ev_charging_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: Power
+      max: 11000
+      color: "#c8ff3c"
+    buttons_title: ''
+    buttons:
+    - name: Pause charging
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_off
+        target:
+          entity_id: switch.ev_charger
+      when: 'on'
+      when_entity: switch.ev_charger
+    - name: Start charging
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_on
+        target:
+          entity_id: switch.ev_charger
+      when: 'off'
+      when_entity: switch.ev_charger
+    look:
+      background: "#0a0b0d"
+      tiles: "#131519"
+      text: "#f3f4f6"
+      secondary: "#7b808a"
+      corners: 32
+      font: geometric
+      shadow: lifted
+    color: "#c8ff3c"
+    color_ink: "#0a0b0d"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.ev_energy_added:
+    card: adaptive
+    name: This charge
+    icon: mdi:battery-plus-variant
+    area: Family car
+    sections:
+    - head
+    - tiles
+    status: "{{ states('sensor.ev_energy_added') }} kWh since 21:40"
+    tiles:
+    - entity: sensor.ev_energy_added
+      name: Added
+      foot: since 21:40
+    - entity: sensor.ev_energy_added
+      name: Range
+      icon: mdi:map-marker-distance
+      value: "{{ (states('sensor.ev_energy_added') | float(0) * 100 / 18) | round(0) | int }}"
+      unit: " km"
+      foot: at 18 kWh per 100 km
+    - entity: sensor.ev_energy_added
+      name: Cost
+      icon: mdi:cash
+      value: "{{ '%.2f' | format(states('sensor.ev_energy_added') | float(0) * 0.28) }}"
+      unit: " €"
+      foot: at 0.28 €/kWh
+    look:
+      background: "#0a0b0d"
+      tiles: "#131519"
+      text: "#f3f4f6"
+      secondary: "#7b808a"
+      corners: 32
+      font: geometric
+      shadow: lifted
+    color: "#c8ff3c"
+    color_ink: "#0a0b0d"
+    footer: History
+    footer_icon: mdi:chart-line
 look:
   background: "#0a0b0d"
   tiles: "#131519"
@@ -388,12 +498,16 @@ css: |
 
 **Solar panels, the house battery and the grid**, in sunlit cream and amber, a rounded font.
 
-A big tile across the top for what the panels make now, with both strings in its foot. Tiles for the battery, the share of the month run on your own power, and the grid (buying or selling, from a template). An aerial photo with the panels, the battery and the car pinned on it, bars for where the power goes, and buttons to send spare sun to the hot water, the car or the pool. The house battery opens a pop-up.
+A big tile across the top for what the panels make now, with both strings in its foot. Tiles for the battery, the share of the month run on your own power, and the grid (buying or selling, from a template). An aerial photo with the panels, the battery and the car pinned on it, bars for where the power goes, and buttons to send spare sun to the hot water, the car or the pool.
 
 </td>
 </tr></table>
 
-<details><summary>The YAML (189 lines)</summary>
+**Its pop-ups.** The panels, the house battery, the grid, the house and self-run open cream pop-ups: each side of the roof in kW, what the house uses now, and today's kWh bought and sold.
+
+<img src="screenshots/showcase-solar-popups.webp" width="760" alt="The Solar roof card's pop-ups">
+
+<details><summary>The YAML (377 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -550,6 +664,194 @@ popups:
           entity_id: switch.hot_water_boost
     color: "#ff9f1a"
     css: ".hd .ap { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe08a, #ffad1f); color: #fff; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; } .wb + .wb { background: linear-gradient(120deg, #ffcf5a, #ffa31a) !important; color: #3b2a05; } .chips button.cur { background: linear-gradient(120deg, #ffb31a, #ff7a1a); }"
+    look:
+      background: "#fff8ea"
+      tiles: "#ffffff"
+      text: "#2d2312"
+      secondary: "#8c7a5b"
+      corners: 30
+      font: rounded
+      shadow: soft
+    color_ink: "#2b1d05"
+  sensor.solar_power:
+    card: adaptive
+    name: Solar panels
+    icon: mdi:solar-power-variant
+    area: Solar roof
+    sections:
+    - head
+    - tiles
+    - bars
+    status: "{{ (states('sensor.solar_power') | float(0) / 1000) | round(1) }} kW now · {{ states('sensor.solar_yield_today') }} kWh today"
+    tiles:
+    - entity: sensor.solar_power
+      scale: 0.001
+      precision: 2
+      unit: " kW"
+      name: Now
+      foot: "{{ (states('sensor.solar_power') | float(0) / 62) | round(0) | int }}% of peak"
+      color: "#ff9f1a"
+    - entity: sensor.solar_yield_today
+      name: Today
+      icon: mdi:white-balance-sunny
+      foot: made so far
+    - entity: sensor.grid_export_today
+      name: Sold
+      icon: mdi:transmission-tower-export
+      foot: today
+    bars_title: Each side of the roof
+    bars:
+    - entity: sensor.solar_east_string
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: East
+      max: 3100
+      color: "#ffb31a"
+    - entity: sensor.solar_west_string
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: West
+      max: 3100
+      color: "#ff7a1a"
+    look:
+      background: "#fff8ea"
+      tiles: "#ffffff"
+      text: "#2d2312"
+      secondary: "#8c7a5b"
+      corners: 30
+      font: rounded
+      shadow: soft
+    color: "#ff9f1a"
+    color_ink: "#2b1d05"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.grid_power:
+    card: adaptive
+    name: Grid
+    icon: mdi:transmission-tower
+    area: Solar roof
+    sections:
+    - head
+    - tiles
+    status: "{% set g = states('sensor.grid_power') | float(0) / 1000 %}{{ 'Selling ' ~ (-g) | round(1) ~ ' kW' if g < 0 else 'Buying ' ~ g | round(1) ~ ' kW' }}"
+    tiles:
+    - entity: sensor.grid_power
+      name: Now
+      value: "{{ (states('sensor.grid_power') | float(0) | abs / 1000) | round(1) }}"
+      unit: " kW"
+      foot: "{{ 'selling' if states('sensor.grid_power') | float(0) < 0 else 'buying' }}"
+    - entity: sensor.grid_import_today
+      name: Bought
+      icon: mdi:transmission-tower-import
+      foot: today
+    - entity: sensor.grid_export_today
+      name: Sold
+      icon: mdi:transmission-tower-export
+      foot: today
+    look:
+      background: "#fff8ea"
+      tiles: "#ffffff"
+      text: "#2d2312"
+      secondary: "#8c7a5b"
+      corners: 30
+      font: rounded
+      shadow: soft
+    color: "#ff9f1a"
+    color_ink: "#2b1d05"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.self_sufficiency:
+    card: adaptive
+    name: Self-run
+    icon: mdi:leaf
+    area: Solar roof
+    sections:
+    - head
+    - tiles
+    status: "{{ states('sensor.self_sufficiency') }}% of this month ran on your own power"
+    tiles:
+    - entity: sensor.self_sufficiency
+      name: This month
+      art: ring
+      color: green
+    - entity: sensor.solar_yield_today
+      name: Made
+      icon: mdi:white-balance-sunny
+      foot: today
+    - entity: sensor.grid_import_today
+      name: Bought
+      icon: mdi:transmission-tower-import
+      foot: today
+    look:
+      background: "#fff8ea"
+      tiles: "#ffffff"
+      text: "#2d2312"
+      secondary: "#8c7a5b"
+      corners: 30
+      font: rounded
+      shadow: soft
+    color: "#ff9f1a"
+    color_ink: "#2b1d05"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.house_power:
+    card: adaptive
+    name: House
+    icon: mdi:home-lightning-bolt-outline
+    area: Solar roof
+    sections:
+    - head
+    - tiles
+    - bars
+    status: Using {{ (states('sensor.house_power') | float(0) / 1000) | round(1) }} kW without the car and the heat pump
+    tiles:
+    - entity: sensor.house_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: Now
+      foot: lights, kitchen and the rest
+    bars_title: What uses power now
+    bars:
+    - entity: sensor.house_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: House
+      max: 6200
+      color: "#ff9f1a"
+    - entity: sensor.ev_charging_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: Car
+      max: 11000
+      color: "#7b61ff"
+    - entity: sensor.heat_pump_power
+      scale: 0.001
+      precision: 1
+      unit: " kW"
+      name: Heat pump
+      max: 3000
+      color: "#e8505b"
+    look:
+      background: "#fff8ea"
+      tiles: "#ffffff"
+      text: "#2d2312"
+      secondary: "#8c7a5b"
+      corners: 30
+      font: rounded
+      shadow: soft
+    color: "#ff9f1a"
+    color_ink: "#2b1d05"
+    css: ".wb { background: #ffffff !important; color: #2d2312; box-shadow: 0 2px 10px rgba(140,100,30,.12); } .wb small, .wb > span { color: #8c7a5b; } .wb:first-child { background: linear-gradient(120deg, #ffb31a, #ff7a1a) !important; color: #fff; } .wb:first-child small, .wb:first-child > span { color: rgba(255,255,255,.85); }"
+    footer: History
+    footer_icon: mdi:chart-line
 look:
   background: "#fff8ea"
   tiles: "#ffffff"
@@ -602,7 +904,11 @@ Built on a sensor, with no climate entity at all. A photo with the flow and retu
 </td>
 </tr></table>
 
-<details><summary>The YAML (153 lines)</summary>
+**Its pop-ups.** Every reading opens a pop-up in the same mono, blue and white: heat out, power in and COP side by side, flow and return as bars, a note when the COP drops, and the Eco, Comfort and Boost buttons.
+
+<img src="screenshots/showcase-heat-pump-popups.webp" width="760" alt="The Heat pump card's pop-ups">
+
+<details><summary>The YAML (507 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -758,6 +1064,360 @@ css: |
   .chips button { border-radius: 4px; background: #fff; border: 1.5px solid #c9d6e6; color: #10243d; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
   .chips button.cur { background: #26548c; border-color: #26548c; color: #fff; }
   .tip { border-radius: 4px; border: 1.5px dashed #2d6fd6; background: #eaf2fd; }
+popups:
+  sensor.heat_pump_heat_output:
+    card: adaptive
+    name: Heat output
+    icon: mdi:fire
+    area: Heat pump
+    sections:
+    - head
+    - tiles
+    - buttons
+    status: "{{ states('sensor.heat_pump_heat_output') }} kW of heat from {{ (states('sensor.heat_pump_power') | float(0) / 1000) | round(2) }} kW"
+    tiles:
+    - entity: sensor.heat_pump_heat_output
+      name: Heat out
+      icon: mdi:fire
+      foot: into the floors
+    - entity: sensor.heat_pump_power
+      scale: 0.001
+      precision: 2
+      unit: " kW"
+      name: Power in
+      foot: from the grid
+    - entity: sensor.heat_pump_cop
+      name: COP
+      icon: mdi:gauge
+      foot: heat per kW
+    buttons_title: Mode
+    buttons:
+    - name: Eco
+      icon: mdi:leaf
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Eco
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Eco
+    - name: Comfort
+      icon: mdi:sofa-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Comfort
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Comfort
+    - name: Boost
+      icon: mdi:rocket-launch-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Boost
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Boost
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.heat_pump_cop:
+    card: adaptive
+    name: Efficiency
+    icon: mdi:gauge
+    area: Heat pump
+    sections:
+    - head
+    - alert
+    - tiles
+    status: Every kW in gives {{ states('sensor.heat_pump_cop') }} kW of heat
+    tiles:
+    - entity: sensor.heat_pump_heat_output
+      name: Heat out
+      icon: mdi:fire
+      foot: into the floors
+    - entity: sensor.heat_pump_power
+      scale: 0.001
+      precision: 2
+      unit: " kW"
+      name: Power in
+      foot: from the grid
+    - entity: sensor.heat_pump_cop
+      name: COP
+      icon: mdi:gauge
+      foot: heat per kW
+    alerts:
+    - entity: sensor.heat_pump_cop
+      below: 2.5
+      title: Running at a low COP
+      text: Check the flow temperature
+      icon: mdi:gauge-low
+      color: "#e8505b"
+    ok:
+      title: Running efficiently
+      text: A COP over 3 is good for underfloor heating
+      icon: mdi:check-circle-outline
+      color: "#2fbf71"
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.heat_pump_power:
+    card: adaptive
+    name: Power in
+    icon: mdi:flash
+    area: Heat pump
+    sections:
+    - head
+    - tiles
+    - buttons
+    status: Using {{ (states('sensor.heat_pump_power') | float(0) / 1000) | round(2) }} kW in {{ states('input_select.heat_pump_mode') | lower }} mode
+    tiles:
+    - entity: sensor.heat_pump_heat_output
+      name: Heat out
+      icon: mdi:fire
+      foot: into the floors
+    - entity: sensor.heat_pump_power
+      scale: 0.001
+      precision: 2
+      unit: " kW"
+      name: Power in
+      foot: from the grid
+    - entity: sensor.heat_pump_cop
+      name: COP
+      icon: mdi:gauge
+      foot: heat per kW
+    buttons_title: Mode
+    buttons:
+    - name: Eco
+      icon: mdi:leaf
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Eco
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Eco
+    - name: Comfort
+      icon: mdi:sofa-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Comfort
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Comfort
+    - name: Boost
+      icon: mdi:rocket-launch-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Boost
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Boost
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.heat_pump_compressor:
+    card: adaptive
+    name: Compressor
+    icon: mdi:sine-wave
+    area: Heat pump
+    sections:
+    - head
+    - tiles
+    - buttons
+    status: "{{ states('sensor.heat_pump_compressor') }} Hz · {{ 'defrosting' if is_state('binary_sensor.heat_pump_defrost', 'on') else 'heating' }}"
+    tiles:
+    - entity: sensor.heat_pump_compressor
+      name: Speed
+      icon: mdi:sine-wave
+      foot: of 90 Hz
+    - entity: sensor.heat_pump_power
+      scale: 0.001
+      precision: 2
+      unit: " kW"
+      name: Power in
+    buttons_title: Mode
+    buttons:
+    - name: Eco
+      icon: mdi:leaf
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Eco
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Eco
+    - name: Comfort
+      icon: mdi:sofa-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Comfort
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Comfort
+    - name: Boost
+      icon: mdi:rocket-launch-outline
+      tap_action:
+        action: perform-action
+        perform_action: input_select.select_option
+        target:
+          entity_id: input_select.heat_pump_mode
+        data:
+          option: Boost
+      lit:
+        entity: input_select.heat_pump_mode
+        state: Boost
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.heat_pump_flow_temperature:
+    card: adaptive
+    name: Water loop
+    icon: mdi:water-thermometer-outline
+    area: Heat pump
+    sections:
+    - head
+    - tiles
+    - bars
+    status: "{{ (states('sensor.heat_pump_flow_temperature') | float(0) - states('sensor.heat_pump_return_temperature') | float(0)) | round(1) }} K between flow and return"
+    tiles:
+    - entity: sensor.heat_pump_flow_temperature
+      name: Flow
+      art: thermo
+    - entity: sensor.heat_pump_return_temperature
+      name: Return
+      art: thermo
+    bars_title: To the floors and back
+    bars:
+    - entity: sensor.heat_pump_flow_temperature
+      name: Flow
+      max: 55
+      color: "#e8505b"
+    - entity: sensor.heat_pump_return_temperature
+      name: Return
+      max: 55
+      color: "#2f6fd6"
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.heat_pump_return_temperature:
+    card: adaptive
+    name: Water loop
+    icon: mdi:water-thermometer-outline
+    area: Heat pump
+    sections:
+    - head
+    - tiles
+    - bars
+    status: "{{ (states('sensor.heat_pump_flow_temperature') | float(0) - states('sensor.heat_pump_return_temperature') | float(0)) | round(1) }} K between flow and return"
+    tiles:
+    - entity: sensor.heat_pump_flow_temperature
+      name: Flow
+      art: thermo
+    - entity: sensor.heat_pump_return_temperature
+      name: Return
+      art: thermo
+    bars_title: To the floors and back
+    bars:
+    - entity: sensor.heat_pump_flow_temperature
+      name: Flow
+      max: 55
+      color: "#e8505b"
+    - entity: sensor.heat_pump_return_temperature
+      name: Return
+      max: 55
+      color: "#2f6fd6"
+    look:
+      background: "#f4f7fb"
+      tiles: "#ffffff"
+      text: "#10243d"
+      secondary: "#5b7290"
+      corners: 6
+      font: mono
+      shadow: none
+    color: "#26548c"
+    color_ink: "#ffffff"
+    css: ".wb { background: #ffffff !important; color: #10243d; border: 1px solid #c9d6e6; box-shadow: none; } .wb small, .wb > span { color: #5b7290; } .wb:first-child { background: #26548c !important; border-color: #26548c; color: #fff; } .wb:first-child small, .wb:first-child > span { color: #c9d9ee; }"
+    footer: History
+    footer_icon: mdi:chart-line
 ```
 
 </details>
@@ -775,7 +1435,11 @@ The target drawn as a thermostat dial with CSS alone, the state in a sentence, t
 </td>
 </tr></table>
 
-<details><summary>The YAML (58 lines)</summary>
+**Its pop-ups.** The temperature opens the room, with its comfort scale and the last 24 hours. The humidity and the outside temperature open small dark pop-ups beside it.
+
+<img src="screenshots/showcase-living-room-popups.webp" width="570" alt="The Living room card's pop-ups">
+
+<details><summary>The YAML (125 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -804,6 +1468,73 @@ popups:
     name: Living room
     weather: weather.test_home
     css: ".big b, .sc b { font-weight: 300; } .wb { box-shadow: none; }"
+    look:
+      background: "#14100d"
+      tiles: "#1f1814"
+      text: "#f7efe8"
+      secondary: "#9c8f84"
+      corners: 32
+      font: system
+      weight: -50
+    color: "#ff8a4c"
+    color_ink: "#1a0f0a"
+  sensor.living_room_humidity:
+    card: adaptive
+    name: Humidity
+    icon: mdi:water-percent
+    area: Living room
+    sections:
+    - head
+    - tiles
+    status: "{% set h = states('sensor.living_room_humidity') | float(0) %}{{ 'Comfortable' if 40 <= h <= 60 else 'Too dry' if h < 40 else 'Too damp' }}, best between 40 and 60%"
+    tiles:
+    - entity: sensor.living_room_humidity
+      name: Humidity
+      art: ring
+      color: "#ff8a4c"
+    - entity: sensor.living_room_temperature
+      name: Room
+      art: thermo
+    look:
+      background: "#14100d"
+      tiles: "#1f1814"
+      text: "#f7efe8"
+      secondary: "#9c8f84"
+      corners: 32
+      font: system
+      weight: -50
+    color: "#ff8a4c"
+    color_ink: "#1a0f0a"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.outside_temperature:
+    card: adaptive
+    name: Outside
+    icon: mdi:thermometer
+    area: Living room
+    sections:
+    - head
+    - tiles
+    status: "{{ (states('sensor.living_room_temperature') | float(0) - states('sensor.outside_temperature') | float(0)) | round(0) | int }}° warmer inside"
+    tiles:
+    - entity: sensor.outside_temperature
+      name: Outside
+      art: thermo
+    - entity: sensor.living_room_temperature
+      name: Inside
+      art: thermo
+    look:
+      background: "#14100d"
+      tiles: "#1f1814"
+      text: "#f7efe8"
+      secondary: "#9c8f84"
+      corners: 32
+      font: system
+      weight: -50
+    color: "#ff8a4c"
+    color_ink: "#1a0f0a"
+    footer: History
+    footer_icon: mdi:chart-line
 look:
   background: "#14100d"
   tiles: "#1f1814"
@@ -853,7 +1584,11 @@ A photo of the unit with the room temperature pinned on it, the target, and the 
 </td>
 </tr></table>
 
-<details><summary>The YAML (47 lines)</summary>
+**Its pop-ups.** The pin on the photo opens the air conditioner in the bedroom's blue and white, with its modes and fan speeds.
+
+<img src="screenshots/showcase-bedroom-popups.webp" width="200" alt="The Bedroom card's pop-ups">
+
+<details><summary>The YAML (74 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -903,6 +1638,33 @@ css: |
   .chips button { background: rgba(255,255,255,.7); color: #23406b; }
   .chips button.cur, .sec .chips button.cur { background: linear-gradient(150deg, #58a6ff, #2f6bff); color: #fff; box-shadow: 0 10px 24px rgba(47,107,255,.3); }
   .sec:has([data-svc="climate.set_hvac_mode"]) .chips button.cur { background: linear-gradient(150deg, #58a6ff, #2f6bff); color: #fff; box-shadow: 0 10px 24px rgba(47,107,255,.3); }
+popups:
+  climate.hvac:
+    card: adaptive
+    name: Bedroom
+    icon: mdi:air-conditioner
+    area: Bedroom
+    sections:
+    - head
+    - hint
+    - target
+    - tiles
+    - modes
+    - fan
+    footer: All settings
+    footer_icon: mdi:tune-variant
+    css: ".wb { background: #ffffff !important; color: #0d2240; box-shadow: 0 2px 10px rgba(47,123,255,.10); } .wb small, .wb > span { color: #5d7697; }"
+    look:
+      background: "#eef5ff"
+      tiles: "#ffffff"
+      text: "#0d2240"
+      secondary: "#5d7697"
+      corners: 34
+      roundness: 130
+      font: system
+      shadow: soft
+    color: "#2f7bff"
+    color_ink: "#ffffff"
 ```
 
 </details>
@@ -920,7 +1682,11 @@ A photo in an arched frame, outlined tiles for the air and the humidity, and the
 </td>
 </tr></table>
 
-<details><summary>The YAML (66 lines)</summary>
+**Its pop-ups.** The temperature opens the cellar with the last 24 hours in burgundy. The humidity says when it gets too dry for the corks.
+
+<img src="screenshots/showcase-wine-cellar-popups.webp" width="380" alt="The Cave à vin card's pop-ups">
+
+<details><summary>The YAML (126 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -989,6 +1755,66 @@ css: |
   .wb.warn { background: #f3d7d7 !important; }
   .big b { font-family: Georgia, serif; font-weight: 400; color: #4a1222; }
   .big .tk { background: none; border: 1px solid #c9ad84; color: #6e1a2e; }
+popups:
+  sensor.wine_cellar_temperature:
+    card: control
+    climate: climate.wine_cellar
+    name: Cave à vin
+    look:
+      background: "#f4ebdc"
+      tiles: "#f4ebdc"
+      text: "#3a1420"
+      secondary: "#8a6a5c"
+      corners: 8
+      roundness: 30
+      shadow: none
+    color: "#6e1a2e"
+    color_ink: "#f4ebdc"
+    css: ".wb { background: #6e1a2e !important; color: #f4ebdc; }"
+    climate_name: Cooling
+  sensor.wine_cellar_humidity:
+    card: adaptive
+    name: Humidity
+    icon: mdi:water-percent
+    area: Cave à vin
+    sections:
+    - head
+    - alert
+    - tiles
+    status: Best between 60 and 80%, so the corks stay moist
+    tiles:
+    - entity: sensor.wine_cellar_humidity
+      name: Humidity
+      art: ring
+      color: "#6e1a2e"
+    - entity: sensor.wine_cellar_temperature
+      name: Air
+      art: thermo
+      foot: ideal 10–14°
+    alerts:
+    - entity: sensor.wine_cellar_humidity
+      below: 60
+      title: Too dry for the corks
+      text: "{value}"
+      icon: mdi:water-alert-outline
+      color: "#b3261e"
+    ok:
+      title: Kept as the wine likes it
+      icon: mdi:glass-wine
+      color: "#6e1a2e"
+    look:
+      background: "#f4ebdc"
+      tiles: "#f4ebdc"
+      text: "#3a1420"
+      secondary: "#8a6a5c"
+      corners: 8
+      roundness: 30
+      shadow: none
+    color: "#6e1a2e"
+    color_ink: "#f4ebdc"
+    css: ".wb { background: transparent !important; border: 1px solid #c9b49a; color: #3a1420; box-shadow: none; } .wb small, .wb > span { color: #8a6a5c; } .wb .art { color: #6e1a2e; }"
+    footer: History
+    footer_icon: mdi:chart-line
 ```
 
 </details>
@@ -1001,12 +1827,16 @@ css: |
 
 **A washer, dryer and dishwasher on one card**, in an appliance panel.
 
-The time left as an LCD display in a dot font, tiles for the dryer and the dishwasher, and buttons for the next step. The time left opens an LCD pop-up of its own.
+The time left as an LCD display in a dot font, tiles for the dryer and the dishwasher, and buttons for the next step.
 
 </td>
 </tr></table>
 
-<details><summary>The YAML (101 lines)</summary>
+**Its pop-ups.** The time left opens an LCD pop-up of its own. The dryer and the dishwasher open pop-ups with Start or Pause, whichever fits.
+
+<img src="screenshots/showcase-laundry-popups.webp" width="570" alt="The Laundry card's pop-ups">
+
+<details><summary>The YAML (236 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1086,6 +1916,141 @@ popups:
       icon: mdi:water-outline
       color: blue
     css: ".wb:first-child { background: radial-gradient(120% 120% at 30% 20%, #20321f, #0f170f) !important; color: #b9ff8a; font-family: 'Doto', monospace; } .wb:first-child b { font-size: 40px; font-weight: 800; text-shadow: 0 0 12px rgba(150,255,100,.5); } .wb:first-child small, .wb:first-child > span { color: #7fd85a; }"
+    look:
+      background: "#ecece8"
+      tiles: "#fbfbf8"
+      text: "#1d1d1b"
+      secondary: "#6b6b66"
+      corners: 28
+      roundness: 110
+      shadow: soft
+    color: "#e0452b"
+  switch.washer:
+    card: adaptive
+    name: Washer
+    icon: mdi:washing-machine
+    area: Laundry
+    sections:
+    - head
+    - tiles
+    - buttons
+    status: "{{ 'Cottons 40° · spin 1200 · done at 18:08' if is_state('switch.washer', 'on') else 'Ready' }}"
+    tiles:
+    - entity: sensor.washer_remaining
+      name: Time left
+      icon: mdi:timer-sand
+    buttons_title: ''
+    buttons:
+    - name: Start
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_on
+        target:
+          entity_id: switch.washer
+      when: 'off'
+      when_entity: switch.washer
+    - name: Pause
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_off
+        target:
+          entity_id: switch.washer
+      when: 'on'
+      when_entity: switch.washer
+    look:
+      background: "#ecece8"
+      tiles: "#fbfbf8"
+      text: "#1d1d1b"
+      secondary: "#6b6b66"
+      corners: 28
+      roundness: 110
+      shadow: soft
+    color: "#e0452b"
+    css: ".wb { background: #fbfbf8 !important; color: #1d1d1b; } .wb small, .wb > span { color: #6b6b66; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  switch.dryer:
+    card: adaptive
+    name: Dryer
+    icon: mdi:tumble-dryer
+    area: Laundry
+    sections:
+    - head
+    - buttons
+    status: "{{ 'Drying · heat pump' if is_state('switch.dryer', 'on') else 'Empty · ready for the washer' }}"
+    buttons_title: ''
+    buttons:
+    - name: Start
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_on
+        target:
+          entity_id: switch.dryer
+      when: 'off'
+      when_entity: switch.dryer
+    - name: Pause
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_off
+        target:
+          entity_id: switch.dryer
+      when: 'on'
+      when_entity: switch.dryer
+    look:
+      background: "#ecece8"
+      tiles: "#fbfbf8"
+      text: "#1d1d1b"
+      secondary: "#6b6b66"
+      corners: 28
+      roundness: 110
+      shadow: soft
+    color: "#e0452b"
+    footer: History
+    footer_icon: mdi:chart-line
+  switch.dishwasher:
+    card: adaptive
+    name: Dishwasher
+    icon: mdi:dishwasher
+    area: Laundry
+    sections:
+    - head
+    - buttons
+    status: "{{ 'Eco 50° · running' if is_state('switch.dishwasher', 'on') else 'Clean · ready to empty' }}"
+    buttons_title: ''
+    buttons:
+    - name: Start
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_on
+        target:
+          entity_id: switch.dishwasher
+      when: 'off'
+      when_entity: switch.dishwasher
+    - name: Pause
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_off
+        target:
+          entity_id: switch.dishwasher
+      when: 'on'
+      when_entity: switch.dishwasher
+    look:
+      background: "#ecece8"
+      tiles: "#fbfbf8"
+      text: "#1d1d1b"
+      secondary: "#6b6b66"
+      corners: 28
+      roundness: 110
+      shadow: soft
+    color: "#e0452b"
+    footer: History
+    footer_icon: mdi:chart-line
 look:
   background: "#ecece8"
   tiles: "#fbfbf8"
@@ -1127,7 +2092,11 @@ A photo of the print head with the progress pinned on it, a striped progress bar
 </td>
 </tr></table>
 
-<details><summary>The YAML (148 lines)</summary>
+**Its pop-ups.** The progress, the nozzle, the bed, the layer and the filament open violet pop-ups: done, time left, the set temperatures, and a warning when the spool runs low.
+
+<img src="screenshots/showcase-3d-printer-popups.webp" width="760" alt="The 3D printer card's pop-ups">
+
+<details><summary>The YAML (352 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1278,6 +2247,210 @@ css: |
   .wb small, .wb > span { color: #a99bd0; }
   .chips button { background: #16131f; border: 1px solid #241f33; color: #e4dcf7; }
   .chips button.cur { background: linear-gradient(135deg, #8c3cff, #ff3dd2); color: #fff; border-color: transparent; box-shadow: 0 8px 24px rgba(255,61,210,.3); }
+popups:
+  sensor.printer_progress:
+    card: adaptive
+    name: Print
+    icon: mdi:printer-3d-nozzle
+    area: 3D printer
+    sections:
+    - head
+    - tiles
+    - bars
+    - buttons
+    status: "{{ states('sensor.printer_job') }} · {{ states('sensor.printer_time_left') }} min left"
+    tiles:
+    - entity: sensor.printer_progress
+      name: Done
+      art: ring
+      color: "#ff3dd2"
+    - entity: sensor.printer_time_left
+      name: Left
+      icon: mdi:timer-sand
+      unit: " min"
+    - entity: sensor.printer_layer
+      name: Layer
+      icon: mdi:layers-triple-outline
+      foot: of 312
+    bars:
+    - entity: sensor.printer_progress
+      name: Progress
+      color: "#ff3dd2"
+    bars_title: ''
+    buttons_title: ''
+    buttons:
+    - name: Pause
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_off
+        target:
+          entity_id: switch.3d_printer
+      when: 'on'
+      when_entity: switch.3d_printer
+    - name: Resume
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: switch.turn_on
+        target:
+          entity_id: switch.3d_printer
+      when: 'off'
+      when_entity: switch.3d_printer
+    look:
+      background: "#0d0b14"
+      tiles: "#16131f"
+      text: "#f2eefc"
+      secondary: "#a99bd0"
+      corners: 26
+      font: geometric
+      shadow: lifted
+    color: "#ff3dd2"
+    color_ink: "#ffffff"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.printer_nozzle:
+    card: adaptive
+    name: Hot end
+    icon: mdi:printer-3d-nozzle-heat-outline
+    area: 3D printer
+    sections:
+    - head
+    - tiles
+    status: PLA · nozzle 215 °C, bed 60 °C
+    tiles:
+    - entity: sensor.printer_nozzle
+      name: Nozzle
+      art: thermo
+      foot: 215 °C set
+    - entity: sensor.printer_bed
+      name: Bed
+      art: thermo
+      foot: 60 °C set
+    look:
+      background: "#0d0b14"
+      tiles: "#16131f"
+      text: "#f2eefc"
+      secondary: "#a99bd0"
+      corners: 26
+      font: geometric
+      shadow: lifted
+    color: "#ff3dd2"
+    color_ink: "#ffffff"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.printer_bed:
+    card: adaptive
+    name: Bed
+    icon: mdi:radiator
+    area: 3D printer
+    sections:
+    - head
+    - tiles
+    status: PLA · nozzle 215 °C, bed 60 °C
+    tiles:
+    - entity: sensor.printer_nozzle
+      name: Nozzle
+      art: thermo
+      foot: 215 °C set
+    - entity: sensor.printer_bed
+      name: Bed
+      art: thermo
+      foot: 60 °C set
+    look:
+      background: "#0d0b14"
+      tiles: "#16131f"
+      text: "#f2eefc"
+      secondary: "#a99bd0"
+      corners: 26
+      font: geometric
+      shadow: lifted
+    color: "#ff3dd2"
+    color_ink: "#ffffff"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.printer_layer:
+    card: adaptive
+    name: Layers
+    icon: mdi:layers-triple-outline
+    area: 3D printer
+    sections:
+    - head
+    - tiles
+    - bars
+    status: 0.2 mm each · {{ 312 - states('sensor.printer_layer') | int(0) }} to go
+    tiles:
+    - entity: sensor.printer_layer
+      name: Layer
+      icon: mdi:layers-triple-outline
+      foot: of 312
+    - entity: sensor.printer_progress
+      name: Done
+      art: ring
+      color: "#ff3dd2"
+    bars:
+    - entity: sensor.printer_layer
+      name: Layers
+      max: 312
+      unit: ''
+      color: "#ff3dd2"
+    bars_title: ''
+    look:
+      background: "#0d0b14"
+      tiles: "#16131f"
+      text: "#f2eefc"
+      secondary: "#a99bd0"
+      corners: 26
+      font: geometric
+      shadow: lifted
+    color: "#ff3dd2"
+    color_ink: "#ffffff"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  sensor.printer_filament:
+    card: adaptive
+    name: Filament
+    icon: mdi:printer-3d
+    area: 3D printer
+    sections:
+    - head
+    - alert
+    - tiles
+    status: PLA, violet · about 210 m left
+    tiles:
+    - entity: sensor.printer_filament
+      name: Spool
+      art: battery
+      color: "#ff3dd2"
+    - entity: sensor.printer_filament
+      name: Left
+      icon: mdi:tape-measure
+      value: "{{ (states('sensor.printer_filament') | float(0) * 3.3) | round(0) | int }}"
+      unit: " m"
+    alerts:
+    - entity: sensor.printer_filament
+      below: 15
+      title: Spool nearly empty
+      text: Load a new one before the next print
+      icon: mdi:alert-outline
+      color: "#ff3dd2"
+    look:
+      background: "#0d0b14"
+      tiles: "#16131f"
+      text: "#f2eefc"
+      secondary: "#a99bd0"
+      corners: 26
+      font: geometric
+      shadow: lifted
+    color: "#ff3dd2"
+    color_ink: "#ffffff"
+    css: ".wb:first-child { background: linear-gradient(135deg, #ff3dd2, #7b3dff) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
 ```
 
 </details>
@@ -1290,12 +2463,16 @@ css: |
 
 **A pool heater and its water**, in deep teal.
 
-The photo on top with the head over it, the target, and pH, chlorine and temperature drawn as gauges with a marker. Buttons for the cover, the pump and the lights. pH opens a water chemistry pop-up with an all-clear line.
+The photo on top with the head over it, the target, and pH, chlorine and temperature drawn as gauges with a marker. Buttons for the cover, the pump and the lights.
 
 </td>
 </tr></table>
 
-<details><summary>The YAML (140 lines)</summary>
+**Its pop-ups.** The water temperature opens the pool water with the last 24 hours. The chlorine and the pH open one pop-up with both and a note when the water needs a look.
+
+<img src="screenshots/showcase-pool-popups.webp" width="570" alt="The Pool card's pop-ups">
+
+<details><summary>The YAML (204 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1414,6 +2591,70 @@ popups:
       color: "#1abc9c"
     color: "#16a3b8"
     css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; } .hd .ap { background: #e6f8fb; color: #0b6e83; }"
+    look:
+      background: "#0a4a6e"
+      tiles: rgba(255,255,255,.12)
+      text: "#f1fbff"
+      secondary: "#bfe6f1"
+      corners: 30
+    color_ink: "#04303a"
+  sensor.pool_water_temperature:
+    card: control
+    climate: climate.pool_water
+    name: Pool water
+    look:
+      background: "#0a4a6e"
+      tiles: rgba(255,255,255,.12)
+      text: "#f1fbff"
+      secondary: "#bfe6f1"
+      corners: 30
+    color: "#4fd1e8"
+    color_ink: "#04303a"
+    css: ".wb { background: rgba(255,255,255,.14) !important; }"
+    climate_name: Heating
+  sensor.pool_chlorine:
+    card: adaptive
+    name: Water chemistry
+    icon: mdi:test-tube
+    area: Pool
+    sections:
+    - head
+    - alert
+    - tiles
+    tiles:
+    - entity: sensor.pool_chlorine
+      name: Chlorine
+      icon: mdi:water-check-outline
+      color: blue
+      foot: best 1 to 2.5
+    - entity: sensor.pool_ph
+      name: pH
+      icon: mdi:ph
+      color: teal
+      foot: best 7.0 to 7.6
+    alerts:
+    - entity: sensor.pool_chlorine
+      below: 1
+      title: Chlorine is low
+      text: "{value}"
+      icon: mdi:water-alert-outline
+      color: "#ff6b6b"
+    ok:
+      title: The water is balanced
+      text: Checked every 10 minutes
+      icon: mdi:water-check
+      color: "#1abc9c"
+    look:
+      background: "#0a4a6e"
+      tiles: rgba(255,255,255,.12)
+      text: "#f1fbff"
+      secondary: "#bfe6f1"
+      corners: 30
+    color: "#4fd1e8"
+    color_ink: "#04303a"
+    css: ".wb { background: linear-gradient(160deg, #0b6e83, #0a3556) !important; color: #f1fbff; } .wb + .wb { background: linear-gradient(160deg, #4fd1e8, #0b6e83) !important; }"
+    footer: History
+    footer_icon: mdi:chart-line
 look:
   background: "#0a4a6e"
   tiles: rgba(255,255,255,.12)
@@ -1455,7 +2696,11 @@ The photo is the whole card's background, with the temperature pinned on it in h
 </td>
 </tr></table>
 
-<details><summary>The YAML (77 lines)</summary>
+**Its pop-ups.** The temperature opens the sauna with the last 24 hours. The light opens Warm, Bright and Off.
+
+<img src="screenshots/showcase-sauna-popups.webp" width="380" alt="The Sauna card's pop-ups">
+
+<details><summary>The YAML (141 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1535,6 +2780,70 @@ css: |
   .chips button { flex: 1; justify-content: center; background: rgba(255,255,255,.1); color: #fff1e6; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); }
   .big { background: rgba(0,0,0,.25); border-radius: 22px; padding: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .big b { font-size: 34px; } .big .tk { background: rgba(255,255,255,.12); color: #fff; }
+popups:
+  sensor.sauna_temperature:
+    card: control
+    climate: climate.sauna
+    name: Sauna
+    look:
+      background: "#1b0b05"
+      tiles: "#3d1d0f"
+      text: "#fff1e6"
+      secondary: "#e0a98a"
+      corners: 30
+      font: rounded
+      weight: 40
+    color: "#ff7b3a"
+    css: ".wb { background: #3d1d0f !important; }"
+    climate_name: Heater
+  light.sauna_light:
+    card: adaptive
+    name: Sauna light
+    icon: mdi:lightbulb-outline
+    area: Sauna
+    sections:
+    - head
+    - buttons
+    status: "{{ 'On' if is_state('light.sauna_light', 'on') else 'Off' }}"
+    buttons_title: ''
+    buttons:
+    - name: Warm
+      icon: mdi:candle
+      tap_action:
+        action: perform-action
+        perform_action: light.turn_on
+        target:
+          entity_id: light.sauna_light
+        data:
+          brightness_pct: 35
+          color_temp_kelvin: 2200
+    - name: Bright
+      icon: mdi:brightness-7
+      tap_action:
+        action: perform-action
+        perform_action: light.turn_on
+        target:
+          entity_id: light.sauna_light
+        data:
+          brightness_pct: 100
+    - name: 'Off'
+      icon: mdi:lightbulb-off-outline
+      tap_action:
+        action: perform-action
+        perform_action: light.turn_off
+        target:
+          entity_id: light.sauna_light
+    look:
+      background: "#1b0b05"
+      tiles: "#3d1d0f"
+      text: "#fff1e6"
+      secondary: "#e0a98a"
+      corners: 30
+      font: rounded
+      weight: 40
+    color: "#ff7b3a"
+    footer: History
+    footer_icon: mdi:chart-line
 ```
 
 </details>
@@ -1551,6 +2860,8 @@ A photo of the lawn with the mower pinned on it, a box for each watering zone wi
 
 </td>
 </tr></table>
+
+**Its pop-ups.** The mower keeps Home Assistant's own dialog, which has Start, Pause and Dock. The Adaptive card doesn't take a `lawn_mower` entity.
 
 <details><summary>The YAML (91 lines)</summary>
 
@@ -1663,7 +2974,11 @@ No look of its own: it follows the theme. An all-clear line while everything is 
 </td>
 </tr></table>
 
-<details><summary>The YAML (95 lines)</summary>
+**Its pop-ups.** The camera, the door, the gate, the motion sensor and the temperature open pop-ups with the buttons that go with each: the gate lights, the side door and the garage light.
+
+<img src="screenshots/showcase-garage-popups.webp" width="760" alt="The Garage & gate card's pop-ups">
+
+<details><summary>The YAML (218 lines)</summary>
 
 ```yaml
 type: custom:halcyon-adaptive-card
@@ -1761,6 +3076,129 @@ links:
   icon: mdi:thermometer
   entity: sensor.garage_temperature
   foot: inside
+popups:
+  camera.cam_back_gate:
+    card: adaptive
+    name: Back gate
+    icon: mdi:cctv
+    area: Garage & gate
+    sections:
+    - head
+    - camera
+    - buttons
+    camera: camera.cam_back_gate
+    status: Recording · motion alerts on
+    buttons_title: ''
+    buttons:
+    - name: Gate lights
+      icon: mdi:outdoor-lamp
+      tap_action:
+        action: perform-action
+        perform_action: light.toggle
+        target:
+          entity_id: light.gate_lights
+      lit:
+        entity: light.gate_lights
+    - name: Unlock side door
+      icon: mdi:lock-open-variant-outline
+      tap_action:
+        action: perform-action
+        perform_action: lock.unlock
+        target:
+          entity_id: lock.garage_side_door
+    footer: All settings
+    footer_icon: mdi:tune-variant
+  sensor.garage_temperature:
+    card: adaptive
+    name: Garage
+    icon: mdi:thermometer
+    area: Garage & gate
+    sections:
+    - head
+    - tiles
+    status: Above freezing, so the car battery is fine
+    tiles:
+    - entity: sensor.garage_temperature
+      name: Inside
+      art: thermo
+    - entity: sensor.garage_humidity
+      name: Humidity
+      art: ring
+    css: ".wb:first-child { background: linear-gradient(160deg, #1abc9c, #128c7e) !important; color: #fff; } .wb + .wb { background: linear-gradient(160deg, #4f8dff, #2f6bd6) !important; color: #fff; }"
+    footer: History
+    footer_icon: mdi:chart-line
+  cover.front_gate:
+    card: adaptive
+    name: Front gate
+    icon: mdi:gate
+    area: Garage & gate
+    sections:
+    - head
+    - actions
+    - buttons
+    status: "{{ states('cover.front_gate') | capitalize }}"
+    buttons_title: ''
+    buttons:
+    - name: Gate lights
+      icon: mdi:outdoor-lamp
+      tap_action:
+        action: perform-action
+        perform_action: light.toggle
+        target:
+          entity_id: light.gate_lights
+      lit:
+        entity: light.gate_lights
+    footer: History
+    footer_icon: mdi:chart-line
+  binary_sensor.garage_contact:
+    card: adaptive
+    name: Garage door
+    icon: mdi:garage-variant
+    area: Garage & gate
+    sections:
+    - head
+    - buttons
+    status: "{{ 'Open' if is_state('binary_sensor.garage_contact', 'on') else 'Closed' }} · since {{ relative_time(states.binary_sensor.garage_contact.last_changed) }}"
+    buttons_title: ''
+    buttons:
+    - name: Open
+      icon: mdi:arrow-up
+      tap_action:
+        action: perform-action
+        perform_action: cover.open_cover
+        target:
+          entity_id: cover.garage_door
+    - name: Close
+      icon: mdi:arrow-down
+      tap_action:
+        action: perform-action
+        perform_action: cover.close_cover
+        target:
+          entity_id: cover.garage_door
+    footer: History
+    footer_icon: mdi:chart-line
+  binary_sensor.garage_motion:
+    card: adaptive
+    name: Motion
+    icon: mdi:motion-sensor
+    area: Garage & gate
+    sections:
+    - head
+    - buttons
+    status: "{{ 'Motion now' if is_state('binary_sensor.garage_motion', 'on') else 'Clear · last seen ' ~ relative_time(states.binary_sensor.garage_motion.last_changed) ~ ' ago' }}"
+    buttons_title: ''
+    buttons:
+    - name: Garage light
+      icon: mdi:lightbulb-outline
+      tap_action:
+        action: perform-action
+        perform_action: light.toggle
+        target:
+          entity_id: light.garage_strip
+      lit:
+        entity: light.garage_strip
+    footer: History
+    footer_icon: mdi:chart-line
 ```
 
 </details>
