@@ -1,6 +1,12 @@
 # The Adaptive card
 
-![The Adaptive card for a ventilation unit with heat recovery: the air flow round the unit, four temperatures and the fan speed](screenshots/adaptive-ventilation-dark.webp)
+<table>
+<tr>
+<td width="33%" valign="top"><img src="screenshots/adaptive-ventilation-dark.webp" width="240" alt="The Adaptive card for a ventilation unit with heat recovery: the air flow round the unit, four temperatures and the fan speed"><br>Built by itself from a ventilation unit</td>
+<td width="33%" valign="top"><a href="adaptive-examples.md#family-car"><img src="screenshots/showcase-car.webp" width="240" alt="An Adaptive card for an electric car: a night photo with the battery and range pinned on it, a charge bar, tiles and round buttons"></a><br>An electric car, with a photo and its own look</td>
+<td width="33%" valign="top"><a href="adaptive-examples.md#pool"><img src="screenshots/showcase-pool.webp" width="240" alt="An Adaptive card for a pool: a photo of the pool, the target temperature and gauges for pH, chlorine and the water"></a><br>A pool, with its water as gauges</td>
+</tr>
+</table>
 
 The Adaptive card is one card for any device. Pick a heat pump, a TV, a robot vacuum, a lock or something Halcyon has never seen, and the card builds a full panel for it by itself: the state in plain words, the main control, readings as coloured tiles, settings as rows of buttons, and warnings while they hold. Then change any part of what it picked.
 
@@ -8,8 +14,20 @@ A device panel puts everything about one device on one card: its state in plain 
 
 The Adaptive card works out the panel from what Home Assistant knows about the device, so it suits devices Halcyon has never heard of. You can change any part of what it picked, in the visual editor or in YAML.
 
+For twelve cards built with it, each with its own look and the YAML to copy, see [Adaptive card examples](adaptive-examples.md): an electric car, solar panels, a heat pump, a thermostat dial, a wine cellar, a 3D printer, a sauna and more.
+
+<table>
+<tr>
+<td width="25%" valign="top"><a href="adaptive-examples.md#solar-roof"><img src="screenshots/showcase-solar.webp" width="180" alt="Solar roof: what the panels make, the battery and the grid as tiles, an aerial photo with readings pinned on it, and bars for where the power goes"></a></td>
+<td width="25%" valign="top"><a href="adaptive-examples.md#living-room"><img src="screenshots/showcase-living-room.webp" width="180" alt="Living room heating: the target drawn as a thermostat dial, the state in a sentence and the presets in one row"></a></td>
+<td width="25%" valign="top"><a href="adaptive-examples.md#laundry"><img src="screenshots/showcase-laundry.webp" width="180" alt="Laundry: the time left as an LCD display, tiles for the dryer and the dishwasher, and buttons"></a></td>
+<td width="25%" valign="top"><a href="adaptive-examples.md#sauna"><img src="screenshots/showcase-sauna.webp" width="180" alt="Sauna: a photo as the whole card, the temperature in huge numbers, and buttons for 60, 75 and 90 degrees"></a></td>
+</tr>
+</table>
+
 The card used to be called the Control card. `halcyon-control-card` still works and means the same card, so you don't need to change anything you already have.
 
+- [Examples to copy](adaptive-examples.md)
 - [Add one](#add-one)
 - [Pick a device](#pick-a-device)
 - [Where each entity goes](#where-each-entity-goes)
@@ -28,7 +46,7 @@ The card used to be called the Control card. `halcyon-control-card` still works 
 
 In edit mode, press **Add card**, type "Adaptive" and pick **Halcyon Adaptive**. The list doesn't guess a device for it, so it shows what the card does instead. Pick it, choose a device in **Device**, and the preview fills in. That's all most devices need.
 
-![The Adaptive card in the Add card list, in the Modern theme, with a short description and examples of devices it suits](screenshots/adaptive-picker-modern.webp)
+<img src="screenshots/adaptive-picker-modern.webp" width="520" alt="The Adaptive card in the Add card list, in the Modern theme, with a short description and examples of devices it suits">
 
 ## Pick a device
 
@@ -159,7 +177,7 @@ Some devices are more than their parts: the card can't tell from Home Assistant 
 
 **Ventilation with heat recovery (MVHR).** When a device has temperatures named for at least three of the four airs (supply, extract, exhaust and outdoor, also in Dutch, German, French, Swedish and Finnish), the card draws the air flow around the unit and works out how much heat it keeps. The filter gets the first tile, and with the bypass open the picture says so.
 
-![The Adaptive card for a ventilation unit with heat recovery](screenshots/adaptive-ventilation-dark.webp)
+<img src="screenshots/adaptive-ventilation-dark.webp" width="260" alt="The Adaptive card for a ventilation unit with heat recovery">
 
 - `profile: ventilation` turns it on when the names don't match, and `profile: none` turns it off. In the editor it's **Kind of device**.
 - If it picked the wrong entity for an air, give the right one a `role`: `supply`, `extract`, `exhaust` or `outdoor`. `filter` and `bypass` work the same way.
@@ -234,7 +252,7 @@ bars:                                  # min and max set the ends of the bar (0 
 
 ## Your own actions
 
-![A vacuum panel with a favourite area on the top button and a button for each room](screenshots/adaptive-own-actions-dark.webp)
+<img src="screenshots/adaptive-own-actions-dark.webp" width="360" alt="A vacuum panel with a favourite area on the top button and a button for each room">
 
 A button can do anything Home Assistant's own cards can: run an action, toggle, open the entity, go to a page or open a link. `tap_action` takes the same settings as in Home Assistant, and an action without a target works on the card's entity. `when` shows a button only while the entity is in one of those states.
 
@@ -266,9 +284,9 @@ buttons:
     tap_action: { action: perform-action, perform_action: script.clean_kitchen }
 ```
 
-How a vacuum cleans one room depends on its integration, so the script holds that part. Its documentation in Home Assistant names the action to use.
+How a vacuum cleans one room depends on its integration, so the script holds that part. Its documentation in Home Assistant names the action to use. To put these buttons in the vacuum's pop-up instead, see [Room buttons for a robot vacuum](popup.md#room-buttons-for-a-robot-vacuum), which also covers the two ways they can go missing.
 
-![The Top button group in the editor, with Home Assistant's own action picker](screenshots/editor-top-button.webp)
+<img src="screenshots/editor-top-button.webp" width="560" alt="The Top button group in the editor, with Home Assistant's own action picker">
 
 - In the visual editor, the top button is under **Top button**, and buttons under **Your own blocks**. Both use Home Assistant's own action picker, which shows the fields each action needs. **Per state** takes `head_states` in YAML.
 - `head_icon` and `head_icon_on` set its icons, and `head_name` what a screen reader calls it (Start and Pause when empty).
@@ -290,7 +308,7 @@ Leave out `sections` to get the usual blocks for that kind of device, with alert
 
 Everything on this page can be set in the form. Open the card's editor and you'll find these parts (with **All settings** on; **Simple** shows the device and Style, and any part you've already changed):
 
-![The Adaptive card's editor in the Tactile theme, with What it shows open](screenshots/editor-adaptive-tactile.webp)
+<img src="screenshots/editor-adaptive-tactile.webp" width="600" alt="The Adaptive card's editor in the Tactile theme, with What it shows open">
 
 | Part | What you set there | YAML |
 | --- | --- | --- |
@@ -309,7 +327,7 @@ Two things make the form easier to use with this card:
 - Click any tile, row or button in the preview and the form opens that entity's row under **What it shows**, so you can rename, move or hide it.
 - **Now**, **On** and **Off** above the preview show the panel as it looks while the device runs and while it's off.
 
-![Clicking the Filter remaining and Airflow tiles in the preview opens each one's row under What it shows](screenshots/adaptive-click-to-find.gif)
+<img src="screenshots/adaptive-click-to-find.gif" width="560" alt="Clicking the Filter remaining and Airflow tiles in the preview opens each one's row under What it shows">
 
 The [visual editor guide](visual-editor.md) has the rest: Simple and All settings, the preview sizes and how Style works.
 

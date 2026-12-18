@@ -2,7 +2,7 @@
 
 This guide builds the **All devices** card from the Home layout: six large tiles, each with a switch, up to three readings and a line that says what the device is doing.
 
-![The Home layout, with the devices in the middle row](screenshots/hero.webp)
+<img src="screenshots/hero.webp" width="640" alt="The Home layout, with the devices in the middle row">
 
 You need Halcyon 1.3.0 or newer. Options such as `when`, `status` and `alert` are new in it.
 

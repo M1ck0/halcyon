@@ -149,8 +149,10 @@ Twenty cards, each with a visual editor. Every card takes your own accent colour
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/adaptive-ventilation-dark.webp" alt="The Adaptive card for a ventilation unit, with the air flow and four temperatures"></td>
-<td width="50%"><img src="docs/screenshots/adaptive-own-actions-dark.webp" alt="The Adaptive card for a robot vacuum, with a favourite area on the top button and a button for each room"></td>
+<td width="25%" valign="top"><img src="docs/screenshots/adaptive-ventilation-dark.webp" alt="The Adaptive card for a ventilation unit, with the air flow and four temperatures"></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#family-car"><img src="docs/screenshots/showcase-car.webp" alt="An Adaptive card for an electric car, with a night photo, the battery and range pinned on it, and round buttons"></a></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#living-room"><img src="docs/screenshots/showcase-living-room.webp" alt="An Adaptive card for underfloor heating, with the target as a thermostat dial"></a></td>
+<td width="25%" valign="top"><a href="docs/adaptive-examples.md#pool"><img src="docs/screenshots/showcase-pool.webp" alt="An Adaptive card for a pool, with a photo and the water as gauges"></a></td>
 </tr>
 </table>
 
@@ -167,7 +169,7 @@ Then it's yours to change, in the visual editor or in YAML:
 
 Tap a device on any Halcyon card and the Halcyon pop-up opens its panel. For most devices that's the same panel the Adaptive card draws, so the options you give one work in the other. Lights, sensors, alarms, weather and calendars get their own: a brightness slider and colours, a chart, arm buttons, the full forecast, upcoming events. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
 
-**[The Adaptive card](docs/device-panels.md)** · **[The Halcyon pop-up](docs/popup.md)**
+**[The Adaptive card](docs/device-panels.md)** · **[Twelve examples to copy](docs/adaptive-examples.md)** · **[The Halcyon pop-up](docs/popup.md)**
 
 ## Favourites
 

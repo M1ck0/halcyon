@@ -2,7 +2,7 @@
 
 The Home layout has three rows. The first has a big greeting with what's playing, and weather and modes beside it. The second has your devices beside the thermostat. Energy, the camera and security share the last row. Each row has the same height on both sides, so the edges line up.
 
-![The Home layout in the Glass theme](screenshots/hero.webp)
+<img src="screenshots/hero.webp" width="640" alt="The Home layout in the Glass theme">
 
 You can build it without writing any YAML. It takes about five minutes once your devices are in areas.
 
@@ -16,7 +16,7 @@ You can build it without writing any YAML. It takes about five minutes once your
 
 Go to **Settings > Dashboards** and press **Add dashboard**. Scroll to **Community dashboards**, or type "Halcyon" in the search field, and pick **Halcyon Home**. Give it a name and an icon, then press **Create**.
 
-![Halcyon Home in the Add dashboard dialog](guide/1-add-dashboard.webp)
+<img src="guide/1-add-dashboard.webp" width="560" alt="Halcyon Home in the Add dashboard dialog">
 
 Open the new dashboard from the sidebar. Halcyon has already filled it in from your areas and devices: six devices of different kinds, your first thermostat, energy meter and camera, and your locks and doors.
 
@@ -32,7 +32,7 @@ Press the pencil at the top right. You get a short form:
 - **Rooms**, in the order you want the tabs
 - **Leave out** for the devices you never touch
 
-![The layout's settings](guide/3-layout-settings.webp)
+<img src="guide/3-layout-settings.webp" width="560" alt="The layout's settings">
 
 Press **Save** and you're done, if this is all you wanted. The dashboard keeps updating itself.
 
@@ -40,7 +40,7 @@ Press **Save** and you're done, if this is all you wanted. The dashboard keeps u
 
 You want to drag a card somewhere else, change what a card shows or add your own? Open the pencil again, press the three dots at the top right of the form, then **Take control**.
 
-![Take control in the menu](guide/4-take-control.webp)
+<img src="guide/4-take-control.webp" width="480" alt="Take control in the menu">
 
 Halcyon writes its layout into a normal dashboard, card by card. It stops updating itself after this, so new devices won't appear on their own. You now own every card.
 
@@ -48,13 +48,13 @@ Halcyon writes its layout into a normal dashboard, card by card. It stops updati
 
 In edit mode, pointing at a card lays a light veil over it, so you can see which one you're about to open. Press a card to open its settings.
 
-![Edit mode on a computer, with the pointer over the welcome card](screenshots/edit-mode-desktop-light.webp)
+<img src="screenshots/edit-mode-desktop-light.webp" width="600" alt="Edit mode on a computer, with the pointer over the welcome card">
 
 Every Halcyon card has a form, so you don't need YAML here either. Each option has a short name with a line of help under it, and options that belong together fold away in groups, such as **Now playing** on the Welcome card. The bar at the top jumps to any group. The preview on the right shows the card at its real width, and the switch above it shows it on a mobile, tablet, desktop or wide screen. The Devices card, for example, lets you pick which devices to show, choose large or compact tiles, turn the room tabs and the search field on or off, and choose how many tiles go in a row.
 
 [The visual editor](visual-editor.md) goes through the form part by part, including **Style** for colours and spacing.
 
-![The Devices card's settings](guide/6-card-editor.webp)
+<img src="guide/6-card-editor.webp" width="600" alt="The Devices card's settings">
 
 A few settings worth knowing for this layout:
 
@@ -69,7 +69,7 @@ On a tablet the form and the live preview sit side by side, and the preview stay
 
 <details><summary>The Welcome card's settings on a tablet</summary>
 
-![The Welcome card's settings on a tablet, with the form beside the preview](screenshots/editor-tablet-light.webp)
+<img src="screenshots/editor-tablet-light.webp" width="480" alt="The Welcome card's settings on a tablet, with the form beside the preview">
 
 </details>
 
