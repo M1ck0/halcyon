@@ -8,6 +8,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - The readme says how to install from HACS, shows the version, Home Assistant version, check status and licence at the top, and splits the guides into where to start and the rest. It no longer says Night has a light mode: it's dark only.
 - [When a card doesn't work](docs/reporting-problems.md) starts with a table of common problems and what to do about each.
+- **New:** [Questions people ask](docs/faq.md), a basic example of every card in [Cards](docs/cards.md#a-basic-example-of-each-card), and a table in [The Adaptive card](docs/device-panels.md#why-is-it-there) of why an entity lands where it does.
 - **A guide for AI agents** that build dashboards with Halcyon: every card's options read from its editor, which card to pick, the Adaptive card for anything without a card of its own, sizes, gotchas, how to check the result, and when an agent may open an issue. See [docs/ai-agents.md](docs/ai-agents.md), and `AGENTS.md` at the top of the repository.
 - The Adaptive card guide named its Style setting `style`; it's `look`, with `color` and `color_ink` beside it.
 - Smaller fixes across the guides: per-device colours are on the Devices card too, not only the Room card; the readings list names `short` and `since`; the shared options list `gradients` and the `theme` value for shadow and font; and a card of your own can use `data-act="url"`.

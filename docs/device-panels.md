@@ -13,6 +13,7 @@ The card used to be called the Control card. `halcyon-control-card` still works 
 - [Add one](#add-one)
 - [Pick a device](#pick-a-device)
 - [Where each entity goes](#where-each-entity-goes)
+- [Why is it there?](#why-is-it-there)
 - [Change what it picked](#change-what-it-picked)
 - [Your own picture](#your-own-picture)
 - [Kinds of device it knows](#kinds-of-device-it-knows)
@@ -56,6 +57,22 @@ Each entity of the device gets a place, from what Home Assistant says about it:
 | `hidden` | Entities hidden in Home Assistant | Not shown |
 
 **More** also lists anything the card had no room for, such as a seventh tile, so nothing on the device is out of reach.
+
+### Why is it there?
+
+The editor says why under an entity that isn't where you'd expect. These are the rules behind it:
+
+| Where it is | Why | To move it |
+| --- | --- | --- |
+| Not shown | It's hidden in Home Assistant, or `auto: false` is set and it isn't in your list | Unhide it, or list it under `entities` |
+| Under More | It's a diagnostic entity, a sensor marked as a setting, or a time (such as "last cleaned") | `place: tile`, `row` or `status` |
+| Under More | It was meant to be a tile, but six tiles are already showing | Hide or move another tile, or list your own `tiles` |
+| Under More, or not shown | `sections` leaves out the block it belongs in (`tiles`, `options`, `alert`, `status`) | Add the block to `sections` |
+| Under More | Nothing in this kind of panel shows that kind of entity | Give it a `place` |
+| An alert | It's an on/off sensor for a problem, smoke, gas, carbon monoxide, a leak, tampering, a low battery, heat or cold | `place: status` for a chip instead |
+| A status chip | It's any other on/off sensor | `place: alert` if it's a warning |
+| In the main controls | The device's own controls already show it, such as a fan's speed | Nothing: it's still there, as a control |
+| Missing from tiles | It's pinned on your picture, so it isn't repeated | Take the pin off, or leave it |
 
 ## Change what it picked
 

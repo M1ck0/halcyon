@@ -72,7 +72,8 @@ Start here:
 | [Build the Home layout](docs/home-layout.md) | The dashboard at the top of this page, step by step, without YAML |
 | [Example layouts](docs/layouts.md) | Four dashboards to copy: a wall tablet, a phone, a column per room, energy and cameras |
 | [Cards](docs/cards.md) | All twenty cards and their options |
-| [When a card doesn't work](docs/reporting-problems.md) | What to collect before you open an issue |
+| [Questions people ask](docs/faq.md) | Themes, card-mod, YAML, other cards, updates, browsers and speed, in short answers |
+| [When a card doesn't work](docs/reporting-problems.md) | Common problems, and what to collect before you open an issue |
 
 Reference and making it your own:
 

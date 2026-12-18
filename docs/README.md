@@ -22,6 +22,7 @@ Start with the [readme](../README.md) for what Halcyon is and how to install it.
 
 ## Help
 
+- [Questions people ask](faq.md): short answers on themes, card-mod, YAML, other cards, updates, browsers and speed.
 - [When a card doesn't work](reporting-problems.md): what to collect before you open an issue.
 - [Changelog](../CHANGELOG.md): what changed in each release.
 - [Contributing](../CONTRIBUTING.md): working on Halcyon, the checks, and what a pull request needs.
