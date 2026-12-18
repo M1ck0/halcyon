@@ -18,7 +18,7 @@ Related: [The Adaptive card](device-panels.md), [The Favourites card](favorites.
 
 <details><summary>Energy, security and more, in all ten themes</summary>
 
-![Energy, security and more in all ten themes](screenshots/cards-desktop-dark.webp)
+<img src="screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
 
 </details>
 

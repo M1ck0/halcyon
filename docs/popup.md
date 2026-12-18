@@ -2,7 +2,7 @@
 
 <details><summary>The pop-up on a computer</summary>
 
-![The Halcyon pop-up in all ten themes, light](screenshots/popup-desktop-light.webp)
+<img src="screenshots/popup-desktop-light.webp" width="640" alt="The Halcyon pop-up in all ten themes, light">
 
 </details>
 
