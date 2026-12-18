@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
   - Lights, fans, numbers and locks can go in `rows`. A light keeps its bulb icon, and a lock locks or unlocks: it used to call `lock.toggle`, which doesn't exist.
   - In `groups`, a closed valve or a switched-off washer shows a grey dot with its own words, not a green one or a red "Not responding". Red is kept for a device that's down.

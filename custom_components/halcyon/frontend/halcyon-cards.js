@@ -4935,7 +4935,9 @@
           // its look's background and text colour go on the pop-up itself, since the card inside it is see-through
           const lk = plain(opts.look) ? opts.look : {}, dlg = this.shadowRoot.querySelector("dialog");
           if (typeof lk.background === "string" && lk.background) dlg.style.setProperty("--halcyon-dialog", lk.background);
-          if (typeof lk.text === "string" && lk.text) dlg.style.color = lk.text; }
+          if (typeof lk.text === "string" && lk.text) dlg.style.color = lk.text;
+          // and its corners, so the pop-up is as round as the card it belongs to (a bottom sheet rounds only its top)
+          if (lk.corners != null && Number.isFinite(+lk.corners)) { const r = `${Math.min(64, Math.max(0, +lk.corners))}px`; dlg.style.setProperty("--ha-dialog-border-radius", r); dlg.style.setProperty("--ha-bottom-sheet-border-radius", r); } }
         if (ownCss) conf.css += ownCss;
         card.setConfig(conf); card.style.setProperty("--h", { light: "260px", climate: "360px", sensor: "120px", media: "160px", remote: "420px" }[kind] || "0");
         body.append(card); this._card = card;

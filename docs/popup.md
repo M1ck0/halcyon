@@ -36,7 +36,7 @@ Halcyon cards open the pop-up when you tap a device. Air conditioners, TVs, vacu
 
 ## Your own pop-ups
 
-Any Halcyon card takes `popups`: a list of entities, each with what its pop-up should show. The pop-up is an [Adaptive card](device-panels.md) inside, so every Adaptive card option works there: your own tiles, buttons, bars, alerts, a picture, a look and `css`.
+Any Halcyon card takes `popups`: a list of entities, each with what its pop-up should show. The pop-up is an [Adaptive card](device-panels.md) inside, so every Adaptive card option works there: your own tiles, buttons, bars, alerts, a picture, a look and `css`. A look's background, text colour and `corners` go on the pop-up itself, so it can be as round as the card it opens from.
 
 ```yaml
 popups:
