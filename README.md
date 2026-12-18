@@ -12,7 +12,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 ## Build the dashboard you want
 
-The cards fit any layout: a wall tablet with no scrolling, a phone, a column per room, a page for energy and cameras. All four below use the same cards, in four different themes.
+The cards fit any layout: a wall tablet that fits one screen, a phone, a column per room, a page for energy and cameras. All four below use the same cards, in four different themes.
 
 <table>
 <tr>
@@ -93,10 +93,18 @@ Reference and making it your own:
 
 ![The dashboard in all ten themes, dark](docs/screenshots/home-desktop-dark.webp)
 
-Most themes change colour, type and shape. Two also change how much you see:
+Each theme changes colour, type and shape. Condensed and Minimal also change how much you see:
 
-- **Condensed** fits the most on a screen. It has the least padding, the smallest gaps and nearly square corners, and smaller badges.
+- **Modern**: the original Halcyon look.
+- **Mono**: off-white and black, a butter-yellow accent, flat, in the Figtree font.
+- **Mission**: near-black panels with hairline frames and lime, every letter in JetBrains Mono.
+- **Tactile**: soft raised surfaces and pressed-in wells, orange, in the Nunito font.
+- **Dot**: white cards and coral red, every letter in the Doto dot-matrix font, with dotted bars.
+- **Monochrome**: black, white and greys only, with no accent colour.
 - **Minimal** shows the least. Tiles and buttons drop their icons, descriptions and extra numbers, so you see each name and its state.
+- **Condensed** fits the most on a screen. It has the least padding, the smallest gaps and nearly square corners, and smaller badges.
+- **Glass**: frosted panels over a soft coloured light.
+- **Night**: pure black and dimmer, dark only, for the night or a wall tablet.
 
 <details><summary>The same in light mode</summary>
 
@@ -128,7 +136,7 @@ Twenty cards, each with a visual editor: a greeting, weather, devices, rooms, cl
 </tr>
 </table>
 
-Pick a device and the Adaptive card builds its panel by itself. The main control goes at the top, readings become colour tiles, settings become rows of buttons, and warnings show only while they hold. It works for devices Halcyon has never seen, because it reads what Home Assistant knows about each entity, not a list of brands.
+Pick a device and the Adaptive card builds its panel by itself. The main control goes at the top, readings become colour tiles, settings become rows of buttons, and warnings show only while they hold. It gives you a working panel even for devices Halcyon has never seen, because it reads what Home Assistant knows about each entity, not a list of brands. Anything it places where you wouldn't, you move.
 
 It knows some kinds of device well. A ventilation unit gets a picture of the air flow with all four temperatures, and air conditioners, heaters, TVs and vacuums get controls made for them.
 
@@ -139,7 +147,7 @@ Then it's yours to change, in the visual editor or in YAML:
 - **Your own actions.** Buttons run any Home Assistant action, and show only in the states you pick. The round top button can start a favourite cleaning area, then pause, then resume.
 - **Choose the blocks** and their order, or turn off the automatic part and list only what you want.
 
-Tap a device on any Halcyon card and the Halcyon pop-up opens its panel. Lights get a brightness slider and colours, sensors a chart, and alarms their arm buttons. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
+Tap a device on any Halcyon card and the Halcyon pop-up opens its panel. For most devices that's the same panel the Adaptive card draws, so the options you give one work in the other. Lights, sensors, alarms, weather and calendars get their own: a brightness slider and colours, a chart, arm buttons, the full forecast, upcoming events. You can use the pop-up from Home Assistant's own cards too, or turn it on everywhere.
 
 **[The Adaptive card](docs/device-panels.md)** · **[The Halcyon pop-up](docs/popup.md)**
 
@@ -158,7 +166,7 @@ Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** 
 - **Halcyon Home**, the one at the top of this page. The greeting and what's playing sit beside the weather and modes. Your devices sit beside the thermostat. Energy, the camera and security share the last row.
 - **Halcyon**: a greeting, your scenes and a Room card for each area, then climate, media, people, security, vacuum, energy and your calendar.
 
-Both fill themselves in from your areas and devices, and they update when you add a device. Press the pencil to change the title, the number of columns, which rooms appear and which devices to leave out. When you want to move or edit single cards, choose **Take control** from that form's menu.
+Both fill themselves in from your areas and devices, and they update when you add a device. Put your devices in areas first: each area becomes a room. Without areas they're grouped by kind, and a card for something you don't have is left out, so yours can look different from the pictures. Press the pencil to change the title, the number of columns, which rooms appear and which devices to leave out. When you want to move or edit single cards, choose **Take control** from that form's menu.
 
 **[Step by step: build the Home layout without YAML](docs/home-layout.md)**. Its last section lists every option for YAML.
 
