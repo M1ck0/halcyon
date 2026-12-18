@@ -2,6 +2,19 @@
 
 A card that shows nothing, shows the wrong thing or looks broken can usually be fixed in one release, as long as the issue says which device it is and what Home Assistant tells the card about it. This page shows you how to collect that in about two minutes.
 
+## Common problems
+
+| What you see | What to do |
+| --- | --- |
+| No Halcyon themes in the theme menu or your profile | The integration isn't set up yet. Go to **Settings > Devices & services > Add integration > Halcyon**, then refresh the page. |
+| "Custom element doesn't exist: halcyon-…" in place of a card | The browser hasn't loaded Halcyon's scripts. Check that the integration is set up, then reload without the cache (see step 1 below). |
+| The cards look plain, or Home Assistant's own pages look stock | A Halcyon theme isn't selected. Pick one from the theme menu in the dashboard header. The cards work with any theme, but look their best with a Halcyon one. |
+| A page looks stock right after a Home Assistant update | Home Assistant may have moved something Halcyon styles. Your dashboards keep working; the next Halcyon release catches up. If it doesn't, open an issue. |
+| An option seems to do nothing | Open the browser console. Halcyon warns about option names that are one or two letters off, and about an entity of the wrong kind. |
+| A card says why it can't draw, such as "Pick a weather entity" | A required option is missing, or the entity isn't in Home Assistant. Open the card's editor and pick it there. |
+| Something clashes with card-mod or another custom card | Halcyon needs neither: each card takes `look` and `css`. Take the other card or card-mod off the page and see if the problem goes away. |
+| You want Halcyon off on one screen only | Run `localStorage.setItem("halcyon-ui-off", "1")` in that browser's console and reload. |
+
 ## Before you open an issue
 
 1. **Refresh the page.** Each Halcyon update changes the address of its files, so a normal refresh gets the new ones. If the card still looks old, reload without the cache: Ctrl+Shift+R on a computer (Cmd+Shift+R on a Mac), or in the Home Assistant app, Settings > Companion app > Debugging > Reset frontend cache.

@@ -183,3 +183,12 @@ For the maintainer:
 4. Tag it `vX.Y.Z` and publish a GitHub release named "Halcyon X.Y.Z", with that version's changelog section as the notes. HACS and the Marketplace pick up the new release from there.
 
 Use a patch version (1.2.1) for fixes only, and a minor version (1.3.0) when you add options, cards or themes.
+
+Before you tag a release, check the docs:
+
+- Versions match in `const.py`, `manifest.json`, the changelog and any guide that names one.
+- Every new option, card or block is in its guide, and in the option tables of [For AI agents](docs/ai-agents.md).
+- Renamed or retired names (such as `halcyon-control-card`) are explained where people will look for them.
+- The card count and the theme list agree in the README, `docs/cards.md`, `docs/home-layout.md` and `docs/ai-agents.md`.
+- Every YAML example still loads, and every link works.
+- Screenshots show what the release looks like.
