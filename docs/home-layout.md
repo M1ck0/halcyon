@@ -20,6 +20,8 @@ Go to **Settings > Dashboards** and press **Add dashboard**. Scroll to **Communi
 
 Open the new dashboard from the sidebar. Halcyon has already filled it in from your areas and devices: six devices of different kinds, your first thermostat, energy meter and camera, and your locks and doors.
 
+It only adds what you have. A card for something you don't have, such as a thermostat, a camera, an energy meter, a weather entity, or locks and doors, is left out, and the rest of its row fills the space, so your dashboard can look different from the screenshots without anything being wrong. With no dropdown helper for modes, the Modes card uses your scenes and scripts; with none of those, it's left out too. A device you add later shows up by itself.
+
 ## 2. Adjust it
 
 Press the pencil at the top right. You get a short form:

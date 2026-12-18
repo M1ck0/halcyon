@@ -54,7 +54,7 @@ Your devices, automations and dashboards keep working. Halcyon styles Home Assis
 
 ## Will it slow down a big home?
 
-No. Halcyon loads as three small scripts and a style sheet that your browser keeps until they change, and each card redraws only when one of its own devices changes.
+Halcyon is built to keep the cost low. It loads as three small scripts and a style sheet that your browser keeps until they change, and each card redraws only when one of its own devices changes, not on every change in the house. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles.
 
 ## There's no card for my device. What now?
 

@@ -46,6 +46,17 @@ A card without a device works too: list the entities under `entities` (below) an
 
 Each entity of the device gets a place, from what Home Assistant says about it:
 
+```mermaid
+flowchart LR
+  D["A device in Home Assistant<br>its entities, their kind and device class"] --> M["main<br>the main control"]
+  D --> T["tile<br>readings"]
+  D --> R["row<br>settings"]
+  D --> A["alert<br>problems, while they hold"]
+  D --> S["status<br>other on/off states"]
+  D --> O["more<br>diagnostics"]
+```
+
+
 | Place | What goes there by itself | How it shows |
 | --- | --- | --- |
 | `main` | The main entity | Its own controls: the target with − and +, fan speeds, the player, the vacuum's buttons |

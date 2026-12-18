@@ -161,6 +161,7 @@ Rules that only apply in one style go inside `@container style(--halcyon-style: 
 - Every change a user can notice gets a line in the **Unreleased** section of [CHANGELOG.md](CHANGELOG.md), under the heading that fits. Say what changed for the user, then the option names.
 - Update the guide that covers the part you changed. [docs/README.md](docs/README.md) lists them all. The README itself stays short: it links to the guides instead of holding the detail.
 - Screenshots come from a demo home with made-up devices, never your own. They're WebP files in `docs/screenshots/`.
+- Two working notes for the maintainer live in `docs/` but stay out of the docs index: [Making Halcyon easier to work with](docs/improvements.md) and [Halcyon on low-power devices](docs/low-power.md).
 
 ## Pull requests
 

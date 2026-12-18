@@ -71,7 +71,12 @@ Cards with things that turn on and off (Room, Devices, Light, Climate, Media, Mo
 
 ![The Devices card in the Mission theme, switched between Off, On and Now](screenshots/editor-now-on-off.gif)
 
-So you can style both looks without touching a switch. Only the preview pretends: you can't tap it while it does, and nothing is sent to your devices. The choice stays put while you change settings, so you can drag a colour and watch it land.
+So you can style both looks without touching a switch.
+
+> [!NOTE]
+> Only the preview pretends. Nothing is sent to your devices, and you can't tap the preview while it shows On or Off.
+
+The choice stays put while you change settings, so you can drag a colour and watch it land.
 
 ## Click the card to find a setting
 
