@@ -273,7 +273,7 @@ Everything on this page can be set in the form. Open the card's editor and you'l
 | Blocks | Which blocks show and in what order | `sections` |
 | Your own blocks | Buttons, bars, alerts, links, ranked lists, boxes and updates, each a list of rows | `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates` |
 | Linked devices | A weather entity, a remote and a camera that belong with the device, and the card's icon | `weather`, `remote`, `camera`, `icon` |
-| Style | Colours for the card and for its parts when on and when off, shape and spacing, text | `style` |
+| Style | Colours for the card and for its parts when on and when off, shape and spacing, text | `look`, `color`, `color_ink` |
 | More settings | Row and status titles, the humidity entity, your own styles, pop-ups | `rows_title`, `status_title`, `css`, `popups` |
 
 Two things make the form easier to use with this card:

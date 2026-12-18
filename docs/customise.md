@@ -57,7 +57,7 @@ MyCard.css = `.wrap { padding: 16px; } b { font-size: 32px; }`;
 customElements.define("my-card", MyCard);
 ```
 
-`data-act` can be `more` (the pop-up), `toggle`, `nav` (with `data-path`) or `call` (with `data-svc`), so most cards need no event code. Your card gets the shared look (`.bubble`, `.muted`, `.disp`, `.glass`), the skies (`Halcyon.SKY`), and the `color`, `css` and `more_info` options.
+`data-act` can be `more` (the pop-up), `toggle`, `nav` (with `data-path`), `url` (with `data-url`, an `https://` link opened in a new tab) or `call` (with `data-svc`, and `data-data` for its data as JSON), so most cards need no event code. Your card gets the shared look (`.bubble`, `.muted`, `.disp`, `.glass`), the skies (`Halcyon.SKY`), and the `color`, `css` and `more_info` options.
 
 ## Changing Halcyon itself
 

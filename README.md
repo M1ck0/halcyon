@@ -72,6 +72,7 @@ To install without a GitHub account, download the zip from the [latest release](
 | [Phones](docs/phones.md) | Tabs at the bottom, an app-like layout without the top bar, and the welcome card's phone header |
 | [Make your own](docs/customise.md) | Your own theme, your own card, and changing Halcyon itself |
 | [When a card doesn't work](docs/reporting-problems.md) | What to collect before you open an issue |
+| [For AI agents](docs/ai-agents.md) | Everything an AI agent needs to build a Halcyon dashboard: every card's options, gotchas, checks, and when to open an issue |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 
 ## Ten themes
