@@ -68,5 +68,6 @@ To show a card only on a phone or only on a computer, use Home Assistant's own v
 
 ## Related
 
-- [A phone layout to copy](example-layouts.md#a-phone)
+- [A phone app to copy](example-layouts.md#a-phone-app), with four pages and the bar
+- [A single phone page to copy](example-layouts.md#a-phone)
 - [Welcome card](../cards/welcome.md)

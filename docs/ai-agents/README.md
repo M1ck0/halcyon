@@ -35,7 +35,7 @@ Halcyon is a Home Assistant integration, installed from the Marketplace or by co
 - **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
-Use Home Assistant's **sections** view (`type: sections`). The four [example layouts](../dashboards/example-layouts.md) all do. A view has `sections`, each section has `cards`, and each card sets its size in `grid_options` (a section is 12 columns wide).
+Use Home Assistant's **sections** view (`type: sections`). The [example layouts](../dashboards/example-layouts.md) all do. A view has `sections`, each section has `cards`, and each card sets its size in `grid_options` (a section is 12 columns wide).
 
 ```yaml
 views:

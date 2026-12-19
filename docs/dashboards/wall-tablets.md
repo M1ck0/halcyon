@@ -8,7 +8,7 @@ A dashboard that fills the screen of a tablet on the wall, with no sidebar, its 
 
 ## 1. Start from a layout that fits one screen
 
-Copy [the wall tablet layout](example-layouts.md#a-wall-tablet), made for 1280 by 800. **Halcyon Wall clock** under **Add card** gives you a big clock with the date.
+Copy [the wall tablet layout](example-layouts.md#a-wall-tablet), made for 1280 by 800, or [the evening tablet](example-layouts.md#an-evening-tablet), with a heating dial, music and a page for the car. **Halcyon Wall clock** under **Add card** gives you a big clock with the date.
 
 ## 2. Hide the sidebar and the header's buttons
 

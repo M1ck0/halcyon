@@ -2,9 +2,9 @@
 
 Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting started](getting-started/README.md).
 
-<a href="dashboards/example-layouts.md"><img src="screenshots/docs-home.webp" width="820" alt="Halcyon in a demo home: the Home dashboard in Glass, a wall tablet in Tactile, a phone, and Adaptive cards for underfloor heating and an electric car"></a>
+<a href="dashboards/example-layouts.md"><img src="screenshots/docs-home.webp" width="820" alt="Halcyon on a tablet and two phones: a heating dial, music and rooms in Glass, a phone's home page in Night, and an electric car charging"></a>
 
-*One set of cards, styled five ways: the [Home layout](dashboards/home-layout.md), a [wall tablet](dashboards/example-layouts.md#a-wall-tablet), a [phone](dashboards/example-layouts.md#a-phone), and Adaptive cards for [heating](adaptive-card/examples/living-room.md) and [a car](adaptive-card/examples/family-car.md). All from a demo home with made-up devices.*
+*A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
 ## I want to...
 
