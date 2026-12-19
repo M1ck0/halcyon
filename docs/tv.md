@@ -78,6 +78,8 @@ Halcyon doesn't make this sensor. People often build one with Android Debug Brid
 
 In the TV's pop-up, a switch above the remote turns the arrows into a touchpad, and the keyboard button types into the search box on the TV. [TVs, cameras and the weather](popup.md#tvs-cameras-and-the-weather) says how they work and how to leave them out.
 
+<img src="screenshots/popup-touchpad.webp" width="280" alt="Swiping on the touchpad in the TV pop-up on a phone moves the selection through YouTube on the TV">
+
 Typing needs Android TV Remote with **Enable IME** on: **Settings > Devices & services > Android TV Remote**, then the gear next to your TV.
 
 ## What the editor tells you
