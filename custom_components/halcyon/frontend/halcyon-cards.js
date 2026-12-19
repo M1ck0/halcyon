@@ -5761,12 +5761,16 @@
       return { title: config.title || "Home", views: [{ title: config.title || "Home", path: "home", icon: "mdi:home-outline", type: "sections", max_columns: config.columns || 3, dense_section_placement: true, sections }] };
     }
   }
-  if (!customElements.get("ll-strategy-dashboard-halcyon")) customElements.define("ll-strategy-dashboard-halcyon", HalcyonDashboardStrategy);
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return document.createElement("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
   }
+  // halcyon-strategies.js has usually registered stand-ins already (Home Assistant waits only 5 seconds for a strategy);
+  // they wait for these. Without it (the cards added by hand as a resource), these are registered themselves.
+  window.__halcyonStrategies = { halcyon: HalcyonDashboardStrategy, "halcyon-home": HalcyonHomeStrategy };
+  window.dispatchEvent(new Event("halcyon-strategies"));
+  if (!customElements.get("ll-strategy-dashboard-halcyon")) customElements.define("ll-strategy-dashboard-halcyon", HalcyonDashboardStrategy);
   if (!customElements.get("ll-strategy-dashboard-halcyon-home")) customElements.define("ll-strategy-dashboard-halcyon-home", HalcyonHomeStrategy);
   window.customStrategies = window.customStrategies || [];
   if (!window.customStrategies.some((s) => s.type === "halcyon-home")) window.customStrategies.push({ type: "halcyon-home", strategyType: "dashboard", name: "Halcyon Home", description: "A greeting and every device on the left, weather, modes and climate on the right, then energy, camera and security in three columns.", documentationURL: "https://github.com/M1ck0/halcyon/blob/main/docs/home-layout.md" });
