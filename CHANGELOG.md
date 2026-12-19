@@ -16,6 +16,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
   - A tile's words that don't fit one line, such as "Cottons 40°", wrap to a second line before they are cut off.
   - A pin or reading with `format: short` and a unit reads "7.4 kW", not "7.4kW".
 - A Halcyon Home or Halcyon dashboard no longer shows "Timeout waiting for strategy element ll-strategy-dashboard-halcyon-home to be registered" on a slow first load. Home Assistant waits only 5 seconds for a dashboard layout, and the layouts were in the large cards file; they're now registered at once from a small file and wait for the cards.
+- An on switch in Home Assistant's own pages and dialogs shows its knob in every theme. In Mono light it was a plain black pill, and in Tactile the knob was nearly the colour of the track; the knob is now the theme's ink on the accent, also on hover and focus.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs

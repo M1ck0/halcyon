@@ -1159,7 +1159,10 @@ ha-icon-button, ha-svg-icon { color: var(--halcyon-muted, var(--secondary-text-c
 .switch { border: 0 !important; background-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 22%, transparent) !important; transition: background-color .15s; }
 .switch .thumb { background-color: #fff !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
 .checked .switch { background: var(--hx-g, none), var(--halcyon-accent, var(--primary-color)) !important; }
-.checked .switch .thumb { background: var(--hx-g, none), var(--halcyon-on-ink, #fff) !important; }
+/* the knob on the accent is the accent's own ink (white on black in Mono, black on lime in Mission), and stays so on hover
+   and focus: Home Assistant's own knob colour there is a shade of the accent, which vanishes on a black or white accent */
+.checked .switch .thumb, label:not(.disabled).checked:hover .switch .thumb, label:not(.disabled).checked .input:focus-visible ~ .switch .thumb {
+  background: var(--hx-g, none), var(--halcyon-ink, #fff) !important; border-color: transparent !important; }
 .input:focus-visible + .switch { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 35%, transparent); }
 /*@ ha-slider */
 /* a 6px track, the accent fill, a 16px knob in the page colour outlined in the accent */
