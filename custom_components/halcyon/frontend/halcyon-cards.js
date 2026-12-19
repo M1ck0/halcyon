@@ -3244,6 +3244,8 @@
     }
     return { ...(REMOTE_KEYS[plat] || REMOTE_KEYS.androidtv_remote), ...(extra || {}) };
   };
+  // arrows or touchpad on a TV remote: one choice per device (browser), shared by every TV pop-up
+  const tvPad = (v) => { try { if (v) localStorage.setItem("halcyon-tv-pad", v); return localStorage.getItem("halcyon-tv-pad") || "keys"; } catch { return v || "keys"; } };
   const pressKey = (card, rId, mId, key, extra, device) => {
     const m = card._s(mId), f = m?.attributes.supported_features || 0;
     card._fire("haptic", "light");
@@ -3522,7 +3524,7 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["camera", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states"]; // options it reads that its editor doesn't show
+    static options = ["camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
@@ -3703,9 +3705,134 @@
     _weather() { return this._c.weather || this._pick(["weather"])[0]; }
     _players() { return [this._s(this._media())].filter(Boolean); }
     // camera: the live picture (Home Assistant's motion JPEG feed, which works anywhere, the pop-up too), kept from one redraw to the next
+    // the keyboard's text and focus stay through a redraw (the card redraws every 5 s)
+    _kbKeep() {
+      const r = this.shadowRoot, i = r?.querySelector("input.tvk-in"); if (!i) return null;
+      return { focus: this._kbFocus || r.activeElement === i, a: i.selectionStart, b: i.selectionEnd };
+    }
+    _kbBack(k) {
+      const i = this.shadowRoot?.querySelector("input.tvk-in"); this._kbFocus = false; if (!i) return;
+      i.value = this._kbText || "";
+      if (k?.focus) { i.focus({ preventScroll: true }); const n = i.value.length; try { i.setSelectionRange(k.a ?? n, k.b ?? n); } catch {} }
+    }
+    _kbRemote(rId, mId) {
+      const c = this._c.keyboard; if (c === false) return null;
+      if (typeof c === "string") return this._s(c) ? c : null;
+      const E = this._h?.entities || {}, D = this._h?.devices || {}, plat = (id) => E[id]?.platform;
+      if (rId && plat(rId) === "androidtv_remote") return rId;
+      const area = (id) => E[id]?.area_id || D[E[id]?.device_id]?.area_id, ar = area(mId) || area(rId); if (!ar) return null;
+      const l = Object.keys(E).filter((id) => id.startsWith("remote.") && plat(id) === "androidtv_remote" && area(id) === ar && this._s(id) && this._s(id).state !== "unavailable");
+      return l.length === 1 ? l[0] : null;
+    }
+    _kbSend() {
+      const kb = this._kbRemote(this._remote(), this._media()), i = this.shadowRoot.querySelector("input.tvk-in"), t = (i?.value ?? this._kbText ?? "").trim();
+      if (!kb || !t) return;
+      this._fire("haptic", "light"); this._call("remote.send_command", { entity_id: kb, command: `text:${t}` });
+      this._kbText = ""; if (i) { i.value = ""; i.focus({ preventScroll: true }); }
+    }
+    // the touchpad. A swipe moves one step per stretch of about a seventh of the pad, along the axis it started on (so a
+    // slightly slanted swipe doesn't turn), and turns only when the finger clearly goes the other way. Holding still near an
+    // edge after a swipe keeps moving that way. A short tap is OK. Keys go out one at a time, in order, so none is lost or
+    // overtakes another on a slow TV. The moves are followed on the window, so a redraw in the middle of a swipe doesn't drop it
+    _tpKey(k) {
+      const q = this._tpQ || (this._tpQ = []);
+      if (q.length >= 8) return; // a TV that stopped answering doesn't build up a backlog
+      q.push(k); this._tpFlash(k);
+      if (this._tpBusy) return;
+      const next = () => {
+        const x = q.shift(); if (!x) { this._tpBusy = false; return; }
+        this._tpBusy = true;
+        const t = Date.now(), done = () => setTimeout(next, Math.max(0, 70 - (Date.now() - t)));
+        Promise.resolve(pressKey(this, this._remote(), this._media(), x, this._c.commands)).then(done, done);
+      };
+      next();
+    }
+    _tpFlash(k) {
+      const pad = this.shadowRoot?.querySelector(".tpad"); if (!pad) return;
+      const el = k === "ok" ? pad : pad.querySelector(`.tpa[data-d="${k}"]`); if (!el) return;
+      el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+      clearTimeout(el._hitT); el._hitT = setTimeout(() => el.classList.remove("hit"), 220);
+    }
+    _tpDown(ev) {
+      const pad = ev.composedPath().find((n) => n.classList?.contains("tpad"));
+      if (!pad || pad.classList.contains("off") || ev.button > 0 || this._tp) return;
+      ev.preventDefault();
+      const box = pad.getBoundingClientRect(), STEP = Math.max(34, Math.min(56, box.width / 7));
+      const tp = this._tp = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, ox: ev.clientX, oy: ev.clientY, cx: ev.clientX, cy: ev.clientY, t: Date.now(), moved: false, axis: null, last: null, still: Date.now(), rep: null };
+      const dirOf = (axis, v) => (axis === "x" ? (v > 0 ? "right" : "left") : v > 0 ? "down" : "up");
+      const stopRep = () => { clearInterval(tp.rep); tp.rep = null; clearTimeout(tp.holdT); };
+      // after a swipe, a finger held still in the outer part of the pad in that direction repeats it
+      const armHold = () => {
+        clearTimeout(tp.holdT); if (!tp.last || tp.rep) return;
+        tp.holdT = setTimeout(() => {
+          const b = pad.isConnected ? pad.getBoundingClientRect() : this.shadowRoot.querySelector(".tpad")?.getBoundingClientRect(); if (!b) return;
+          const fx = (tp.cx - b.left) / b.width, fy = (tp.cy - b.top) / b.height, edge = 0.24;
+          const near = { left: fx < edge, right: fx > 1 - edge, up: fy < edge, down: fy > 1 - edge }[tp.last];
+          if (near) { this._tpKey(tp.last); tp.rep = setInterval(() => this._tpKey(tp.last), 180); }
+        }, 420);
+      };
+      const move = (e) => {
+        if (e.pointerId !== tp.id) return;
+        const mx = e.clientX - tp.cx, my = e.clientY - tp.cy; tp.cx = e.clientX; tp.cy = e.clientY;
+        if (Math.abs(mx) + Math.abs(my) > 3) { stopRep(); armHold(); }
+        if (Math.hypot(e.clientX - tp.x0, e.clientY - tp.y0) > 10) tp.moved = true;
+        let dx = e.clientX - tp.ox, dy = e.clientY - tp.oy;
+        // the axis: picked once the swipe clearly leans one way, kept until the other way wins by a wide margin
+        if (!tp.axis) {
+          const ax = Math.abs(dx), ay = Math.abs(dy);
+          if (Math.max(ax, ay) >= STEP * 0.6 && (Math.max(ax, ay) >= Math.min(ax, ay) * 1.35 || Math.max(ax, ay) >= STEP * 1.6)) tp.axis = ax >= ay ? "x" : "y";
+        } else {
+          const along = tp.axis === "x" ? dx : dy, across = tp.axis === "x" ? dy : dx;
+          if (Math.abs(across) >= STEP * 1.1 && Math.abs(across) >= Math.abs(along) * 1.8) { tp.axis = tp.axis === "x" ? "y" : "x"; if (tp.axis === "x") tp.oy = e.clientY; else tp.ox = e.clientX; }
+        }
+        if (!tp.axis) return;
+        dx = e.clientX - tp.ox; dy = e.clientY - tp.oy;
+        const v = tp.axis === "x" ? dx : dy;
+        if (Math.abs(v) >= STEP) {
+          const n = Math.min(3, Math.floor(Math.abs(v) / STEP)), d = dirOf(tp.axis, v);
+          for (let k = 0; k < n; k++) this._tpKey(d);
+          tp.last = d;
+          // keep the rest of the stretch, so a long swipe gives the same count however fast it is; the other axis starts over
+          if (tp.axis === "x") { tp.ox += Math.sign(v) * n * STEP; tp.oy = e.clientY; } else { tp.oy += Math.sign(v) * n * STEP; tp.ox = e.clientX; }
+          armHold();
+        }
+        this._tpDot(e);
+      };
+      const up = (e) => {
+        if (e.pointerId !== tp.id) return;
+        for (const [n, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.removeEventListener(n, f);
+        stopRep();
+        if (e.type === "pointerup" && !tp.moved && !tp.last && Date.now() - tp.t < 450) this._tpKey("ok");
+        this._tp = null; this._tpDot(null);
+      };
+      for (const [n, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.addEventListener(n, f);
+      this._tpDot(ev);
+    }
+    _tpDot(e) {
+      const pad = this.shadowRoot?.querySelector(".tpad"); if (!pad) return;
+      pad.classList.toggle("down", !!e); if (!e) return;
+      const b = pad.getBoundingClientRect(), dot = pad.querySelector(".tpd");
+      if (dot) dot.style.transform = `translate(${Math.max(0, Math.min(b.width, e.clientX - b.left))}px, ${Math.max(0, Math.min(b.height, e.clientY - b.top))}px)`;
+    }
     _paint() {
+      if (!this._tvOn && this.shadowRoot) {
+        this._tvOn = true;
+        this.shadowRoot.addEventListener("pointerdown", (ev) => this._tpDown(ev));
+        this.shadowRoot.addEventListener("input", (ev) => { if (ev.target.classList?.contains("tvk-in")) this._kbText = ev.target.value; });
+        this.shadowRoot.addEventListener("keydown", (ev) => {
+          if (ev.target.classList?.contains("tvk-in") && ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); this._kbSend(); return; }
+          // the touchpad, focused: the arrow keys, Enter or space for OK, Backspace for back
+          if (ev.target.classList?.contains("tpad") && !ev.target.classList.contains("off")) {
+            const k = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "ok", " ": "ok", Backspace: "back" }[ev.key];
+            if (k) { ev.preventDefault(); this._tpKey(k); }
+          }
+        });
+      }
+      const kk = this._kbKeep();
       this._adapt();
       super._paint();
+      this._kbBack(kk);
+      if (this._tp) this.shadowRoot.querySelector(".tpad")?.classList.add("down");
       const slot = this._c?.camera && this.shadowRoot?.querySelector(".pcam"), st = slot && this._s(this._c.camera), pic = st?.attributes.entity_picture;
       if (!pic) return;
       const src = pic.replace("/api/camera_proxy/", "/api/camera_proxy_stream/");
@@ -3759,6 +3886,12 @@
       else if (act === "power") { this._fire("haptic", "light"); this._toggle(el.dataset.e || id); }
       else if (act === "svc") go(el.dataset.svc, JSON.parse(el.dataset.data || "{}"));
       else if (act === "key") pressKey(this, this._remote(), this._media(), el.dataset.k, this._c.commands);
+      else if (act === "tvpad") { tvPad(el.dataset.m); this._fire("haptic", "light"); this._redraw(); }
+      else if (act === "tvkb") { this._kbOpen = !this._kbOpen; this._kbFocus = this._kbOpen; this._redraw(); }
+      else if (act === "tvksend") this._kbSend();
+      else if (act === "tvkset") { this._nav("/_my_redirect/config_flow_start?domain=androidtv_remote"); this._fire("halcyon-close"); }
+      else if (act === "tvkdel" || act === "tvkenter") { const kb = this._kbRemote(this._remote(), this._media()); if (!kb) return;
+        this._fire("haptic", "light"); this._call("remote.send_command", { entity_id: kb, command: act === "tvkdel" ? "DEL" : "ENTER" }); }
       else if (act === "app") {
         const r = this._remote(), m = this._media(), app = el.dataset.app;
         if (r) this._call("remote.turn_on", { entity_id: r, activity: app }); else if (m) this._call("media_player.select_source", { entity_id: m, source: app });
@@ -4636,11 +4769,30 @@
         : `<div class="tva">${APPS.map((x) => { const cc = col(x); return `<button style="--c1:${cc[0]};--c2:${cc[1]}" class="${isCur(x) ? "cur" : ""}" data-act="app" data-app="${esc(x.id)}" ${on ? "" : "disabled"}>
             ${logo(x) || `<ha-icon icon="${esc(x.icon || "mdi:application-outline")}"></ha-icon>`}<b>${esc(x.name)}</b>${isCur(x) ? `<em>Open</em>` : ""}</button>`; }).join("")}
             <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>More</b></button></div>`;
+      // the remote as arrows or as a touchpad (swipe to move, tap for OK), remembered on this device; a keyboard that types
+      // into the TV's search box, with an Android TV Remote (its own or keyboard: remote.x)
+      const kb = keys.up ? this._kbRemote(rId, mId) : null, padOk = keys.up && this._c.touchpad !== false, pad = padOk && tvPad() === "touch";
+      // an Android or Google TV without the Android TV Remote integration: the keyboard button says what typing needs
+      const tvPlat = this._h.entities?.[rId]?.platform || this._h.entities?.[mId]?.platform || "";
+      const kbNeed = !kb && keys.up && this._c.keyboard !== false && ["braviatv", "androidtv", "philips_js", "cast"].includes(tvPlat);
+      const tvBar = padOk || kb || kbNeed ? `<div class="tvm">${padOk ? `<div class="seg" role="group" aria-label="Remote style">
+          <button class="${pad ? "" : "on"}" data-act="tvpad" data-m="keys" aria-pressed="${!pad}"><ha-icon icon="mdi:gamepad-round-outline"></ha-icon>Arrows</button>
+          <button class="${pad ? "on" : ""}" data-act="tvpad" data-m="touch" aria-pressed="${pad}"><ha-icon icon="mdi:gesture-tap"></ha-icon>Touchpad</button></div>` : "<span></span>"}
+        ${kb || kbNeed ? `<button class="kbb ${this._kbOpen ? "on" : ""} ${kb ? "" : "need"}" data-act="tvkb" aria-label="Keyboard" aria-pressed="${!!this._kbOpen}" title="Type on the TV" ${on || !kb ? "" : "disabled"}><ha-icon icon="mdi:keyboard-outline"></ha-icon></button>` : ""}</div>` : "";
+      const kbRow = kbNeed && this._kbOpen ? `<div class="tvk-need"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>Typing needs one more step</b>
+          <span>Add the TV with Home Assistant's Android TV Remote integration (it shows a code on the TV to pair), then turn on <i>Enable IME</i> in its options. The keyboard then sends text to the search box on the TV.</span>
+          ${this._h.user?.is_admin ? `<button data-act="tvkset"><ha-icon icon="mdi:plus"></ha-icon>Add Android TV Remote</button>` : ""}</div></div>`
+        : kb && this._kbOpen && on ? `<div class="tvk"><label><input class="tvk-in" type="text" enterkeyhint="send" placeholder="Type here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Text to type on the TV"></label>
+          <button class="tk" data-act="tvkdel" aria-label="Delete a letter" title="Delete a letter"><ha-icon icon="mdi:backspace-outline"></ha-icon></button>
+          <button class="tk" data-act="tvkenter" aria-label="Enter" title="Enter (search)"><ha-icon icon="mdi:keyboard-return"></ha-icon></button>
+          <button class="tk go" data-act="tvksend" aria-label="Send" title="Send"><ha-icon icon="mdi:send"></ha-icon></button></div>
+        <small class="tvk-h">Pick a search box on the TV first. Send types it there, Enter searches.</small>` : "";
       return {
         head: this._head("mdi:television", on, "", pwr),
         now, apps,
-        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}"><div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
-            <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>
+        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="Touchpad: swipe to move, tap for OK. Arrow keys move too."><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>Swipe to move, tap for OK</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
+            : `<div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
+            <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>`}${kbRow}
             <div class="keys">${k("back", "mdi:arrow-u-left-top", "Back")}${k("home", "mdi:home-outline", "Home")}${k("play_pause", "mdi:play-pause", "Play or pause")}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", "Mute", a.is_volume_muted ? "muted" : "")}</div>
             <div class="vol">${k("vol_down", "mdi:minus", "Volume down")}<div class="bar ${vol == null || !on ? "off" : ""}" style="--p:${vol ?? 0}%"><i></i><span><ha-icon icon="${a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-medium"}"></ha-icon>${vol == null || !on ? "Volume" : `${vol}%`}</span></div>${k("vol_up", "mdi:plus", "Volume up")}</div></div>` : "",
       };
@@ -4896,6 +5048,53 @@
       color:var(--halcyon-ok-ink, #0f1222); box-shadow:0 6px 20px color-mix(in srgb, var(--halcyon-accent, #6d6af0) 45%, transparent); }
     .dpad .ok:active { transform:scale(.94); filter:brightness(1.12); }
     @media (max-width:640px) { .dpad { --dp:210px; } } /* the bottom sheet on a phone: a bigger pad for a thumb */
+    /* TV: arrows or touchpad, and the keyboard. Drawn from the theme's own parts: the switch is its tab bar, the pad is the
+       D-pad's well, the lit parts take the OK key's colour, and the small buttons are the remote's keys */
+    .tvm { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .tvm .seg { display:flex; gap:4px; padding:4px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1));
+      box-shadow:var(--halcyon-well-shadow, none); }
+    .tvm .seg button { display:flex; align-items:center; gap:6px; min-height:34px; padding:6px 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap;
+      font-family:var(--halcyon-label-font, inherit); font-size:13.5px; text-transform:var(--halcyon-label-case, none); letter-spacing:var(--halcyon-label-spacing, normal);
+      color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:17px; }
+    .tvm .seg button.on { background:var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-on, var(--primary-color, #8e9dff))); color:var(--halcyon-nav-on-ink, var(--halcyon-on-ink, var(--halcyon-ink, #fff)));
+      box-shadow:var(--halcyon-nav-on-shadow, none); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .tvm .kbb { width:42px; height:42px; flex:none; display:grid; place-items:center; padding:0; border-radius:var(--halcyon-circle, 50%); --mdc-icon-size:21px;
+      background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
+    .tvm .kbb.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color, #8e9dff)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:var(--halcyon-on-shadow, none); }
+    .tpad { position:relative; width:100%; max-width:340px; height:var(--tp-h, 212px); flex:none; overflow:hidden; display:grid; place-items:center; touch-action:none; user-select:none; -webkit-user-select:none;
+      border-radius:calc(28px * var(--halcyon-round, 1));
+      background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--halcyon-hi, #fff) 12%, var(--halcyon-surface-2, #262b3a)), color-mix(in srgb, var(--halcyon-surface, #151927) 80%, transparent) 75%);
+      box-shadow:var(--halcyon-well-shadow, inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent), 0 10px 30px color-mix(in srgb, var(--halcyon-lo, #000) 25%, transparent)); }
+    .tpad.off { pointer-events:none; } .tpad:focus { outline:none; } .tpad:focus-visible { box-shadow:inset 0 0 0 2px var(--halcyon-accent, var(--primary-color, #8e9dff)); }
+    .tph { display:flex; align-items:center; gap:8px; font-family:var(--halcyon-label-font, inherit); font-size:13px; text-transform:var(--halcyon-label-case, none); letter-spacing:var(--halcyon-label-spacing, normal);
+      color:var(--halcyon-muted, var(--secondary-text-color)); pointer-events:none; --mdc-icon-size:20px; transition:opacity .15s; }
+    .tpa { position:absolute; --mdc-icon-size:26px; color:color-mix(in srgb, currentColor 28%, transparent); pointer-events:none; transition:color .2s, transform .2s; }
+    .tpa.u { top:8px; left:calc(50% - 13px); } .tpa.d { bottom:8px; left:calc(50% - 13px); } .tpa.l { left:10px; top:calc(50% - 13px); } .tpa.r { right:10px; top:calc(50% - 13px); }
+    .tpa.hit { color:var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 82%, #fff)); transition:none; }
+    .tpa.u.hit { transform:translateY(-3px); } .tpa.d.hit { transform:translateY(3px); } .tpa.l.hit { transform:translateX(-3px); } .tpa.r.hit { transform:translateX(3px); }
+    .tpd { position:absolute; left:-30px; top:-30px; width:60px; height:60px; border-radius:var(--halcyon-circle, 50%); pointer-events:none; opacity:0; transition:opacity .15s;
+      background:radial-gradient(circle, color-mix(in srgb, var(--halcyon-ok-1, var(--halcyon-accent, #8e9dff)) 60%, transparent), transparent 70%); }
+    .tpad.down .tpd { opacity:1; } .tpad.down .tph { opacity:.3; }
+    .tpad.hit .tpd { opacity:1; transform-origin:center; background:radial-gradient(circle, var(--halcyon-ok-1, var(--halcyon-accent, #8e9dff)), transparent 72%); }
+    @media (max-width:640px) { .tpad { --tp-h:232px; } }
+    .tvk { width:100%; display:flex; align-items:center; gap:8px; }
+    .tvk label { flex:1; min-width:0; display:flex; }
+    .tvk input { flex:1; min-width:0; height:44px; box-sizing:border-box; padding:0 14px; border:0; outline:none; font:inherit; font-size:15px; color:var(--halcyon-text, inherit);
+      border-radius:calc(14px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent);
+      box-shadow:var(--halcyon-well-shadow, inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line, color-mix(in srgb, currentColor 10%, transparent))); }
+    .tvk input::placeholder { color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tvk input:focus { box-shadow:inset 0 0 0 2px var(--halcyon-accent, var(--primary-color, #8e9dff)); }
+    .tvk .tk { width:44px; height:44px; flex:none; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); --mdc-icon-size:21px; }
+    .tvk .tk.go { background:var(--hx-g, none), var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 82%, #fff)); color:var(--halcyon-ok-ink, #0f1222); }
+    .tvm .kbb.need:not(.on) { color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tvk-need { width:100%; box-sizing:border-box; display:flex; gap:10px; padding:12px 14px; border-radius:calc(16px * var(--halcyon-round, 1)); --mdc-icon-size:20px;
+      background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); box-shadow:var(--halcyon-well-shadow, none); }
+    .tvk-need > ha-icon { flex:none; color:var(--halcyon-accent-text, var(--halcyon-accent, var(--primary-color, #8e9dff))); }
+    .tvk-need div { display:flex; flex-direction:column; align-items:flex-start; gap:6px; font-size:13px; line-height:1.4; }
+    .tvk-need span { color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .tvk-need button { display:flex; align-items:center; gap:6px; margin-top:2px; padding:7px 12px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; --mdc-icon-size:17px;
+      font-weight:calc(600 + var(--halcyon-weight-shift, 0)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color, #8e9dff)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .tvk-h { width:100%; margin-top:-8px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .keys { display:flex; justify-content:center; gap:14px; }
     .keys .tk { width:50px; height:50px; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
     .keys .tk.muted { background:color-mix(in srgb, #ff7a90 20%, transparent); color:#ff9aac; }

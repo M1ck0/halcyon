@@ -421,7 +421,7 @@ Under More settings: `detail`, `zones`, `hours_to_show`.
 | `camera` | entity (camera) | A live picture that belongs with the device. |
 | `icon` | icon (`mdi:...`) | Icon |
 
-Under More settings: `status`, `card`, `rooms`, `rooms_title`, `humidity`, `humidity_off`, `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale`, `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `close`, `commands`, `media`, `rows_title`, `entities`, `status_title`, `pins`.
+Under More settings: `status`, `card`, `keyboard`, `touchpad`, `rooms`, `rooms_title`, `humidity`, `humidity_off`, `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale`, `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `close`, `commands`, `media`, `rows_title`, `entities`, `status_title`, `pins`.
 
 #### `halcyon-remote-card`
 
