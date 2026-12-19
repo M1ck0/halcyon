@@ -4,6 +4,11 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Adaptive card and vacuum pop-up:** the browser console no longer says the card doesn't know `picks` or the other vacuum options (`parts`, `water`, `mop`, `room`, `duration`, `suction_names`, `picks_title`, `picks_run`) and `auto`. They always worked; only the warning was wrong.
+- **Docs:** `picks_title` on the vacuum pop-up, and `secondary` for a line under one button on the Modes card, are now documented.
+
 ## 1.7.0 (2026-12-19)
 
 ### Added

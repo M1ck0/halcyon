@@ -314,14 +314,24 @@
     }
    },
    "more_settings": [
+    "auto",
     "close",
+    "duration",
     "entities",
     "keyboard",
+    "mop",
+    "parts",
+    "picks",
+    "picks_run",
+    "picks_title",
     "pins",
+    "room",
     "rows_title",
     "status",
     "status_title",
-    "touchpad"
+    "suction_names",
+    "touchpad",
+    "water"
    ],
    "example": {
     "type": "custom:halcyon-adaptive-card"
