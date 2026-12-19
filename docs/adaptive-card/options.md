@@ -17,6 +17,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `rows` | list of entities (select, input_select, number, input_number, switch, input_boolean, light, fan, siren, valve, lock, button, input_button, scene, script) | Dropdowns get a row each, a number gets − and +; switches, lights, locks and scenes share one. A lock locks or unlocks |
 | `picture` | picture | Upload one, or pick it from your media |
 | `picture_alt` | text | Read out by screen readers. Empty: the picture is only decoration |
+| `picture_style`, `picture_focus`, `picture_dim`, `picture_fade`, `picture_height` | | How the picture sits and looks, with no CSS. See [Your own picture](picture.md) |
 | `head_action` | action (like `tap_action`) | What the round top button does |
 | `head_action_on` | action (like `tap_action`) | What it does while the device is on or busy |
 | `head_icon` | icon (`mdi:...`) | Its icon |
