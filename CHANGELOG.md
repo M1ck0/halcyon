@@ -14,6 +14,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- **Pop-up on a phone:** it slides up from the bottom as it opens and back down as it closes, and you can pull it down to close it. The handle was only drawn before. Pull from the top at any time, or from anywhere in the pop-up that isn't scrolled; a short pull settles back, and sliders and the TV touchpad keep their own gestures. With "reduce motion" on, it opens and closes without the slide.
 - **Remote card:** at a narrow width, such as a phone's half-width column or the card editor's preview, the arrow pad stays round and the OK button stays a circle. The back, home and mute keys and the volume each get their own centred line, so nothing is cut off.
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
