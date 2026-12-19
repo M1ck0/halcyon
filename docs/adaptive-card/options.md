@@ -54,7 +54,7 @@ It also takes the [options every card shares](../cards/shared-options.md).
 
 | Kind | Options | Explained in |
 | --- | --- | --- |
-| Vacuums | `rooms`, `rooms_title`, `parts`, `picks`, `picks_run`, `water`, `mop`, `room`, `duration`, `suction_names` | [Vacuums](kinds-of-device.md#vacuums) |
+| Vacuums | `rooms`, `rooms_title`, `parts`, `picks`, `picks_run`, `picks_title`, `water`, `mop`, `room`, `duration`, `suction_names` | [Vacuums](kinds-of-device.md#vacuums) |
 | TVs and players | `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `commands`, `media`, `keyboard`, `touchpad` | [The TV pop-up](../popups/tv.md#all-options) |
 | A room's temperature | `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `humidity`, `humidity_off`, `locale` | [A room's temperature](kinds-of-device.md#a-rooms-temperature) |
 | An energy meter | `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale` | [An energy meter](kinds-of-device.md#an-energy-meter) |
