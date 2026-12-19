@@ -636,6 +636,7 @@
     }
     _message() { return /\{[{%]/.test(String(this._c.message || "")) ? this._tplOut || "" : this._c.message; }
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
+    static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []; }
     static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now"]; // options it reads that its editor doesn't show
     _deps() { const pn = this._c.phone_now || {};
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
@@ -1494,6 +1495,7 @@
   };
 
   class MediaCard extends HalcyonCard {
+    static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []; }
     static getStubConfig(hass) { return { type: "custom:halcyon-media-card", entity: stub(hass, ["media_player"], (s) => s.state === "playing")[0] || stub(hass, ["media_player"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } }],
@@ -2523,6 +2525,14 @@
       return { schema: [{ name: "entities", selector: { entity: { multiple: true, domain: ["person", "device_tracker"] } } }],
         computeLabel: (x) => (x.name === "entities" ? "People" : undefined) }; // the rest: the shared names
     }
+    static editorNeeds(c, h) {
+      const own = ids(c.entities), who = (own.length ? own : c.detail ? Object.keys(h.states) : []).filter((id) => id.startsWith("person.") && h.states[id]);
+      if (!who.length) return [];
+      const names = (l) => l.map((id) => h.states[id].attributes.friendly_name || id).join(", "), tr = (id) => h.states[id].attributes.device_trackers || [];
+      const none = who.filter((id) => !tr(id).length), gps = who.filter((id) => tr(id).some((t) => h.states[t]?.attributes.source_type === "gps"));
+      return [none.length ? { ok: false, name: "A phone to follow", text: `${names(none)}: no device yet. Install the Home Assistant app on the phone, then pick that phone under Settings > People.` } : { ok: true, name: "A phone to follow", text: "Everyone here has a device." },
+        ...(gps.length ? [{ ok: null, name: "Location on the phone", text: `For ${names(gps)}: allow location "Always" for the Home Assistant app, or places update late or not at all.` }] : [])];
+    }
     static options = ["detail", "zones", "hours_to_show"]; // options it reads that its editor doesn't show
     getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : { columns: 6, rows: 3, min_columns: 6, min_rows: 3 }; }
     getCardSize() { return this._c?.detail ? 12 : 3; }
@@ -3132,6 +3142,11 @@
 
   // ---------- Camera: a still that refreshes every 10 seconds while it is on screen; tap for the live view. With a title it sits in a frame.
   class CameraCard extends HalcyonCard {
+    static editorNeeds(c, h) {
+      const s = h.states[c.entity]; if (!c.live || !s) return [];
+      const ok = !!((s.attributes.supported_features || 0) & 2);
+      return [{ ok, name: "Live video", text: ok ? "This camera streams." : "This camera doesn't stream to Home Assistant, so live video won't work. Turn it off, or pick the camera's stream." }];
+    }
     static getStubConfig(hass) { return { type: "custom:halcyon-camera-card", entity: stub(hass, ["camera"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "camera" } } }, { name: "name", selector: { text: {} } },
@@ -3222,6 +3237,8 @@
   // commands: { up: ..., ok: ... } in the config covers any other remote (Harmony, Broadlink and so on).
   const REMOTE_KEYS = {
     androidtv_remote: { up: "DPAD_UP", down: "DPAD_DOWN", left: "DPAD_LEFT", right: "DPAD_RIGHT", ok: "DPAD_CENTER", back: "BACK", home: "HOME", vol_up: "VOLUME_UP", vol_down: "VOLUME_DOWN", mute: "VOLUME_MUTE", play_pause: "MEDIA_PLAY_PAUSE", rewind: "MEDIA_REWIND", fast_forward: "MEDIA_FAST_FORWARD" },
+    // Android Debug Bridge has shorter names, and sends anything it doesn't know to the TV as a shell command
+    androidtv: { up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT", ok: "CENTER", back: "BACK", home: "HOME", vol_up: "VOLUME_UP", vol_down: "VOLUME_DOWN", mute: "MUTE", play_pause: "input keyevent 85", rewind: "REWIND", fast_forward: "FAST_FORWARD" },
     apple_tv: { up: "up", down: "down", left: "left", right: "right", ok: "select", back: "menu", home: "home", vol_up: "volume_up", vol_down: "volume_down", play_pause: "play_pause" },
     roku: { up: "up", down: "down", left: "left", right: "right", ok: "select", back: "back", home: "home", vol_up: "volume_up", vol_down: "volume_down", mute: "volume_mute", play_pause: "play" },
     samsungtv: { up: "KEY_UP", down: "KEY_DOWN", left: "KEY_LEFT", right: "KEY_RIGHT", ok: "KEY_ENTER", back: "KEY_RETURN", home: "KEY_HOME", vol_up: "KEY_VOLUP", vol_down: "KEY_VOLDOWN", mute: "KEY_MUTE", play_pause: "KEY_PLAY" },
@@ -3262,7 +3279,55 @@
     if (!rId) return card._call("webostv.button", { entity_id: mId, button: code });
     return card._call("remote.send_command", { entity_id: rId, command: code, ...(device ? { device } : {}) });
   };
+  // What a card needs from your home to do all it can, for the box at the top of its editor: [{ ok, name, text, add, link }].
+  // ok: true (there), false (missing), null (can't be seen from here, so only said). add: an integration to set up; link: a docs page.
+  const TV_VIA = { androidtv_remote: "Android TV Remote", androidtv: "ADB (Android Debug Bridge)", apple_tv: "Apple TV", roku: "Roku", samsungtv: "Samsung Smart TV", braviatv: "Sony Bravia TV", webostv: "LG webOS TV", cast: "Google Cast", philips_js: "Philips TV" };
+  // The TV's ADB player, which is what tells if ADB answers (its remote always reads "unknown"): on the same device, else in
+  // the same room, else the only one in the home
+  const adbOf = (h, list) => {
+    const E = h.entities || {}, D = h.devices || {}, dev = (id) => E[id]?.device_id, area = (id) => E[id]?.area_id || D[dev(id)]?.area_id;
+    const all = Object.keys(E).filter((id) => id.startsWith("media_player.") && E[id].platform === "androidtv" && h.states[id]), mine = list.filter(Boolean);
+    const one = (l) => (l.length === 1 ? l[0] : undefined);
+    return all.find((id) => mine.some((x) => x === id || (dev(x) && dev(x) === dev(id)))) || one(all.filter((id) => mine.some((x) => area(x) && area(x) === area(id)))) || one(all);
+  };
+  const adbUp = (h, id) => !!h.states[id] && h.states[id].state !== "unavailable";
+  const ADB_OFF = "ADB isn't answering: debugging is off on the TV, or the TV itself is off. Switch on USB or network debugging in its developer options, and choose Always allow when it asks about Home Assistant.";
+  // your own reading of what an app plays (now): there, and fed? Such a sensor is often read over ADB
+  const nowNeeds = (h, now, adb) => {
+    const s = h.states[now], who = s?.attributes.friendly_name || now, gone = !s || s.state === "unavailable";
+    return [{ ok: !gone, name: "What's playing", text: !s ? `${now} isn't in Home Assistant.` : gone ? `${who} is unavailable.` : `Read from ${who}.` },
+      ...(adb ? [adbUp(h, adb) ? { ok: true, name: "ADB debugging on the TV", text: `On. Keep it on if ${who} is read over ADB.`, link: ADB_DOCS } : { ok: false, name: "ADB debugging on the TV", text: `${ADB_OFF} If ${who} is read over ADB, it stays empty until then.`, link: ADB_DOCS }] : [])];
+  };
+  // players that only tell which app is open, never a title
+  const NO_TITLE = ["androidtv_remote", "androidtv", "samsungtv"];
+  const tvNeeds = (h, { rId, mId, commands, typing, kb, apps, now }) => {
+    const plat = (id) => h.entities?.[id]?.platform, st = (id) => (id ? h.states[id] : undefined), who = (id) => st(id)?.attributes.friendly_name || id;
+    const out = [], rp = plat(rId), mp = plat(mId), android = [rp, mp].some((x) => ["androidtv", "androidtv_remote", "cast", "braviatv", "philips_js"].includes(x));
+    const own = plain(commands) && Object.keys(commands).length > 0, knows = rId ? REMOTE_KEYS[rp] : mp === "webostv";
+    for (const id of new Set([rId, mId].filter(Boolean))) if (!st(id)) out.push({ ok: false, name: "Device", text: `${id} isn't in Home Assistant. Pick another, or check its integration.` });
+    const uses = [rId, mId].some((id) => plat(id) === "androidtv"), adb = uses || android ? adbOf(h, [rId, mId]) : undefined;
+    out.push(rp === "androidtv" && adb && !adbUp(h, adb) ? { ok: false, name: "Arrows, OK, Back and Home", text: "Sent through ADB (Android Debug Bridge), which isn't answering now." } : knows || own ? { ok: true, name: "Arrows, OK, Back and Home", text: knows ? `Sent through ${TV_VIA[rId ? rp : mp]}.` : "Sent with your own commands." }
+      : rId ? { ok: false, name: "Arrows, OK, Back and Home", text: `Halcyon doesn't know the key names of ${who(rId)}. Name them under commands, in the code editor.` }
+      : { ok: false, name: "Arrows, OK, Back and Home", text: android ? "Need a remote. Add the TV with the Android TV Remote integration (it shows a code on the TV to pair), then pick its remote here." : "Need a remote entity, from the Android TV Remote, Sony Bravia, Apple TV, Roku or Samsung integration.", ...(android ? { add: "androidtv_remote" } : {}) });
+    if (uses) out.push({ ok: adb ? adbUp(h, adb) : null, name: "ADB debugging on the TV", link: ADB_DOCS, text: !adb ? "This works over ADB, so debugging must be on in the TV's developer options. Halcyon can't see if it is."
+      : adbUp(h, adb) ? "On, and the TV answers. Keep it switched on in the TV's developer options." : ADB_OFF });
+    if (now) out.push(...nowNeeds(h, now, uses ? undefined : adb));
+    else if (!mId) out.push({ ok: false, name: "What's playing", text: "Needs the TV's media player, such as its Google Cast one." });
+    else if (st(mId) && NO_TITLE.includes(mp) && !st(mId).attributes.media_title) out.push({ ok: false, name: "What's playing", text: `${who(mId)} only tells which app is open. For the title and picture, pick the TV's Google Cast player.` });
+    else out.push({ ok: !!st(mId), name: "What's playing", text: `Read from ${who(mId)}, when the app on the TV reports it.` });
+    // an Android TV on another integration: say that ADB can stay off, since many guides ask for it
+    if (android && !uses && !(now && adb) && (rId ? TV_VIA[rp] : false)) out.push({ ok: null, fyi: true, name: "ADB debugging on the TV", text: `Not needed. Your remote uses ${TV_VIA[rp]}, so ADB debugging can stay off.${adb ? (adbUp(h, adb) ? " It's on now." : " It isn't answering now.") : ""}` });
+    if (apps && rId && rp === "androidtv") out.push({ ok: false, name: "App buttons", text: "An ADB remote can't open apps. The Android TV Remote integration's remote can.", add: "androidtv_remote" });
+    if (typing && (kb || android)) out.push(kb ? { ok: null, name: "Typing on the TV", text: `Uses ${who(kb)}. Keep Enable IME switched on in the options of the Android TV Remote integration.` }
+      : { ok: false, name: "Typing on the TV", text: "Needs the Android TV Remote integration, with Enable IME switched on in its options.", add: "androidtv_remote" });
+    return out;
+  };
   class RemoteCard extends HalcyonCard {
+    static editorNeeds(c, h) {
+      if (!c.entity) return [];
+      const rId = c.entity.startsWith("remote.") ? c.entity : undefined;
+      return tvNeeds(h, { rId, mId: c.media || (rId ? undefined : c.entity), commands: c.commands, apps: true });
+    }
     static options = ["apps", "commands", "device"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) {
       const r = stub(hass, ["remote"])[0], reg = hass?.entities || {}, dev = reg[r]?.device_id;
@@ -3614,6 +3679,17 @@
         { name: "ae_add", selector: { entity: { multiple: true } } },
         ...(ownTiles || []),
       ] }];
+    }
+    static editorNeeds(c, h) {
+      const out = [], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
+      if (c.pihole || (Array.isArray(c.sections) && c.sections.some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
+        out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The numbers, chart and lists need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
+      if (dom !== "media_player" && dom !== "remote") return out;
+      const card = Object.create(AdaptiveCard.prototype); card._h = h; card._c = { ...c, entity: main }; card._kin = () => P.list.filter((x) => x.place !== "hidden").map((x) => x.id);
+      const rId = card._remote(), mId = card._media(), plat = h.entities?.[main]?.platform;
+      // a speaker is no TV: it needs no remote
+      if (!rId && h.states[mId]?.attributes.device_class !== "tv" && !["androidtv", "androidtv_remote", "webostv", "braviatv", "samsungtv", "roku", "apple_tv", "philips_js"].includes(plat)) return out;
+      return [...out, ...tvNeeds(h, { rId, mId, commands: c.commands, now: c.now, typing: c.keyboard !== false, kb: card._kbRemote(rId, mId) })];
     }
     static editorKeys = ["entities", "pins"]; // kept by "What it shows" and "Picture", not as YAML under More settings
     // More settings: only what this kind of device reads (anything already set shows too)
@@ -5487,7 +5563,11 @@
         const was = paint(); let n = 0; clearInterval(this._themeT);
         this._themeT = setInterval(() => { if (paint() !== was || ++n > 15) { clearInterval(this._themeT); this._render(); } }, 200);
       }
-      else if (this._f) this._f.hass = h; else this._render();
+      else if (this._f) {
+        this._f.hass = h;
+        // an integration added or ADB switched on meanwhile: check again what's missing (every 2 s at most)
+        if (this._needFor && h && Date.now() - this._needFor[0] > 2000) this._needs(this._needFor[1]);
+      } else this._render();
     }
     _render() {
       if (!this._h || !this._c || !this.card) return;
@@ -5628,6 +5708,7 @@
       this._f.data = data;
       this._bar(schema);
       this._notes();
+      this._needs(form.schema);
     }
     // A bar of the form's parts at its top, staying in view while the form scrolls: a tap opens that group and brings it up,
     // so a long form needs no hunting. A number says how many settings a group holds.
@@ -5703,6 +5784,46 @@
       if (!this._note) { if (!n.length) return; this._note = document.createElement("div"); this._note.className = "hx-notes"; this._note.style.cssText = "display:grid;gap:8px"; this._f.before(this._note); }
       const html = n.map((x) => `<ha-alert alert-type="${x.type === "warning" ? "warning" : "info"}"${x.title ? ` title="${esc(x.title)}"` : ""}>${esc(x.text)}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</ha-alert>`).join("");
       if (this._note._html !== html) { this._note.innerHTML = this._note._html = html; this._note.style.marginBottom = n.length ? "16px" : "0"; }
+    }
+    // What this card needs to work (an integration, a setting on the TV, a permission on the phone), checked against this home.
+    // Open while something is missing; once you open or close it, it stays that way until you close the editor.
+    _needs(schema) {
+      const h = this._h, esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      this._needFor = [Date.now(), schema];
+      let n = []; try { n = this.card?.editorNeeds?.(this._c, h) || []; } catch {}
+      // any card: the kind of device its first choice asks for, when this home has none
+      const req = (schema || []).find((f) => f.required && f.selector?.entity?.domain), doms = req ? [].concat(req.selector.entity.domain) : [];
+      if (doms.length && !this._c[req.name] && !Object.keys(h.states).some((id) => doms.includes(id.split(".")[0])))
+        n = [{ ok: false, name: "A device", text: `This card shows a ${doms.map((d) => d.replace(/_/g, " ")).join(" or ")}, and Home Assistant has none yet. Add its integration first.` }, ...n];
+      if (!n.length) { this._need?.remove(); this._need = null; return; }
+      if (!this._need) {
+        this._need = document.createElement("details"); this._need.className = "hx-need";
+        this._need.addEventListener("click", (e) => { if (e.target.closest?.("summary")) this._needSet = true; });
+      }
+      if (this._need.nextElementSibling !== this._f) this._f.before(this._need);
+      const miss = n.filter((x) => x.ok === false).length, ask = n.filter((x) => x.ok == null && !x.fyi).length, admin = h.user?.is_admin;
+      const ICON = { true: ["mdi:check-circle", "Ready"], false: ["mdi:alert-circle-outline", "Missing"], null: ["mdi:information-outline", "Check"] };
+      const html = `<style>
+        .hx-need { margin: 0 0 16px; border-radius: calc(14px * var(--halcyon-round, 1)); font-size: 13px; line-height: 1.4; color: var(--halcyon-text, var(--primary-text-color)); --mdc-icon-size: 20px;
+          background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 5%, transparent); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); }
+        .hx-need summary { display: flex; align-items: center; gap: 10px; min-block-size: 44px; box-sizing: border-box; padding: 8px 14px; cursor: pointer; list-style: none; border-radius: inherit; }
+        .hx-need summary::-webkit-details-marker { display: none; }
+        .hx-need summary:focus-visible, .hx-need a:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+        .hx-need summary b { flex: 1; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+        .hx-need summary small, .hx-need li span { color: var(--halcyon-text-2, var(--secondary-text-color)); font-size: inherit; }
+        .hx-need[open] .hx-nc { transform: rotate(180deg); }
+        .hx-need ul { list-style: none; margin: 0; padding: 0 14px 12px; display: grid; gap: 12px; }
+        .hx-need li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+        .hx-need li b { display: block; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+        .hx-need li > ha-icon { color: var(--halcyon-text-2, var(--secondary-text-color)); }
+        .hx-need li.ok > ha-icon { color: color-mix(in srgb, var(--halcyon-green, var(--success-color, #2e9e5b)) 70%, var(--halcyon-text, var(--primary-text-color))); }
+        .hx-need li.no > ha-icon { color: var(--halcyon-warn-text, var(--warning-color, #c77700)); }
+        .hx-need a { display: inline-block; margin-block-start: 4px; margin-inline-end: 14px; color: var(--halcyon-accent-text, var(--primary-color)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+      </style><summary><ha-icon icon="mdi:clipboard-check-outline"></ha-icon><b>What this card needs</b><small>${miss ? `${miss} missing` : ask ? `${ask} to check` : "All set"}</small><ha-icon class="hx-nc" icon="mdi:chevron-down"></ha-icon></summary>
+      <ul>${n.map((x) => { const [icon, say] = x.fyi ? [ICON.null[0], "Good to know"] : ICON[x.ok ?? null]; return `<li class="${x.ok ? "ok" : x.ok === false ? "no" : ""}"><ha-icon icon="${icon}" role="img" aria-label="${say}"></ha-icon><div><b>${esc(x.name)}</b><span>${esc(x.text)}</span>${
+        (x.add && admin) || x.link ? `<div>${x.add && admin ? `<a href="/_my_redirect/config_flow_start?domain=${esc(x.add)}" target="_blank" rel="noreferrer">Add the integration</a>` : ""}${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</div>` : ""}</div></li>`; }).join("")}</ul>`;
+      if (this._need._html !== html) { this._need.innerHTML = this._need._html = html; }
+      if (!this._needSet) this._need.open = miss > 0;
     }
     _go(title) {
       if (!title) { this.scrollIntoView({ block: "start" }); return; }

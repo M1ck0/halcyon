@@ -9,9 +9,11 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **TV pop-up:** a switch above the remote turns the arrows into a touchpad. Swipe to move, tap for OK, and hold near an edge after a swipe to keep moving. A swipe keeps to its direction, and keys reach the TV one at a time, in order. On a computer, the clicked pad takes the arrow keys. Each phone or browser remembers its choice; `touchpad: false` leaves the switch out.
 - **TV pop-up:** a keyboard that types into the search box on the TV, with Send, Enter and Delete. It needs the Android TV Remote integration, found by itself in the TV's area or named with `keyboard: remote.x`.
 - **TV pop-up:** on an Android or Google TV that can't type yet, the keyboard button says what typing needs and offers to add the Android TV Remote integration. The pop-up docs list what a TV needs for each part of the remote.
+- **Card editor:** a **What this card needs** box above the form says what a card needs to do everything, checked against your own devices: a TV remote Halcyon knows, ADB debugging, the Android TV Remote integration for typing, Pi-hole, a phone and its location permission for people, or a camera that streams. Admins get a link to add a missing integration.
 
 ### Fixed
 
+- **Remote card and TV pop-up:** the arrows, OK and mute work on a TV whose remote comes from the Android Debug Bridge integration. They sent key names that integration doesn't know, so nothing happened.
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
   - Lights, fans, numbers and locks can go in `rows`. A light keeps its bulb icon, and a lock locks or unlocks: it used to call `lock.toggle`, which doesn't exist.
