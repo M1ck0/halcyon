@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+## 1.7.0 (2026-12-19)
+
 ### Added
 
 - **Hide the header buttons with a click.** **Hide the header buttons** at the bottom of the theme menu folds the theme, add, search, Assist and edit buttons into a small arrow, and the arrow brings them back. The tabs and the sidebar stay. Each device remembers its own choice, so a wall tablet can hide them while your computer keeps them.
