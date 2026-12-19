@@ -10,5 +10,5 @@ contact_links:
     url: https://github.com/M1ck0/halcyon/discussions/new?category=show-and-tell
     about: Share a screenshot of what you built, or a theme of your own.
   - name: How to report a card problem
-    url: https://github.com/M1ck0/halcyon/blob/main/docs/reporting-problems.md
+    url: https://github.com/M1ck0/halcyon/blob/main/docs/help/report-a-problem.md
     about: The two-minute guide to collecting what we need for a fix.

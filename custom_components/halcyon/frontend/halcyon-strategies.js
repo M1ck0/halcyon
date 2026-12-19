@@ -7,7 +7,7 @@
   if (window.__halcyonStrategyShim) return;
   window.__halcyonStrategyShim = true;
   const WAIT = 60000;
-  const HELP = "https://github.com/M1ck0/halcyon/blob/main/docs/reporting-problems.md";
+  const HELP = "https://github.com/M1ck0/halcyon/blob/main/docs/help/README.md";
   const real = (type) => new Promise((resolve, reject) => {
     const get = () => window.__halcyonStrategies?.[type];
     if (get()) return resolve(get());

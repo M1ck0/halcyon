@@ -1,0 +1,58 @@
+[Docs](../README.md) › [Cards](README.md) › Weather card
+
+# Weather card
+
+Today on a looping video of the weather outside (sun, clouds, rain, snow, fog, wind, a clear night), and the next five days or one compact line.
+
+<img src="../screenshots/card-weather.webp" width="420" alt="The Weather card with today's weather on a moving sky and the next five days">
+
+## Basic example
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home                    # a weather entity
+forecast: false                         # one compact line instead of five days
+```
+
+## The moving sky
+
+The card plays a short silent loop that matches the sky: sun, a few clouds, overcast, rain, snow, fog, wind and a clear night, with night versions after dark. Storms add a lightning flash. While a video loads, or when a phone's battery saver stops videos, you see a still from the same clip. With "reduce motion" turned on in your system settings you only see the still.
+
+`video: false` brings back the drawn sky, and `image` shows your own picture instead.
+
+## Your own videos
+
+`videos` swaps any clip for your own:
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home
+videos:
+  rain: /local/my-rain.mp4   # sun, pcloud, cloud, cloudnight, night, rain, snow, fog, wind
+```
+
+## All options
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `entity` **required** | entity (weather) | The weather to show |
+| `name` | text | Your own name for the place |
+| `forecast` | true/false | `false` shows one compact line, without the next days |
+| `video` | true/false | `false` shows a drawn sky in place of the video |
+| `image` | text | A link to a picture, shown instead of the moving sky |
+| `videos` | a video by kind of sky | Your own clips, in place of Halcyon's. See [Your own videos](#your-own-videos) |
+| `detail` | true/false | Everything this card can show, as in its pop-up |
+| `close` | true/false | Used by the pop-up: adds a Close button |
+| `locale` | a language, such as `en-GB` | For days and times. Empty: your profile's language |
+
+It also takes the [options every card shares](shared-options.md).
+
+## When something doesn't work
+
+- **The card says "Pick a weather entity".** `entity` is missing. Pick one in the card's editor.
+- **The sky doesn't move.** Check "reduce motion" in your system settings and your phone's battery saver. Both stop the video.
+
+## Related
+
+- [Welcome card](welcome.md), which can show the weather in its greeting
+- [The weather in a pop-up](../popups/your-own.md#cameras-switches-and-the-weather)

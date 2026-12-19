@@ -4,13 +4,13 @@ Instructions for AI agents working with Halcyon: themes, cards and a pop-up for 
 
 ## Building a dashboard with Halcyon
 
-Read **[docs/ai-agents.md](docs/ai-agents.md)** first. It has everything in one place: how a dashboard is put together, every card's options (read from the code), which card to pick, sizes, ready-made dashboards, gotchas, and how to check your work.
+Read **[For AI agents](docs/ai-agents/README.md)** first: how a dashboard is put together, which card to pick, ready-made dashboards, gotchas, and how to check your work. Each card has a page in [docs/cards](docs/cards/README.md) with an example and every option. [docs/README.md](docs/README.md) lists all pages.
 
 The short version:
 
 - Cards are custom cards: `type: custom:halcyon-<name>-card`. Use a sections view (`type: sections`) and size cards with `grid_options`.
 - Use the person's real entity IDs. Never invent them.
-- **If no Halcyon card fits the device or the job, use the Adaptive card**, `custom:halcyon-adaptive-card`. Give it a `device` or an `entity` and it builds a full panel from what Home Assistant knows: controls, readings as tiles, settings as rows, alerts. Then move, hide or add entities, or build the panel from your own blocks (`tiles`, `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates`). Try it before you reach for another custom card or write your own. See [The Adaptive card](docs/device-panels.md).
+- **If no Halcyon card fits the device or the job, use the Adaptive card**, `custom:halcyon-adaptive-card`. Give it a `device` or an `entity` and it builds a full panel from what Home Assistant knows: controls, readings as tiles, settings as rows, alerts. Then move, hide or add entities, or build the panel from your own blocks (`tiles`, `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates`). Try it before you reach for another custom card or write your own. See [The Adaptive card](docs/adaptive-card/README.md).
 - Colours and spacing go in `look:` (and `color`, `color_ink`); anything else in `css:`. No card-mod. Leave them out unless asked, so the card follows all ten themes.
 - The same options as data, for tools: [docs/card-reference.json](docs/card-reference.json), generated from the cards' editors.
 - Check your work: every card draws, the browser console has no `Halcyon:` warnings (except the known false ones about `look` and `colors`), and it looks right on a phone and a desktop, light and dark.
@@ -24,7 +24,7 @@ You may open an issue on [M1ck0/halcyon](https://github.com/M1ck0/halcyon/issues
 - One issue per cause, with steps, versions, the card's YAML, `Halcyon.report()` output and how you verified it. Say that an AI agent wrote it.
 - An issue is public: post it only once the person you work for agrees. Never include tokens, stream addresses or real locations. Security problems go through [SECURITY.md](SECURITY.md), not an issue.
 
-The full rules and what to include are in [docs/ai-agents.md](docs/ai-agents.md#found-a-problem-open-an-issue-only-for-serious-ones).
+The full rules and what to include are in [For AI agents](docs/ai-agents/README.md#found-a-problem-open-an-issue-only-for-serious-ones).
 
 ## Changing Halcyon's code
 

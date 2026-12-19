@@ -1,0 +1,81 @@
+[Docs](../README.md) › [Cards](README.md) › Media card
+
+# Media card
+
+A player's artwork, title, progress, controls and volume. With `detail: true` it's a whole media page.
+
+<img src="../screenshots/card-media.webp" width="480" alt="The Media card with artwork, title, progress and controls">
+
+## Basic example
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.living_room_tv     # a media player
+```
+
+## A whole media page
+
+With `detail: true` and a sensor in `recent`, the card shows what you watched last, with filters by kind, Continue watching and Watched. Put it in a view of its own.
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.living_room_tv
+detail: true
+recent: sensor.recently_watched
+play:
+  action: script.play_title
+  data: { title: "{title}", season: "{season}", episode: "{episode}" }
+  busy: Starting on TV
+  busy_seconds: 20
+actions:
+  - name: Remove
+    icon: mdi:delete-outline
+    action: script.remove_title
+    data: { id: "{id}" }
+    confirm: Tap again to remove
+    toast: Removed {title}
+```
+
+**The sensor** is one of your own. Its `recent` (or `items`) attribute is a list, and each title can have `title`, `sub` (such as `S1:E7`), `kind` (`series` or `movie`), `at`, `pos` and `len` in seconds, `done`, `poster` and `backdrop`.
+
+**Each action can say what happened:**
+
+- `toast` shows a short line at the bottom of the page for three seconds.
+- `confirm` asks first, in your own words.
+- `when_watched` gives an action another name, icon, data or toast for a title already watched.
+- On `play`, `busy` is the words on the button while the TV starts, for `busy_seconds`, and `toast_off` the line for when the TV was off.
+- `data` can use `{title}`, `{id}`, `{kind}`, `{season}` and `{episode}`.
+
+## All options
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `entity` | entity (media_player) | The player. Not needed on a whole page with `recent` |
+| `name` | text | Your own name for the card. Empty: the device's |
+| `detail` | true/false | A whole media page: what you watched last, filters by kind, and Continue watching and Watched |
+| `recent` | entity (sensor) | A sensor that lists what you watched lately. See [A whole media page](#a-whole-media-page) |
+| `attribute` | text | The sensor's attribute that holds the list. Empty: `recent`, or `items` |
+| `play` | `{ action, data, busy, busy_seconds, toast_off }` | What Play runs for the picked title |
+| `actions` | list of `{ name, icon, action, data, confirm, toast, when_watched }` | More buttons beside Play |
+| `kinds` | `{ series, movie }` | Your own words for the kinds |
+| `now` | entity (sensor) | A sensor with the title a TV app is playing. See [What's playing](../devices/tv.md#whats-playing) |
+| `now_app` | an app's ID | What's playing shows only while this app runs |
+| `lookup` | true/false | Finds a film's or a series' poster and details by its title |
+| `subtitle` | text | The line at the title |
+| `status_on`, `status_off` | text | Your own words for on and off |
+| `play_where` | text | Shown under the play buttons, such as "on TV" |
+| `icon` | icon (`mdi:...`) | Icon |
+| `locale` | a language, such as `en-GB` | For days and times. Empty: your profile's language |
+
+It also takes the [options every card shares](shared-options.md).
+
+## When something doesn't work
+
+- **The card says "Pick a media player".** It needs an `entity`, or a `recent` list.
+- **There's no title or picture.** The player doesn't report one. See [What's playing](../devices/tv.md#whats-playing).
+
+## Related
+
+- [Favourites card](favorites.md): start music from a picture
+- [Remote card](remote.md)
+- [Set up your TV](../devices/tv.md)

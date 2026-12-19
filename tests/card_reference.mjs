@@ -37,7 +37,7 @@ export function reference() {
       }
     };
     walk(form.schema, "");
-    // options it reads that its form doesn't show: in the editor they're under More settings (docs/ai-agents.md has what each takes)
+    // options it reads that its form doesn't show: in the editor they're under More settings (the card's page in docs/cards has what each takes)
     let more = Card.options || [];
     try { more = Card.optionsFor?.({}, { states: {}, entities: {}, devices: {} }) || more; } catch { /* keep Card.options */ }
     more = [...new Set(more)].filter((k) => !options[k]).sort();
@@ -45,7 +45,7 @@ export function reference() {
     let example; try { example = Card.getStubConfig?.({ states: {}, entities: {}, devices: {}, areas: {} }); } catch { example = undefined; }
     cards[`custom:${tag}`] = { options, ...(more.length ? { more_settings: more } : {}), ...(example ? { example } : {}) };
   }
-  return { about: "Generated from Halcyon's card editors by tests/card_reference.mjs. Don't edit by hand. Options every card takes, such as look, css and grid_options, are in docs/ai-agents.md.", cards };
+  return { about: "Generated from Halcyon's card editors by tests/card_reference.mjs. Don't edit by hand. Options every card takes, such as look, css and grid_options, are in docs/cards/shared-options.md.", cards };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

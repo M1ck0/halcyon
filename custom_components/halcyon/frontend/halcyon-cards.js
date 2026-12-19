@@ -6,7 +6,7 @@
   if (window.__halcyonCards) return;
   window.__halcyonCards = true;
 
-  const DOCS = "https://github.com/M1ck0/halcyon#cards", ADB_DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/adb.md";
+  const DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/", ADB_DOCS = `${DOCS}devices/android-tv-adb.md`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
   const fmt = (n, d = 0) => (Number.isFinite(n) ? n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
@@ -6167,8 +6167,8 @@
   if (!customElements.get("ll-strategy-dashboard-halcyon")) customElements.define("ll-strategy-dashboard-halcyon", HalcyonDashboardStrategy);
   if (!customElements.get("ll-strategy-dashboard-halcyon-home")) customElements.define("ll-strategy-dashboard-halcyon-home", HalcyonHomeStrategy);
   window.customStrategies = window.customStrategies || [];
-  if (!window.customStrategies.some((s) => s.type === "halcyon-home")) window.customStrategies.push({ type: "halcyon-home", strategyType: "dashboard", name: "Halcyon Home", description: "A greeting and every device on the left, weather, modes and climate on the right, then energy, camera and security in three columns.", documentationURL: "https://github.com/M1ck0/halcyon/blob/main/docs/home-layout.md" });
-  if (!window.customStrategies.some((s) => s.type === "halcyon")) window.customStrategies.push({ type: "halcyon", strategyType: "dashboard", name: "Halcyon", description: "Your home in the Halcyon layout: welcome, weather, modes, a card for each room, climate, media and more.", documentationURL: DOCS });
+  if (!window.customStrategies.some((s) => s.type === "halcyon-home")) window.customStrategies.push({ type: "halcyon-home", strategyType: "dashboard", name: "Halcyon Home", description: "A greeting and every device on the left, weather, modes and climate on the right, then energy, camera and security in three columns.", documentationURL: `${DOCS}dashboards/home-layout.md` });
+  if (!window.customStrategies.some((s) => s.type === "halcyon")) window.customStrategies.push({ type: "halcyon", strategyType: "dashboard", name: "Halcyon", description: "Your home in the Halcyon layout: welcome, weather, modes, a card for each room, climate, media and more.", documentationURL: `${DOCS}dashboards/README.md` });
 
   // For bug reports: Halcyon.report() in the browser console lists the versions, the browser and every Halcyon card on the
   // page with its config and the state of its entities, and copies it. Picture links, tokens, keys, passwords,
@@ -6802,9 +6802,11 @@
     CARDS.push([tag, customElements.get(tag), name, description]);
   }
   window.customCards = window.customCards || [];
+  // each card's own page in docs/; the ready-made setups, whose tags don't end in -card, share one
+  const docsFor = (tag) => `${DOCS}${tag === "halcyon-adaptive-card" ? "adaptive-card/README.md" : tag.endsWith("-card") ? `cards/${tag.slice(8, -5)}.md` : "cards/ready-made-setups.md"}`;
   for (const [tag, cls, name, description] of CARDS) {
     if (!customElements.get(tag)) customElements.define(tag, cls);
-    if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true, documentationURL: DOCS });
+    if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true, documentationURL: docsFor(tag) });
   }
   // the Adaptive card's old name, so cards saved as the Control card keep working (not listed in Add card)
   if (!customElements.get("halcyon-control-card")) customElements.define("halcyon-control-card", class extends AdaptiveCard {});

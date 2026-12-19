@@ -1,0 +1,57 @@
+[Docs](../README.md) › Cards
+
+# Cards
+
+Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. This page helps you pick one; each card's own page has an example to copy and every option.
+
+## Pick a card
+
+| You want | Card | What it shows |
+| --- | --- | --- |
+| **The top of a page** | | |
+| A greeting or a big clock | [Welcome](welcome.md) | A greeting with the date or a clock, a summary of your home, small readings, and what's playing |
+| The weather | [Weather](weather.md) | Today on a looping video of the weather outside, and the next five days or one compact line |
+| Your next events | [Agenda](agenda.md) | What's coming up on your calendars |
+| Who is home | [People](people.md) | Each person and where they are |
+| **Devices and rooms** | | |
+| Many devices at once | [Devices](devices.md) | All your devices in one panel, with a tab for each room and a search field |
+| One room | [Room](room.md) | A room's temperature and humidity, and a button for each device |
+| One light | [Light](light.md) | A big brightness slider and colours |
+| A thermostat or air conditioner | [Climate](climate.md) | A dial, with the device's modes |
+| A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
+| A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
+| **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |
+| **Music and TV** | | |
+| A player | [Media](media.md) | Artwork, title, progress, controls and volume |
+| Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
+| A TV remote | [Remote](remote.md) | Arrows, back, home, volume and your apps |
+| **Keeping an eye on things** | | |
+| Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, and which devices used the most |
+| One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
+| The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
+| Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
+| **The house as a whole** | | |
+| Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
+| A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |
+
+No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen.
+
+<details><summary>Energy, security and more, in all ten themes</summary>
+
+<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
+
+</details>
+
+## For every card
+
+| Page | What it answers |
+| --- | --- |
+| [Options every card shares](shared-options.md) | How do I set a card's colour, size, pop-up or own CSS? |
+| [Readings](readings.md) | How do I change a value's unit, decimals or words? |
+| [Ready-made setups](ready-made-setups.md) | What are "Halcyon All devices", "Halcyon Wall clock" and the others under **Add card**? |
+
+## Related
+
+- [Style one card](../themes/card-style.md): colours, corners and spacing, without YAML
+- [Pop-ups](../popups/README.md): what opens when you tap a device
+- [All options as data](../card-reference.json), for tools

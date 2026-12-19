@@ -1,5 +1,5 @@
 {
- "about": "Generated from Halcyon's card editors by tests/card_reference.mjs. Don't edit by hand. Options every card takes, such as look, css and grid_options, are in docs/ai-agents.md.",
+ "about": "Generated from Halcyon's card editors by tests/card_reference.mjs. Don't edit by hand. Options every card takes, such as look, css and grid_options, are in docs/cards/shared-options.md.",
  "cards": {
   "custom:halcyon-adaptive-card": {
    "options": {

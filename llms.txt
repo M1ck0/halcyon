@@ -6,21 +6,27 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 
 ## For agents
 
-- [Building dashboards with Halcyon: a guide for AI agents](docs/ai-agents.md): structure, which card to pick, every card's options, sizes, gotchas, how to check your work, and when to open an issue
+- [For AI agents](docs/ai-agents/README.md): structure, which card to pick, gotchas, how to check your work, and when to open an issue
 - [Card reference (JSON)](docs/card-reference.json): every card's options, generated from its visual editor
 - [AGENTS.md](AGENTS.md): the short version
 
 ## Guides
 
-- [Cards](docs/cards.md): all 20 cards, a basic example of each, and the options every card takes
-- [The Adaptive card](docs/device-panels.md): a panel for any device, and why each entity lands where it does
-- [Example layouts](docs/layouts.md): four complete dashboards to copy, with what each needs
-- [Build the Home layout](docs/home-layout.md): the ready-made dashboard
-- [The pop-up](docs/popup.md), [The Favourites card](docs/favorites.md), [The six-device card](docs/devices-card.md), [Phones](docs/phones.md)
-- [Questions people ask](docs/faq.md)
+- [All docs](docs/README.md): every section, and where to go for what
+- [Cards](docs/cards/README.md): all 20 cards. Each has its own page, `docs/cards/<name>.md` for `custom:halcyon-<name>-card`, with an example and every option
+- [Options every card shares](docs/cards/shared-options.md): colours, look, css, pop-ups, lists of entities and default sizes
+- [The Adaptive card](docs/adaptive-card/README.md): a panel for any device, [why each entity lands where it does](docs/adaptive-card/entities.md), [blocks](docs/adaptive-card/blocks.md) and [every option](docs/adaptive-card/options.md)
+- [Adaptive card examples](docs/adaptive-card/examples/README.md): twelve finished cards with their YAML
+- [Example layouts](docs/dashboards/example-layouts.md): four complete dashboards to copy, with what each needs
+- [Dashboard options](docs/dashboards/dashboard-options.md): the ready-made dashboards in YAML
+- [Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)
+- [Pop-ups](docs/popups/README.md) and [your own pop-ups](docs/popups/your-own.md)
+- [Style one card](docs/themes/card-style.md)
 
 ## Optional
 
-- [When a card doesn't work](docs/reporting-problems.md)
-- [Make it your own](docs/customise.md)
+- [Set up a TV](docs/devices/tv.md)
+- [Common problems](docs/help/README.md) and [questions people ask](docs/help/faq.md)
+- [Report a problem](docs/help/report-a-problem.md)
+- [Build your own card](docs/reference/build-a-card.md) and [your own theme](docs/themes/your-own-theme.md)
 - [Contributing](CONTRIBUTING.md)
