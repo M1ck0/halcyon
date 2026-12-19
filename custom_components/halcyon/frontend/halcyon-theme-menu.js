@@ -32,9 +32,24 @@ button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-str
 [popover] { max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
 .list button { min-width:0; }
 .list span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.note { font-size:12px; color:var(--halcyon-muted); padding:2px 4px 0; }
+.note { white-space:normal; font-size:12px; color:var(--halcyon-muted); padding:2px 4px 0; }
 .list i { flex:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
+button.hide { display:flex; align-items:center; gap:9px; min-height:40px; padding:0 10px; border:0; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, transparent);
+  color:inherit; font:inherit; text-align:left; cursor:pointer; --mdc-icon-size:18px; }
+button.hide:hover { color:var(--halcyon-strong, inherit); }
+button.back { width:44px; height:var(--halcyon-menu-size, 50px); display:grid; place-items:center; padding:0; border:0; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1));
+  background:none; color:var(--halcyon-muted, var(--secondary-text-color)); cursor:pointer; --mdc-icon-size:22px; }
+button.back:hover { background:var(--halcyon-surface-2, transparent); color:var(--halcyon-strong, inherit); }
+button.back:focus-visible, button.hide:focus-visible { outline:2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset:2px; }
+:host([folded]) .open, :host(:not([folded])) .back { display:none; }
 `;
+
+// The header's buttons (this one, add, search, Assist, edit) can be folded away into a small arrow, for a wall tablet that
+// should keep its tabs and sidebar. Kept in this browser only: a person's other devices keep their buttons.
+const FOLD = "halcyon-header-buttons";
+const folded = () => localStorage.getItem(FOLD) === "off";
+const foldSheet = new CSSStyleSheet();
+foldSheet.replaceSync(".action-items:has(> halcyon-theme-menu[folded]) > :not(halcyon-theme-menu) { display: none !important; }");
 
 // Gradients, a soft shine on coloured buttons and tiles: each style has its own default (on in Modern and Night), and the
 // person can turn it on or off for every style. Kept on their account with their other Home Assistant settings, and in this
@@ -62,7 +77,7 @@ class HalcyonThemeMenu extends HTMLElement {
   constructor() {
     super();
     const r = this.attachShadow({ mode: "open" });
-    r.innerHTML = `<style>${CSS}</style><button class="open" popovertarget="p" title="Halcyon theme" aria-label="Halcyon theme"><ha-icon icon="mdi:palette-outline"></ha-icon></button><div id="p" popover></div>`;
+    r.innerHTML = `<style>${CSS}</style><button class="open" popovertarget="p" title="Halcyon theme" aria-label="Halcyon theme"><ha-icon icon="mdi:palette-outline"></ha-icon></button><button class="back" title="Show the header buttons" aria-label="Show the header buttons"><ha-icon icon="mdi:chevron-left"></ha-icon></button><div id="p" popover></div>`;
     this._p = r.getElementById("p");
     const open = () => {
       const b = r.querySelector(".open").getBoundingClientRect();
@@ -82,9 +97,11 @@ class HalcyonThemeMenu extends HTMLElement {
       document.addEventListener("pointerdown", (e) => { if (!e.composedPath().includes(this)) shut(); }, true);
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
     }
+    r.querySelector(".back").addEventListener("click", () => this._fold(false));
     this._p.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b || !this._hs()) return;
+      if (b.classList.contains("hide")) { this._fold(true); return; }
       if (b.dataset.mode) {
         const m = b.dataset.mode;
         this._fire({ dark: m === "dark" ? true : m === "light" ? false : undefined });
@@ -100,6 +117,12 @@ class HalcyonThemeMenu extends HTMLElement {
   }
   // on the phone the Home card places the button, so hass may come from the page instead of the header
   _hs() { return this.hass || document.querySelector("home-assistant")?.hass; }
+  _fold(off) {
+    if (off) localStorage.setItem(FOLD, "off"); else localStorage.removeItem(FOLD);
+    if (this._p.classList.contains("old")) this._p.classList.remove("show"); else if (off) this._p.hidePopover();
+    this.toggleAttribute("folded", off);
+    this.shadowRoot.querySelector(off ? ".back" : ".open").focus({ preventScroll: true });
+  }
   // A theme change re-draws the page; on phones that can throw the page back up, so hold the scroll position for a moment
   _hold() {
     const y = scrollY, end = performance.now() + 1500;
@@ -127,7 +150,9 @@ class HalcyonThemeMenu extends HTMLElement {
       <div class="h">Style</div><div class="list" role="radiogroup">${styles}</div>
       <div class="h">Gradients</div><div class="seg" role="radiogroup">${GRADS.map(([k, l]) =>
       `<button class="${k === grad ? "on" : ""}" role="radio" aria-checked="${k === grad}" data-grad="${k}">${l}</button>`).join("")}</div>
-      <div class="note">Yours on every device you sign in on</div>`;
+      <div class="note">Yours on every device you sign in on</div>${this.parentElement?.classList.contains("action-items") ? `
+      <button class="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon>Hide the header buttons</button>
+      <div class="note">Only on this device. The small arrow brings them back.</div>` : ""}`;
   }
 }
 if (!customElements.get("halcyon-theme-menu")) customElements.define("halcyon-theme-menu", HalcyonThemeMenu);
@@ -155,6 +180,10 @@ customElements.whenDefined("hui-root").then(() => {
     if (other && (!theme.startsWith("Halcyon ") || window.__halcyonOwnTheme?.())) { m?.remove(); return; }
     if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
     m.hass = this.hass;
+    // While editing, the header holds Done and the edit tools: always show those
+    const root = this.shadowRoot;
+    if (!root.adoptedStyleSheets.includes(foldSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, foldSheet];
+    m.toggleAttribute("folded", folded() && !this.lovelace?.editMode);
   };
   // A header already on screen when this file loads would otherwise wait for its next redraw, which comes only when
   // some device changes (10 seconds or more in a quiet home): redraw the ones there now

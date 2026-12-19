@@ -12,6 +12,18 @@ Copy [the wall tablet layout](example-layouts.md#a-wall-tablet), made for 1280 b
 
 ## 2. Hide the sidebar and the header's buttons
 
+You can hide only the buttons, or the sidebar too.
+
+### Only the buttons
+
+Open the theme menu in the dashboard's header and choose **Hide the header buttons**. The theme, add, search, Assist and edit buttons fold into a small arrow, and the tabs and the sidebar stay. Click the arrow to bring them back.
+
+<img src="../screenshots/header-buttons.webp" width="640" alt="A dashboard header with its five buttons, and the same header with the buttons hidden: more tabs fit, and a small arrow is left at the end">
+
+The choice is kept on that device, so your computer keeps its buttons. While you edit the dashboard, the header shows everything it needs.
+
+### The sidebar too
+
 Add `?kiosk` to the dashboard's address, such as `/dashboard-wall/wall?kiosk`. Every page you move to from there stays in kiosk mode, also after a reload. An address without `?kiosk` opens normally.
 
 ## 3. Give the tablet its own look
