@@ -2909,8 +2909,17 @@
     @media (max-width:640px) {
       dialog { width:100vw; max-width:100vw; margin:auto 0 0; border-radius:var(--ha-bottom-sheet-border-radius, 28px) var(--ha-bottom-sheet-border-radius, 28px) 0 0;
         max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 10px); padding-bottom:env(safe-area-inset-bottom, 0px); }
-      .grab { display:block !important; }
+      .grab { display:block !important; position:relative; touch-action:none; }
+      .grab::before { content:""; position:absolute; inset:-10px -50vw -8px; } /* the whole top strip takes the finger */
+      dialog::backdrop { opacity:var(--hx-dim, 1); transition:opacity var(--hx-dim-t, 0s) linear; }
     }
+    /* a phone's sheet slides up as it opens; .mv: a finger or the way down has taken over, .still: one pop-up replaced another */
+    @media (max-width:640px) and (prefers-reduced-motion: no-preference) {
+      dialog[open]:not(.mv, .still) { animation:hx-up .36s cubic-bezier(.32,.72,0,1); }
+      dialog[open]:not(.mv, .still)::backdrop { animation:hx-dim .28s ease-out; }
+    }
+    @keyframes hx-up { from { transform:translateY(100%); } }
+    @keyframes hx-dim { from { opacity:0; } }
     .in { display:flex; flex-direction:column; max-height:inherit; }
     .grab { display:none; width:40px; height:5px; border-radius:3px; background:rgba(127,127,127,.4); margin:10px auto -4px; }
     header { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; }
@@ -3991,7 +4000,7 @@
         else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
       // a page, from a pop-up: the pop-up closes first
       else if (act === "go") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); this._nav(el.dataset.path); }
-      else if (act === "swap") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); popup(el.dataset.e); }
+      else if (act === "swap") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); popup(el.dataset.e, undefined, true); }
     }
     _svc(svc, data = {}, e) { return `data-act="svc" data-svc="${esc(svc)}" data-data="${esc(JSON.stringify(data))}"${e ? ` data-e="${esc(e)}"` : ""}`; }
     _areaName() {
@@ -5188,8 +5197,65 @@
     @media (hover:hover) { .chips button:hover, .tk:hover, .acts button:hover, .pw:hover { filter:brightness(1.12); } }
   `;
 
+  // ---------- The pop-up as a sheet on a phone: it slides down as it closes, and a finger can pull it down from its top, or
+  // from anywhere in it that isn't scrolled. With "reduce motion" on it follows the finger but closes and settles at once.
+  const isSheet = () => matchMedia("(max-width:640px)").matches;
+  const sheetTo = (d, y, ms, done) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) ms = 0;
+    const from = new DOMMatrixReadOnly(getComputedStyle(d).transform).m42;  // where it is now, also halfway up
+    d.classList.add("mv"); d.style.transition = "none"; d.style.transform = `translateY(${from}px)`; d.getBoundingClientRect();
+    d.style.transition = `transform ${ms}ms cubic-bezier(.32,.72,0,1)`; d.style.transform = `translateY(${y})`;
+    d.style.setProperty("--hx-dim-t", `${ms}ms`); d.style.setProperty("--hx-dim", y === "0px" ? 1 : 0);
+    clearTimeout(d.__t); d.__t = setTimeout(done, ms);
+  };
+  const sheetRest = (d) => { for (const p of ["transition", "transform", "--hx-dim", "--hx-dim-t"]) d.style.removeProperty(p); };
+  const shut = (d, ms = 280) => {
+    if (!d.open || d.__shut) return;
+    if (!isSheet()) return d.close();
+    d.__shut = true; d.style.pointerEvents = "none"; sheetTo(d, "100%", ms, () => d.close());
+  };
+  const sheetDrag = (d) => {
+    let g = null;
+    const end = (ev) => {
+      const was = g; if (!was) return; g = null;
+      for (const [n, f] of was.on) was.el.removeEventListener(n, f);
+      if (!was.drag || d.__shut) return;
+      // the speed over the last tenth of a second, so a finger that stopped before letting go isn't a flick
+      const now = ev.timeStamp, pts = was.pts.filter((p) => now - p.t < 100), a = pts[0], b = pts[pts.length - 1];
+      const v = a && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0, h = d.offsetHeight, left = h - was.y;
+      if (ev.type !== "touchcancel" && (v > 0.35 || (was.y > Math.min(180, h * 0.35) && v > -0.2))) shut(d, Math.max(130, Math.min(280, v > 0 ? (left / v) * 1.5 : 280)));
+      else sheetTo(d, "0px", 240, () => sheetRest(d));
+    };
+    const move = (ev) => {
+      if (!g) return;
+      const t = ev.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+      if (!g.drag) {
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        // up, sideways, or content that still has something above it: the gesture is the content's
+        if (dy <= 0 || Math.abs(dx) > dy || !ev.cancelable || g.path.some((n) => n.scrollTop > 0)) return end(ev);
+        const at = new DOMMatrixReadOnly(getComputedStyle(d).transform).m42;
+        clearTimeout(d.__t); g.drag = true; g.y0 = t.clientY - at; d.classList.add("mv"); d.style.transition = "none"; d.style.setProperty("--hx-dim-t", "0s");
+      }
+      ev.preventDefault();
+      g.y = Math.max(0, t.clientY - g.y0); g.pts.push({ y: t.clientY, t: ev.timeStamp }); if (g.pts.length > 40) g.pts.shift();
+      d.style.transform = `translateY(${g.y}px)`; d.style.setProperty("--hx-dim", Math.max(0, 1 - g.y / d.offsetHeight).toFixed(3));
+    };
+    d.addEventListener("touchstart", (ev) => {
+      if (g) return end(ev);  // a second finger ends the pull
+      if (ev.touches.length > 1 || d.__shut || !isSheet()) return;
+      const all = ev.composedPath(), path = all.slice(0, all.indexOf(d)).filter((n) => n instanceof Element);
+      // sliders, the touchpad and fields keep their own gestures
+      if (!path.some((n) => n.classList.contains("grab")) && path.some((n) => n.matches("input, textarea, select") || ["none", "pan-x"].includes(getComputedStyle(n).touchAction))) return;
+      const t = ev.touches[0], el = all[0];
+      // followed on the touched element itself: a card that redraws takes it off the page, and its touches then no longer reach the sheet
+      g = { x0: t.clientX, y0: t.clientY, y: 0, pts: [{ y: t.clientY, t: ev.timeStamp }], path, el, on: [["touchmove", move], ["touchend", end], ["touchcancel", end]] };
+      for (const [n, f] of g.on) el.addEventListener(n, f, { passive: false });
+    }, { passive: true });
+    d.addEventListener("touchmove", () => {}, { passive: false });  // Safari only lets a move be stopped if one like this was there before the touch
+  };
+
   class HalcyonPopup extends HTMLElement {
-    open(entityId, opts) {
+    open(entityId, opts, still) {
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
       const ha = document.querySelector("home-assistant"), hass = ha?.hass, s = hass?.states[entityId];
       if (!hass) return;
@@ -5230,15 +5296,17 @@
       } else { this._card = null; }
       const d = this.shadowRoot.querySelector("dialog");
       d.addEventListener("click", (ev) => {
-        if (ev.target === d) return d.close();
+        if (ev.target === d) return shut(d);
         const path = ev.composedPath(), el = path.find((n) => n.dataset?.act); if (!el) return;
-        if (el.dataset.act === "close") return d.close();
+        if (el.dataset.act === "close") return shut(d);
         if (this._card && (path.includes(this._card) || this._more?.some((c) => path.includes(c)))) return;  // the cards inside handle their own buttons
         else if (el.dataset.act === "ha") { d.close(); ha.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); }
         else if (el.dataset.act === "toggle") HalcyonCard.prototype._toggle.call({ _h: ha.hass, _s: (i) => ha.hass.states[i], _call: (sv, data) => { const [a, b] = sv.split("."); return ha.hass.callService(a, b, data); }, _more: () => {} }, entityId);
         else if (el.dataset.act === "svc") { const [a, b] = el.dataset.svc.split("."); ha.hass.callService(a, b, { entity_id: entityId }); }
       });
-      d.addEventListener("close", () => { clearInterval(this._t); this.remove(); });
+      d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });  // Escape, or back on Android
+      d.addEventListener("close", () => { clearInterval(this._t); clearTimeout(d.__t); this.remove(); });
+      d.classList.toggle("still", !!still); sheetDrag(d);
       const tick = () => {
         const h = ha.hass, st = h.states[entityId];
         const hi = this.shadowRoot.querySelector("ha-state-icon.hi"); if (hi) { hi.hass = h; hi.stateObj = st; }
@@ -5267,9 +5335,9 @@
   if (!customElements.get("halcyon-popup")) customElements.define("halcyon-popup", HalcyonPopup);
   // people, places and trackers keep Home Assistant's own dialog, which has their map and history, unless you gave them options
   const HA_DIALOG = new Set(["person", "zone", "device_tracker"]);
-  const popup = (entityId, opts) => { if (!entityId) return; if (opts && typeof opts === "object") POPUP_OPTS.set(entityId, opts);
+  const popup = (entityId, opts, still) => { if (!entityId) return; if (opts && typeof opts === "object") POPUP_OPTS.set(entityId, opts);
     if (HA_DIALOG.has(entityId.split(".")[0]) && !POPUP_OPTS.has(entityId)) { (document.querySelector("home-assistant") || window).dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); return; }
-    const p = document.createElement("halcyon-popup"); document.body.append(p); p.open(entityId, POPUP_OPTS.get(entityId)); };
+    const p = document.createElement("halcyon-popup"); document.body.append(p); p.open(entityId, POPUP_OPTS.get(entityId), still); };
 
   // Any card can open it: tap_action: { action: fire-dom-event, halcyon_popup: light.kitchen }
   window.addEventListener("ll-custom", (ev) => { if (ev.detail?.halcyon_popup) popup(ev.detail.halcyon_popup, ev.detail.halcyon_popup_options); });

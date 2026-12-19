@@ -15,6 +15,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- **Pop-up on a phone:** it slides up from the bottom as it opens and back down as it closes, and you can pull it down to close it. The handle was only drawn before. Pull from the top at any time, or from anywhere in the pop-up that isn't scrolled; a short pull settles back, and sliders and the TV touchpad keep their own gestures. With "reduce motion" on, it opens and closes without the slide.
 - **Remote card:** at a narrow width, such as a phone's half-width column or the card editor's preview, the arrow pad stays round and the OK button stays a circle. The back, home and mute keys and the volume each get their own centred line, so nothing is cut off.
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
@@ -29,6 +30,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **Remote card and TV pop-up:** the arrows, OK and mute work on a TV whose remote comes from the Android Debug Bridge integration. They sent key names that integration doesn't know, so nothing happened.
 - An on switch in Home Assistant's own pages and dialogs shows its knob in every theme. In Mono light it was a plain black pill, and in Tactile the knob was nearly the colour of the track; the knob is now the theme's ink on the accent, also on hover and focus.
 - **Welcome card:** on a phone, the player with its remote open no longer scrolls inside itself, down to an empty strip of its blurred background. A swipe on it scrolls the page.
+- **Bottom bar on phones** (`phone_nav`): on the page the Welcome card's bell opens, such as Repairs, the bar's buttons could lead to a blank screen. They now go back to the dashboard. The bar no longer turns up on other Settings pages, and a wrong one kept in the browser is removed.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs

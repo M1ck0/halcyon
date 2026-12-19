@@ -240,26 +240,41 @@
     setTimeout(phoneNav, 50);
   });
   let navKey = "";
+  // The last dashboard with a bar, and the pages its Welcome card's bell opens: the bar stays there too, leading back to it
+  let last = null;
+  const bells = (cfg) => [...JSON.stringify(cfg).matchAll(/"bell":"(\/[^"?#]+)/g)].map((m) => m[1]);
   function phoneNav() {
     const h = document.querySelector("home-assistant")?.hass;
     const root = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot?.querySelector("ha-panel-lovelace")?.shadowRoot?.querySelector("hui-root");
-    const dash = page(), cfg = root?.lovelace?.config;
+    const dash = page();
+    // Right after a move the address is already the new page while the old dashboard is still on screen: its views are not this page's
+    const stale = !!root?.lovelace && (root.lovelace.urlPath || "lovelace") !== dash;
+    const cfg = stale ? null : root?.lovelace?.config;
     let views = navOf(dash);
+    // Only dashboards have a bar: not Settings or another page, whatever an earlier version kept for it in this browser
+    if (views && h?.panels && h.panels[dash]?.component_name !== "lovelace") { views = null; localStorage.removeItem(NAV + dash); }
     if (cfg) { // the configuration decides once it is there, and the copy in this browser follows it
       const want = cfg.halcyon?.phone_nav;
       views = want ? (cfg.views || []).map((v, i) => ({ path: v.path || String(i), icon: v.icon, name: v.title || v.path || "" }))
         .filter((v) => v.icon && (want === true || (Array.isArray(want) && want.includes(v.path)))) : null;
       if (views && Array.isArray(want)) views.sort((x, y) => want.indexOf(x.path) - want.indexOf(y.path));
       if (views?.length) localStorage.setItem(NAV + dash, JSON.stringify(views)); else { views = null; localStorage.removeItem(NAV + dash); }
+      if (!views) last = null; else if (last?.cfg !== cfg) last = { cfg, dash, bells: bells(cfg) };
+      if (last) last.views = views;
     }
-    const on = !!views && /^Halcyon /.test(window.__halcyonTheme(h)) && location.pathname.split("/")[1] === dash;
+    const bell = !views && !cfg && !!last?.bells.includes(location.pathname);
+    if (bell) views = last.views;
+    const to = bell ? last.dash : dash;
+    const room = bell && PHONE.matches ? "92px" : ""; // so the page's end can scroll clear of the bar
+    if (document.documentElement.style.getPropertyValue("--halcyon-nav-space") !== room) document.documentElement.style.setProperty("--halcyon-nav-space", room);
+    const on = !!views && /^Halcyon /.test(window.__halcyonTheme(h));
     const cur = location.pathname.split("/")[2] || views?.[0]?.path || "";
-    const key = on ? views.map((v) => v.path + v.icon).join(",") + "|" + dash : "";
-    if (key !== navKey) { navKey = key; navEl.innerHTML = on ? views.map((v) => `<button data-path="/${dash}/${v.path}${location.search.includes("kiosk") ? "?kiosk" : ""}" data-v="${v.path}" aria-label="${v.name}" title="${v.name}"><ha-icon icon="${v.icon}"></ha-icon></button>`).join("") : ""; }
+    const key = on ? views.map((v) => v.path + v.icon).join(",") + "|" + to : "";
+    if (key !== navKey) { navKey = key; navEl.innerHTML = on ? views.map((v) => `<button data-path="/${to}/${v.path}${location.search.includes("kiosk") ? "?kiosk" : ""}" data-v="${v.path}" aria-label="${v.name}" title="${v.name}"><ha-icon icon="${v.icon}"></ha-icon></button>`).join("") : ""; }
     // while editing, Home Assistant's own tab bar (with "+") is at the bottom instead, so this one steps aside
     navEl.classList.toggle("show", on && PHONE.matches && !root?.lovelace?.editMode);
     navEl.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === cur));
-    root?.toggleAttribute("halcyon-phone-nav", on);
+    if (!stale) root?.toggleAttribute("halcyon-phone-nav", on);
     return !!root;
   }
   window.addEventListener("location-changed", () => setTimeout(phoneNav, 60));
