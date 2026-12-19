@@ -3595,6 +3595,15 @@
       return { type: "expandable", name: "", title: "Picture", icon: "mdi:image-outline", count: (c?.picture ? 1 : 0) + pins.length, schema: [
         { name: "picture", selector: { media: { accept: ["image/*"], image_upload: true, hide_content_type: true } } },
         { name: "picture_alt", selector: { text: {} } },
+        { type: "grid", name: "", schema: [
+          { name: "picture_style", label: "Style", helper: "How the picture sits on the card.", selector: { select: { mode: "dropdown", options: [["inline", "Normal"], ["banner", "Banner across the top"], ["background", "Behind everything"], ["framed", "Framed, with a shadow"], ["arch", "Arch"], ["round", "Round"]].map(([value, label]) => ({ value, label })) } } },
+          { name: "picture_focus", label: "Keep in view", helper: "What stays visible when the picture is cropped.", selector: { select: { mode: "dropdown", options: PIC_FOCUS.map((value) => ({ value, label: word(value.replace("-", " ")) })) } } },
+        ] },
+        { type: "grid", name: "", schema: [
+          { name: "picture_dim", label: "Darken", helper: "Helps text on top read well.", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+          { name: "picture_fade", label: "Fade into the card", selector: { select: { mode: "dropdown", options: [["auto", "The style's choice"], ["none", "No fade"], ["bottom", "The bottom edge"], ["top", "The top edge"]].map(([value, label]) => ({ value, label })) } } },
+        ] },
+        { name: "picture_height", label: "Height", helper: "In pixels. Empty: the picture's own shape (480 behind everything).", selector: { number: { min: 0, max: 1200, step: 10, mode: "box", unit_of_measurement: "px" } } },
         ...pins.map((x, i) => ({ type: "expandable", name: "", icon: "mdi:map-marker-outline",
           title: `${x.name || h?.entities?.[x.entity]?.name || h?.states?.[x.entity]?.attributes.friendly_name || x.entity || "Reading"} · ${Math.round(num(x.x, 50))}% across, ${Math.round(num(x.y, 50))}% down`, schema: [
           { name: `pn_${i}_x`, label: "Across", helper: "From the left edge", selector: PIN_PCT }, { name: `pn_${i}_y`, label: "Down", helper: "From the top", selector: PIN_PCT },
@@ -3643,7 +3652,7 @@
         ] },
       ], computeLabel: (s) => ({ device: "Device", entity: "Main control", picture: "Picture", name: "Name", area: "Line above the name", sections: "Blocks, in order", profile: "Kind of device",
         auto: "Show the rest too", ae_add: "Add more", place: "Show as", role: "What it is", icon: "Icon",
-        tiles: "Tiles", rows: "Extra buttons", weather: "Weather", remote: "Remote", picture_alt: "Description" })[/^ae_\d+_/.test(s.name) ? s.name.replace(/^ae_\d+_/, "") : s.name],
+        tiles: "Tiles", rows: "Extra buttons", weather: "Weather", remote: "Remote", picture_alt: "Description", picture_style: "Style", picture_focus: "Keep in view", picture_dim: "Darken", picture_fade: "Fade into the card", picture_height: "Height" })[/^ae_\d+_/.test(s.name) ? s.name.replace(/^ae_\d+_/, "") : s.name],
       computeHelper: (s) => ({ device: "The device this card is about. You can also pick just one switch or reading below.", entity: "Empty: picked for you from the device.", area: "Empty: the room.", sections: "Empty: the usual ones for this kind of device.",
         profile: "A kind it knows gets a picture of its own, such as the air flow of a ventilation unit.", auto: "Off: only what you set to show.",
         ae_add: "Switches and readings from other devices, or for a card without a device.", picture: "Upload one, or pick it from your media.", tiles: "Empty: picked from the device. Set: only these, in this order.",
@@ -3725,6 +3734,9 @@
       (Array.isArray(c?.pins) ? c.pins : []).map(item).forEach((x, i) => Object.assign(pic, { [`pn_${i}_entity`]: x.entity || "", [`pn_${i}_x`]: num(x.x, 50), [`pn_${i}_y`]: num(x.y, 50),
         [`pn_${i}_name`]: x.name || "", [`pn_${i}_icon`]: x.icon || "", [`pn_${i}_show`]: x.show || (x.name ? "both" : "value") }));
       pic.pn_add = "";
+      Object.assign(pic, { picture_style: PIC_STYLES.includes(c?.picture_style) ? c.picture_style : "inline", picture_focus: PIC_FOCUS.includes(c?.picture_focus) ? c.picture_focus : "center",
+        picture_dim: num(c?.picture_dim, 0), picture_fade: PIC_FADE.includes(c?.picture_fade) ? c.picture_fade : "auto" });
+      if (num(c?.picture_height, 0) > 0) pic.picture_height = num(c.picture_height, 0);
       if (!h?.states || !c || !(c.device || c.entity || c.entities?.length)) return pic;
       const P = adaptPlan(h, c), out = { ...pic }, reg = h.entities || {};
       AdaptiveCard._rows(P, c, h).forEach((x, i) => {
@@ -3738,6 +3750,9 @@
     static editorSave(config, old, h) {
       // a link stays a link when the media field gives it back unchanged
       if (plain(config.picture) && typeof old.picture === "string" && config.picture.media_content_id === old.picture) config.picture = old.picture;
+      // the picture's look: what is still the usual choice isn't saved
+      for (const [k, v] of [["picture_style", "inline"], ["picture_focus", "center"], ["picture_fade", "auto"]]) if (config[k] === v || config[k] === "") delete config[k];
+      for (const k of ["picture_dim", "picture_height"]) if (k in config && !(num(config[k], 0) > 0)) delete config[k];
       // the pins: each one's fields, keeping what they don't show (attribute, unit, precision); a cleared entity takes it off
       const pk = Object.keys(config).filter((k) => /^pn_/.test(k));
       if (pk.length) {
@@ -4368,7 +4383,8 @@
       const block = (k, f) => { const b = new Set(this._seen), out = f(); for (const id of this._seen) if (!b.has(id) && !this._land.has(id)) this._land.set(id, PLACE_OF[k] || "kind"); return out; };
       // More lists what no other block showed, so it is drawn last wherever it stands
       const html = want.map((k) => (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
-      const out = `<div class="ctl">${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
+      const bg = this._picLook().style === "background" && this._c.picture && want.includes("picture");
+      const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
       this._landed(P);
       return out;
     }
@@ -4641,10 +4657,20 @@
         .then((r) => { if (this._picR?.id === id) { this._picR = { id, at: Date.now(), url: r.url }; this._redraw(); } }).catch(() => {});
       return this._picR.url;
     }
+    // picture_style is a preset (inline, banner, background, framed, arch, round); picture_focus, picture_dim, picture_fade and picture_height change one thing each, so no CSS is needed
+    _picLook() {
+      const c = this._c, style = PIC_STYLES.includes(c.picture_style) ? c.picture_style : "inline", f = PIC_FOCUS.includes(c.picture_focus) ? c.picture_focus : "";
+      const h = num(c.picture_height, 0), dim = Math.max(0, Math.min(100, num(c.picture_dim, 0)));
+      const fade = PIC_FADE.includes(c.picture_fade) && c.picture_fade !== "auto" ? c.picture_fade : style === "background" ? "bottom" : "none";
+      const focus = f && f !== "center" ? [f.includes("left") ? "0%" : f.includes("right") ? "100%" : "50%", f.includes("top") ? "0%" : f.includes("bottom") ? "100%" : "50%"].join(" ") : "";
+      return { style, focus, dim: Math.round(dim), fade, height: h > 0 ? Math.min(2000, Math.round(h)) : 0, cover: style !== "inline" || !!focus || h > 0 };
+    }
     _pictureBlock() {
       const src = this._picSrc(); if (!this._c.picture) return "";
       const pins = (this._c.pins || []).map(item).filter((x) => this._s(x.entity));
-      return `<div class="pic">${src ? `<img src="${esc(src)}" alt="${esc(this._c.picture_alt || "")}">` : `<div class="pic-wait"></div>`}${pins.map((x) => {
+      const L = this._picLook(), cls = ["pic", L.style !== "inline" ? `s-${L.style}` : "", L.cover ? "cv" : "", L.dim ? "dim" : "", L.fade !== "none" ? `f${L.fade[0]}` : "", L.height && L.style !== "background" ? "ph" : ""].filter(Boolean).join(" ");
+      const vars = [L.focus ? `--pf:${L.focus}` : "", L.dim ? `--pd:${L.dim}` : "", L.height ? `--ph:${L.height}px` : ""].filter(Boolean).join(";");
+      return `<div class="${cls}"${vars ? ` style="${vars}"` : ""}>${src ? `<img src="${esc(src)}" alt="${esc(this._c.picture_alt || "")}">` : `<div class="pic-wait"></div>`}${pins.map((x) => {
         // a whole number that comes as 38.0 shows as 38, as on a tile; anything else as Home Assistant formats it
         const st = this._s(x.entity), r0 = this._value(st, x), r = { ...r0, v: x.precision == null ? String(r0.v).replace(/([0-9])[.,]0+$/, "$1") : r0.v }, show = x.show || (x.name ? "both" : "value"), nm = x.name || this._plan?.list.find((y) => y.id === x.entity)?.name || this._name(x.entity);
         const icon = x.icon || (show === "icon" ? this._h.entities?.[x.entity]?.icon || st.attributes.icon : "");
@@ -4959,6 +4985,15 @@
     /* the Adaptive card: your picture with readings pinned on it */
     .pic { position:relative; container-type:inline-size; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .pic img { display:block; width:100%; height:auto; } .pic-wait { aspect-ratio:16 / 9; }
+    .pic img { object-position:var(--pf, 50% 50%); } .pic.cv img { object-fit:cover; } .pic.ph img { height:var(--ph); } .pic.dim img { filter:brightness(calc(1 - var(--pd) / 100)); }
+    .pic.fb::after, .pic.ft::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(var(--fd), transparent 35%, var(--halcyon-surface, var(--card-background-color, #000)) 100%); }
+    .pic.fb { --fd:180deg; } .pic.ft { --fd:0deg; } .pic .pin { z-index:1; }
+    .pic.s-banner { border-radius:0; margin-inline:calc(var(--pp) * -1); } .pic.s-banner:first-child { margin-top:calc(var(--pp) * -1); } .pic.s-banner img { aspect-ratio:21 / 9; }
+    .pic.s-framed { box-shadow:0 10px 30px rgba(0,0,0,.22); } .pic.s-framed img { aspect-ratio:16 / 9; }
+    .pic.s-arch, .pic.s-round { width:62%; margin-inline:auto; } .pic.s-arch { border-radius:999px 999px calc(8px * var(--halcyon-round, 1)) calc(8px * var(--halcyon-round, 1)); } .pic.s-arch img { aspect-ratio:3 / 4; }
+    .pic.s-round { border-radius:50%; } .pic.s-round img { aspect-ratio:1 / 1; }
+    .ctl.pbg { position:relative; min-height:var(--ph, 480px); } .ctl.pbg > .pic { position:absolute; inset:0; z-index:0; border-radius:0; background:none; } .ctl.pbg > .pic img { width:100%; height:100%; aspect-ratio:auto; }
+    .ctl.pbg > :not(.pic) { position:relative; z-index:1; } .ctl.pbg > .sec { margin-top:auto; }
     .pin { position:absolute; transform:translate(calc(var(--px, 50) * -1%), calc(var(--py, 50) * -1%)); display:inline-flex; align-items:center; gap:.4em; max-width:60%; padding:.3em .7em; border-radius:99px; white-space:nowrap;
       background:rgba(15,18,24,.66); color:#fff; font-size:clamp(10px, 3.4cqi, 13px); line-height:1.2; box-shadow:0 1px 6px rgba(0,0,0,.25); --mdc-icon-size:1.25em; }
     .pin small { font-size:.92em; opacity:.85; overflow:hidden; text-overflow:ellipsis; } .pin b { font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
@@ -4982,7 +5017,7 @@
     .vent .exhaust { grid-area:2 / 1; } .vent .a3 { grid-area:2 / 2; } .vent .a4 { grid-area:2 / 4; } .vent .extract { grid-area:2 / 5; }
     @container (max-width:400px) { .vent { grid-template-columns:minmax(0,1fr) 12px minmax(64px,.8fr) 12px minmax(0,1fr); gap:6px 2px; } .vent .vp { padding:8px 9px; } .vent .vp b { font-size:17px; }
       .vent .vu { padding:8px 6px; } .vent .vu b { font-size:19px; } .vent .ar { --mdc-icon-size:13px; } }
-    .ctl { box-sizing:border-box; padding:calc(clamp(16px, 1.2cqi + 12px, 20px) * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); }
+    .ctl { --pp:calc(clamp(16px, 1.2cqi + 12px, 20px) * var(--halcyon-pad, 1)); box-sizing:border-box; padding:var(--pp); display:flex; flex-direction:column; gap:calc(18px * var(--halcyon-gap, 1)); }
     button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
     button:disabled { opacity:.4; cursor:default; }
     .hd { display:flex; align-items:center; gap:12px; }
@@ -5382,6 +5417,8 @@
   const OWN_TILES = [{ type: "expandable", name: "", title: "Your own tiles and buttons", icon: "mdi:view-grid-plus-outline", schema: [
     { name: "tiles", selector: { entity: { multiple: true } } },
     { name: "rows", selector: { entity: { multiple: true, domain: ["select", "input_select", "number", "input_number", "switch", "input_boolean", "light", "fan", "siren", "valve", "lock", "button", "input_button", "scene", "script"] } } }] }];
+  const PIC_STYLES = ["inline", "banner", "background", "framed", "arch", "round"], PIC_FADE = ["auto", "none", "bottom", "top"];
+  const PIC_FOCUS = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
   const PIN_PCT = { number: { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" } };
   const SEL = (...o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
   const LIST = (fields, label_field, description_field) => ({ object: { multiple: true, ...(label_field ? { label_field } : {}), ...(description_field ? { description_field } : {}),

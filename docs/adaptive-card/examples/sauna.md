@@ -6,7 +6,7 @@ A sauna heater, in warm wood.
 
 <img src="../../screenshots/showcase-sauna.webp" width="320" alt="The Sauna card">
 
-The photo is the whole card's background, with the temperature pinned on it in huge numbers. Buttons for 60°, 75° and 90°, and the target.
+The photo is the whole card's background (`picture_style: background`, darkened and faded into the card's colour), with the temperature pinned on it in huge numbers. Buttons for 60°, 75° and 90°, and the target.
 
 ## Its pop-ups
 
@@ -32,6 +32,9 @@ sections:
 - target
 picture: "/local/showcase/sauna.jpg"
 picture_alt: A wooden sauna with two benches, lit warmly
+picture_style: background
+picture_dim: 45
+picture_fade: bottom
 pins:
 - entity: sensor.sauna_temperature
   x: 50
@@ -78,13 +81,6 @@ look:
   weight: 40
 color: "#ff7b3a"
 css: |
-  ha-card { position: relative; overflow: hidden; background: #1b0b05 !important; }
-  .pic { position: absolute; inset: 0; border-radius: 0; z-index: 0; background: none; }
-  .pic img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(1.15); }
-  .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(27,11,5,.15) 0%, rgba(27,11,5,.2) 40%, rgba(27,11,5,.92) 100%); pointer-events: none; }
-  .ctl { position: relative; min-height: 480px; }
-  .ctl > .sec { margin-top: auto; }
-  .ctl > :not(.pic) { position: relative; z-index: 1; }
   .hd .ap { background: rgba(255,120,50,.25); color: #ffb08a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .hd .pw { box-shadow: 0 0 30px rgba(255,110,40,.6); }
   .pin { z-index: 1; background: none; box-shadow: none; text-shadow: 0 4px 30px rgba(0,0,0,.6); }

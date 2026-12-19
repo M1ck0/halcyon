@@ -40,6 +40,31 @@ pins:
 
 In YAML, `picture` takes a `/local/...` path or a web address too.
 
+## Make it look right, without CSS
+
+`picture_style` picks how the picture sits on the card. The other options change one thing each, and you can leave them out.
+
+| `picture_style` | The picture |
+| --- | --- |
+| `inline` | As it is, at the width of the card. The usual choice |
+| `banner` | Across the top edge of the card, wide and thin |
+| `background` | Behind everything on the card, which sits on top of it |
+| `framed` | With rounded corners and a soft shadow, wide |
+| `arch` | A tall arch |
+| `round` | A circle |
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: climate.sauna
+picture: "/local/sauna.jpg"
+picture_style: background
+picture_dim: 45
+picture_fade: bottom
+picture_focus: center
+```
+
+In the visual editor these are in **Picture**. With `background`, a pin's `x` and `y` count from the whole card.
+
 ## How pins behave
 
 - A tap on a pin opens the entity.
@@ -55,6 +80,11 @@ In YAML, `picture` takes a `/local/...` path or a web address too.
 | --- | --- | --- |
 | `picture` | an upload, a `/local/...` path or a web address | The image |
 | `picture_alt` | text | What a screen reader says about it |
+| `picture_style` | `inline`, `banner`, `background`, `framed`, `arch` or `round` | How it sits on the card. Default `inline` |
+| `picture_focus` | `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom` or `bottom-right` | What stays in view when the picture is cropped. Default `center` |
+| `picture_dim` | 0 to 100 | How much darker it is, in %. Default 0 |
+| `picture_fade` | `auto`, `none`, `bottom` or `top` | Fades that edge into the card's colour. `auto`: `bottom` for `background`, otherwise none |
+| `picture_height` | number | Its height in pixels. Default: its own shape, or 480 for `background` |
 | `pins` | list | The readings on it. Each takes the options below |
 
 Each pin:

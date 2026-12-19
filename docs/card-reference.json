@@ -96,6 +96,68 @@
      "group": "Picture",
      "kind": "text"
     },
+    "picture_style": {
+     "label": "Style",
+     "help": "How the picture sits on the card.",
+     "group": "Picture",
+     "kind": "select",
+     "choices": [
+      "inline",
+      "banner",
+      "background",
+      "framed",
+      "arch",
+      "round"
+     ]
+    },
+    "picture_focus": {
+     "label": "Keep in view",
+     "help": "What stays visible when the picture is cropped.",
+     "group": "Picture",
+     "kind": "select",
+     "choices": [
+      "top-left",
+      "top",
+      "top-right",
+      "left",
+      "center",
+      "right",
+      "bottom-left",
+      "bottom",
+      "bottom-right"
+     ]
+    },
+    "picture_dim": {
+     "label": "Darken",
+     "help": "Helps text on top read well.",
+     "group": "Picture",
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "step": 5,
+     "unit_of_measurement": "%"
+    },
+    "picture_fade": {
+     "label": "Fade into the card",
+     "group": "Picture",
+     "kind": "select",
+     "choices": [
+      "auto",
+      "none",
+      "bottom",
+      "top"
+     ]
+    },
+    "picture_height": {
+     "label": "Height",
+     "help": "In pixels. Empty: the picture's own shape (480 behind everything).",
+     "group": "Picture",
+     "kind": "number",
+     "min": 0,
+     "max": 1200,
+     "step": 10,
+     "unit_of_measurement": "px"
+    },
     "head_action": {
      "label": "Tap",
      "help": "Empty: the device's own (power, or none for a vacuum).",
