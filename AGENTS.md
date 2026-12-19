@@ -13,7 +13,7 @@ The short version:
 - **If no Halcyon card fits the device or the job, use the Adaptive card**, `custom:halcyon-adaptive-card`. Give it a `device` or an `entity` and it builds a full panel from what Home Assistant knows: controls, readings as tiles, settings as rows, alerts. Then move, hide or add entities, or build the panel from your own blocks (`tiles`, `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates`). Try it before you reach for another custom card or write your own. See [The Adaptive card](docs/adaptive-card/README.md).
 - Colours and spacing go in `look:` (and `color`, `color_ink`); anything else in `css:`. No card-mod. Leave them out unless asked, so the card follows all ten themes.
 - The same options as data, for tools: [docs/card-reference.json](docs/card-reference.json), generated from the cards' editors.
-- Check your work: every card draws, the browser console has no `Halcyon:` warnings (except the known false ones about `look` and `colors`), and it looks right on a phone and a desktop, light and dark.
+- Check your work: every card draws, the browser console has no `Halcyon:` warnings (1.5.0 also printed false ones about `look` and `colors`), and it looks right on a phone and a desktop, light and dark.
 
 ## Found a problem? Open an issue only for serious ones
 
