@@ -10,7 +10,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **TV pop-up:** a keyboard that types into the search box on the TV, with Send, Enter and Delete. It needs the Android TV Remote integration, found by itself in the TV's area or named with `keyboard: remote.x`.
 - **TV pop-up:** on an Android or Google TV that can't type yet, the keyboard button says what typing needs and offers to add the Android TV Remote integration. The pop-up docs list what a TV needs for each part of the remote.
 - **Card editor:** a **What this card needs** box above the form says what a card needs to do everything, checked against your own devices: a TV remote Halcyon knows, ADB debugging, the Android TV Remote integration for typing, Pi-hole, a phone and its location permission for people, or a camera that streams. Admins get a link to add a missing integration.
-- **New guide: [Set up your TV](docs/tv.md).** Which integration to add for the arrows, apps, typing and what's playing, when you need ADB, what a `now` sensor holds, and what the editor checks.
+- **New guide: [Set up your TV](docs/devices/tv.md).** Which integration to add for the arrows, apps, typing and what's playing, when you need ADB, what a `now` sensor holds, and what the editor checks.
 
 ### Fixed
 
@@ -32,16 +32,21 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Docs
 
+- **The docs are rewritten and reorganised,** so it's quicker to find what you need. [Start here](docs/README.md): a table of what you might want to do, and every section.
+  - Every card has a page of its own with a picture, an example to copy, every option and what to check when it doesn't work. The help link in Home Assistant's card editor opens that page.
+  - The Adaptive card, pop-ups and themes each have a section, and each of the twelve Adaptive card examples has a page.
+  - New pages: [Getting started](docs/getting-started/README.md), [Wall tablets](docs/dashboards/wall-tablets.md), [Integration options](docs/reference/integration-options.md), [The TV pop-up](docs/popups/tv.md), and [Common problems](docs/help/README.md).
+  - Old addresses still work. Each says where its sections went.
 - The readme has links to each part under the picture at the top, three install routes (Marketplace, HACS, by hand) under their own headings, the cards grouped by what they're for, and a line on what the restyled pages cover.
 - The readme says how to install from HACS, shows the version, Home Assistant version, check status and licence at the top, and splits the guides into where to start and the rest. It no longer says Night has a light mode: it's dark only.
-- [When a card doesn't work](docs/reporting-problems.md) starts with a table of common problems and what to do about each.
-- **New:** [Questions people ask](docs/faq.md), a basic example of every card in [Cards](docs/cards.md#a-basic-example-of-each-card), and a table in [The Adaptive card](docs/device-panels.md#why-is-it-there) of why an entity lands where it does.
-- **New:** [Adaptive card examples](docs/adaptive-examples.md), twelve cards from the demo home with their YAML: an electric car, solar panels, a heat pump, a thermostat dial, an air conditioner, a wine cellar, laundry, a 3D printer, a pool, a sauna, a garden and a garage. Each has its own pop-ups in its own look.
-- [The Halcyon pop-up](docs/popup.md#your-own-pop-ups) has whole examples to copy, each with a before and after GIF, and [what to check](docs/popup.md#when-your-pop-up-doesnt-change) when a pop-up of your own doesn't show, such as `tap_action: null` and buttons hidden by `when`.
+- A table of [common problems](docs/help/README.md#common-problems), and what to do about each.
+- **New:** [Questions people ask](docs/help/faq.md), a basic example of every card in [Cards](docs/cards/README.md#pick-a-card), and a table in [The Adaptive card](docs/adaptive-card/entities.md#why-is-it-there) of why an entity lands where it does.
+- **New:** [Adaptive card examples](docs/adaptive-card/examples/README.md), twelve cards from the demo home with their YAML: an electric car, solar panels, a heat pump, a thermostat dial, an air conditioner, a wine cellar, laundry, a 3D printer, a pool, a sauna, a garden and a garage. Each has its own pop-ups in its own look.
+- [Your own pop-ups](docs/popups/your-own.md) has whole examples to copy, each with a before and after GIF, and [what to check](docs/popups/not-showing.md) when a pop-up of your own doesn't show, such as `tap_action: null` and buttons hidden by `when`.
 - Pictures of one card, a pop-up or the editor are smaller, so a page no longer takes a long scroll past each one.
 - The ready-made dashboards guide says what happens when you don't have a device it shows, the FAQ's answer on speed is more careful, and the maintainer's working notes are out of the docs index.
-- **Docs are checked against the code** on every pull request: every link, and every YAML example loaded in the real cards. [Example layouts](docs/layouts.md) say what each layout needs. The readme describes each theme, says how the pop-up and the Adaptive card relate, and that the ready-made dashboards work best with your devices in areas. For AI agents, a [card reference](docs/card-reference.json) generated from the card editors, and an `llms.txt` at the top of the repository.
-- **A guide for AI agents** that build dashboards with Halcyon: every card's options read from its editor, which card to pick, the Adaptive card for anything without a card of its own, sizes, gotchas, how to check the result, and when an agent may open an issue. See [docs/ai-agents.md](docs/ai-agents.md), and `AGENTS.md` at the top of the repository.
+- **Docs are checked against the code** on every pull request: every link, and every YAML example loaded in the real cards. [Example layouts](docs/dashboards/example-layouts.md) say what each layout needs. The readme describes each theme, says how the pop-up and the Adaptive card relate, and that the ready-made dashboards work best with your devices in areas. For AI agents, a [card reference](docs/card-reference.json) generated from the card editors, and an `llms.txt` at the top of the repository.
+- **A guide for AI agents** that build dashboards with Halcyon: every card's options read from its editor, which card to pick, the Adaptive card for anything without a card of its own, sizes, gotchas, how to check the result, and when an agent may open an issue. See [For AI agents](docs/ai-agents/README.md), and `AGENTS.md` at the top of the repository.
 - The Adaptive card guide named its Style setting `style`; it's `look`, with `color` and `color_ink` beside it.
 - Smaller fixes across the guides: per-device colours are on the Devices card too, not only the Room card; the readings list names `short` and `since`; the shared options list `gradients` and the `theme` value for shadow and font; and a card of your own can use `data-act="url"`.
 
@@ -60,7 +65,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Favourites card
 
-- **A new card for your favourite music.** Playlists, stations and albums as pictures. A tap asks which speaker plays it, with what each one plays now, so you keep one list instead of a copy per speaker. Pick several speakers or play it everywhere, grouped so they play in step where the speakers allow it. Pick favourites from your media in the editor, and the picture comes with them. It has [a guide of its own](docs/favorites.md).
+- **A new card for your favourite music.** Playlists, stations and albums as pictures. A tap asks which speaker plays it, with what each one plays now, so you keep one list instead of a copy per speaker. Pick several speakers or play it everywhere, grouped so they play in step where the speakers allow it. Pick favourites from your media in the editor, and the picture comes with them. It has [a guide of its own](docs/cards/favorites.md).
 - **Apps and links on TVs.** A favourite can be a link or ID you type, or an app to open on a TV. Each TV gets it its own way: Cast, Android TV, ADB, Apple TV, Roku, Samsung, LG and TVs with an app list. YouTube links start the video or playlist where the TV allows it. A favourite without a picture shows its platform's logo.
 - **The editor says what a player needs.** A note above the settings tells you when a player works over ADB, can't play, or can't open the app a favourite asks for.
 
@@ -104,7 +109,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **The readme now shows the Adaptive and Favourites cards**, and the device panels guide is now called The Adaptive card.
 - **An accessibility statement** in [ACCESSIBILITY.md](ACCESSIBILITY.md): what Halcyon aims for, what works by keyboard today, the barriers we know about with workarounds, and how to report one. A new issue form, **Accessibility barrier**, asks for what's needed without asking about disabilities.
 - **The pull request checklist** asks for a keyboard check, a focus ring, names for controls, and reduced motion.
-- **A guide to setting up ADB** in [docs/adb.md](docs/adb.md), for anyone new to it: developer options, the prompt on the TV, and what to do when it stops working. The editor's ADB note links to it.
+- **A guide to setting up ADB** in [Set up ADB on an Android TV](docs/devices/android-tv-adb.md), for anyone new to it: developer options, the prompt on the TV, and what to do when it stops working. The editor's ADB note links to it.
 
 ## 1.4.0 (2026-12-17)
 
@@ -312,7 +317,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **The Home layout settings** (Edit dashboard) use short names with a help line too: Rooms, Leave out, Name in the greeting.
 ### Docs
 
-- **New guide: [the six-device card](docs/devices-card.md).** The All devices card from the Home layout, with every option for the status line, readings and pop-ups.
+- **New guide: [the six-device card](docs/cards/devices.md).** The All devices card from the Home layout, with every option for the status line, readings and pop-ups.
 - **New screenshots of the card editor** in the Home layout guide: edit mode on a computer, the Devices card's settings, and the Welcome card's settings on a tablet. A new guide covers phones.
 - **The readme is shorter,** with a list of guides. Cards, device panels, the pop-up, phones and making your own each have a page of their own, and the Home layout guide lists every dashboard option.
 

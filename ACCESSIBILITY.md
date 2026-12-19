@@ -20,7 +20,7 @@ In practice that means:
 ## What works today
 
 - **The Home layout by keyboard.** We tabbed through it in December 2026: every control on the Welcome, Devices, Climate, Energy, Camera and Security cards can be reached and has a name. A focused device tile shows a ring, Enter opens its pop-up, Escape closes it, and focus goes back to the tile you came from. On the Climate card, the − and + buttons set the temperature.
-- **The card editor:** every field can be reached with Tab, and the colour fields and preview size switch have names screen readers read out. See [Keyboard and screen readers](docs/visual-editor.md#keyboard-and-screen-readers) in the editor guide.
+- **The card editor:** every field can be reached with Tab, and the colour fields and preview size switch have names screen readers read out. See [Keyboard and screen readers](docs/dashboards/visual-editor.md#keyboard-and-screen-readers) in the editor guide.
 
 ## Known problems
 

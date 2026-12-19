@@ -15,8 +15,8 @@ Thanks for helping. This page covers how to report things, how to work on the co
 
 ## Ways to help
 
-- **Something is broken:** open an issue with the [Card or page problem](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml) form. [When a card doesn't work](docs/reporting-problems.md) shows what to collect.
-- **A question, or an idea for a card, theme or device panel:** start a thread in [Discussions](https://github.com/M1ck0/halcyon/discussions). For anything bigger than a small fix, agree on the idea there before you write code, so your work doesn't go to waste.
+- **Something is broken:** open an issue with the [Card or page problem](https://github.com/M1ck0/halcyon/issues/new?template=bug_report.yml) form. [Report a problem](docs/help/report-a-problem.md) shows what to collect.
+- **A question, or an idea for a card, a theme or a kind of device:** start a thread in [Discussions](https://github.com/M1ck0/halcyon/discussions). For anything bigger than a small fix, agree on the idea there before you write code, so your work doesn't go to waste.
 - **A security problem:** report it privately, as [SECURITY.md](SECURITY.md) explains. Don't open a public issue.
 - **A device that doesn't work with a card,** such as a remote's key names: say in the issue what works from Developer tools > Actions, and the next release can know it for everyone.
 - **Screenshots of your dashboard** go in [Show and tell](https://github.com/M1ck0/halcyon/discussions/categories/show-and-tell).
@@ -46,9 +46,9 @@ Everything that ships is in `custom_components/halcyon`:
 Outside it:
 
 - `tests/check_files.py` checks the theme file and the style sheet, `tests/test_themes.py` tests short themes, and `tests/install_test.py` installs Halcyon into a real Home Assistant.
-- `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), and `docs/card-reference.json`.
+- `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
-- `docs/` holds the guides. [docs/README.md](docs/README.md) lists them.
+- `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
 
 ## Set up a test Home Assistant
 
@@ -95,7 +95,7 @@ Short themes:
 python3 tests/test_themes.py
 ```
 
-The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the card's table in [docs/ai-agents.md](docs/ai-agents.md):
+The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the **All options** table on [the card's page](docs/cards/README.md) (for the Adaptive card, [its options page](docs/adaptive-card/options.md)):
 
 ```bash
 python3 tests/check_docs.py
@@ -125,15 +125,16 @@ All in `frontend/halcyon-cards.js`:
 3. `static getStubConfig(hass)`, so the card has a sensible preview in **Add card**, and `static getConfigForm()` for the visual editor. The option check in the console reads its field names from this form.
 4. An entry in the `CARDS` list: the tag, the class, the name and a one-line description.
 5. If a tap on a kind of device should open it in the pop-up, an entry in `POPUP_CARD`.
-6. A row in the table in [docs/cards.md](docs/cards.md), and the card count in the README, `docs/cards.md` and `docs/home-layout.md`.
-7. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen.
+6. A page in `docs/cards`, named after the tag (`weather.md` for `halcyon-weather-card`), from the [card page template](#how-the-docs-are-organised), and a picture of it in `docs/screenshots/card-<name>.webp`. The card's **documentation** link in Home Assistant goes to that page by itself.
+7. A row in the table in [Cards](docs/cards/README.md), a row in [Card sizes](docs/cards/shared-options.md#card-sizes), and a link in the README. The card count is in the README, `docs/cards/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
+8. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen.
 
-### A device panel block, or a new kind of device
+### An Adaptive card block, or a new kind of device
 
 1. A device's blocks come from `_<domain>Blocks(s)` (such as `_climateBlocks`), or `_genericBlocks(s)` for any other kind. Each returns an object from block name to HTML. A block that works on any device goes in the `own` map in the control card's draw code instead.
 2. The default order for a kind of device is in `CTL_SECTIONS`.
 3. Add the block's name to the `sections` options in the Adaptive card's `getConfigForm()`, so the visual editor offers it.
-4. Add a row to the blocks table in [docs/device-panels.md](docs/device-panels.md).
+4. Add a row to the blocks table in [Blocks](docs/adaptive-card/blocks.md#all-blocks). A new kind of device gets a section in [Kinds of device it knows](docs/adaptive-card/kinds-of-device.md).
 5. Panels fill themselves in from what Home Assistant knows about the device. Find readings and modes from the device's own entities and attributes, never from a brand's entity names, so the panel works with other brands too.
 
 ### A new built-in theme
@@ -141,9 +142,9 @@ All in `frontend/halcyon-cards.js`:
 1. A block in `themes/halcyon.yaml` named `Halcyon <Name>`, with `modes: light:` and `dark:` that set the same tokens. `check_files.py` fails when one mode sets a token the other doesn't. A dark-only theme, like Night, has only `dark:`.
 2. If it changes more than colours, give it its own `halcyon-style` value and put its rules in `halcyon-ui.css` under `@container style(--halcyon-style: <value>)`.
 3. Add the name to `NAMES` in `frontend/halcyon-theme-menu.js`, and to the list at the top of `halcyon.yaml`.
-4. Add it to the theme list and the count in the README, and redo the screenshots that show all themes.
+4. Add it to the table in [Themes and styling](docs/themes/README.md) and to the list in the README, change the theme count wherever it's named, and redo the screenshots that show all themes.
 
-A theme for yourself doesn't need any of this: see [Make your own](docs/customise.md).
+A theme for yourself doesn't need any of this: see [Make your own theme](docs/themes/your-own-theme.md).
 
 ### Styling a page of Home Assistant
 
@@ -162,13 +163,45 @@ Rules that only apply in one style go inside `@container style(--halcyon-style: 
 
 1. The option name goes in `const.py`, and the form in `config_flow.py`.
 2. Its label and description go in `strings.json` and in `translations/en.json`. Keep the two files the same.
-3. Document it under Install in the README.
+3. Document it in [Integration options](docs/reference/integration-options.md).
 
 ## Docs and the changelog
 
 - Every change a user can notice gets a line in the **Unreleased** section of [CHANGELOG.md](CHANGELOG.md), under the heading that fits. Say what changed for the user, then the option names.
-- Update the guide that covers the part you changed. [docs/README.md](docs/README.md) lists them all. The README itself stays short: it links to the guides instead of holding the detail.
-- Screenshots come from a demo home with made-up devices, never your own. They're WebP files in `docs/screenshots/`.
+- Update the page that covers the part you changed. The README itself stays short: it links to the docs instead of holding the detail.
+- Screenshots come from a demo home with made-up devices, never your own. They're WebP files in `docs/screenshots/`. Give each a `width` and an `alt` that says what it shows.
+
+### How the docs are organised
+
+The structure is meant to stay. New things go into it as new pages or new sections, and pages keep their address, because the cards, the forum and search results link to them.
+
+| You're documenting | It goes in |
+| --- | --- |
+| A new card | A new page in `docs/cards` |
+| A new option on a card | The **All options** table on that card's page, and a section above it if it needs an example |
+| An option every card takes | `docs/cards/shared-options.md` |
+| A block, or a kind of device the Adaptive card knows | `docs/adaptive-card/blocks.md` or `kinds-of-device.md` |
+| A finished Adaptive card to copy | A new page in `docs/adaptive-card/examples` |
+| Something the pop-up does | `docs/popups` |
+| A whole dashboard, or how one behaves on a screen | `docs/dashboards` |
+| Setting up a device or an integration | A new page in `docs/devices` |
+| A theme, or how things look | `docs/themes` |
+| A problem people run into | **When something doesn't work** on the page it belongs to, and `docs/help/README.md` if many will meet it |
+| An integration option, or JavaScript | `docs/reference` |
+
+Every folder has a `README.md` that lists its pages under **Pages in this section**. Each page starts with a line of links back to the docs, then its title, then a sentence or two on what you get.
+
+A **card page** has these headings, in this order:
+
+1. `## Basic example`: the least YAML that works.
+2. Sections of its own, where the card needs them.
+3. `## All options`: one table with every option.
+4. `## When something doesn't work`, if there's something to say.
+5. `## Related`
+
+A **guide** says what you'll have at the end, then goes step by step, and ends with `## When something doesn't work` (if there's something to say) and `## Related`.
+
+If a page has to move, leave a short page at the old address that says where everything went, like [docs/popup.md](docs/popup.md). `tests/check_docs.py` fails when a page isn't listed, a card has no page, an option isn't in its table, or a link points to a page that moved.
 
 ## Pull requests
 
@@ -195,8 +228,8 @@ Use a patch version (1.2.1) for fixes only, and a minor version (1.3.0) when you
 Before you tag a release, check the docs:
 
 - Versions match in `const.py`, `manifest.json`, the changelog and any guide that names one.
-- Every new option, card or block is in its guide, and in the option tables of [For AI agents](docs/ai-agents.md).
+- Every new option, card or block is on its page, and [For AI agents](docs/ai-agents/README.md) names the right version.
 - Renamed or retired names (such as `halcyon-control-card`) are explained where people will look for them.
-- The card count and the theme list agree in the README, `docs/cards.md`, `docs/home-layout.md` and `docs/ai-agents.md`.
+- The card count and the theme list agree in the README, `docs/cards/README.md`, `docs/themes/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
 - Every YAML example still loads, and every link works.
 - Screenshots show what the release looks like.

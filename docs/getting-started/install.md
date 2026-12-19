@@ -1,0 +1,64 @@
+[Docs](../README.md) › [Getting started](README.md) › Install Halcyon
+
+# Install Halcyon
+
+Halcyon is an integration for Home Assistant. You install it once, and it brings the themes, the cards and the pop-up. You don't add a resource or edit `configuration.yaml`.
+
+## What you need
+
+- **Home Assistant 2026.12 or newer.**
+- **A current browser:** Chrome, Edge, Firefox or Safari from the last few years, or the Home Assistant app. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
+
+## Install it
+
+Pick one of the three ways.
+
+### From the Marketplace (recommended)
+
+1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
+2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
+
+Halcyon is waiting to join the Marketplace catalog. Once it's in, you can search for it there and you won't need GitHub.
+
+### With HACS
+
+1. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, and install **Halcyon**.
+2. Restart Home Assistant.
+3. Go to **Settings > Devices & services > Add integration > Halcyon**.
+
+### By hand
+
+You don't need a GitHub account for this one.
+
+1. Download the zip from the [latest release](https://github.com/M1ck0/halcyon/releases/latest).
+2. Copy its `custom_components/halcyon` folder into the `custom_components` folder of your config.
+3. Restart Home Assistant.
+4. Go to **Settings > Devices & services > Add integration > Halcyon**.
+
+## Pick a theme
+
+Choose a Halcyon theme from the theme menu in a dashboard's header, or in your profile. The themes and the restyled pages only apply while a Halcyon theme is selected. With any other theme Home Assistant looks stock, and the cards still work.
+
+Next: [build your first dashboard](../dashboards/home-layout.md).
+
+## Update it
+
+Install the new version the same way you installed Halcyon. After an update by HACS or by hand, restart Home Assistant. Then refresh the page: each update changes the address of Halcyon's files, so a normal refresh gets the new ones.
+
+The version you have is under **Settings > Devices & services > Halcyon**. [The changelog](../../CHANGELOG.md) says what changed in each release.
+
+## After a Home Assistant update
+
+Your devices, automations and dashboards keep working. Halcyon styles Home Assistant's own pages from the outside and doesn't change any of its files, so a new Home Assistant version can still move things. Then a page may look stock until the next Halcyon release.
+
+Once a week, a test installs Halcyon into a fresh copy of the current Home Assistant and of the beta, to catch those changes early.
+
+## Turn it off
+
+- **For everyone:** remove the integration under **Settings > Devices & services**.
+- **On one browser:** open the browser console, run `localStorage.setItem("halcyon-ui-off", "1")` and reload. Remove that entry to turn it back on.
+
+## Related
+
+- [Integration options](../reference/integration-options.md): a theme for one dashboard, and Halcyon pop-ups everywhere
+- [Common problems](../help/README.md)

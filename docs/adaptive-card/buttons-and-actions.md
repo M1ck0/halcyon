@@ -1,0 +1,77 @@
+[Docs](../README.md) › [Adaptive card](README.md) › Buttons and actions
+
+# Buttons and actions
+
+Add your own buttons to an Adaptive card, and choose what its round top button does. A button can do anything Home Assistant's own cards can: run an action, toggle, open the entity, go to a page or open a link.
+
+<img src="../screenshots/adaptive-own-actions-dark.webp" width="360" alt="A vacuum panel with a favourite area on the top button and a button for each room">
+
+## Basic example
+
+A vacuum that cleans a favourite area from the top button, pauses from the same button while it cleans, and resumes while it's paused:
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: vacuum.robot
+head_action:
+  action: perform-action
+  perform_action: script.clean_favourite_area     # a script that sends your vacuum to those rooms
+head_action_on:
+  action: perform-action
+  perform_action: vacuum.pause
+head_states:
+  paused:                                         # a vacuum that's paused isn't "on", so it gets its own
+    action: perform-action
+    perform_action: vacuum.start
+    icon: mdi:play
+    name: Resume
+head_icon: mdi:star
+head_name: Clean favourite area
+buttons:
+  - name: Kitchen
+    icon: mdi:silverware-fork-knife
+    when: [docked, idle]                          # only while it's not cleaning
+    tap_action: { action: perform-action, perform_action: script.clean_kitchen }
+```
+
+How a vacuum cleans one room depends on its integration, so the script holds that part. The integration's documentation in Home Assistant names the action to use.
+
+## Your own buttons
+
+List them under `buttons`:
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `name`, `icon` | text, icon | What's on the button |
+| `tap_action` | an action | What it does, with the same settings as in Home Assistant. Without a target, it works on the card's entity |
+| `when` | list of states | Shows the button only while the entity is in one of them |
+| `when_entity` | entity | Reads the state of another entity in place of the card's |
+| `lit` | `{ entity, state }` | Lights the button while that entity is in that state |
+| `action`, `data`, `entity` | | The older way to name an action. It still works |
+
+`confirmation: true` in a tap action asks before it runs. `buttons_title` puts a heading over the buttons.
+
+## The top button
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `head_action` | an action | What the round top button does |
+| `head_action_on` | an action | What it does while the device is on or busy |
+| `head_states` | an action by state, with `icon` and `name` | Its own action, icon and name in any state you list, ahead of the other two |
+| `head_icon`, `head_icon_on` | icon | Its icons |
+| `head_name` | text | What a screen reader calls it. Empty: Start and Pause |
+
+## In the visual editor
+
+The top button is under **Top button**, and buttons under **Your own blocks**. Both use Home Assistant's own action picker, which shows the fields each action needs. **Per state** takes `head_states` in YAML.
+
+<img src="../screenshots/editor-top-button.webp" width="560" alt="The Top button group in the editor, with Home Assistant's own action picker">
+
+## When something doesn't work
+
+- **A button is missing.** Either `when` hides it in this state, or its `tap_action` is empty. [When your pop-up doesn't change](../popups/not-showing.md) explains both.
+
+## Related
+
+- [Room buttons for a robot vacuum](../popups/your-own.md#room-buttons-for-a-robot-vacuum): the same buttons in the vacuum's pop-up
+- [Blocks](blocks.md)

@@ -1,63 +1,10 @@
-# Phones
+# Phones has moved
 
-Halcyon dashboards work on a phone as they are. This page covers the extras that make one feel like an app: tabs in reach of your thumb, a header and a "now" card in place of the top bar, and cards that fit a narrow screen. "Phone" here means a screen up to 640 px wide.
+This page is now **[Phones](dashboards/phones.md)**. This address stays so that old links keep working.
 
-- [Tabs at the bottom](#tabs-at-the-bottom)
-- [An app-like layout](#an-app-like-layout)
-- [The welcome card on a phone](#the-welcome-card-on-a-phone)
-- [Cards on a narrow screen](#cards-on-a-narrow-screen)
-
-## Tabs at the bottom
-
-On a computer the tabs show each page's name. Give the pages an icon and, on a phone, the tabs become a bar of those icons at the bottom of the screen.
-
-While you edit the dashboard, **+** (add a page) is a round button at the end of that bar.
-
-## An app-like layout
-
-`phone_nav` hides Home Assistant's top bar on phones and puts a floating bar of views at the bottom. Set it in the dashboard's own configuration, not on a card:
-
-```yaml
-# in the dashboard's raw configuration (three dots > Edit dashboard > three dots > Raw configuration editor)
-halcyon:
-  phone_nav: [home, house, camera, vacuum, server]   # these views, in this order; true for every view with an icon
-views: ...
-```
-
-The bar only shows while a Halcyon theme is on the page. Halcyon remembers the views on each device, so on the next load the top bar stays hidden from the first frame. While you edit the dashboard, the top bar comes back, so **Done** and the menu stay in reach.
-
-## The welcome card on a phone
-
-Without the top bar, the welcome card can take over its job. `phone_head` adds the date, greeting, theme menu, a bell and your initials above the card, and `phone_now` swaps the greeting for a "now" card while nothing plays:
-
-```yaml
-type: custom:halcyon-welcome-card
-phone_head: true              # the date, greeting, theme menu, a bell and your initials above the card
-bell: /config/repairs         # where the bell goes (left out: notifications); a dot shows while repairs are open
-phone_now:                    # while nothing plays, a "now" card instead of the greeting
-  inside: sensor.inside_temperature
-  humidity: sensor.inside_humidity
-  inside_name: Living room    # shown when there is no humidity
-  running:                    # devices that count as running
-    - { entity: climate.living_room, name: Air conditioner, icon: mdi:air-conditioner }
-  alerts:                     # a row when a value drops below a limit (while: only while another entity is in that state)
-    - { entity: sensor.purifier_filter_life, name: Air purifier filter, below: 15, unit: "%" }
-    - { entity: sensor.vacuum_filter_lifespan, name: Vacuum filter, below: 15, unit: "%", while: { entity: vacuum.robot, state: [docked, idle] } }
-  notes:                      # rows of your own, shown while their value (words or a template) says something
-    - { name: AC self cleaning, icon: mdi:spray-bottle, entity: climate.living_room, value: "{{ '12 min so far' if is_state('switch.ac_self_cleaning', 'on') else '' }}" }
-  comfort: { climate: climate.living_room, margin: 1.5 }   # while it is off: "Colder (or Warmer) than you like" when the room is that far from its set point
-  offline:                    # a row when one of these is off or offline
-    - { entity: binary_sensor.server_status, name: Server }
-```
-
-The "now" card also lists open repairs and waiting updates, says "Everything looks good" when nothing needs a look, and shows the `recent` titles as posters.
-
-## Cards on a narrow screen
-
-- **Devices card:** tiles keep two readings each. `tabs: phone` shows the room tabs on phones only.
-- **Modes card:** `style: chips` makes one sideways row of pills without a panel, for the row under the player.
-- **Welcome card as a player** (`player: true`): a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button.
-- **Page card:** keeps its card's shape with `aspect` (such as `16/9`); without it a picture takes 62% of the screen height. A named button moves under the title.
-- **Welcome and devices cards** grow to fit what they show.
-
-To show a card only on a phone or only on a computer, use Home Assistant's own visibility setting (**Screen size**) on the card.
+| What you're looking for | Where it is now |
+| --- | --- |
+| <a id="tabs-at-the-bottom"></a>Tabs at the bottom | [Phones](dashboards/phones.md#tabs-at-the-bottom) |
+| <a id="an-app-like-layout"></a>An app-like layout | [Phones](dashboards/phones.md#an-app-like-layout) |
+| <a id="the-welcome-card-on-a-phone"></a>The welcome card on a phone | [Phones](dashboards/phones.md#the-welcome-card-on-a-phone) |
+| <a id="cards-on-a-narrow-screen"></a>Cards on a narrow screen | [Phones](dashboards/phones.md#cards-on-a-narrow-screen) |
