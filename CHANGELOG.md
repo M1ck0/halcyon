@@ -28,6 +28,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - **Remote card and TV pop-up:** the arrows, OK and mute work on a TV whose remote comes from the Android Debug Bridge integration. They sent key names that integration doesn't know, so nothing happened.
 - An on switch in Home Assistant's own pages and dialogs shows its knob in every theme. In Mono light it was a plain black pill, and in Tactile the knob was nearly the colour of the track; the knob is now the theme's ink on the accent, also on hover and focus.
 - **Welcome card:** on a phone, the player with its remote open no longer scrolls inside itself, down to an empty strip of its blurred background. A swipe on it scrolls the page.
+- **Bottom bar on phones** (`phone_nav`): on the page the Welcome card's bell opens, such as Repairs, the bar's buttons could lead to a blank screen. They now go back to the dashboard. The bar no longer turns up on other Settings pages, and a wrong one kept in the browser is removed.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs
