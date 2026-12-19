@@ -37,6 +37,15 @@ entities:
   - { entity: script.good_night, name: Good night, icon: mdi:weather-night }
 ```
 
+Or give each scene or script its own line with `secondary`:
+
+```yaml
+type: custom:halcyon-modes-card
+entities:
+  - { entity: scene.movie_night, name: Movie, secondary: "TV on, lights dim" }
+  - { entity: script.good_night, name: Good night, secondary: "All off, doors locked" }
+```
+
 ### A row of pills for a phone
 
 `style: chips` makes one sideways row of pills without a panel:
@@ -52,11 +61,11 @@ style: chips
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each |
+| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
 | `style` | one of `panel`, `chips` | `chips`: one row of pills without a panel. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row |
-| `subtitles` | text, one line per button | A line under each button: one line per button, in order |
+| `subtitles` | text, one line per button | A line under each button: one line per button, in order. An item's `secondary` wins over its line here |
 | `options` | words by option | Your own words for a dropdown's options, such as `{ All Record: 24/7 }` |
 
 It also takes the [options every card shares](shared-options.md).
