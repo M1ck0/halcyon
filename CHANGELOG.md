@@ -15,6 +15,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
   - `buttons_title: ""` and `rows_title: ""` leave the heading out, as `links_title: ""` does.
   - A tile's words that don't fit one line, such as "Cottons 40°", wrap to a second line before they are cut off.
   - A pin or reading with `format: short` and a unit reads "7.4 kW", not "7.4kW".
+- A Halcyon Home or Halcyon dashboard no longer shows "Timeout waiting for strategy element ll-strategy-dashboard-halcyon-home to be registered" on a slow first load. Home Assistant waits only 5 seconds for a dashboard layout, and the layouts were in the large cards file; they're now registered at once from a small file and wait for the cards.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs

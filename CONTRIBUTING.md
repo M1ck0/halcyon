@@ -40,6 +40,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
+| `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |
 | `frontend/fonts`, `frontend/weather` | Bundled fonts and the weather videos |
 
 Outside it:
