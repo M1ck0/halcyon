@@ -554,7 +554,8 @@
     }
     _isOn(s) { return !!s && ["on", "open", "opening", "unlocked", "playing", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "cleaning"].includes(s.state); }
     _click(ev) {
-      const p = ev.composedPath();
+      const all = ev.composedPath(), at = all.indexOf(this), p = at < 0 ? all : all.slice(0, at);
+      if (p.some((n) => n instanceof HalcyonCard)) return; // a tap in a card inside this one (a page card's panels): that card has handled it
       if (p.some((n) => n.classList?.contains("hx-busy"))) return; // still waiting for this device: a second tap would undo the first
       const el = p.find((n) => n.dataset?.act);
       if (!el) return;
@@ -6599,7 +6600,7 @@
     getGridOptions() { return { columns: "full", rows: "auto" }; }
     getCardSize() { return 12; }
     disconnectedCallback() { this._untext(); this._unsub?.then((u) => u()).catch(() => {}); this._unsub = this._tplFor = null; }
-    set hass(h) { super.hass = h; this._tpl(); if (this._main) this._main.hass = h; if (this._side) this._side.hass = h; for (const x of this._more || []) x.hass = h; }
+    set hass(h) { super.hass = h; this._tpl(); if (this._main) this._main.hass = h; if (this._side) this._side.hass = h; for (const x of this._below || []) x.hass = h; }
     get hass() { return this._h; }
     _tpl() {
       const m = String(this._c?.status || "");
@@ -6645,17 +6646,17 @@
     async _mount() {
       const key = JSON.stringify([this._c.card, this._c.side, this._c.more]);
       if (this._mkey !== key) {
-        this._mkey = key; this._main = this._side = null; this._more = [];
+        this._mkey = key; this._main = this._side = null; this._below = [];
         try {
           const helpers = await window.loadCardHelpers(); if (this._mkey !== key) return;
           if (this._c.card) { this._main = helpers.createCardElement(this._c.card); if (!this._c.flat) this._main.layout = "grid"; }
           if (this._c.side) this._side = helpers.createCardElement({ type: "custom:halcyon-adaptive-card", ...this._c.side });
-          this._more = (this._c.more || []).map((x) => helpers.createCardElement(x)); // more: cards under the panel on the right
+          this._below = (this._c.more || []).map((x) => helpers.createCardElement(x)); // more: cards under the panel on the right
         } catch { return; }
       }
       const main = this.shadowRoot.querySelector(".slot"), side = this.shadowRoot.querySelector(".side");
       if (this._main) { this._main.hass = this._h; if (main && this._main.parentNode !== main) main.replaceChildren(this._main); }
-      const right = [this._side, ...(this._more || [])].filter(Boolean);
+      const right = [this._side, ...(this._below || [])].filter(Boolean);
       for (const el of right) { el.hass = this._h; el.setAttribute("in-panel", ""); }
       if (side && (side.children.length !== right.length || right.some((el, i) => side.children[i] !== el))) side.replaceChildren(...right);
     }
