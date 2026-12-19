@@ -280,7 +280,7 @@ An item in a card's `entities` can take `popup:` with the same options, a `fire-
 
 **Touchpad and keyboard.** Above a TV's remote, a switch turns the arrows into a touchpad: swipe to move, tap for OK, and hold your finger still near an edge after a swipe to keep moving that way. A swipe keeps to the direction it started in, and the keys go to the TV one at a time, in order. On a computer, click the pad and use the arrow keys, Enter for OK and Backspace for back. Each phone or browser remembers its own choice. `touchpad: false` leaves the switch out. The keyboard button types into the search box on the TV: pick the box with the remote, type, then Send, and Enter searches. `keyboard: remote.x` names the remote that types, and `keyboard: false` leaves the button out.
 
-**What your TV needs.** Each part of the TV pop-up works with whatever Home Assistant knows about your TV:
+**What your TV needs.** [Set up your TV](tv.md) says which integration does what, and when you need ADB. Each part of the TV pop-up works with whatever Home Assistant knows about your TV:
 
 | For | Your TV needs |
 | --- | --- |

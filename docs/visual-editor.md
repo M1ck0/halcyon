@@ -57,7 +57,7 @@ The box is open while something is missing, and closed otherwise. What's missing
 | Camera with live video | That the camera streams. |
 | Any card that asks for one kind of device | That Home Assistant has one at all. |
 
-The Favourites card has its own notes, about [what each player can do](favorites.md#what-the-editor-tells-you).
+[Set up your TV](tv.md) explains the TV lines one by one. The Favourites card has its own notes, about [what each player can do](favorites.md#what-the-editor-tells-you).
 
 ## Simple and All settings
 
