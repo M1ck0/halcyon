@@ -6,9 +6,9 @@
 
 Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Assistant's own pages. Use all of it, or only the parts you like.
 
-<img src="docs/screenshots/hero.webp" width="600" alt="The Halcyon Home dashboard in the Glass theme">
+<a href="docs/dashboards/example-layouts.md"><img src="docs/screenshots/docs-home.webp" width="820" alt="Halcyon on a tablet and two phones: a heating dial, music and rooms in Glass, a phone's home page in Night, and an electric car charging"></a>
 
-*Halcyon Glass, dark. The screenshots come from a demo home with made-up devices.*
+*A [tablet](docs/dashboards/example-layouts.md#an-evening-tablet) and a [phone](docs/dashboards/example-layouts.md#a-phone-app) to copy. The screenshots come from a demo home with made-up devices.*
 
 **[Install](#install)** · [Documentation](docs/README.md) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
 
@@ -35,7 +35,7 @@ You need Home Assistant 2026.12 or newer.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
-Next: **[build the Home layout](docs/dashboards/home-layout.md)**, the dashboard at the top of this page, in about five minutes and without YAML.
+Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made dashboard, in about five minutes and without YAML.
 
 ## Find what you need
 
@@ -55,16 +55,20 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, the dashboard
 
 ## Build the dashboard you want
 
-The cards fit any layout. All four below use the same cards, in four different themes. [Example layouts](docs/dashboards/example-layouts.md) has the YAML for each.
+The cards fit any layout. All six below use only Halcyon cards and Home Assistant's own sections view. [Example layouts](docs/dashboards/example-layouts.md) has the YAML for each.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/layout-wall.webp" alt="A wall tablet layout in Tactile light"><br><b>Wall tablet</b>, Tactile light</td>
-<td width="50%"><img src="docs/screenshots/layout-phones.webp" alt="A phone layout in three themes"><br><b>Phone</b>, Tactile, Glass and Night</td>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#an-evening-tablet"><img src="docs/screenshots/layout-tablet-evening.webp" alt="Two tablet pages in Glass: the living room with music, and the car with the garage"></a><br><b>An evening tablet</b></td>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#a-phone-app"><img src="docs/screenshots/layout-phone-app.webp" alt="Four phone pages in Night: home, heating, music and the car"></a><br><b>A phone app</b></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/layout-rooms.webp" alt="A column for each room in Modern dark"><br><b>A column per room</b>, Modern dark</td>
-<td width="50%"><img src="docs/screenshots/layout-control.webp" alt="Energy, security and cameras in Night"><br><b>Energy, security and cameras</b>, Night</td>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#a-wall-tablet"><img src="docs/screenshots/layout-wall.webp" alt="A wall tablet layout in Tactile light"></a><br><b>A wall tablet</b></td>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#a-phone"><img src="docs/screenshots/layout-phones.webp" alt="A phone layout in three themes"></a><br><b>A phone</b></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#a-column-per-room"><img src="docs/screenshots/layout-rooms.webp" alt="A column for each room in Modern dark"></a><br><b>A column per room</b></td>
+<td width="50%"><a href="docs/dashboards/example-layouts.md#energy-security-and-cameras"><img src="docs/screenshots/layout-control.webp" alt="Energy, security and cameras in Night"></a><br><b>Energy, security and cameras</b></td>
 </tr>
 </table>
 
@@ -111,7 +115,7 @@ Your playlists, stations and albums as pictures. A tap asks which speaker plays 
 
 ## Ready-made dashboards
 
-Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** you'll find **Halcyon Home**, the one at the top of this page, and **Halcyon**, with a Room card for each area. Both fill themselves in from your areas and devices, so put your devices in areas first. **[Build the Home layout](docs/dashboards/home-layout.md)** goes through it step by step.
+Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** you'll find **Halcyon Home** and **Halcyon**, with a Room card for each area. Both fill themselves in from your areas and devices, so put your devices in areas first. **[Build the Home layout](docs/dashboards/home-layout.md)** goes through it step by step.
 
 ## Requirements
 
