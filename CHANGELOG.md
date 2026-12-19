@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- **Remote card:** at a narrow width, such as a phone's half-width column or the card editor's preview, the arrow pad stays round and the OK button stays a circle. The back, home and mute keys and the volume each get their own centred line, so nothing is cut off.
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
   - Lights, fans, numbers and locks can go in `rows`. A light keeps its bulb icon, and a lock locks or unlocks: it used to call `lock.toggle`, which doesn't exist.
