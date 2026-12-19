@@ -276,7 +276,7 @@ You don't need YAML for any of this. Every card's editor has a **Style** part wi
 
 ## The remote
 
-The remote card works with Android TV, Google TV, Apple TV, Roku, Samsung, Sony BRAVIA and LG webOS. Pick the TV's `remote` entity, and its `media_player` if you want what's playing and the volume. For any other remote, map the keys to your own commands:
+The remote card works with Android TV, Google TV, Apple TV, Roku, Samsung, Sony BRAVIA and LG webOS. Pick the TV's `remote` entity, and its `media_player` if you want what's playing and the volume. [Set up your TV](tv.md) says which integration to add for what, and the editor's [What this card needs](visual-editor.md#what-this-card-needs) box checks yours. For any other remote, map the keys to your own commands:
 
 ```yaml
 type: custom:halcyon-remote-card

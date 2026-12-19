@@ -213,6 +213,7 @@ popups:
     apps:                        # app tiles: an id, or {id, name, icon, logo, color}
       - {id: com.google.android.youtube.tv, name: YouTube, icon: mdi:youtube}
     now: sensor.tv_now_playing   # what an app plays, for the hero at the top
+    keyboard: remote.living_room_tv_remote  # optional: the Android TV Remote that types into the TV
   switch.camera_power:
     name: Outdoor camera
     icon: mdi:cctv
@@ -276,3 +277,19 @@ To see what Halcyon loaded, run `Halcyon.popup("vacuum.robot")` in the browser c
 ## From code and other cards
 
 An item in a card's `entities` can take `popup:` with the same options, a `fire-dom-event` can pass `halcyon_popup_options`, and code can call `Halcyon.popup("switch.camera_power", {name: "Outdoor camera"})`. The TV pop-up's colours follow `--halcyon-tv-1`, `--halcyon-tv-2`, `--halcyon-ok-1`, `--halcyon-ok-2`, `--halcyon-ok-ink` and `--halcyon-volume`; `apps_style: chips` keeps the apps as a row of chips.
+
+**Touchpad and keyboard.** Above a TV's remote, a switch turns the arrows into a touchpad: swipe to move, tap for OK, and hold your finger still near an edge after a swipe to keep moving that way. A swipe keeps to the direction it started in, and the keys go to the TV one at a time, in order. On a computer, click the pad and use the arrow keys, Enter for OK and Backspace for back. Each phone or browser remembers its own choice. `touchpad: false` leaves the switch out. The keyboard button types into the search box on the TV: pick the box with the remote, type, then Send, and Enter searches. `keyboard: remote.x` names the remote that types, and `keyboard: false` leaves the button out.
+
+<img src="screenshots/popup-touchpad.webp" width="280" alt="Swiping on the touchpad in the TV pop-up on a phone moves the selection through YouTube on the TV">
+
+**What your TV needs.** [Set up your TV](tv.md) says which integration does what, and when you need ADB. Each part of the TV pop-up works with whatever Home Assistant knows about your TV:
+
+| For | Your TV needs |
+| --- | --- |
+| Arrows, touchpad, OK, back and home | A remote entity: Android TV Remote, Sony BRAVIA, Apple TV, Roku or Samsung, or an LG webOS TV. Any other remote works with `commands`. |
+| Volume, mute and play/pause | The TV's media player, or the same remote. |
+| App tiles | Your own `apps`, or the remote's activity list (Android TV Remote and Roku list the apps themselves). |
+| Typing (the keyboard) | An Android or Google TV added with the [Android TV Remote](https://www.home-assistant.io/integrations/androidtv_remote/) integration, with *Enable IME* turned on in its options. Halcyon finds it when it is the TV's own remote or the only one in the TV's area. |
+| What's playing, with artwork | A media player that reports it, such as the TV's Google Cast entity (`media`), or your own `now` sensor. |
+
+On an Android or Google TV that isn't added with Android TV Remote (a Sony BRAVIA through its own integration, say), the keyboard button says what typing needs, and gives an admin a button to add the integration. Pairing shows a code on the TV.

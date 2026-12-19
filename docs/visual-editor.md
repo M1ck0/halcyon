@@ -38,6 +38,27 @@ At the bottom, **Show code editor** switches to YAML and back, and **Save** keep
 
 The editor takes its colours, corners and font from your Halcyon theme, so it looks at home in each one. The pictures on this page show it in Modern (light), Tactile and Mission.
 
+## What this card needs
+
+Some cards only do everything when something else is set up: an integration, a setting on the TV, or a permission on a phone. Those cards show a **What this card needs** box above the form. It checks your own devices, so it only lists what matters for the ones you picked:
+
+- A tick: it's there.
+- A warning sign: it's missing. The text says what to do. Where an integration would fix it, an admin gets a link that adds it in a new tab, and the box checks again when you come back.
+- An "i": good to know, or something Halcyon can't see from here, such as a permission on a phone, so check it yourself.
+
+The box is open while something is missing, and closed otherwise. What's missing doesn't stop you from saving: the rest of the card still works.
+
+| Card | What it checks |
+| --- | --- |
+| Remote, and the Adaptive card for a TV | A remote whose keys Halcyon knows (or your own `commands`), a media player for what's playing, and whether the TV answers when it works [over ADB](adb.md). On an Android TV added another way, it says that ADB can stay off. The Remote card also says when app buttons can't work; the Adaptive card says what typing needs. |
+| Adaptive card with Pi-hole parts | The Pi-hole integration. |
+| Welcome and Media, with a `now` sensor | That the sensor is there, and that ADB answers when the TV has it, since such a sensor is often read over ADB. |
+| People | A phone for each person, and location set to *Always* on it. |
+| Camera with live video | That the camera streams. |
+| Any card that asks for one kind of device | That Home Assistant has one at all. |
+
+[Set up your TV](tv.md) explains the TV lines one by one. The Favourites card has its own notes, about [what each player can do](favorites.md#what-the-editor-tells-you).
+
 ## Simple and All settings
 
 The editor opens in **Simple**. It shows the settings most people need, Style, and any part where you've already set something, so a new card asks for very little. Press **All settings** in the bar, or **Show all settings** under the form, to see everything the card can do. The editor remembers your choice in this browser.

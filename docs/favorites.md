@@ -107,7 +107,7 @@ A TV often shows up as several players in Home Assistant, one for each integrati
 
 The editor shows a note above the settings when a favourite needs something set up, or won't work on a player you picked. For example:
 
-- **A player works over ADB.** The Android Debug Bridge integration needs debugging switched on in the TV's developer options. The first time, the TV asks you to allow Home Assistant: tick **Always allow**. Never done this? [Setting up ADB](adb.md) walks you through it, from the TV's menus to the prompt.
+- **A player works over ADB.** The Android Debug Bridge integration needs debugging switched on in the TV's developer options. The first time, the TV asks you to allow Home Assistant: tick **Always allow**. Not sure you need it? See [Do I need ADB?](tv.md#do-i-need-adb) Never done this? [Setting up ADB](adb.md) walks you through it, from the TV's menus to the prompt.
 - **A player can't play or open apps.** Some players only show what's playing. Pick another player for that TV.
 - **A player can't do what a favourite asks.** Google Cast can't open Netflix, for example.
 

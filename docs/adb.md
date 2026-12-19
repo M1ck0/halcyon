@@ -2,7 +2,7 @@
 
 Some favourites and TV buttons in Halcyon work through **ADB** (Android Debug Bridge). ADB is a way for another device on your network, here Home Assistant, to send commands to an Android TV, a Google TV or a Fire TV: open an app, open a YouTube link, press a button.
 
-You only need this if the card's editor shows the note **Needs ADB**, or if you want links to open on a TV that has no other player that can do it. Many TVs work without it: see [Apps and TVs](favorites.md#apps-and-tvs).
+You only need this if the card's editor says so (**Needs ADB** on the Favourites card, or a missing **ADB debugging on the TV** under [What this card needs](visual-editor.md#what-this-card-needs)), or if you want links to open on a TV that has no other player that can do it. Many TVs work without it: see [Do I need ADB?](tv.md#do-i-need-adb)
 
 It takes about ten minutes and you do it once per TV.
 
@@ -96,6 +96,6 @@ ADB gives full control of the TV to every device you allowed. That's why the TV 
 - Only tick **Always allow** for a prompt you expected, right after you added the integration.
 - If you ever see the prompt when you didn't expect it, select **Deny**.
 - To take back every permission you gave, open Developer options and choose **Revoke USB debugging authorisations**. Home Assistant then has to be allowed again.
-- Switching debugging off stops ADB completely. The ADB player in Home Assistant then shows as unavailable until you switch it back on.
+- Switching debugging off stops ADB completely. The ADB player in Home Assistant then shows as unavailable until you switch it back on. The ADB remote always reads "unknown", so it can't tell you.
 
 If you'd rather not use ADB at all: on Android TV and Google TV, the **Android TV Remote** integration also opens apps and links, without developer options. See [Apps and TVs](favorites.md#apps-and-tvs) for what each kind of player can do.

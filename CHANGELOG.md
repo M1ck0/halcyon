@@ -4,6 +4,14 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ## Unreleased
 
+### Added
+
+- **TV pop-up:** a switch above the remote turns the arrows into a touchpad. Swipe to move, tap for OK, and hold near an edge after a swipe to keep moving. A swipe keeps to its direction, and keys reach the TV one at a time, in order. On a computer, the clicked pad takes the arrow keys. Each phone or browser remembers its choice; `touchpad: false` leaves the switch out.
+- **TV pop-up:** a keyboard that types into the search box on the TV, with Send, Enter and Delete. It needs the Android TV Remote integration, found by itself in the TV's area or named with `keyboard: remote.x`.
+- **TV pop-up:** on an Android or Google TV that can't type yet, the keyboard button says what typing needs and offers to add the Android TV Remote integration. The pop-up docs list what a TV needs for each part of the remote.
+- **Card editor:** a **What this card needs** box above the form says what a card needs to do everything, checked against your own devices: a TV remote Halcyon knows, ADB debugging, the Android TV Remote integration for typing, Pi-hole, a phone and its location permission for people, or a camera that streams. Admins get a link to add a missing integration.
+- **New guide: [Set up your TV](docs/tv.md).** Which integration to add for the arrows, apps, typing and what's playing, when you need ADB, what a `now` sensor holds, and what the editor checks.
+
 ### Fixed
 
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
@@ -16,6 +24,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
   - A tile's words that don't fit one line, such as "Cottons 40°", wrap to a second line before they are cut off.
   - A pin or reading with `format: short` and a unit reads "7.4 kW", not "7.4kW".
 - A Halcyon Home or Halcyon dashboard no longer shows "Timeout waiting for strategy element ll-strategy-dashboard-halcyon-home to be registered" on a slow first load. Home Assistant waits only 5 seconds for a dashboard layout, and the layouts were in the large cards file; they're now registered at once from a small file and wait for the cards.
+- **Remote card and TV pop-up:** the arrows, OK and mute work on a TV whose remote comes from the Android Debug Bridge integration. They sent key names that integration doesn't know, so nothing happened.
 - An on switch in Home Assistant's own pages and dialogs shows its knob in every theme. In Mono light it was a plain black pill, and in Tactile the knob was nearly the colour of the track; the knob is now the theme's ink on the accent, also on hover and focus.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 

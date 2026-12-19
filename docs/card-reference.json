@@ -316,10 +316,12 @@
    "more_settings": [
     "close",
     "entities",
+    "keyboard",
     "pins",
     "rows_title",
     "status",
-    "status_title"
+    "status_title",
+    "touchpad"
    ],
    "example": {
     "type": "custom:halcyon-adaptive-card"

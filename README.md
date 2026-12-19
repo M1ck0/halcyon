@@ -89,10 +89,11 @@ Reference and making it your own:
 
 | Guide | What's in it |
 | --- | --- |
-| [The visual editor](docs/visual-editor.md) | Every card's form: Simple and All settings, click the card to find a setting, preview states, Style, and what each card has |
+| [The visual editor](docs/visual-editor.md) | Every card's form: Simple and All settings, what a card needs, click the card to find a setting, preview states, Style, and what each card has |
 | [The six-device card](docs/devices-card.md) | The All devices card from the Home layout, option by option |
 | [The Adaptive card](docs/device-panels.md) | One card for any device: what it picks, how to change it, your own picture, your own actions, and its editor |
 | [The Favourites card](docs/favorites.md) | Your favourite music as pictures, played on the speaker you pick |
+| [Set up your TV](docs/tv.md) | Which integration to add for the arrows, apps, typing and what's playing, and when you need ADB |
 | [The Halcyon pop-up](docs/popup.md) | Turning it on, and pop-ups of your own |
 | [Phones](docs/phones.md) | Tabs at the bottom, an app-like layout without the top bar, and the welcome card's phone header |
 | [Make your own](docs/customise.md) | Your own theme, your own card, and changing Halcyon itself |
