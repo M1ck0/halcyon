@@ -1059,7 +1059,7 @@
       .npl { grid-area:play; margin-top:12px; gap:6px; } .npl .bar { height:4px; } .npl .bar i::after { width:12px; height:12px; margin-top:-6px; } .tm { font-size:12px; }
       .np .tc { width:44px; height:44px; --mdc-icon-size:22px; } .np .tc.big { width:56px; height:56px; --mdc-icon-size:30px; }
       .np .ctl { justify-content:space-between; } .np .tc.sm { display:none; } .np .phv { display:grid; background:transparent; }
-      .npr, .npt { display:none; } .np.open { overflow:auto; } .np.open .npr { display:flex; flex-direction:column; align-items:center; }
+      .npr, .npt { display:none; } .np.open .npr { display:flex; flex-direction:column; align-items:center; }
     }
   `;
 
@@ -3378,8 +3378,8 @@
         ${playing ? `<div class="np">${a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : `<span class="art"><ha-icon icon="mdi:play-box-outline"></ha-icon></span>`}
           <span class="tx"><b>${esc(a.media_title)}</b><small class="muted">${esc(ep)}</small></span>
           ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? "Pause" : "Play", "pp")}</div>` : ""}
-        <div class="pad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
-          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>
+        <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
+          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div></div>
         <div class="row">${k("back", "mdi:arrow-left", "Back")}${k("home", "mdi:home-outline", "Home")}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-mute", "Mute")}
           <span class="vol">${k("vol_down", "mdi:minus", "Volume down")}<ha-icon icon="mdi:volume-high"></ha-icon>${k("vol_up", "mdi:plus", "Volume up")}</span></div>
         ${list.length ? `<div class="apps">${list.map((x) => `<button data-act="app" data-app="${esc(x)}" class="${x === app ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
@@ -3400,17 +3400,23 @@
     .np { padding:8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .np img, .np .art { width:40px; height:40px; flex:none; border-radius:calc(10px * var(--halcyon-round, 1)); object-fit:cover; display:grid; place-items:center; background:rgba(127,127,127,.18); }
     .np b { font-size:14px; } .np .k { width:40px; height:40px; }
-    .pad { flex:1; min-height:0; align-self:center; aspect-ratio:1; max-height:240px; max-width:100%; display:grid; grid-template:repeat(3, 1fr) / repeat(3, 1fr);
+    /* the pad stays round: it takes the room the rest leaves (its frame) and is as big as the frame's shorter side, up to 240px */
+    .padw { flex:1; min-height:100px; container-type:size; display:grid; place-items:center; }
+    .pad { width:min(100cqw, 100cqh, 240px); height:min(100cqw, 100cqh, 240px); display:grid; grid-template:repeat(3, 1fr) / repeat(3, 1fr);
       border-radius:50%; background:color-mix(in srgb, currentColor 7%, var(--halcyon-surface-2, transparent)); box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 10%, transparent); --mdc-icon-size:30px; }
     .pad .u { grid-area:1/2; } .pad .l { grid-area:2/1; } .pad .r { grid-area:2/3; } .pad .d { grid-area:3/2; }
     .pad .k { border-radius:50%; display:grid; place-items:center; }
     .ok { grid-area:2/2; place-self:center; width:88%; height:88%; margin:0; padding:0; border-radius:50%; display:grid; place-items:center; text-align:center; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-size:15px; background:var(--halcyon-surface, var(--card-background-color)); box-shadow:var(--halcyon-tile-shadow, 0 2px 10px rgba(0,0,0,.12)); }
-    .row { display:flex; align-items:center; gap:8px; }
+    .row { display:flex; align-items:center; gap:8px; } .row > .k, .vol { flex:none; }
     .row > .k { width:44px; height:44px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .vol { margin-left:auto; display:flex; align-items:center; gap:4px; height:44px; padding:0 4px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:18px; }
     .vol .k { width:40px; height:40px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; } .vol > ha-icon { opacity:.6; }
+    /* a narrow card (a phone's half width): the keys and the volume each get a centred line */
+    @container (max-width: 300px) { .row { flex-wrap:wrap; justify-content:center; row-gap:10px; } .vol { margin-left:0; } }
+    /* a very narrow one (half a phone in the editor's preview): less space around, so the three keys stay on one line */
+    @container (max-width: 200px) { .rm { padding:calc(14px * var(--halcyon-pad, 1)); gap:10px; } .row { gap:6px; row-gap:8px; } .row > .k { width:36px; height:36px; } }
     .k:hover, .ok:hover, .apps button:hover { filter:brightness(1.12); } .k:active, .ok:active { transform:scale(.94); }
-    .apps { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .apps::-webkit-scrollbar { display:none; }
+    .apps { flex:none; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .apps::-webkit-scrollbar { display:none; }
     .apps button { flex:none; padding:7px 12px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; border:var(--halcyon-line-width, 1px) solid color-mix(in srgb, currentColor 16%, transparent); }
     .apps button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); border-color:transparent; }
     .empty { padding:24px; }

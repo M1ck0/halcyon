@@ -287,6 +287,14 @@ commands:
   home: { service: script.tv_home }
 ```
 
+The card fits the space it gets:
+
+- **Narrower than 300px**, such as half a phone's width, the volume moves to a line of its own under back, home and mute. Under 200px everything sits a little closer together.
+- **Shorter than 380px**, what's playing and the app buttons are left out.
+- The arrow pad stays round at any size, up to 240px.
+
+By default the card takes half a section's width. On a phone, give it the full width in the editor's **Layout** tab for bigger buttons.
+
 ## Weather videos
 
 The weather card plays a short silent loop that matches the sky: sun, a few clouds, overcast, rain, snow, fog, wind and a clear night, with night versions after dark. Storms add a lightning flash. While a video loads, or when a phone's battery saver stops videos, you see a still from the same clip. With "reduce motion" turned on in your system settings you only see the still. `video: false` brings back the drawn sky, and `videos` swaps any clip for your own:

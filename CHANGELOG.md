@@ -14,6 +14,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 ### Fixed
 
+- **Remote card:** at a narrow width, such as a phone's half-width column or the card editor's preview, the arrow pad stays round and the OK button stays a circle. The back, home and mute keys and the volume each get their own centred line, so nothing is cut off.
 - A pop-up whose `look` sets `corners` now has those corners, so it is as round as its card. Before, every pop-up kept the theme's dialog corners.
 - **Adaptive card:**
   - Lights, fans, numbers and locks can go in `rows`. A light keeps its bulb icon, and a lock locks or unlocks: it used to call `lock.toggle`, which doesn't exist.
@@ -26,6 +27,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 - A Halcyon Home or Halcyon dashboard no longer shows "Timeout waiting for strategy element ll-strategy-dashboard-halcyon-home to be registered" on a slow first load. Home Assistant waits only 5 seconds for a dashboard layout, and the layouts were in the large cards file; they're now registered at once from a small file and wait for the cards.
 - **Remote card and TV pop-up:** the arrows, OK and mute work on a TV whose remote comes from the Android Debug Bridge integration. They sent key names that integration doesn't know, so nothing happened.
 - An on switch in Home Assistant's own pages and dialogs shows its knob in every theme. In Mono light it was a plain black pill, and in Tactile the knob was nearly the colour of the track; the knob is now the theme's ink on the accent, also on hover and focus.
+- **Welcome card:** on a phone, the player with its remote open no longer scrolls inside itself, down to an empty strip of its blurred background. A swipe on it scrolls the page.
 - The browser console no longer says a card doesn't know `look` or `colors`. Both always worked; the spelling check just didn't list them.
 
 ### Docs
