@@ -183,6 +183,8 @@ partial-panel-resolver > :not(ha-panel-lovelace, ha-panel-energy) {
 
 /*@ hass-subpage */
 :host { background: transparent !important; }
+/* Phones: room for the bottom bar, on a page opened from a dashboard's bell (halcyon-ui.js sets the space) */
+.content::after { content: ""; display: block; height: var(--halcyon-nav-space, 0px); }
 .toolbar { background: transparent !important; border-bottom: 0 !important; }
 .main-title { font-size: 21px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; letter-spacing: -.015em; color: var(--primary-text-color) !important; }
 ha-icon-button-arrow-prev, ::slotted([slot=toolbar-icon]) { --mdc-icon-button-size: 40px; --mdc-icon-size: 20px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-text-2); background: var(--halcyon-surface); box-shadow: inset 0 0 0 1px var(--halcyon-line); }

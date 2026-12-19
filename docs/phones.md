@@ -26,6 +26,8 @@ views: ...
 
 The bar only shows while a Halcyon theme is on the page. Halcyon remembers the views on each device, so on the next load the top bar stays hidden from the first frame. While you edit the dashboard, the top bar comes back, so **Done** and the menu stay in reach.
 
+The bar also stays on the page the welcome card's `bell` opens, so one tap takes you back. Other Settings pages don't have it.
+
 ## The welcome card on a phone
 
 Without the top bar, the welcome card can take over its job. `phone_head` adds the date, greeting, theme menu, a bell and your initials above the card, and `phone_now` swaps the greeting for a "now" card while nothing plays:
