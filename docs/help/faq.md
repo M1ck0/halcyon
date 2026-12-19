@@ -30,7 +30,7 @@ Yes. Each person picks a style, light or dark, and gradients on or off from the 
 
 ## Can a wall tablet have its own look?
 
-Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons.
+Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons, or choose **Hide the header buttons** in the theme menu to hide only the buttons.
 
 ## Which Home Assistant versions and browsers does it need?
 
