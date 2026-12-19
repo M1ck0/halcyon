@@ -1058,7 +1058,7 @@
       .npl { grid-area:play; margin-top:12px; gap:6px; } .npl .bar { height:4px; } .npl .bar i::after { width:12px; height:12px; margin-top:-6px; } .tm { font-size:12px; }
       .np .tc { width:44px; height:44px; --mdc-icon-size:22px; } .np .tc.big { width:56px; height:56px; --mdc-icon-size:30px; }
       .np .ctl { justify-content:space-between; } .np .tc.sm { display:none; } .np .phv { display:grid; background:transparent; }
-      .npr, .npt { display:none; } .np.open { overflow:auto; } .np.open .npr { display:flex; flex-direction:column; align-items:center; }
+      .npr, .npt { display:none; } .np.open .npr { display:flex; flex-direction:column; align-items:center; }
     }
   `;
 
