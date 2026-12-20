@@ -75,7 +75,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
 | Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
-| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. |
+| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. A `ring` piece shows progress toward a goal or a timer since a start; a `stages` piece shows text by stage. |
 | Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |

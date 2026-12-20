@@ -467,6 +467,23 @@
     "canvas.bad": "This piece could not be drawn: {error}",
     "canvas.button": "Button",
     "canvas.slider": "Slider",
+    "canvas.hours": "{n} h",
+    "canvas.minutes": "{n} min",
+    "canvas.hours_minutes": "{h} h {m} min",
+    "canvas.ring_to_go": "{time} to go",
+    "canvas.ring_extra": "{time} past the goal",
+    "canvas.ring_until": "until {time}",
+    "canvas.ring_up": "Time is up",
+    "canvas.ring_of": "of {goal}",
+    "canvas.ring_idle": "Not running",
+    "canvas.stage_now": "Now, {time} in",
+    "canvas.stage_now_at": "Now, at {value}",
+    "canvas.stage_in": "In {time}",
+    "canvas.stage_span": "{from} to {to}",
+    "canvas.stage_from": "From {from}",
+    "canvas.stage_back": "Back to now",
+    "canvas.stage_source": "Source",
+    "canvas.stages_none": "No stages yet",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8209,7 +8226,23 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info" };
+  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info" };
+  // Rings and stages count a number, or the time since something started. When it started: a date and time helper, a
+  // timestamp sensor, or when anything else last changed (a switch turned on). A time-only helper is today at that time,
+  // or yesterday if that is still to come
+  const cvSince = (s) => {
+    if (!s) return null; const a = s.attributes || {};
+    if (a.has_date === false && Number.isFinite(a.timestamp)) { const d = new Date(); d.setHours(0, 0, 0, 0); let t = d.getTime() + a.timestamp * 1000; if (t > Date.now()) t -= 864e5; return t; }
+    if (Number.isFinite(a.timestamp) && a.timestamp > 0) return a.timestamp * 1000;
+    // a date helper or a time sensor without a time is not running; anything else counts from when it last changed
+    const t = Date.parse(s.state); return Number.isFinite(t) ? t : /^(input_datetime|sensor|datetime)\./.test(s.entity_id) ? null : Date.parse(s.last_changed) || null;
+  };
+  const CV_STILL = ["off", "unavailable", "unknown", "idle", "paused", "stopped", "closed", "not_home"]; // a `running` entity in one of these doesn't count
+  const cvDur = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)), h = Math.floor(m / 60);
+    return h && m % 60 ? say("canvas.hours_minutes", { h, m: m % 60 }) : h ? say("canvas.hours", { n: h }) : say("canvas.minutes", { n: m }); };
+  const cvClock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [`${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}`, String(t % 60).padStart(2, "0")]; };
+  // a stage list as given: only stages with a number to start from, in order
+  const cvStages = (p) => (Array.isArray(p?.stages) ? p.stages : []).filter((x) => isObj(x) && Number.isFinite(num(x.from))).sort((a, b) => num(a.from) - num(b.from));
   // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
   const CV_PARTS = [["head", "Name and status"], ["target", "Temperature dial"], ["tiles", "Readings"], ["modes", "Modes"], ["presets", "Presets"], ["speed", "Speed"], ["actions", "Buttons"],
     ["now", "Now playing"], ["remote", "Remote control"], ["apps", "Apps"], ["speakers", "Speakers"], ["chart", "Graph"], ["options", "Settings"], ["alert", "Alerts"], ["status", "Status"], ["hint", "Hint"]];
@@ -8250,17 +8283,19 @@
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
-    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
+    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock") ? new Date().toTimeString().slice(0, 5) : "";
-      return clock + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
       super.hass = h;
       // graphs load their history every five minutes; a clock looks again every 20 s
       const t = Date.now(), ids = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.entity).map((p) => `${p.entity}|${num(p.hours, 24)}`))];
       if (ids.join() !== this._gk || !this._gat || t - this._gat > 300000) { this._gk = ids.join(); this._gat = t; for (const k of ids) this._load(k); }
+      // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
+      if (!this._tk && this._timed().length) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
       if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
     }
     async _load(k) {
@@ -8272,7 +8307,83 @@
       } catch { (this._pts ||= {})[k] = []; }
       this._paint();
     }
-    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); this._tick = null; }
+    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); this._tick = this._tk = null; }
+    // a number: as given, a number entity's state, or a template's answer
+    _n(v) {
+      if (v == null || v === "") return NaN; if (typeof v === "number") return v;
+      const t = String(v).trim(); if (/\{[{%]/.test(t)) return num(this._text(t));
+      return /^[a-z_]+\.\w+$/.test(t) ? num(this._s(t)?.state) : num(t);
+    }
+    // where a ring or stages piece is: { v, goal, time (counting hours), ms, idle (not running), unit, min }
+    _prog(p) {
+      const goal = this._n(p.goal);
+      if (p.since != null) {
+        const run = !p.running || !CV_STILL.includes(this._s(p.running)?.state ?? "off"), t0 = run && p.since ? cvSince(this._s(p.since)) : null;
+        if (!t0) return { time: true, idle: true, v: 0, goal, unit: "h" };
+        const ms = Math.max(0, Date.now() - t0); return { time: true, ms, v: ms / 36e5, goal, t0, unit: "h" };
+      }
+      const s = this._s(p.entity), v = num(s?.state), min = Number.isFinite(this._n(p.min)) ? this._n(p.min) : num(s?.attributes?.min, 0);
+      return { v, min, goal: Number.isFinite(goal) ? goal : num(s?.attributes?.max, 100), idle: !Number.isFinite(v), unit: p.unit ?? s?.attributes?.unit_of_measurement ?? "" };
+    }
+    _timed() { return (this._c?.pieces || []).map((p, i) => [p, i]).filter(([p]) => (p?.type === "ring" || p?.type === "stages") && p.since != null); }
+    // what changes the drawing of a timed piece, as opposed to its numbers: running or not, the goal reached, the stage
+    _coarse() {
+      return this._ck = this._timed().map(([p, i]) => { const g = this._prog(p);
+        return g.idle ? "i" : p.type === "ring" ? (g.v >= g.goal ? "d" : "r") : cvStages(p).reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0) + "/" + (this._spick?.[i] ?? ""); }).join();
+    }
+    // the numbers of the timed pieces, without drawing the card again
+    _live() {
+      const r = this.shadowRoot; if (!r) return;
+      for (const [p, i] of this._timed()) {
+        const el = r.querySelector(`.p${i}`); if (!el) continue;
+        if (p.type === "ring") { const n = this._ringNow(p);
+          const v = el.querySelector(".rv"); if (v && v.dataset.v !== n.main + n.small) { v.dataset.v = n.main + n.small; v.innerHTML = `${esc(n.main)}${n.small ? `<small>${esc(n.small)}</small>` : ""}`; }
+          const sub = el.querySelector(".rs"); if (sub && sub.textContent !== n.sub) sub.textContent = n.sub;
+          el.querySelector(".ar")?.setAttribute("stroke-dashoffset", (100 - n.pct).toFixed(2)); }
+        else { const g = this._prog(p), list = cvStages(p);
+          el.querySelectorAll(".sb u").forEach((u, n) => { u.style.width = `${this._fill(g, list, n)}%`; });
+          const w = el.querySelector(".sw[data-now]"); if (w) { const t = say("canvas.stage_now", { time: cvDur(g.ms) }); if (w.textContent !== t) w.textContent = t; } }
+      }
+    }
+    // a ring's numbers: the big one (and its seconds), the line under it, and how full it is
+    _ringNow(p) {
+      const g = this._prog(p), goal = g.goal > 0 ? g.goal : g.time ? 16 : 100, down = p.count === "down", secs = p.seconds !== false;
+      if (g.time) {
+        if (g.idle) return { main: say("canvas.hours", { n: fmt(goal, goal % 1 ? 1 : 0) }), small: "", sub: say("canvas.ring_idle"), pct: 0, idle: true };
+        const span = goal * 36e5, left = span - g.ms, [a, b] = cvClock(down ? left : g.ms), done = g.ms >= span;
+        const sub = p.text != null ? this._text(p.text) : down ? (left > 0 ? say("canvas.ring_until", { time: new Date(g.t0 + span).toLocaleTimeString(this._h?.locale?.language || undefined, hm(this._h)) }) : say("canvas.ring_up"))
+          : done ? say("canvas.ring_extra", { time: cvDur(-left) }) : say("canvas.ring_to_go", { time: cvDur(left) });
+        return { main: a, small: secs ? b : "", sub, pct: Math.min(100, Math.max(0, ((down ? left : g.ms) / span) * 100)), done };
+      }
+      const span = goal - g.min, pct = span > 0 ? Math.min(100, Math.max(0, ((g.v - g.min) / span) * 100)) : 0, u = String(g.unit || "").trim();
+      return { main: g.idle ? "–" : fmt(g.v, num(p.precision, Math.abs(g.v) < 10 && g.v % 1 ? 1 : 0)), small: u, sub: p.text != null ? this._text(p.text) : say("canvas.ring_of", { goal: `${fmt(goal)}${u === "%" ? "" : " "}${u}` }), pct, done: !g.idle && g.v >= goal, idle: g.idle };
+    }
+    // how full stage n's part of the bar is, in percent
+    _fill(g, list, n) { if (g.idle) return 0; const a = num(list[n].from), b = list[n + 1] ? num(list[n + 1].from) : null;
+      return b == null ? (g.v >= a ? 100 : 0) : Math.round(Math.min(1, Math.max(0, (g.v - a) / (b - a))) * 1000) / 10; }
+    _ring(p, i, name) {
+      const n = this._ringNow(p), goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
+      const marks = (Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m : { at: m })).filter((m) => num(m.at) > 0 && num(m.at) / goal < 0.97).map((m) => {
+        const a = (num(m.at) / goal) * 2 * Math.PI, past = !n.idle && this._prog(p).v >= num(m.at);
+        return `<span class="mk${past ? " in" : ""}" style="left:${(50 + Math.sin(a) * 42).toFixed(2)}%; top:${(50 - Math.cos(a) * 42).toFixed(2)}%"${m.name ? ` title="${esc(m.name)}"` : ""}>${m.icon ? `<ha-icon icon="${esc(m.icon)}"></ha-icon>` : ""}</span>`; }).join("");
+      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}" style="--done:${esc(done)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
+        <circle class="ar" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/></svg>${marks}
+        <div class="rc">${name ? `<span class="rl">${name}</span>` : ""}<b class="rv" role="timer" data-v="${esc(n.main + n.small)}">${esc(n.main)}${n.small ? `<small>${esc(n.small)}</small>` : ""}</b><span class="rs">${esc(n.sub)}</span></div></div>`;
+    }
+    _stageBox(p, i) {
+      const list = cvStages(p); if (!list.length) return `<span class="muted gw">${say("canvas.stages_none")}</span>`;
+      const g = this._prog(p), cur = g.idle ? -1 : list.reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0), k = this._spick?.[i] ?? Math.max(0, cur), s = list[k], nx = list[k + 1];
+      const u = g.time ? "h" : String(g.unit || "").trim(), at = (v) => `${fmt(num(v), num(v) % 1 ? 1 : 0)}${u ? `${u === "%" ? "" : " "}${u}` : ""}`;
+      const span = nx ? say("canvas.stage_span", { from: at(s.from), to: at(nx.from) }) : say("canvas.stage_from", { from: at(s.from) });
+      const now = k === cur, when = now ? (g.time ? say("canvas.stage_now", { time: cvDur(g.ms) }) : say("canvas.stage_now_at", { value: at(g.v) })) : k > cur && cur >= 0 && g.time ? say("canvas.stage_in", { time: cvDur((num(s.from) - g.v) * 36e5) }) : span;
+      const url = typeof s.url === "string" && /^https:\/\//.test(s.url) ? s.url : "", src = s.source || (url ? url.replace(/^https:\/\/(www\.)?([^/]+).*/, "$2") : "");
+      const note = p.note ? this._text(p.note) : "";
+      return `<div class="sx"><div class="sm"><span class="si${now ? " now" : ""}"><ha-icon icon="${esc(s.icon || "mdi:circle-medium")}"></ha-icon></span>
+        <div class="stx" aria-live="polite"><span class="sw${now ? " now" : ""}"${now && g.time ? " data-now" : ""}>${esc(when)}</span>${s.name ? `<b>${esc(s.name)}</b>` : ""}${s.text ? `<p>${esc(this._text(s.text))}</p>` : ""}</div>
+        ${this._spick?.[i] != null && cur >= 0 ? `<button class="sbk" data-act="stage" data-s="now">${say("canvas.stage_back")}</button>` : ""}</div>
+        <div class="sb" style="--n:${list.length}">${list.map((x, n) => `<button data-act="stage" data-s="${n}" aria-pressed="${n === k}" title="${esc(x.name || "")}" class="${n === cur ? "cur" : ""}${n === k ? " sel" : ""}"><i><u style="width:${this._fill(g, list, n)}%"></u></i><small>${esc(fmt(num(x.from), num(x.from) % 1 ? 1 : 0))}<span class="su">${u ? `${u === "%" ? "" : " "}${esc(u)}` : ""}</span></small></button>`).join("")}</div>
+        ${src || note ? `<p class="sn2">${src ? `${say("canvas.stage_source")}: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(src)}</a>` : esc(src)}. ` : ""}${esc(note)}</p>` : ""}</div>`;
+    }
     // a click on the card in Home Assistant's edit dialog opens the studio at that piece
     _editPick(ev) {
       if (!this.hasAttribute("hx-pick") && !inPreview(this)) return;
@@ -8312,7 +8423,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col ? (["button", "slider"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col ? (["button", "slider", "ring", "stages"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         bgc ? `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
         rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
@@ -8320,7 +8431,7 @@
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card"].includes(t);
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages"].includes(t);
       const name = esc(p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
@@ -8358,6 +8469,8 @@
         const d = new Date(), time = d.toLocaleTimeString(this._h?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit", ...(p.hours24 != null ? { hour12: !p.hours24 } : {}) }), date = d.toLocaleDateString(this._h?.locale?.language || undefined, { weekday: "long", day: "numeric", month: "long" });
         body = `<div class="ck">${p.show !== "date" ? `<b class="v">${esc(time)}</b>` : ""}${p.show !== "time" ? `<span class="${p.show === "date" ? "tx" : "muted l"}">${esc(date)}</span>` : ""}</div>`;
       }
+      else if (t === "ring") body = this._ring(p, i, name);
+      else if (t === "stages") body = this._stageBox(p, i);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
@@ -8369,13 +8482,16 @@
       return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}">`;
     }
     _act(act, el) {
+      // a stage on a stages piece: show what it says, or go back to the one it is in now
+      if (act === "stage") { const i = +el.closest(".pc")?.dataset.i, v = el.dataset.s; this._spick ||= {}; if (v === "now") delete this._spick[i]; else this._spick[i] = +v; this._paint();
+        this.shadowRoot.querySelector(`.p${i} .sb .sel`)?.focus({ preventScroll: true }); return; }
       if (act !== "piece" || this._studio) return;
       const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
       const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
       // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
       if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
-      this._hassAction({ ...a, entity: a.entity || p.entity });
+      this._hassAction({ ...a, entity: a.entity || p.entity || p.since });
     }
     _change(ev) {
       const el = ev.target; if (!el?.dataset?.slide || this._studio) return;
@@ -8479,6 +8595,39 @@
     .sl.up input::-webkit-slider-thumb { width:60%; height:6px; } .sl.up .sn { left:50%; top:auto; bottom:10px; transform:translateX(-50%); max-width:90%; } .sl.up .sv { left:50%; right:auto; top:12px; transform:translateX(-50%); }
     .gr.nofill .a { display:none; } .gr.lw-s .ln { stroke-width:1.2; } .gr.lw-l .ln { stroke-width:3.5; }
     .slot > * { display:block; } .pn { padding:12px; font-size:13px; text-align:center; }
+    /* ring: a progress ring that fills toward a goal, with marks on it */
+    .k-ring { justify-content:center; }
+    .rg { position:relative; width:min(100cqw, 100cqh); aspect-ratio:1; margin:auto; container-type:inline-size; --on:var(--halcyon-accent, var(--primary-color)); }
+    .rg.done { --on:var(--done); }
+    .rg svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; } .rg circle { fill:none; stroke-width:calc(7px * var(--k)); }
+    .rg .tr { stroke:color-mix(in srgb, currentColor 10%, transparent); } .rg .ar { stroke:var(--on); stroke-linecap:round; transition:stroke-dashoffset .9s linear, stroke .4s; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--on) 45%, transparent)); }
+    .rg.idle .ar { opacity:0; }
+    .rg .mk { position:absolute; width:12cqw; height:12cqw; max-width:34px; max-height:34px; transform:translate(-50%, -50%); border-radius:50%; display:grid; place-items:center; --mdc-icon-size:min(6cqw, 17px);
+      color:var(--halcyon-muted, var(--secondary-text-color)); background:var(--halcyon-surface-2, rgba(127,127,127,.2)); box-shadow:0 0 0 3px var(--ha-card-background, var(--card-background-color, #1c1c1c)); }
+    .rg .mk.in { background:var(--on); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .rc { position:absolute; inset:16%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2cqw; text-align:center; }
+    .rl { font-size:calc(6.5cqw * var(--k)); font-weight:calc(560 + var(--halcyon-weight-shift, 0)); color:var(--on); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rv { font-size:calc(17cqw * var(--k)); line-height:1; font-weight:calc(680 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap; }
+    .rv small { font-size:.42em; font-weight:calc(560 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); margin-left:.12em; letter-spacing:0; }
+    .rs { font-size:calc(5.6cqw * var(--k)); line-height:1.3; color:var(--halcyon-muted, var(--secondary-text-color)); text-wrap:balance; }
+    /* stages: what the stage you are in says, and a bar of all of them that fills as you go */
+    .k-stages { align-items:stretch; }
+    .sx { display:flex; flex-direction:column; gap:12px; width:100%; height:100%; min-height:0; }
+    .sm { display:flex; gap:14px; align-items:flex-start; flex:1; min-height:0; overflow:auto; scrollbar-width:none; }
+    .si { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; }
+    .si.now { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .stx { display:grid; gap:4px; min-width:0; flex:1; } .sw { font-size:calc(14px * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); } .sw.now { color:var(--halcyon-accent, var(--primary-color)); font-weight:calc(560 + var(--halcyon-weight-shift, 0)); }
+    .stx b { font-size:calc(20px * var(--k)); line-height:1.25; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); } .stx p { margin:0; font-size:calc(15px * var(--k)); line-height:1.5; max-width:64ch; text-wrap:pretty; }
+    .sbk { flex:none; font:inherit; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0; cursor:pointer; }
+    .sb { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:5px; flex:none; }
+    .sb button { font:inherit; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0 0; display:grid; gap:7px; justify-items:center; min-height:40px; cursor:pointer; border-radius:8px; }
+    .sb i { position:relative; display:block; width:100%; height:7px; border-radius:99px; overflow:hidden; background:color-mix(in srgb, currentColor 22%, transparent); }
+    .sb u { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, transparent); } .sb .cur u { background:var(--halcyon-accent, var(--primary-color)); }
+    .sb small { font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; } .sb .sel small { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(640 + var(--halcyon-weight-shift, 0)); }
+    .sb button:focus-visible, .sbk:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .sn2 { margin:0; flex:none; font-size:12.5px; line-height:1.5; color:var(--halcyon-muted, var(--secondary-text-color)); } .sn2 a { color:inherit; text-underline-offset:3px; }
+    @container (max-width: 420px) { .sb .su { display:none; } .sb { gap:3px; } }
+    @media (prefers-reduced-motion: reduce) { .rg .ar { transition:none; } }
   `;
 
   // What halcyon-editor.js uses of this file

@@ -797,6 +797,24 @@ test("Canvas card: a background picture takes no room", () => {
   const el = canvas([{ type: "picture", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", card_background: true }, { type: "name", text: "Garden" }]);
   find(el, ".cbg img"); if (el.shadowRoot.querySelectorAll(".pc").length !== 1) fail("the picture is also a piece"); reads(el, ".k-name", "Garden");
 });
+test("Canvas card: a ring fills toward its goal", () => {
+  const el = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10 }]);
+  reads(el, ".rv", "21"); reads(el, ".rs", "of 30"); const off = +find(el, ".ar").getAttribute("stroke-dashoffset");
+  if (Math.abs(off - (100 - 57)) > 0.5) fail(`it is ${100 - off}% full, not 57%`);
+});
+test("Canvas card: a ring counts the time since something turned on, and stops when it is off", () => {
+  reads(canvas([{ type: "ring", since: "input_boolean.guests", goal: 1, seconds: false }]), ".rc", "0:20", "40 min to go");
+  reads(canvas([{ type: "ring", since: "input_boolean.guests", goal: 0.25, count: "down" }]), ".rg.done .rs", "Time is up");
+  reads(canvas([{ type: "ring", since: "switch.kettle", running: "switch.kettle", goal: 2 }]), ".rg.idle .rs", "Not running");
+});
+test("Canvas card: stages show the one it is in, and a tap shows another without calling anything", () => {
+  const stages = [{ from: 0, name: "Cold", text: "Put a jumper on." }, { from: 20, name: "Nice", text: "Just right." }, { from: 25, name: "Hot", text: "Open a window." }];
+  const el = canvas([{ type: "stages", entity: "sensor.temperature", stages }]);
+  reads(el, ".stx", "Now, at 21.4", "Nice", "Just right.");
+  tap(el, '[data-s="2"]'); reads(el, ".stx", "From 25", "Hot"); reads(el, ".sbk", "Back to now");
+  tap(el, ".sbk"); reads(el, ".stx", "Nice"); called();
+  const fill = find(el, '[data-s="1"] u').style.width; if (fill !== "28%") fail(`the stage it is in is ${fill} full, not 28%`);
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them

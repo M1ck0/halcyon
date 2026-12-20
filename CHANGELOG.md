@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Canvas card: Ring and Stages pieces.** A **Ring** fills toward a goal. It counts a number, such as a battery, or the time since something started, such as a fast or a wash, with hours, minutes and seconds, how long is left, marks along the ring and a colour for when it reaches the goal. It can count down too. A **Stages** piece shows what the stage you are in says, with an icon and a source link, under a bar of all the stages that fills as time or the number goes on. Tap a stage to read it. Both have their own settings in the editor. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+
 ### Fixed
 
 - **Modes card, `style: chips`:** `look.corners` and `look.roundness` now change the pills. Before, nothing in the card could show them: the pills were always fully round and there is no panel. `corners` is now each pill's radius in px and `roundness` scales it; a pill's ends are fully round at 19 px and above. See [A row of pills for a phone](docs/cards/modes.md#a-row-of-pills-for-a-phone).

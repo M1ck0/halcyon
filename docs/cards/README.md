@@ -21,7 +21,7 @@ Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |
-| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs and pictures where you want them |
+| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs, pictures, progress rings and stages where you want them |
 | **Music and TV** | | |
 | A player | [Media](media.md) | Artwork, title, progress, controls and volume |
 | Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
