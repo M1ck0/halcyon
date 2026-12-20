@@ -3064,14 +3064,15 @@
       return { schema: [
         { name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "compact", label: "Compact tiles" }, { value: "large", label: "Large tiles with a switch and readings" }] } } },
         { name: "tabs", selector: { select: { mode: "dropdown", options: [{ value: "always", label: "Always" }, { value: "phone", label: "Only on a phone" }, { value: "never", label: "Never" }] } }, values: { always: undefined, phone: "phone", never: false } },
         { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", style: "Tiles", tabs: "A tab for each room",
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
     getCardSize() { return 6; }
@@ -3080,9 +3081,10 @@
       const chosen = (this._c.entities || []).map(item).filter((x) => x.entity && h.states[x.entity]);
       // the automatic list only changes when entities, devices or areas do, so it is kept until then
       const by = chosen.length ? null : byDomain(h);
-      if (by && this._auto?.by === by && this._auto.reg === reg && this._auto.devs === devs) return this._auto.out;
+      if (by && this._auto?.by === by && this._auto.reg === reg && this._auto.devs === devs && this._auto.c === this._c) return this._auto.out;
+      const hide = new Set(ids(this._c.hide));
       const list = chosen.length ? chosen : DEVICE_DOMAINS.flatMap((d) => by.get(d) || [])
-        .filter((id) => !(reg[id] && (reg[id].hidden || reg[id].entity_category))).map((entity) => ({ entity }));
+        .filter((id) => !hide.has(id) && !(reg[id] && (reg[id].hidden || reg[id].entity_category))).map((entity) => ({ entity }));
       const area = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
       const rank = (id) => DEVICE_DOMAINS.indexOf(id.split(".")[0]);
       // a device's room: its area, or the room you wrote for it (a name, not an entity whose state is the room)
@@ -3090,7 +3092,7 @@
       // your own list keeps its order; the automatic one goes lights first, then switches, fans and so on
       if (chosen.length) return out;
       out.sort((a, b) => rank(a.entity) - rank(b.entity) || (a.area ? 0 : 1) - (b.area ? 0 : 1));
-      this._auto = { by, reg, devs, out };
+      this._auto = { by, reg, devs, out, c: this._c };
       return out;
     }
     _deps() { if (!this._h) return []; const l = this._list(); return [...ids(l), ...l.flatMap((x) => [...(x.data || []).map((r) => r.entity), ...ids(x.media), ...(x.looks || []).map((k) => k.entity)]).filter(Boolean)]; }
@@ -6249,7 +6251,8 @@
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
   // Options (all optional):
-  //   title, columns (2-4), areas (only these, in this order), hide (entities to leave out),
+  //   title, columns (2-4), areas (only these, in this order), hide (entities to leave out; a label named halcyon-hide does the same),
+  //   rooms: what one room shows, by its name, e.g. {Kitchen: {first: [light.sink], cards: [{type: tile, entity: light.x}], color: "#7cc4ff"}}
   //   sections: which blocks go where, e.g. [{blocks: [welcome, weather], span: 2}, {heading: Rooms, blocks: [rooms]}, {blocks: [{type: tile, entity: light.x}]}]
   //     blocks: welcome, modes, rooms ({rooms: {from: 0, to: 2}}), weather, climate, media, people, security, vacuum, sensors, energy, agenda, or any card
   //   cards: options added to a block's cards, e.g. {welcome: {clock: true, name: Sam}, rooms: {color: "#7cc4ff"}}
@@ -6266,7 +6269,7 @@
         this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
           hide: "Leave out", name: "Name in the greeting" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
-          areas: "Shown in this order. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard.",
+          areas: "Shown in this order. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
           name: "Empty: the person who is signed in." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
@@ -6299,11 +6302,14 @@
     static async generate(config, hass) {
       config = { ...config };
       const reg = hass.entities || {}, devs = hass.devices || {}, hide = new Set(config.hide || []);
+      const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
+      // a label named halcyon-hide ("Halcyon hide" too) on an entity, its device or its area; Home Assistant makes the label's ID halcyon_hide
+      const off = (x) => (x?.labels || []).some((l) => l.replace(/-/g, "_") === "halcyon_hide");
+      for (const id of Object.keys(hass.states)) if (off(reg[id]) || off(devs[reg[id]?.device_id]) || off(hass.areas?.[areaOf(id)])) hide.add(id);
       const visible = (id) => { const e = reg[id]; return !hide.has(id) && hass.states[id] && !(e && (e.hidden || e.entity_category)); };
       const all = Object.keys(hass.states).filter(visible);
       const of = (...domains) => all.filter((id) => domains.includes(id.split(".")[0]));
       const dc = (id) => hass.states[id]?.attributes.device_class;
-      const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
       const name = (id) => hass.states[id]?.attributes.friendly_name || id;
       const C = (t, o) => ({ type: `custom:halcyon-${t}-card`, ...o });
       const full = { grid_options: { columns: "full", rows: "auto" } }, half = { grid_options: { columns: 12, rows: "auto" } }, quarter = { grid_options: { columns: 6, rows: "auto" } };
@@ -6312,7 +6318,12 @@
       const weather = of("weather")[0], climate = of("climate"), alarm = of("alarm_control_panel")[0], locks = of("lock");
       const scenes = of("scene", "script").slice(0, 6), players = of("media_player"), people = of("person");
       const vacuums = of("vacuum"), cals = of("calendar"), energy = of("sensor").find((id) => dc(id) === "energy"), power = of("sensor").find((id) => dc(id) === "power");
-      const doors = of("binary_sensor").filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)));
+      // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
+      const gates = of("cover").filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
+      const doors = [...gates, ...of("binary_sensor").filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+      // the air: CO2 and radon, which many integrations send without a device class
+      const co2 = of("sensor").find((id) => dc(id) === "carbon_dioxide");
+      const radon = of("sensor").find((id) => dc(id) === "radon" || /^(Bq\/m|pCi\/L)/i.test(hass.states[id].attributes.unit_of_measurement || ""));
       const energies = of("sensor").filter((id) => dc(id) === "energy");
       // a dropdown helper named like "House mode" becomes the Modes card's buttons
       const modeSel = of("input_select", "select").find((id) => /mode/i.test(id + " " + name(id)) && (hass.states[id].attributes.options || []).length > 1);
@@ -6326,20 +6337,25 @@
         office: "mdi:desk", study: "mdi:desk", garden: "mdi:flower-outline", garage: "mdi:garage", hall: "mdi:door", kid: "mdi:teddy-bear", dining: "mdi:table-chair" };
       const areas = Object.values(hass.areas || {});
       const order = config.areas ? config.areas.map((a) => areas.find((x) => x.area_id === a || x.name === a)).filter(Boolean) : areas;
-      const rooms = order.map((a) => {
+      const mine = new Map(Object.entries(plain(config.rooms) ? config.rooms : {})), own = new Set(); // own: cards you wrote, left as they are
+      const rooms = order.filter((a) => !off(a)).map((a) => {
+        const { first = [], cards = [], ...opts } = mine.get(a.name) || mine.get(a.area_id) || {};
         const ents = all.filter((id) => areaOf(id) === a.area_id);
         // "Kitchen Lights" in the Kitchen card is just "Lights"
         const short = (id) => { const n = name(id), r = n.replace(new RegExp("^" + a.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*", "i"), "").trim();
           return r && r !== n ? r.charAt(0).toUpperCase() + r.slice(1) : null; };
-        const devices = ents.filter((id) => ROOM.includes(id.split(".")[0])).slice(0, 6).map((id) => (short(id) ? { entity: id, name: short(id) } : id));
-        if (!devices.length) return null;
+        const lead = [].concat(first || []).map(item).filter((x) => hass.states[x.entity]), led = new Set(ids(lead));
+        const devices = [...lead, ...ents.filter((id) => ROOM.includes(id.split(".")[0]) && !led.has(id)).map((id) => ({ entity: id }))].slice(0, Math.max(6, lead.length))
+          .map((x) => (x.name || !short(x.entity) ? (Object.keys(x).length > 1 ? x : x.entity) : { ...x, name: short(x.entity) }));
+        const more = [].concat(cards || []).filter(plain); more.forEach((c) => own.add(c));
+        if (!devices.length && !more.length) return null;
         const key = Object.keys(ICON).find((k) => a.name.toLowerCase().includes(k));
-        return C("room", { name: a.name, icon: a.icon || ICON[key] || "mdi:home-outline",
-          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half });
+        return [C("room", { name: a.name, icon: a.icon || ICON[key] || "mdi:home-outline",
+          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half }), ...more].map((c) => (own.has(c) ? c : Object.assign(c, { room: opts })));
       }).filter(Boolean);
       if (!rooms.length) { // no areas yet: one card per kind of device
         for (const [label, icon, d] of [["Lights", "mdi:lightbulb-group-outline", ["light"]], ["Switches", "mdi:toggle-switch-outline", ["switch", "fan", "humidifier"]], ["Blinds and doors", "mdi:window-shutter", ["cover", "lock", "valve"]]]) {
-          const e = of(...d).slice(0, 6); if (e.length) rooms.push(C("room", { name: label, icon, entities: e, ...half }));
+          const e = of(...d).slice(0, 6); if (e.length) rooms.push([C("room", { name: label, icon, entities: e, ...half })]);
         }
       }
 
@@ -6348,17 +6364,17 @@
       const B = {
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
-        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length),
+        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length).flat(),
         weather: () => weather ? [C("weather", { entity: weather, ...half })] : [],
         climate: (o) => climate.slice(0, o.count || 1).map((e) => C("climate", { entity: e, ...half })),
         media: () => players.length ? [C("media", { entity: players.find((p) => hass.states[p].state === "playing") || players[0], ...full })] : [],
         people: () => people.length ? [C("people", { entities: people, ...half })] : [],
         security: () => alarm || locks.length || doors.length ? [C("security", { alarm, entities: [...locks, ...doors].slice(0, 6), ...half })] : [],
         vacuum: () => vacuums.slice(0, 2).map((e) => C("vacuum", { entity: e, ...half })),
-        sensors: () => [temps[0], hums[0]].filter(Boolean).map((e) => C("sensor", { entity: e, ...quarter })),
+        sensors: () => [temps[0], hums[0], co2, radon].filter(Boolean).map((e) => C("sensor", { entity: e, ...quarter })),
         energy: () => energy ? [C("energy", { entity: energy, power, ...(energies.length > 1 ? { devices: energies.filter((e) => e !== energy).slice(0, 4) } : {}), ...half })] : [],
         agenda: () => cals.length ? [C("agenda", { entities: cals.slice(0, 3), ...half })] : [],
-        devices: () => [C("devices", { title: "Devices", tabs: true, search: true, columns: 3, rows: 3, ...full })],
+        devices: () => [C("devices", { title: "Devices", tabs: true, search: true, columns: 3, rows: 3, ...(hide.size ? { hide: [...hide] } : {}), ...full })],
         camera: () => of("camera").slice(0, 1).map((e) => C("camera", { entity: e, grid_options: { columns: "full", rows: 4 } })),
       };
       const DEFAULT = [
@@ -6391,7 +6407,7 @@
           if (typeof b === "object" && b.type) return [b]; // any card, as written
           const [key, opts] = typeof b === "string" ? [b, {}] : Object.entries(b)[0];
           // the layout's own settings first, then yours from config.cards
-          return (B[key]?.(opts || {}) || []).map((c) => ({ ...c, ...(opts?.card || {}), ...(extra[key] || {}) }));
+          return (B[key]?.(opts || {}) || []).map((c) => { if (own.has(c)) return c; const { room, ...x } = c; return { ...x, ...(opts?.card || {}), ...(extra[key] || {}), ...room }; });
         });
         if (cards.length) sections.push({ type: "grid", ...((sdef.span || 1) > 1 ? { column_span: sdef.span } : {}), ...(sdef.heading ? {} : {}),
           cards: sdef.heading ? [{ type: "heading", heading: sdef.heading, heading_style: "title" }, ...cards] : cards });
