@@ -53,6 +53,8 @@ jobs:
       - name: Taps on the cards call the right services
         # draws the cards in the runner's own Chrome, in a made-up home
         run: node tests/test_cards.mjs
+      - name: What a camera says when it fails
+        run: node tests/camera_states.mjs
       - name: Energy tips rules
         run: node tests/test_energy_tips.mjs
       - name: Docs match the code

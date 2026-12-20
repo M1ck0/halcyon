@@ -436,6 +436,24 @@
     "vacuum.paused": "Paused",
     "vacuum.returning": "Going home",
     "vacuum.error": "Needs help",
+    // A camera, on the Camera card and in a pop-up or an Adaptive card: while it connects, and what went wrong
+    "camera.name": "Camera",
+    "camera.loading": "Connecting to the camera…",
+    "camera.retry": "Retry",
+    "camera.tap_retry": "Tap to retry",
+    "camera.failed": "Camera can't load. Retry",
+    "camera.auth": "The camera's link has expired",
+    "camera.auth.help": "Trying again with a new one.",
+    "camera.down": "The camera isn't answering",
+    "camera.down.help": "Check that it's on and on your network.",
+    "camera.gone": "Can't find this camera",
+    "camera.gone.help": "Check the camera in the card's settings.",
+    "camera.net": "Can't reach Home Assistant",
+    "camera.net.help": "Check your connection.",
+    "camera.stream": "Live video didn't start",
+    "camera.stream.help": "Trying again in a moment.",
+    "camera.offline": "The camera is offline",
+    "camera.offline.help": "Home Assistant can't reach it.",
     // Devices card
     "devices": "Devices",
     "devices.search": "Search devices",
@@ -650,6 +668,8 @@
     .m .hx-wait i, .pill .hx-wait i, .wide .hx-wait i { width:20px; height:20px; border-width:2.5px; }
     @keyframes hx-spin { to { transform:rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .hx-wait i { animation-duration:2.4s; } }
+    /* a picture that failed to load (see noBroken) */
+    .hx-bad { display:none !important; }
     .muted { color:var(--halcyon-muted, var(--secondary-text-color)); }
     .disp { font-family:var(--halcyon-font-display, inherit); letter-spacing:var(--halcyon-display-spacing, -.02em); }
     /* big numbers (readings, the clock) take the theme's number font, weight and spacing where it sets them */
@@ -901,6 +921,107 @@
       el._near?.(isIntersecting);
     }
   }, { rootMargin: "200px", scrollMargin: "200px" });
+  // A picture that can't load is hidden, so the browser's broken-picture icon never shows (an error event doesn't bubble, so it
+  // is caught on the way down). Cameras say what went wrong instead: see CamFeed
+  const noBroken = (root) => {
+    const mark = (bad) => (ev) => { const im = ev.target; if (im.localName !== "img" || im.camera) return; im.classList.toggle("hx-bad", bad); im.parentElement?.classList.toggle("hx-nopic", bad); };
+    root.addEventListener("error", mark(true), true); root.addEventListener("load", mark(false), true);
+  };
+
+  // ---------- A camera's picture, for the Camera card and the camera in a pop-up or an Adaptive card
+  // how long until the next try, after this many failed ones: 2, 4, 8, 16, 30, then every 60 s
+  const camWait = (tries) => [2, 4, 8, 16, 30][tries] * 1000 || 60000;
+  // what went wrong, from Home Assistant's answer (null: there was none)
+  const camReason = (status, online = true) => (!online || status == null ? "net" : status === 401 || status === 403 ? "auth" : status === 404 ? "gone" : "down");
+  // what to show: missing, offline, or how its picture is doing (loading, ok or error)
+  const camKey = (st, feed) => (!st ? "missing" : st.state === "unavailable" ? "offline" : feed);
+  const camUrl = (url) => `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+  // the message over the picture. what: loading, offline, missing, or a reason; tap: the whole picture is the button (so no button in it)
+  const camHtml = (what, tap) => {
+    if (what === "ok") return "";
+    if (what === "loading") return `<span class="ci"><i aria-hidden="true"></i><span>${esc(say("camera.loading"))}</span></span>`;
+    const retry = what !== "offline" && what !== "missing", k = what === "missing" ? "gone" : what;
+    return `<span class="ci"><ha-icon icon="mdi:cctv-off" aria-hidden="true"></ha-icon><b>${esc(say(`camera.${k}`))}</b><small>${esc(retry && tap ? say("camera.tap_retry") : say(`camera.${k}.help`))}</small>${
+      retry && !tap ? `<button type="button" class="rt" data-act="camretry">${esc(say("camera.retry"))}</button>` : ""}</span>`;
+  };
+  // An img only says that it failed, so the same address is asked once more for the reason; only the answer's head is read
+  const camWhy = async (src) => {
+    if (navigator.onLine === false) return "net";
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+    try { return camReason((await fetch(src, { cache: "no-store", signal: stop.signal })).status); } catch { return stop.signal.aborted ? "down" : "net"; } finally { clearTimeout(t); stop.abort(); }
+  };
+  // Loads one still off the page: { im } once it is there, or { why }. So a picture on the page is always one that loaded
+  const camStill = (src) => new Promise((done) => {
+    const im = new Image(), end = (x) => { clearTimeout(t); im.onload = im.onerror = null; done(x); };
+    const t = setTimeout(() => { end({ why: "down" }); im.src = ""; }, 20000);
+    im.alt = ""; im.camera = true; im.onload = () => end({ im }); im.onerror = () => camWhy(src).then((why) => end({ why })); im.src = src;
+  });
+  // the first element in n, its children and their shadow roots that passes the test
+  const deepFind = (n, test) => { for (const x of [...(n?.shadowRoot?.children || []), ...(n?.children || [])]) { if (test(x)) return x; const y = deepFind(x, test); if (y) return y; } return null; };
+  const camShows = (x) => (x.localName === "video" ? x.readyState >= 2 && x.videoWidth > 0 : x.localName === "img" && x.complete && x.naturalWidth > 0);
+  const camAlert = (x) => x.localName === "ha-alert";
+  // Follows one camera: whether its picture is loading, ok or failed and why, and when to try again. The card gives:
+  // start(n, url) begins try n, which then ends with ok(n) or fail(why, n); drop() takes the picture away; change() draws the
+  // state; away() is true while nobody can see it
+  class CamFeed {
+    constructor(on) {
+      Object.assign(this, { on, state: "loading", why: "", tries: 0, n: 0, url: null });
+      this._back = () => { if (this.state !== "ok") this.again(); };
+      this._lost = () => { if (this.state === "ok") this.fail("net"); };
+    }
+    open() { window.addEventListener("online", this._back); window.addEventListener("offline", this._lost); }
+    close() { window.removeEventListener("online", this._back); window.removeEventListener("offline", this._lost); this.reset(); }
+    _quiet() { clearTimeout(this.t); clearInterval(this.p); }
+    _set(state, why = "") { if (this.state === state && this.why === why) return; this.state = state; this.why = why; this.on.change(); }
+    reset() { this._quiet(); this.n++; this.busy = false; this.tries = 0; this.url = null; this.on.drop(); this._set("loading"); }
+    load() { if (this.url === null) return; this._quiet(); this.busy = true; this.on.start(++this.n, this.url); }
+    ok(n = this.n) { if (n !== this.n) return; this._quiet(); this.busy = false; this.tries = 0; this.at = Date.now(); this._set("ok"); }
+    fail(why, n = this.n) { if (n !== this.n) return; this._quiet(); this.busy = false; this._later(camWait(this.tries++)); this._set("error", why); }
+    _later(ms) { clearTimeout(this.t); this.t = setTimeout(() => (this.on.away() ? this._later(5000) : this.load()), ms); }
+    // now, and from the start: Retry was pressed, the connection is back, or there is a new link
+    again() { this.tries = 0; if (this.state === "error") this._set("loading"); this.load(); }
+    // st: the camera's state; of: changes when it is another camera; steady: what plays goes on when Home Assistant renews the link
+    follow(st, of, steady) {
+      const up = camKey(st) !== "missing" && camKey(st) !== "offline", url = up ? st.attributes.entity_picture || "" : null;
+      if (this.url !== null && (!up || of !== this.of)) this.reset();
+      this.of = of;
+      if (!up || url === this.url) return;
+      const first = this.url === null; this.url = url;
+      if (first) this.load(); else if (!steady || this.state === "error") this.again();
+    }
+    // for a player that doesn't say when it shows something: looks twice a second, for 25 s
+    watch(n, shows, broken, why) {
+      let i = 0; clearInterval(this.p);
+      this.p = setInterval(() => { if (document.hidden) return; if (shows()) this.ok(n); else if (broken() || ++i >= 50) this.fail(why, n); }, 500);
+    }
+    // Writes the state on the slot (data-s) and the message over its picture. The message is one element that moves into each new
+    // drawing, so a screen reader hears it only when it changes. over: there is a picture behind it
+    draw(slot, st, { tap, over } = {}) {
+      const key = camKey(st, this.state), html = camHtml(key === "error" ? this.why : key, tap);
+      if (!this.box) { this.box = document.createElement(tap ? "span" : "div"); if (!tap) { this.box.setAttribute("role", "status"); this.box.setAttribute("aria-live", "polite"); } }
+      const b = this.box;
+      if (slot.dataset.s !== key) slot.dataset.s = key;
+      if (b.parentNode !== slot) slot.append(b);
+      b.className = `cs${key === "ok" || (key === "loading" && !over) ? "" : " veil"}`;
+      if (this.html !== html) { this.html = html; b.innerHTML = html; }
+      return key;
+    }
+  }
+  // the message and its look, on both. It fits a card two rows high: the icon goes first, then the small line
+  const CAM_CSS = `
+    .cs { position:absolute; inset:0; z-index:2; display:grid; grid-template-columns:minmax(0, 1fr); place-items:center; container-type:size; border-radius:inherit; color:#fff; text-align:center; pointer-events:none; }
+    .cs:empty { display:none; } .cs.veil { background:rgba(10,12,18,.82); }
+    .ci { display:flex; flex-direction:column; align-items:center; gap:3px; box-sizing:border-box; max-width:100%; padding:8px 14px; font-size:13px; line-height:1.3; --mdc-icon-size:26px; }
+    .ci b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .ci small { font-size:13px; }
+    .ci > i { width:26px; height:26px; margin-bottom:5px; box-sizing:border-box; border-radius:50%; border:3px solid rgba(255,255,255,.28); border-top-color:#fff; animation:hx-spin .8s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .ci > i { animation-duration:2.4s; } }
+    .rt { pointer-events:auto; margin-top:7px; min-height:32px; padding:0 18px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:center;
+      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .rt:focus-visible { outline:2px solid #fff; outline-offset:2px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+    @container (max-height: 135px) { .ci ha-icon { display:none; } }
+    @container (max-height: 88px) { .ci { flex-direction:row; gap:10px; padding:4px 12px; } .ci small { display:none; } .ci b { min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .ci > i { margin:0; width:20px; height:20px; } .ci > i + span { position:absolute; clip-path:inset(50%); } .rt { margin:0; flex:none; min-height:26px; padding:0 12px; font-size:13px; } }
+  `;
   class HalcyonCard extends HTMLElement {
     // The card's editor (Edit card): its form, through halcyon-card-editor, which copes with settings richer than the form
     static getConfigElement() { if (!this.getConfigForm) return undefined; const e = document.createElement("halcyon-card-editor"); e.card = this; return e; } // no form: YAML only
@@ -908,6 +1029,7 @@
       super();
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
+      noBroken(this.shadowRoot);
       // (a card that hides itself is never near the screen, so it doesn't wait: it has to see when to come back)
       const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
       // (nor while a device is dragged in the editor's preview: it draws once it is dropped)
@@ -4306,6 +4428,7 @@
   // Halcyon.popup("light.kitchen") in your own code, or for every card with the integration option "Use Halcyon pop-ups everywhere".
   const POPUP_CARD = { remote: "control", light: "light", climate: "control", water_heater: "control", humidifier: "control", fan: "control", media_player: "control", vacuum: "control", sensor: "sensor", alarm_control_panel: "security", weather: "weather", calendar: "agenda" };
   const POPUP_CSS = `
+    .hx-bad { display:none !important; }
     dialog { box-sizing:border-box; width:min(420px, calc(100vw - 32px)); max-height:min(760px, calc(100dvh - 24px)); padding:0; border:0; overflow:hidden;
       border-radius:var(--ha-dialog-border-radius, 28px); color:var(--primary-text-color); font-family:var(--halcyon-font, inherit);
       background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff))));
@@ -4657,17 +4780,59 @@
       return path ? `data-act="nav" data-path="${esc(path)}"` : `data-act="more" data-e="${esc(this._c.entity)}"`;
     }
     getGridOptions() { return { columns: 12, rows: 4, min_rows: 2 }; }
+    constructor() {
+      super();
+      this._feed = new CamFeed({ start: (n, url) => (this._c.live ? this._play(n) : this._still(n, url)), drop: () => this._drop(), change: () => this._status(), away: () => document.hidden || this._far });
+    }
     // Live: the video keeps running, so the card is not redrawn when the camera's picture token changes, only when it goes on or off
     _deps() { return this._c.live ? [] : [this._c.entity]; }
-    _extra() { return this._c.live ? String(this._s(this._c.entity)?.state) : String(this._tick || 0); }
-    connectedCallback() { this._timer = setInterval(() => { if (!this._c?.live && document.visibilityState === "visible") { this._tick = Date.now(); this._paint(); } }, 10000); }
-    disconnectedCallback() { this._untext(); clearInterval(this._timer); this._stream?.remove(); this._stream = null; }
+    _extra() { return this._c.live ? String(this._s(this._c.entity)?.state) : ""; }
+    connectedCallback() { clearInterval(this._timer); this._timer = setInterval(() => this._next(), 10000); this._feed.open(); this._follow(); }
+    disconnectedCallback() { this._untext(); clearInterval(this._timer); this._feed.close(); }
     set hass(h) {
       super.hass = h;
       const st = this._s(this._c?.entity);
       if (this._stream && st && this._stream.stateObj !== st) { this._stream.hass = h; this._stream.stateObj = st; }
       this._fill();
+      this._follow();
     }
+    _follow() { if (this._h && this._c && this.isConnected) { this._feed.follow(this._s(this._c.entity), `${this._c.entity} ${!!this._c.live}`, this._c.live); this._status(); } }
+    // the next still while the last one shows (a failed one has its own retries), or a look at whether the live player gave up
+    _next() {
+      const f = this._feed; if (document.hidden || this._far || f.state !== "ok") return;
+      if (!this._c.live) { if (!f.busy) f.load(); } else if (deepFind(this._stream, camAlert) && !deepFind(this._stream, camShows)) f.fail("stream");
+    }
+    _near(on) { if (on && !this._c?.live && Date.now() - this._feed.at > 10000) this._next(); }
+    _still(n, url) {
+      if (!url) { this._feed.fail("down", n); return; }
+      camStill(camUrl(url)).then(({ im, why }) => {
+        if (n !== this._feed.n) return; // a newer try, or the card is gone
+        if (why) { this._feed.fail(why, n); return; }
+        this._pic?.remove(); this._pic = im; this._place(); this._feed.ok(n);
+      });
+    }
+    _play(n) {
+      this._stream?.remove();
+      // Home Assistant's own player (HLS, WebRTC or MJPEG, whichever the camera offers); it loads with HA's picture cards
+      this._stream = document.createElement("ha-camera-stream");
+      Object.assign(this._stream, { muted: true, controls: false, allowExoPlayer: false, fitMode: "cover" });
+      if (!customElements.get("ha-camera-stream")) window.loadCardHelpers?.().then((x) => x.createCardElement({ type: "picture-entity", entity: this._c.entity, camera_view: "live" })).catch(() => {});
+      this._stream.hass = this._h; this._stream.stateObj = this._s(this._c.entity);
+      this._place();
+      // the player builds its inside after a moment, and again when it switches format
+      [300, 1500, 5000].forEach((t) => setTimeout(() => this._fill(), t));
+      this._feed.watch(n, () => deepFind(this._stream, camShows), () => deepFind(this._stream, camAlert), "stream");
+    }
+    _drop() { this._pic?.remove(); this._stream?.remove(); this._pic = this._stream = null; }
+    // the picture or the player is one element that moves into each new drawing, so a redraw doesn't flash
+    _place() { const el = this._stream || this._pic, slot = this.shadowRoot.querySelector(".cam"); if (el && slot && el.parentNode !== slot) slot.prepend(el); }
+    _status() {
+      const slot = this._h && this._c && this.shadowRoot.querySelector(".cw"); if (!slot) return;
+      const had = this._feed.box?.contains(this.shadowRoot.activeElement);
+      this._feed.draw(slot, this._s(this._c.entity), { over: !!this._pic });
+      if (had && !this._feed.box.contains(this.shadowRoot.activeElement)) slot.querySelector(".cam").focus({ preventScroll: true }); // Retry is gone: keep your place
+    }
+    _act(act) { if (act === "camretry") this._feed.again(); }
     // HA's player draws the picture at its own height; this makes the image or video fill the frame (two levels: the player and the HLS or WebRTC player inside it)
     _fill() {
       if (!this._stream || !ADOPT) return;
@@ -4677,35 +4842,26 @@
       r?.querySelectorAll("ha-hls-player, ha-web-rtc-player, ha-mjpeg-player").forEach((x) => add(x.shadowRoot));
     }
     get hass() { return this._h; }
-    _paint() {
-      super._paint();
-      const slot = this._c?.live && this.shadowRoot.querySelector(".cam");
-      if (!slot || slot.querySelector("ha-camera-stream")) return;
-      if (!this._stream) {
-        // Home Assistant's own player (HLS, WebRTC or MJPEG, whichever the camera offers); it loads with HA's picture cards
-        this._stream = document.createElement("ha-camera-stream");
-        Object.assign(this._stream, { muted: true, controls: false, allowExoPlayer: false, fitMode: "cover" });
-        if (!customElements.get("ha-camera-stream")) window.loadCardHelpers?.().then((x) => x.createCardElement({ type: "picture-entity", entity: this._c.entity, camera_view: "live" })).catch(() => {});
-      }
-      this._stream.hass = this._h; this._stream.stateObj = this._s(this._c.entity);
-      slot.prepend(this._stream);
-      // the player builds its inside after a moment, and again when it switches format
-      [300, 1500, 5000].forEach((t) => setTimeout(() => this._fill(), t));
-    }
+    _paint() { super._paint(); if (this._h && this._c) { this._place(); this._status(); } }
     // the live view is Home Assistant's own
     _more(id) { this._fire("hass-more-info", { entityId: id, halcyon: true }); }
     _html() {
-      const s = this._s(this._c.entity), live = s && s.state !== "unavailable";
-      const pic = this._c.live && live ? "" : s?.attributes.entity_picture ? `${s.attributes.entity_picture}${s.attributes.entity_picture.includes("?") ? "&" : "?"}t=${this._tick || 0}` : "";
-      const img = pic ? `<img src="${esc(pic)}" alt="">` : this._c.live && live ? "" : `<ha-icon icon="mdi:cctv"></ha-icon>`, name = esc(this._name(this._c.entity, this._c.name));
-      if (!this._c.title) return `<button class="cam" ${this._tapAttr()}>${img}
-        <span class="chip glass"><i class="${live ? "live" : ""}"></i>${name}</span></button>`;
+      // the picture and the message over it aren't drawn here: see _place and _status
+      const key = camKey(this._s(this._c.entity), this._feed.state), name = esc(this._name(this._c.entity, this._c.name));
+      if (!this._c.title) return `<div class="cw" data-s="${key}"><button class="cam" ${this._tapAttr()}>
+        <span class="chip glass"><i class="live"></i>${name}</span></button></div>`;
       return `<div class="fr"><div class="hd"><b class="disp">${esc(this._c.title)}</b>${this._c.subtitle ? `<span class="muted">${esc(this._c.subtitle)}</span>` : ""}</div>
-        <button class="cam framed" ${this._tapAttr()}>${img}${live ? `<span class="lv"><i></i>${say("live")}</span>` : ""}
-          <span class="cn">${name}<small>${say("tap_to_open")}</small></span><span class="go"><ha-icon icon="mdi:arrow-top-right"></ha-icon></span></button></div>`;
+        <div class="cw fm" data-s="${key}"><button class="cam framed" ${this._tapAttr()}><span class="lv"><i></i>${say("live")}</span>
+          <span class="cn">${name}<small>${say("tap_to_open")}</small></span><span class="go"><ha-icon icon="mdi:arrow-top-right"></ha-icon></span></button></div></div>`;
     }
   }
-  CameraCard.css = `
+  CameraCard.css = `${CAM_CSS}
+    /* without a frame the message covers the card itself, which can be lower than the picture's 160px */
+    .cw { height:100%; } .cw.fm { position:relative; flex:1; min-height:0; overflow:hidden; border-radius:calc(20px * var(--halcyon-round, 1)); }
+    .cw:not([data-s="ok"]) :is(.lv, .chip i.live, .cn small, .go), .cw:not([data-s="ok"]) .framed::after { display:none; } .cw:not([data-s="ok"]) ha-camera-stream { opacity:0; }
+    /* the name would run into the message; it stays the button's name for a screen reader */
+    .cw:is([data-s="error"], [data-s="offline"], [data-s="missing"]) :is(.cn, .chip) { opacity:0; }
+    .cam:focus-visible ~ .cs { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }
     .cam { position:relative; display:grid; place-items:center; width:100%; height:100%; min-height:160px; background:#000; color:#fff; --mdc-icon-size:40px; overflow:hidden; }
     .cam img, .cam ha-camera-stream { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
     .cam ha-camera-stream { display:block; pointer-events:none; }
@@ -4714,7 +4870,7 @@
     .fr { height:100%; box-sizing:border-box; padding:calc(22px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:16px; }
     .hd { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
     .hd b { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; } .hd span { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .framed { flex:1; height:auto; min-height:0; border-radius:calc(20px * var(--halcyon-round, 1)); }
+    .framed { min-height:0; border-radius:inherit; }
     .framed::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 55%, rgba(0,0,0,.55)); }
     .lv { position:absolute; top:10px; right:10px; z-index:1; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; background:rgba(10,12,18,.72); }
     .lv i { width:7px; height:7px; border-radius:50%; background:#ff5c5c; }
@@ -5447,12 +5603,33 @@
       super._paint();
       this._kbBack(kk);
       if (this._tp) this.shadowRoot.querySelector(".tpad")?.classList.add("down");
-      const slot = this._c?.camera && this.shadowRoot?.querySelector(".pcam"), st = slot && this._s(this._c.camera), pic = st?.attributes.entity_picture;
-      if (!pic) return;
-      const src = pic.replace("/api/camera_proxy/", "/api/camera_proxy_stream/");
-      if (!this._live) { this._live = document.createElement("img"); this._live.alt = ""; }
-      if (this._live.dataset.src !== src) { this._live.dataset.src = this._live.src = src; }
-      if (this._live.parentNode !== slot) slot.prepend(this._live);
+      this._cam();
+    }
+    // the camera block's picture: an MJPEG stream in one img that moves into each new drawing
+    _cam() {
+      if (!this._h || !this.isConnected) return;
+      const slot = this._c?.camera && this.shadowRoot.querySelector(".pcam");
+      if (!slot) { if (this._live) this._feed.reset(); return; }
+      if (!this._feed) {
+        this._live = document.createElement("img"); this._live.alt = ""; this._live.camera = true;
+        this._feed = new CamFeed({ start: (n, url) => this._camPlay(n, url), change: () => this._camState(), away: () => document.hidden || this._far,
+          drop: () => { this._live.onload = this._live.onerror = null; this._live.removeAttribute("src"); this._live.remove(); } }); // closes the stream
+        this._feed.open();
+      }
+      this._feed.follow(this._s(this._c.camera), this._c.camera);
+      if (this._feed.url !== null && this._live.parentNode !== slot) slot.prepend(this._live);
+      this._camState();
+    }
+    _camPlay(n, url) {
+      const f = this._feed, im = this._live; if (!url) { f.fail("down", n); return; }
+      const src = camUrl(url.replace("/api/camera_proxy/", "/api/camera_proxy_stream/"));
+      im.onload = () => f.ok(n); im.onerror = () => camWhy(src).then((why) => f.fail(why, n)); im.src = src;
+      f.watch(n, () => im.naturalWidth > 0, () => false, "down"); // (not every browser says that a stream has loaded)
+    }
+    _camState() {
+      const slot = this._feed && this.shadowRoot.querySelector(".pcam"); if (!slot) return;
+      const bad = this._feed.draw(slot, this._s(this._c.camera), { tap: true }) === "error";
+      slot.dataset.act = bad ? "camretry" : "more"; slot.setAttribute("aria-label", say(bad ? "camera.failed" : "camera.name"));
     }
 
     _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows), ...ids(Array.isArray(this._c.head_actions) ? this._c.head_actions : []),
@@ -5467,8 +5644,8 @@
       const d = pg.dataset, p = Math.min(+d.dur, +d.p0 + (Date.now() - +d.t0) / 1000), clk = (x) => tvClock(x);
       pg.firstElementChild.style.width = `${((p / +d.dur) * 100).toFixed(2)}%`;
       const t = pg.nextElementSibling; if (t) { t.firstElementChild.textContent = clk(p); t.lastElementChild.textContent = `-${clk(+d.dur - p)}`; }
-    }, 1000); }
-    disconnectedCallback() { this._untext(); clearInterval(this._t); if (this._live) { this._live.src = ""; this._live = null; } } // closes the camera feed
+    }, 1000); this._feed?.open(); this._cam(); }
+    disconnectedCallback() { this._untext(); clearInterval(this._t); this._feed?.close(); }
     _unit() { return this._h.config?.unit_system?.temperature || "°"; }
     _target() {
       const s = this._s(this._c.entity), a = s?.attributes || {}, d = this._dom();
@@ -5476,6 +5653,7 @@
       return this._want && Date.now() < this._want.until ? this._want.v : v;
     }
     _act(act, el) {
+      if (act === "camretry") { this._feed?.again(); return; }
       const id = this._c.entity, d = this._dom(), s = this._s(id), a = s?.attributes || {};
       const go = (svc, data) => { this._fire("haptic", "light"); return this._call(svc, { entity_id: el.dataset.e || id, ...data }); };
       if (act === "nvjump") {
@@ -5895,7 +6073,7 @@
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
+        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="${esc(say("camera.name"))}"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
       const seen0 = new Set(this._seen);
       const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
       // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
@@ -6582,7 +6760,7 @@
     .inc-w { height:130px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
     /* the Adaptive card: your picture with readings pinned on it */
     .pic { position:relative; container-type:inline-size; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
-    .pic img { display:block; width:100%; height:auto; } .pic-wait { aspect-ratio:16 / 9; }
+    .pic img { display:block; width:100%; height:auto; } .pic-wait { aspect-ratio:16 / 9; } .pic.hx-nopic { min-height:var(--ph, 160px); }
     .pic img { object-position:var(--pf, 50% 50%); } .pic.cv img { object-fit:cover; } .pic.ph img { height:var(--ph); } .pic.dim img { filter:brightness(calc(1 - var(--pd) / 100)); }
     .pic.fb::after, .pic.ft::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(var(--fd), transparent 35%, var(--halcyon-surface, var(--card-background-color, #000)) 100%); }
     .pic.fb { --fd:180deg; } .pic.ft { --fd:0deg; } .pic .pin { z-index:1; }
@@ -6727,6 +6905,7 @@
     .more { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .acts .pri { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .pcam { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; background:#000; cursor:pointer; }
+    ${CAM_CSS} .pcam:not([data-s="ok"]) img { opacity:0; }
     .pcam img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
     /* TV: what is on, on the app's colours */
     .tvh { position:relative; box-sizing:border-box; display:flex; align-items:center; gap:14px; width:100%; padding:16px; border-radius:calc(22px * var(--halcyon-round, 1)); overflow:hidden; color:#fff; text-align:left; font:inherit;
@@ -6926,7 +7105,7 @@
       if (!hass) return;
       this._h = hass; speak(this);
       const domain = entityId.split(".")[0], kind = (opts.card === "adaptive" ? "control" : opts.card) || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
-      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
+      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); noBroken(this.shadowRoot); }
       const title = typeof opts.title === "string" && opts.title ? opts.title : s?.attributes.friendly_name || entityId;
       this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog aria-label="${esc(title)}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
         <header>${opts.title_icon ? `<ha-icon class="hi" icon="${esc(opts.title_icon)}"></ha-icon>` : `<ha-state-icon class="hi"></ha-state-icon>`}<span class="tx"><b>${esc(title)}</b><small class="st"></small></span>
@@ -6992,7 +7171,7 @@
     openCanvas(conf, title) {
       const ha = document.querySelector("home-assistant"); if (!ha?.hass) return;
       this._h = ha.hass; speak(this);
-      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
+      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); noBroken(this.shadowRoot); }
       this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog class="cv" aria-label="${esc(title || "Pop-up")}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
         <header>${conf.icon ? `<ha-icon class="hi" icon="${esc(conf.icon)}"></ha-icon>` : ""}<span class="tx"><b>${esc(title)}</b></span>
           <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
@@ -9945,7 +10124,8 @@
   if (!customElements.get("halcyon-canvas-studio")) customElements.define("halcyon-canvas-studio", CanvasStudio);
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
-  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS };
+  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,
+    _camera: { Feed: CamFeed, wait: camWait, reason: camReason, key: camKey, html: camHtml, why: camWhy } }; // (only for tests/camera_states.mjs)
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],

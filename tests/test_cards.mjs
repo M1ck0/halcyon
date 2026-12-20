@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), FRONTEND = path.join(HERE, "..", "custom_components", "halcyon", "frontend");
 const TYPES = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
 const LIMIT = 90; // seconds
+const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"); // one pixel
 
 function browser() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -49,6 +50,17 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === "/") { res.setHeader("content-type", "text/html"); res.end('<!doctype html><meta charset="utf-8"><body><script type="module" src="/tests/taps.js"></script>'); return; }
+  // made-up cameras: .ok has a picture, .wait never answers, and a number is the error Home Assistant gives
+  const cam = /^\/api\/camera_proxy(_stream)?\/camera\.(\w+)$/.exec(url.pathname);
+  if (cam) {
+    const [, stream, kind] = cam;
+    if (kind === "wait") return;
+    if (kind !== "ok") { res.statusCode = +kind; res.end(); return; }
+    if (!stream) { res.setHeader("content-type", "image/png"); res.end(PICTURE); return; }
+    res.setHeader("content-type", "multipart/x-mixed-replace; boundary=frame");
+    const frame = () => res.write(Buffer.concat([Buffer.from(`--frame\r\nContent-Type: image/png\r\nContent-Length: ${PICTURE.length}\r\n\r\n`), PICTURE, Buffer.from("\r\n")]));
+    frame(); const t = setInterval(frame, 200); res.on("close", () => clearInterval(t)); return;
+  }
   const [, top, ...rest] = url.pathname.split("/"), root = { halcyon_static: FRONTEND, tests: path.join(HERE, "browser") }[top], file = root && path.join(root, ...rest);
   if (!file?.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));

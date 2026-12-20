@@ -553,6 +553,79 @@ test("Editor: parts moved in the preview are saved as sections, only for the car
   if (!same(saved, [{ ...config, sections: ["target", "head"] }])) fail(`saved ${show(saved)}`);
 });
 
+// ---------- Cameras: what shows while one connects and when it fails. The server's made-up cameras are named after what they do
+const GARDEN = "camera.garden";
+function camera(name, kind, config = {}, state = "idle") {
+  card("light", { entity: "light.hall" }).remove();
+  const hass = ha.hass, el = document.createElement(`halcyon-${name}-card`);
+  el.setConfig({ type: `custom:halcyon-${name}-card`, ...(name === "camera" ? { entity: GARDEN } : { entity: "switch.kettle", camera: GARDEN, sections: ["camera"] }), ...config });
+  el.be = (now, st = "idle") => { el.hass = ha.hass = { ...hass, states: { ...hass.states, ...(now ? { [GARDEN]: { ...hass.states["light.hall"], entity_id: GARDEN, state: st, attributes: { friendly_name: "Garden", entity_picture: `/api/camera_proxy/camera.${now}?token=${now}` }, last_updated: `${now} ${st}` } } : {}) } }; };
+  el.be(kind, state); document.body.append(el);
+  return el;
+}
+const slotOf = (el) => find(el, "[data-s]"), sees = (el) => slotOf(el).dataset.s;
+const until = async (what, test, ms = 4000) => { for (let t = 0; t < ms; t += 20) { if (test()) return; await wait(20); } fail(`${what} didn't happen`); };
+// every img in the card, and whether the browser would show its broken-picture icon for one
+const noIcon = (el) => { for (const im of el.shadowRoot.querySelectorAll("img")) if (im.complete && !im.naturalWidth && getComputedStyle(im).display !== "none" && getComputedStyle(im).opacity !== "0") fail("the broken-picture icon shows"); };
+for (const config of [{}, { title: "Garden" }]) {
+  const what = config.title ? "in a frame" : "without a frame";
+  test(`Camera card ${what}: the loader, and no Live badge, until the picture is there`, async () => {
+    const el = camera("camera", "wait", config); await wait(60);
+    if (sees(el) !== "loading") fail(`it is ${sees(el)}`); reads(el, ".cs[role=status]", "Connecting to the camera…"); noIcon(el);
+    const dot = find(el, ".lv, .chip i"); if (getComputedStyle(dot).display !== "none") fail("it says Live");
+    el.be("ok"); await until("the picture", () => sees(el) === "ok");
+    if (find(el, ".cs").textContent || getComputedStyle(dot.isConnected ? dot : find(el, ".lv, .chip i")).display === "none") fail("the loader stays, or Live is missing"); if (!find(el, ".cam img").naturalWidth) fail("no picture");
+  });
+  for (const [kind, words] of [["403", "The camera's link has expired"], ["404", "Can't find this camera"], ["503", "The camera isn't answering"]])
+    test(`Camera card ${what}: an answer of ${kind} says what's wrong, and Retry works`, async () => {
+      const el = camera("camera", kind, config); await until("the message", () => sees(el) === "error");
+      reads(el, ".cs", words, "Retry"); noIcon(el); if (el.shadowRoot.querySelector(".cam .rt")) fail("a button in a button");
+      tap(el, "[data-act=camretry]"); if (sees(el) !== "loading") fail("Retry doesn't show the loader"); if (opened()) fail("Retry opened the camera");
+      await until("the message again", () => sees(el) === "error"); el.be("ok"); await until("the picture", () => sees(el) === "ok");
+    });
+}
+test("Camera card: an unavailable and a missing camera say so, without Retry", async () => {
+  const el = camera("camera", "ok", {}, "unavailable"); reads(el, ".cs", "The camera is offline"); if (el.shadowRoot.querySelector(".rt, img")) fail("there is a Retry or a picture");
+  el.be("ok"); await until("the picture", () => sees(el) === "ok");
+  el.be(null); reads(el, ".cs", "Can't find this camera"); if (el.shadowRoot.querySelector(".rt, img")) fail("there is a Retry or a picture");
+});
+test("Camera card: a redraw keeps the picture and the message", async () => {
+  const el = camera("camera", "ok"); await until("the picture", () => sees(el) === "ok"); const im = find(el, ".cam img"), box = find(el, ".cs");
+  el._redraw(); if (find(el, ".cam img") !== im || find(el, ".cs") !== box || sees(el) !== "ok") fail("it was made again");
+});
+test("Camera card: a failed next picture keeps the last one under the message", async () => {
+  const el = camera("camera", "ok"); await until("the picture", () => sees(el) === "ok"); const im = find(el, ".cam img");
+  el.be("503"); await until("the message", () => sees(el) === "error"); if (find(el, ".cam img") !== im) fail("the last picture is gone"); noIcon(el);
+});
+test("Camera card: taken off the page and put back, it loads again", async () => {
+  const el = camera("camera", "ok"); await until("the picture", () => sees(el) === "ok"); el.remove(); document.body.append(el); await until("the picture again", () => sees(el) === "ok" && el.shadowRoot.querySelector(".cam img"));
+});
+test("Camera card: a camera that answers is offline when the browser is, and comes back with it", async () => {
+  const el = camera("camera", "ok"); await until("the picture", () => sees(el) === "ok");
+  dispatchEvent(new Event("offline")); reads(el, ".cs", "Can't reach Home Assistant"); dispatchEvent(new Event("online")); await until("the picture", () => sees(el) === "ok");
+});
+test("Camera card: live video says when it didn't start, and Retry makes a new player", async () => {
+  const el = camera("camera", "ok", { live: true }); if (sees(el) !== "loading") fail(`it is ${sees(el)}`);
+  const player = find(el, "ha-camera-stream"); player.append(document.createElement("ha-alert")); await until("the message", () => sees(el) === "error"); reads(el, ".cs", "Live video didn't start");
+  tap(el, ".rt"); const again = find(el, "ha-camera-stream"); if (again === player) fail("it is the same player");
+  const inner = document.createElement("div"), im = new Image(); inner.attachShadow({ mode: "open" }).append(im); im.src = "/api/camera_proxy/camera.ok"; again.append(inner); await until("the video", () => sees(el) === "ok");
+});
+test("Adaptive card: its camera shows the loader, then the stream", async () => {
+  const el = camera("adaptive", "ok"); reads(el, ".pcam", "Connecting to the camera…"); await until("the stream", () => sees(el) === "ok");
+  if (!find(el, ".pcam img").src.includes("/camera_proxy_stream/")) fail("it isn't the stream"); if (find(el, ".pcam").dataset.act !== "more") fail("a tap doesn't open the camera");
+});
+test("Adaptive card: a tap on a camera that failed tries again", async () => {
+  const el = camera("adaptive", "503"); await until("the message", () => sees(el) === "error"); noIcon(el);
+  reads(el, ".pcam", "The camera isn't answering", "Tap to retry"); if (find(el, ".pcam").getAttribute("aria-label") !== "Camera can't load. Retry") fail("its name doesn't say so");
+  el._redraw(); if (sees(el) !== "error") fail("a redraw lost the message");
+  tap(el, ".pcam"); if (sees(el) !== "loading" || find(el, ".pcam").dataset.act !== "more") fail("the tap doesn't try again"); if (opened()) fail("the tap opened the camera");
+  el.be("503", "unavailable"); reads(el, ".pcam", "The camera is offline", "Home Assistant can't reach it.");
+});
+test("Pictures that can't load are hidden on the other cards", async () => {
+  const el = card("adaptive", { entity: "switch.kettle", sections: ["picture"], picture: "/nothing-here.png" }), im = find(el, ".pic img");
+  await until("hiding it", () => getComputedStyle(im).display === "none"); if (find(el, ".pic").getBoundingClientRect().height < 100) fail("its place collapsed");
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],

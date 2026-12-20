@@ -32,6 +32,7 @@ Find what you see in the table. If it isn't there, look at the page of the card:
 | Your own pop-up doesn't show | [When your pop-up doesn't change](../popups/not-showing.md) |
 | A TV's arrows, titles or keyboard | [Set up your TV](../devices/tv.md#when-something-doesnt-work) |
 | ADB on an Android TV | [Set up ADB](../devices/android-tv-adb.md#when-something-doesnt-work) |
+| A camera shows a message in place of its picture | [Camera card](../cards/camera.md#when-something-doesnt-work) |
 | A favourite doesn't play | [Favourites card](../cards/favorites.md#when-something-doesnt-work) |
 | An entity is in the wrong place on an Adaptive card | [Why is it there?](../adaptive-card/entities.md#why-is-it-there) |
 | The bar at the bottom of a phone | [Phones](../dashboards/phones.md) |
