@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Beta versions:** new features now come out as betas first. Turn on **Show beta versions** for Halcyon in the Marketplace or HACS to get them early. See [Try the beta](docs/getting-started/install.md#try-the-beta).
 - **Adaptive card:** style your picture without CSS. `picture_style` (`inline`, `banner`, `background`, `framed`, `arch` or `round`) sets how it sits, and `picture_focus`, `picture_dim`, `picture_fade` and `picture_height` change what stays in view, how dark it is, whether it fades into the card and how tall it is. The visual editor has them under **Picture**, and the Sauna example no longer needs CSS for its photo.
 
 - **Adaptive card and vacuum pop-up:** `done` puts a check on a button, or on a vacuum's room, such as one that was cleaned today. See [A check for what's done](docs/adaptive-card/buttons-and-actions.md#a-check-for-whats-done).

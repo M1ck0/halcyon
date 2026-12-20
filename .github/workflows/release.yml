@@ -1,0 +1,65 @@
+name: Release
+
+# Push a tag to publish a release. vX.Y.Z is a stable release and must be on main; a tag with a dash,
+# such as v1.8.0-beta.1, is a beta, must be on beta, and is published as a pre-release, so only people
+# who turned on beta versions in HACS or the Marketplace are offered it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the tag
+        id: tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$'; then
+            echo "::error::$tag is not vX.Y.Z or vX.Y.Z-beta.N"; exit 1
+          fi
+          manifest=$(python3 -c "import json; print(json.load(open('custom_components/halcyon/manifest.json'))['version'])")
+          const=$(python3 -c "import re; print(re.search(r'^VERSION = \"(.+)\"', open('custom_components/halcyon/const.py').read(), re.M).group(1))")
+          if [ "$manifest" != "$version" ] || [ "$const" != "$version" ]; then
+            echo "::error::$tag does not match manifest.json ($manifest) and const.py ($const)"; exit 1
+          fi
+          case "$version" in
+            *-*) branch=beta; pre=true; name="Halcyon ${version%%-*} beta ${version##*.}"; section="Unreleased" ;;
+            *)   branch=main; pre=false; name="Halcyon $version"; section="$version" ;;
+          esac
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$branch"; then
+            echo "::error::$tag must be on $branch"; exit 1
+          fi
+          {
+            echo "pre=$pre"
+            echo "name=$name"
+            echo "section=$section"
+          } >> "$GITHUB_OUTPUT"
+      - name: Release notes from the changelog
+        env:
+          SECTION: ${{ steps.tag.outputs.section }}
+        run: |
+          # The section under "## <version> (date)" for a stable release, "## Unreleased" for a beta
+          awk -v s="$SECTION" '
+            /^## / { if (on) exit; on = (index($0, "## " s " ") == 1 || $0 == "## " s) ; next }
+            on
+          ' CHANGELOG.md > "${RUNNER_TEMP}/notes.md"
+          if ! grep -q '[^[:space:]]' "${RUNNER_TEMP}/notes.md"; then
+            echo "::error::CHANGELOG.md has no notes under \"## $SECTION\""; exit 1
+          fi
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.tag.outputs.name }}
+          PRE: ${{ steps.tag.outputs.pre }}
+        run: |
+          flags=(--verify-tag --title "$NAME" --notes-file "${RUNNER_TEMP}/notes.md")
+          if [ "$PRE" = true ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}"

@@ -230,23 +230,35 @@ If a page has to move, leave a short page at the old address that says where eve
 
 ## Pull requests
 
-`main` is protected: nobody pushes to it directly, and nobody force-pushes it.
+Halcyon has two branches. `beta` is where new work lands and beta releases come from; `main` holds what stable releases come from. Both are protected: nobody pushes to them directly, and nobody force-pushes them.
 
-1. Fork the repository, or make a branch if you have access, and keep one change per pull request.
+1. Fork the repository, or make a branch from `beta` if you have access, and keep one change per pull request.
 2. Run the checks above. If you fix what a tap does, add a test that fails without your fix.
-3. Open the pull request against `main`. Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
+3. Open the pull request against `beta`. Only an urgent fix for the current stable release goes against `main` (see [Releases](#releases)). Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
 4. All five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`.
 
 By contributing you agree that your work is released under the project's [MIT licence](LICENSE).
 
 ## Releases
 
-For the maintainer:
+For the maintainer. Pushing a `v` tag runs `.github/workflows/release.yml`, which checks the tag matches the version in `const.py` and `manifest.json`, checks it's on the right branch, and publishes the GitHub release with the changelog as its notes. HACS and the Marketplace pick up the new release from there.
 
-1. Set the new version in `custom_components/halcyon/const.py` (`VERSION`) and in `custom_components/halcyon/manifest.json` (`version`).
-2. In CHANGELOG.md, rename **Unreleased** to the version and the date, such as `## 1.3.0 (2027-01-10)`, and start a new empty **Unreleased** section.
-3. Merge to `main` through a pull request.
-4. Tag it `vX.Y.Z` and publish a GitHub release named "Halcyon X.Y.Z", with that version's changelog section as the notes. HACS and the Marketplace pick up the new release from there.
+### A beta release
+
+1. On `beta`, set the version to the next release with a beta number, such as `1.8.0-beta.1`, in `custom_components/halcyon/const.py` (`VERSION`) and `custom_components/halcyon/manifest.json` (`version`). Merge that through a pull request.
+2. Tag the merge on `beta` as `v1.8.0-beta.1` and push the tag. The release is named "Halcyon 1.8.0 beta 1", takes its notes from **Unreleased** in CHANGELOG.md, and is marked as a pre-release, so only people who turned on beta versions are offered it.
+3. Fixes found in testing go into `beta` as usual, then the next beta: `1.8.0-beta.2`.
+
+### A stable release
+
+1. Open a pull request from `beta` to `main`. In it, set the version to `1.8.0` in both files, and in CHANGELOG.md rename **Unreleased** to the version and the date, such as `## 1.8.0 (2027-01-10)`.
+2. Merge it with a merge commit, not a squash, so the two branches keep the same history.
+3. Tag the merge on `main` as `v1.8.0` and push the tag. The release is named "Halcyon 1.8.0" and becomes the latest release. People on beta versions are offered it too.
+4. Merge `main` back into `beta` and start a new empty **Unreleased** section there.
+
+### An urgent fix
+
+For a fix that can't wait for the next release: branch from `main`, open the pull request against `main` with the version set to `1.7.1` and its changelog section, tag `v1.7.1` on `main`, then merge `main` into `beta`.
 
 Use a patch version (1.2.1) for fixes only, and a minor version (1.3.0) when you add options, cards or themes.
 
