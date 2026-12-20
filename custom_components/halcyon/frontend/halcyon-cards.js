@@ -8884,7 +8884,8 @@
     .pic { display:grid; place-items:center; width:100%; height:100%; border-radius:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:32px; }
     .slot { width:100%; height:100%; overflow:auto; scrollbar-width:none; border-radius:inherit; display:grid; align-content:center; }
     .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
-    .cv.hasbg { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
+    /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
+    .cv.hasbg .pc:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .38); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
     .k-picture { overflow:hidden; } .bgtag { position:absolute; left:8px; top:8px; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; background:rgb(0 0 0 / .55); color:#fff; }
     .pic { flex-direction:column; gap:4px; } .pic small { font-size:12px; }
     .pc[style*="--w:"] :is(.tx, .rd .v, .ck .v, .bt b) { font-weight:var(--w) !important; }
@@ -8975,7 +8976,7 @@
   const cvShowTo = (k, e, n) => k === "always" ? undefined : k === "phone" ? [{ condition: "screen", media_query: CV_PHONE_Q }] : k === "big" ? [{ condition: "screen", media_query: CV_BIG_Q }]
     : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF] }] : k === "off" ? [{ condition: "state", entity: e || "", state: "off" }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
   const CV_STUDIO_CSS = `
-    :host { all:initial; } dialog { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden;
+    :host { all:initial; } dialog { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; overflow:clip;
       background:var(--halcyon-bg, var(--primary-background-color, #f2f4f7)); color:var(--halcyon-text, var(--primary-text-color, #1c2430));
       font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, system-ui, sans-serif)); font-size:14px; -webkit-font-smoothing:antialiased; }
     dialog::backdrop { background:rgb(0 0 0 / .4); }
@@ -9019,6 +9020,7 @@
     .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
     .fx { position:absolute; inset:0; pointer-events:none; } .drop { display:grid; place-items:center; font-weight:700; font-size:13px; color:var(--halcyon-accent, var(--primary-color)); transition:left .1s, top .1s, width .1s, height .1s; }
     .drop { position:absolute; border-radius:12px; border:2px dashed var(--halcyon-accent, var(--primary-color)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 12%, transparent); pointer-events:none; }
+    .drop b { align-self:end; margin-bottom:5px; font-size:12px; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
     .ghost { position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
     .f { margin:0 0 16px; } .f > label, .f > .lab { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
     .f input[type=text], .f input[type=number], .f input[type=url], .f select, .f textarea { width:100%; box-sizing:border-box; min-height:42px; padding:8px 12px; border-radius:10px;
@@ -9037,7 +9039,7 @@
     .rng { display:flex; align-items:center; gap:10px; } .rng input { flex:1; accent-color:var(--halcyon-accent, var(--primary-color)); } .rv { min-width:54px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; } .b.sm { min-height:32px; padding:0 10px; font-size:12.5px; }
     .focus { display:grid; grid-template-columns:repeat(3, 34px); gap:4px; } .focus button { width:34px; height:28px; border-radius:6px; border:1px solid var(--halcyon-line, var(--divider-color, #d7dce4)); background:none; cursor:pointer; }
     .focus button[aria-pressed="true"] { background:var(--halcyon-accent, var(--primary-color)); border-color:transparent; }
-    .b.up { cursor:pointer; margin-bottom:8px; } .f > .row + .row, .f > input + small { margin-top:6px; }
+    .f > .b.up { display:flex; justify-content:center; box-sizing:border-box; font-size:14px; cursor:pointer; margin-bottom:8px; } .f > .row + .row, .f > input + small { margin-top:6px; }
     .pick { position:relative; } .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px;
       border:1px solid var(--halcyon-line, var(--divider-color, #d7dce4)); border-radius:10px; background:var(--ha-card-background, var(--card-background-color, #fff)); }
     .cur > span, .o > span { flex:1; min-width:0; display:flex; flex-direction:column; } .cur b, .o b { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -9070,7 +9072,12 @@
   // a device panel with nothing in it
   const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
   class CanvasStudio extends HTMLElement {
-    set hass(h) { this._h = h; if (this._card) this._card.hass = h; for (const el of this._live || []) el.hass = h; }
+    set hass(h) {
+      this._h = h; for (const el of this._live || []) el.hass = h;
+      if (!this._card) return; const cv = this._card.shadowRoot?.querySelector(".cv"); this._card.hass = h;
+      // drawn again with new readings: the same room below the last piece, and a piece being dragged stays under the pointer
+      if (this._g && this._card.shadowRoot?.querySelector(".cv") !== cv) { this._boxes(); this._follow(); }
+    }
     get hass() { return this._h; }
     open(cfg, piece, done) {
       this._c = JSON.parse(JSON.stringify(cfg)); this._c.pieces ||= [];
@@ -9133,6 +9140,9 @@
       const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
       const fr = this._frame.getBoundingClientRect(), b = cv.getBoundingClientRect(), cs = getComputedStyle(cv);
       const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), row = cvRow(this._c), gap = CV.gap;
+      // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
+      // were still holds then, and it is measured again on the next frame
+      if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); return this._g && { ...this._g, cols, row, sy: row + gap }; }
       const w = b.width - pl * 2, cw = (w - (cols - 1) * gap) / cols;
       return { x: b.left - fr.left + pl, y: b.top - fr.top + pt, w, cw, row, gap, cols, sx: cw + gap, sy: row + gap };
     }
@@ -9164,7 +9174,7 @@
       fx.replaceChildren(...(this._lines || []).map(([dir, v]) => { const el = document.createElement("div"); el.className = "guide " + dir;
         Object.assign(el.style, dir === "v" ? { left: v + "px", top: "-12px", bottom: "-12px" } : { top: v + "px", left: "-12px", right: "-12px" }); return el; }),
         ...(land ? [(() => { const r = this._rect(g, land), el = document.createElement("div"); el.className = "drop"; Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
-          if (d?.h) el.textContent = `${land[2]} wide × ${land[3]} tall`; return el; })()] : []));
+          if (d?.h) el.innerHTML = `<b>${land[2]} wide × ${land[3]} tall</b>`; return el; })()] : []));
     }
 
     // a piece's place in the arrangement being edited; on phones the first change fixes every piece's phone place, as it shows now
@@ -9196,9 +9206,10 @@
       const box = e.target.closest?.(".box"); if (!box) { this._pick(null); return; }
       e.preventDefault();
       const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
-      if (this._sel !== i) this._pick(i);
-      if (this._c.pieces[i]?.locked) { this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
+      if (this._c.pieces[i]?.locked) { this._pick(i); this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
+      this._sel = i; this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
       this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false }; this._ov.classList.add("busy");
+      this._was = this._rects();
       this._ov.setPointerCapture(e.pointerId);
       const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
       this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
@@ -9206,7 +9217,7 @@
     _move(e) {
       const d = this._drag, g = this._g; if (!d || !g) return;
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (!d.moved && Math.hypot(dx, dy) < 4) return; if (!d.moved) { d.moved = true; this._boxes(); }
+      if (!d.moved && Math.hypot(dx, dy) < 4) return; if (!d.moved) { d.moved = true; this.shadowRoot.querySelector(".props").classList.remove("open"); this._boxes(); }
       const cx = Math.round(dx / g.sx), cy = Math.round(dy / g.sy); let [x, y, w, h] = d.at;
       if (!d.h) { x = Math.min(Math.max(0, x + cx), g.cols - w); y = Math.max(0, y + cy); }
       else {
@@ -9221,18 +9232,38 @@
         if (!d.h) { l += dx; t += dy; }
         else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
           if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
+        d.px = { l, t, w: wd, h: ht };
         el.classList.add("lift"); Object.assign(el.style, { left: l + "px", top: t + "px", width: wd + "px", height: ht + "px" }); }
-      const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) return; d.now = at;
+      const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) { this._follow(); return; } d.now = at;
       // from where everything was when the drag began: this piece in its new place, and any piece it lands on pushed down
       this._c = JSON.parse(d.before); this._place(this._c, d.i, at);
       this._lines = this._guides(d.i, at);
-      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => { this._card.setConfig(this._c); this._boxes(); });
+      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => { this._card.setConfig(this._c); this._boxes(); this._follow(); this._glide(); });
+    }
+    // the dragged piece itself goes with its box, and grows or shrinks with it
+    _follow() {
+      const d = this._drag; if (!d?.moved || !d.px || !d.now || !this._g) return;
+      const el = this._card.shadowRoot.querySelector(`.pc[data-i="${d.i}"]`), r = this._rect(this._g, d.now); if (!el) return;
+      Object.assign(el.style, { translate: `${d.px.l - r.l}px ${d.px.t - r.t}px`, zIndex: 3, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}) });
+    }
+    // pieces slide from where they were to their new place instead of jumping there
+    _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
+    _glide() {
+      const was = this._was || [], now = this._was = this._rects(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      now.forEach((r, i) => {
+        const a = was[i], el = i !== this._drag?.i && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
+        const size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1; if (!size && Math.abs(a.l - r.l) < 1 && Math.abs(a.t - r.t) < 1) return;
+        const kf = (q) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
+        el.animate([kf(a), kf(r)], { duration: 140, easing: "ease-out" });
+      });
     }
     _up() {
       const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy"); cancelAnimationFrame(this._raf);
-      // the box glides into the cells it landed on
-      if (d?.moved && d.now) { this._commit(d.before); if (this._snap() === d.before) this._boxes(); } else this._boxes();
-      if (d?.moved) this._panel();
+      // a tap, or a drag: either way the piece's settings show now
+      if (!d?.moved || !d.now) { this._boxes(); this._panel(); return; }
+      // the box and its piece glide into the cells they landed on
+      if (this._snap() === d.before) this._sync(); else this._commit(d.before);
+      if (d.px && this._was) { this._was[d.i] = d.px; this._glide(); }
     }
     // pink lines where the piece's edges or middle line up with another piece's
     _guides(i, at) {
