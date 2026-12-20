@@ -472,6 +472,36 @@
     "type": "custom:halcyon-camera-card"
    }
   },
+  "custom:halcyon-canvas-card": {
+   "options": {},
+   "more_settings": [
+    "accent",
+    "background",
+    "columns",
+    "glass",
+    "min_rows",
+    "outline",
+    "pieces",
+    "row_height",
+    "rows",
+    "see_through"
+   ],
+   "example": {
+    "type": "custom:halcyon-canvas-card",
+    "pieces": [
+     {
+      "type": "name",
+      "text": "My card",
+      "at": [
+       0,
+       0,
+       12,
+       1
+      ]
+     }
+    ]
+   }
+  },
   "custom:halcyon-climate-card": {
    "options": {
     "entity": {

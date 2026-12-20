@@ -441,6 +441,13 @@
     "devices.search": "Search devices",
     "devices.count": "{n} devices",
     "devices.on": "{n} of {all} on",
+    // Canvas card: what it says when a piece has nothing to show, or no name of its own
+    "canvas.empty": "Open the editor to add pieces",
+    "canvas.no_history": "No history yet",
+    "canvas.no_picture": "No picture",
+    "canvas.bad": "This piece could not be drawn: {error}",
+    "canvas.button": "Button",
+    "canvas.slider": "Slider",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8650,25 +8657,6 @@
     return out;
   };
   // colours by name follow the theme; anything else is taken as a CSS colour
-  // "Show it": Home Assistant's visibility conditions (state, numeric_state, screen, and, or, not), worked out here so the card
-  // doesn't depend on any other part of Halcyon
-  const cvMeets = (list, ctx) => [].concat(list || []).every((c) => {
-    if (!c || typeof c !== "object") return true;
-    const st = (id) => ctx.h?.states?.[id], cond = c.condition || (c.state != null || c.state_not != null ? "state" : "");
-    if (cond === "and") return cvMeets(c.conditions, ctx);
-    if (cond === "or") return [].concat(c.conditions || []).some((x) => cvMeets([x], ctx));
-    if (cond === "not") return ![].concat(c.conditions || []).some((x) => cvMeets([x], ctx));
-    if (cond === "screen") return c.media_query ? ctx.mq(c.media_query) : true;
-    if (cond === "user") return !c.users || [].concat(c.users).includes(ctx.h?.user?.id);
-    const s = st(c.entity || ctx.own), val = c.attribute ? s?.attributes?.[c.attribute] : s?.state;
-    if (cond === "numeric_state") { const n = parseFloat(val); if (!Number.isFinite(n)) return false;
-      const lo = parseFloat(typeof c.above === "string" && c.above.includes(".") ? st(c.above)?.state : c.above), hi = parseFloat(typeof c.below === "string" && c.below.includes(".") ? st(c.below)?.state : c.below);
-      return (c.above == null || !Number.isFinite(lo) || n > lo) && (c.below == null || !Number.isFinite(hi) || n < hi); }
-    if (cond === "state") { const now = val == null ? "unknown" : String(val);
-      if (c.state != null) return [].concat(c.state).map(String).includes(now);
-      if (c.state_not != null) return ![].concat(c.state_not).map(String).includes(now); }
-    return true;
-  });
   const CV_COLORS = ["accent", "blue", "cyan", "teal", "green", "yellow", "orange", "red", "purple"];
   const cvColor = (v) => { const s = cssVal(v); if (!s) return ""; if (s === "accent") return "var(--halcyon-accent, var(--primary-color))"; return CV_COLORS.includes(s) ? `var(--halcyon-${s})` : s; };
   const CV_FONTS = { rounded: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif", serif: "ui-serif, Georgia, 'Times New Roman', serif", mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
@@ -8711,6 +8699,7 @@
   };
 
   class CanvasCard extends HalcyonCard {
+    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return document.createElement("halcyon-canvas-editor"); }
     static getStubConfig(hass) {
       const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];
@@ -8726,12 +8715,7 @@
     _shown() { if (this._given) this._c.pieces = this._given.pieces; return (this._c.pieces || []).map((p) => (this._ok(p) ? 1 : 0)).join(""); }
     _ok(p) {
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
-      try { return cvMeets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._cvMq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
-    }
-    _cvMq(q) {
-      this._mqs ||= new Map(); let m = this._mqs.get(q);
-      if (!m) { try { m = window.matchMedia(q); m.addEventListener?.("change", () => { this._sig = null; this._paint(); }); } catch { m = { matches: false }; } this._mqs.set(q, m); }
-      return m.matches;
+      try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
@@ -8788,8 +8772,8 @@
       const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
       const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
       return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
-          try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">This piece could not be drawn: ${esc(err?.message || err)}</span></div>`; } }).join("")}
-        ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : "Open the editor to add pieces"}</div>` : ""}</div>`;
+          try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">${esc(say("canvas.bad", { error: err?.message || err }))}</span></div>`; } }).join("")}
+        ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
     _piece(p, i, off) {
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
@@ -8817,11 +8801,11 @@
       else if (t === "button") {
         const on = s && this._isOn(s);
         body = `<div class="bt${on ? " on" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
-          <span class="bn"><b>${name || "Button"}</b>${p.state === false || !s ? "" : `<small>${esc(this._state(s))}</small>`}</span></div>`;
+          <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._state(s))}</small>`}</span></div>`;
       }
       else if (t === "slider") {
         const sl = cvSlide(s), [v, lo, hi, step, , unit] = sl || [0, 0, 100, 1, null, ""], pc = hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0;
-        body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || "Slider"}"${sl && !this._studio ? "" : " disabled"}>
+        body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}>
           <span class="sn">${name}</span><span class="sv">${esc(fmt(v, step % 1 ? 1 : 0))}${esc(unit)}</span></label>`;
       }
       else if (t === "graph") {
@@ -8831,11 +8815,11 @@
           path = pts.map((x, j) => `${j ? "L" : "M"}${((j / (pts.length - 1)) * 100).toFixed(2)} ${(sp ? 36 - ((x - lo) / sp) * 30 - 3 : 20).toFixed(2)}`).join(" "); }
         const r = s ? this._value(s, p) : { v: "–", u: "" };
         body = `<div class="gr${p.fill === false ? " nofill" : ""} lw-${esc(p.line || "m")}">${p.label === false ? "" : `<span class="gl"><span class="muted">${name}</span><b>${esc(r.v)}${esc(r.u)}</b></span>`}
-          ${path ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${path} L100 40 L0 40 Z"/><path class="ln" d="${path}" vector-effect="non-scaling-stroke"/></svg>` : `<span class="muted gw">No history yet</span>`}</div>`;
+          ${path ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${path} L100 40 L0 40 Z"/><path class="ln" d="${path}" vector-effect="non-scaling-stroke"/></svg>` : `<span class="muted gw">${say("canvas.no_history")}</span>`}</div>`;
       }
       else if (t === "picture") {
         const src = p.image || s?.attributes?.entity_picture || "";
-        body = src ? this._img(p, src, name) : `<span class="muted pic"><ha-icon icon="mdi:image-outline"></ha-icon><small>Pick a picture on the right</small></span>`;
+        body = src ? this._img(p, src, name) : `<span class="muted pic"><ha-icon icon="mdi:image-outline"></ha-icon><small>${this._studio ? "Pick a picture in its settings" : say("canvas.no_picture")}</small></span>`;
       }
       else if (t === "clock") {
         const d = new Date(), time = d.toLocaleTimeString(this._h?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit", ...(p.hours24 != null ? { hour12: !p.hours24 } : {}) }), date = d.toLocaleDateString(this._h?.locale?.language || undefined, { weekday: "long", day: "numeric", month: "long" });
