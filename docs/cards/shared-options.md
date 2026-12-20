@@ -59,7 +59,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Energy | 6 × 6; with `detail`, full × auto | 6 × 4 |
 | Sensor | 6 × 2 | 3 × 2 |
 | People | 6 × 3; with `detail`, full × auto | 6 × 3 |
-| Security | 6 × 4 | 6 × 3 |
+| Security | 6 × auto | 6 × 3 |
 | Light | 6 × 3 | 6 × 2 |
 | Agenda | 6 × 4 | 6 × 3 |
 | Vacuum | 6 × 3 | 6 × 2 |

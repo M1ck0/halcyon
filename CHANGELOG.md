@@ -64,6 +64,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Changed
 
+- **Security card:** it is now as tall as its list, so every door and lock shows. At the old default of 4 rows, the fourth one could be out of sight, even while it was open. A height you set yourself, with `rows` in `grid_options`, stays as it is.
 - **Vacuum pop-up:** the rooms, to clean one or to pick several, are now an even grid with the same corners as the buttons around them, instead of pills of different widths.
 - **Less work for wall tablets and old phones.** Cards off the screen no longer redraw each time a device changes; they catch up just before you scroll to them. The weather video loads and plays only while its card is near the screen, and isn't downloaded at all with "reduce motion" on.
 
