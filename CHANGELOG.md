@@ -6,6 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Drag and drop in the visual editor.** In the preview, drag a device onto another to change their order, on the Room, Devices, Modes, Security and People cards and anywhere else a card lists devices. On a phone or tablet, hold a device for a moment, then drag. Each list of devices in the form now has a handle on every row to drag it up or down too, and so does **Rooms** in the ready-made dashboards' settings, where changing the order used to mean removing rooms and adding them back. See [Drag to change the order](docs/dashboards/visual-editor.md#drag-to-change-the-order).
+
 - **Adaptive card:** style your picture without CSS. `picture_style` (`inline`, `banner`, `background`, `framed`, `arch` or `round`) sets how it sits, and `picture_focus`, `picture_dim`, `picture_fade` and `picture_height` change what stays in view, how dark it is, whether it fades into the card and how tall it is. The visual editor has them under **Picture**, and the Sauna example no longer needs CSS for its photo.
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.

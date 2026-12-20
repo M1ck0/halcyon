@@ -135,6 +135,52 @@ test("Page card: a scene in a card inside it runs once", async () => { tap(await
 test("Page card: a switch in a card inside it toggles once", async () => { tap(await inside("devices", ["switch.kettle"]), "[data-act=toggle]"); called(["switch.toggle", on("switch.kettle")]); });
 
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
+// ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
+const ROOM3 = { name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] };
+const centre = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+const pointer = (target, type, at, more = {}) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, button: 0, isPrimary: true, pointerType: "mouse", ...at, ...more }));
+const moves = () => { const got = []; const hear = (e) => got.push(e.detail); addEventListener("halcyon-edit-move", hear); return [got, () => removeEventListener("halcyon-edit-move", hear)]; };
+test("Editor preview: a device dragged onto another moves there, and the drop switches nothing", () => {
+  const el = card("room", ROOM3); el.setAttribute("hx-pick", "");
+  const from = find(el, '[data-act=toggle][data-e="light.desk"]'), to = find(el, '[data-act=toggle][data-e="cover.blinds"]'), [got, stop] = moves();
+  pointer(from, "pointerdown", centre(from)); pointer(window, "pointermove", { clientX: centre(from).clientX + 20, clientY: centre(from).clientY });
+  if (!el.hasAttribute("hx-drag")) { stop(); fail("the drag didn't start"); }
+  pointer(window, "pointermove", centre(to)); pointer(window, "pointerup", centre(to)); from.click(); stop();
+  if (!same(got, [{ type: "custom:halcyon-room-card", key: "entities", id: "light.desk", to: "cover.blinds" }])) fail(`moves ${show(got)}`);
+  if (el.hasAttribute("hx-drag") || el.shadowRoot.querySelector("[hx-dragging], [hx-drop]")) fail("the drag left its marks behind");
+  called();
+});
+test("Editor preview: Escape, or dropping a device back on its own place, moves nothing", () => {
+  const el = card("room", ROOM3); el.setAttribute("hx-pick", "");
+  const from = find(el, '[data-act=toggle][data-e="light.desk"]'), to = find(el, '[data-act=toggle][data-e="cover.blinds"]'), [got, stop] = moves();
+  pointer(from, "pointerdown", centre(from)); pointer(window, "pointermove", centre(to));
+  dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); pointer(window, "pointerup", centre(to));
+  pointer(from, "pointerdown", centre(from)); pointer(window, "pointermove", { clientX: centre(from).clientX + 8, clientY: centre(from).clientY }); pointer(window, "pointerup", centre(from));
+  stop(); if (got.length) fail(`moves ${show(got)}`);
+});
+test("Editor preview: a quick swipe of a finger scrolls, and drags nothing", () => {
+  const el = card("room", ROOM3); el.setAttribute("hx-pick", "");
+  const from = find(el, '[data-act=toggle][data-e="light.desk"]'), [got, stop] = moves();
+  pointer(from, "pointerdown", centre(from), { pointerType: "touch" }); pointer(window, "pointermove", { clientX: centre(from).clientX, clientY: centre(from).clientY + 40 }, { pointerType: "touch" });
+  pointer(window, "pointerup", centre(from), { pointerType: "touch" }); stop();
+  if (got.length || el.hasAttribute("hx-drag")) fail("a swipe started a drag");
+});
+test("Editor preview: on the dashboard itself, a device can't be dragged", () => {
+  const el = card("room", ROOM3), from = find(el, '[data-act=toggle][data-e="light.desk"]'), to = find(el, '[data-act=toggle][data-e="cover.blinds"]'), [got, stop] = moves();
+  pointer(from, "pointerdown", centre(from)); pointer(window, "pointermove", centre(to)); pointer(window, "pointerup", centre(to)); stop();
+  if (got.length) fail(`moves ${show(got)}`);
+});
+test("Editor: a device dropped in the preview moves in its list and keeps its own options", () => {
+  card("light", { entity: "light.hall" }).remove();
+  const ed = document.createElement("halcyon-card-editor"); ed.card = customElements.get("halcyon-room-card");
+  ed.setConfig({ type: "custom:halcyon-room-card", name: "Desk", entities: [{ entity: "light.desk", name: "Lamp" }, "lock.front_door", "cover.blinds"] });
+  document.body.append(ed);
+  let saved = null; ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+  dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: "custom:halcyon-room-card", key: "entities", id: "light.desk", to: "cover.blinds" } }));
+  ed.remove();
+  if (!same(saved?.entities, ["lock.front_door", "cover.blinds", { entity: "light.desk", name: "Lamp" }])) fail(`saved ${show(saved)}`);
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],

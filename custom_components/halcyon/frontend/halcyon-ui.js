@@ -337,7 +337,7 @@
     const colW = Math.min(maxW, (W - pad - (cols - 1) * gap) / cols), s = Math.min(span || 1, cols);
     return Math.round(s * colW + (s - 1) * gap);
   };
-  const TIP = `<ha-icon icon="mdi:cursor-default-click-outline"></ha-icon><span><b>Tip:</b> click a device or any part of the card below to go straight to its setting.</span>`;
+  const TIP = `<ha-icon icon="mdi:cursor-default-click-outline"></ha-icon><span><b>Tip:</b> click a device or any part of the card below to go straight to its setting. Drag a device onto another to change their order.</span>`;
   addEventListener("halcyon-preview-part", (e) => fit(e.detail));
   const fit = (dlg) => {
     const root = dlg.shadowRoot, pv = root?.querySelector(".element-preview");

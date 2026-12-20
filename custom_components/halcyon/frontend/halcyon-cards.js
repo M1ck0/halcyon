@@ -596,7 +596,11 @@
   const SIZED = new Map();
   // In the editor's preview, a device or a part with a setting of its own shows that it can be clicked: a click opens its setting
   const PICK_CSS = `:host([hx-pick]) [data-e], :host([hx-pick]) [data-edit] { cursor:pointer; }
-    :host([hx-pick]) [data-e]:hover, :host([hx-pick]) [data-edit]:hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }`;
+    :host([hx-pick]) [data-e]:hover, :host([hx-pick]) [data-edit]:hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }
+    :host([hx-drag]), :host([hx-drag]) * { cursor:grabbing !important; user-select:none; -webkit-user-select:none; }
+    :host([hx-drag]) [data-e]:hover { outline:none; }
+    [hx-dragging] { position:relative; z-index:5; pointer-events:none; opacity:.9; transition:none !important; box-shadow:0 14px 30px rgb(0 0 0 / .3); }
+    :host([hx-drag]) [hx-drop] { outline:2px dashed var(--halcyon-accent, var(--primary-color)) !important; outline-offset:2px; }`;
   // parts of a card that stand for one of its settings, for a click in the preview: [selector, setting or settings to try in order]
   const EDIT_PARTS = [["ha-card > .hd h2, ha-card > h1, ha-card > h2, .title, .ttl", ["title", "name"]]];
   const cardCss = (C) => { let c = SIZED.get(C); if (c == null) {
@@ -683,10 +687,16 @@
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
       const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
-      this._paint = () => { if (this._far && this._sig != null) this._late = true; else paint.call(this); };
+      // (nor while a device is dragged in the editor's preview: it draws once it is dropped)
+      this._paint = () => { if ((this._far && this._sig != null) || this._drag?.on) this._late = true; else paint.call(this); };
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
-      this.addEventListener("click", (ev) => this._editPick(ev), true);
+      // (the click that ends a drag opens nothing)
+      this.addEventListener("click", (ev) => { if (this._dragged) { this._dragged = false; ev.stopPropagation(); ev.preventDefault(); } else this._editPick(ev); }, true);
+      // and a device in a list can be dragged onto another to swap places in that list
+      this.shadowRoot.addEventListener("pointerdown", (ev) => this._dragDown(ev));
+      // once a finger has started a drag, it moves the device and not the page
+      this.shadowRoot.addEventListener("touchmove", (ev) => { if (this._drag?.on) ev.preventDefault(); }, { passive: false });
       this.shadowRoot.addEventListener("change", (ev) => this._change(ev));
       // range inputs keep their value in --p, so a theme can draw the filled part itself
       this.shadowRoot.addEventListener("input", (ev) => { if (ev.target.type === "range") ev.target.style.setProperty("--p", ev.target.value + "%"); });
@@ -735,6 +745,86 @@
       if (d.handled) { ev.stopPropagation(); ev.preventDefault(); }
     }
     // the editor's preview can show a card as if its devices were all on or all off ("on", "off", or empty for as they are)
+    // Drag and drop in the editor's preview. A device that one of the card's lists names (entities, tiles, rows, ...) can be
+    // dragged onto another of the same list, and takes its place there. A mouse drags at once; a finger holds still for a
+    // moment first, so a swipe still scrolls. The card only says what moved (halcyon-edit-move): the editor changes the list,
+    // and the preview is drawn again from it. Escape, or letting go away from the card, leaves everything where it was.
+    _dragList(id) {
+      const c = this._c || {}, keys = Object.keys(c).filter((k) => k !== "type" && Array.isArray(c[k]) && c[k].some((x) => idOf(x) === id));
+      const key = keys.includes("entities") ? "entities" : keys[0];
+      return key && c[key].length > 1 ? key : null;
+    }
+    // the part that stands for a device: its button, widened to its whole tile as long as that holds no other device
+    _dragItem(el) {
+      const id = el.dataset.e;
+      for (let p = el.parentElement; p && p.localName !== "ha-card" && p.parentNode !== this.shadowRoot; p = p.parentElement) {
+        if ([...p.querySelectorAll("[data-e]")].some((x) => x.dataset.e !== id)) break;
+        el = p;
+      }
+      return el;
+    }
+    _dragDown(ev) {
+      if (!this.hasAttribute("hx-pick") || this._drag || ev.button !== 0 || !ev.isPrimary) return;
+      // the device pressed: a part of it, or its tile around it (a tile holds the parts of one device only)
+      let id = null;
+      for (const el of ev.composedPath()) {
+        if (el === this.shadowRoot || el.localName === "ha-card") break;
+        if (el.getRootNode?.() !== this.shadowRoot) continue; // inside an icon's own shadow
+        if (el.dataset?.e) { id = el.dataset.e; break; }
+        const inside = new Set([...el.querySelectorAll("[data-e]")].map((x) => x.dataset.e));
+        if (inside.size > 1) break;
+        if (inside.size) { id = [...inside][0]; break; }
+      }
+      const key = id && this._dragList(id);
+      if (!key) return;
+      const d = this._drag = { id, key, x: ev.clientX, y: ev.clientY, touch: ev.pointerType !== "mouse" };
+      const move = (e) => this._dragMove(e), up = (e) => this._dragEnd(e.type === "pointerup"), key2 = (e) => { if (e.key === "Escape" && d.on) { e.preventDefault(); e.stopPropagation(); this._dragEnd(false); } };
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key2, true);
+      d.off = () => { clearTimeout(d.t); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("keydown", key2, true); };
+      if (d.touch) d.t = setTimeout(() => this._dragBegin(), 350);
+    }
+    _dragBegin() {
+      const d = this._drag; if (!d || d.on) return;
+      const want = new Set((this._c[d.key] || []).map(idOf)), items = new Map();
+      for (const el of this.shadowRoot.querySelectorAll("[data-e]")) if (want.has(el.dataset.e) && !items.has(el.dataset.e)) items.set(el.dataset.e, this._dragItem(el));
+      const el = items.get(d.id);
+      if (!el || items.size < 2) { this._dragEnd(false); return; }
+      // how far one pixel of the pointer moves the device: the preview is scaled to fit
+      const home = el.getBoundingClientRect(); el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - home.left) / 100 || 1; el.style.translate = "";
+      Object.assign(d, { on: true, items, el, home, k, card: this.shadowRoot.querySelector("ha-card") || el });
+      el.setAttribute("hx-dragging", ""); this.setAttribute("hx-drag", ""); getSelection()?.removeAllRanges(); // (a mouse may have started selecting text)
+      this._fire("haptic", "selection");
+    }
+    _dragMove(ev) {
+      const d = this._drag; if (!d) return;
+      const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+      if (!d.on) {
+        if (Math.hypot(dx, dy) < (d.touch ? 10 : 6)) return;
+        if (d.touch) { this._dragEnd(false); return; } // a swipe: the page scrolls
+        this._dragBegin(); if (!d.on) return;
+      }
+      ev.preventDefault();
+      d.el.style.translate = `${dx / d.k}px ${dy / d.k}px`;
+      // the device nearest the pointer, while the pointer is over the card (its own place counts too: dropped there, nothing moves)
+      const r = d.card.getBoundingClientRect(), over = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      let to = null, far = Infinity;
+      if (over) for (const [id, el] of d.items) {
+        const b = id === d.id ? d.home : el.getBoundingClientRect(), n = Math.hypot(ev.clientX - (b.left + b.width / 2), ev.clientY - (b.top + b.height / 2));
+        if (n < far) { far = n; to = id; }
+      }
+      if (to === d.id) to = null;
+      if (to !== d.to) { d.items.get(d.to)?.removeAttribute("hx-drop"); d.to = to; d.items.get(to)?.setAttribute("hx-drop", ""); }
+    }
+    _dragEnd(drop) {
+      const d = this._drag; if (!d) return;
+      this._drag = null; d.off();
+      if (!d.on) return;
+      this._dragged = true; setTimeout(() => { this._dragged = false; });
+      d.el.style.translate = ""; d.el.removeAttribute("hx-dragging"); this.removeAttribute("hx-drag");
+      d.items.get(d.to)?.removeAttribute("hx-drop");
+      if (drop && d.to) window.dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: this._c.type, key: d.key, id: d.id, to: d.to } }));
+      if (this._late) { this._late = false; this._paint(); }
+    }
     set hxState(v) { this._hxState = v || ""; this._sig = null; if (this._realH) this.hass = this._realH; }
     get hxState() { return this._hxState || ""; }
     getCardSize() { return 3; }
@@ -6215,8 +6305,21 @@
     // the Adaptive card's preview says where each entity went: "What it shows" follows it
     connectedCallback() { if (this._onLand) return; this._onLand = (e) => { if (this._c && e.detail === landKey(this._c) && this.card?.optionsFor) this._render(); };
       window.addEventListener("halcyon-landed", this._onLand);
-      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick); }
-    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick); this._onLand = this._onPick = null; }
+      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick);
+      this._onMove = (e) => this._move(e.detail); window.addEventListener("halcyon-edit-move", this._onMove); }
+    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick);
+      window.removeEventListener("halcyon-edit-move", this._onMove); this._onLand = this._onPick = this._onMove = null; }
+    // A device dragged onto another in the preview: it takes that one's place in the list, with all its own options
+    _move(d) {
+      const list = this._c?.[d?.key];
+      if (!Array.isArray(list) || this._c.type !== d.type) return;
+      const from = list.findIndex((x) => idOf(x) === d.id), to = list.findIndex((x) => idOf(x) === d.to);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
+      this._c = { ...this._c, [d.key]: next };
+      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+      this._render();
+    }
     // A click on the preview: open the setting it belongs to (from Simple, showing all settings for it if needed), bring it up and mark it
     _reveal(d) {
       if (!this._f || !this.isConnected) return;
@@ -6271,6 +6374,8 @@
           this._groups.add(f.name); return f;
         }
         if (f.schema) return { ...f, schema: adapt(f.schema) };
+        // a list of devices shows a handle on each row to drag it up or down
+        if (f.selector?.entity?.multiple) f = { ...f, selector: { ...f.selector, entity: { reorder: true, ...f.selector.entity } } };
         this._fields[f.name] = f;
         // editorSees: fields the card's editorData rewrites (the Favourites card's YAML shorthand), checked as rewritten
         const v = (this.card.editorSees || []).includes(f.name) ? data[f.name] : c[f.name], sel = f.selector || {};
@@ -6637,7 +6742,7 @@
         this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
           hide: "Leave out", name: "Name in the greeting" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
-          areas: "Shown in this order. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
+          areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
           name: "Empty: the person who is signed in." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
@@ -6657,7 +6762,7 @@
         ...(home ? [] : [{ name: "layout", selector: { select: { mode: "list", options: [{ value: "rooms", label: "Rooms" }, { value: "home", label: "Home" }] } } }]),
         { name: "columns", selector: { number: { min: 2, max: 4, mode: "slider" } } },
         { name: "name", selector: { text: {} } },
-        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "areas", selector: { area: { multiple: true, reorder: true } } },
         { name: "hide", selector: { entity: { multiple: true } } },
       ];
       this._form.data = { layout: "rooms", columns: 3, ...this._c, name: this._c.cards?.welcome?.name || "" };
