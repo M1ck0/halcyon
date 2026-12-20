@@ -45,6 +45,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `status` | text or a template | Your own words for the line under the name |
 | `rows_title` | text | The heading over the rows. Empty: Options. `rows_title: ""` leaves it out |
 | `status_title` | text | The heading over the status chips. Empty: Status |
+| `favorites`, `favorites_title` | list, text | What to play with one tap, and its heading. See [Favourites under a player](../popups/your-own.md#favourites-under-a-player) |
 | `pins` | list | The readings on your picture. See [Your own picture](picture.md) |
 | `card` | `adaptive`, `control` or another card's name | In a pop-up only: which card it shows. See [Your own pop-ups](../popups/your-own.md) |
 | `close` | true/false | Used by the pop-up: adds a Close button |
