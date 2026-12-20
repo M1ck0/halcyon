@@ -63,6 +63,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.
 
+- **Pop-ups:** the icons now follow the device's state. A lamp that is off had the icon of one that is on, and locks, covers and fans could show a bookmark.
+- **Pop-ups:** a button inside a pop-up that opens Home Assistant's own dialog now opens it. Before, nothing happened.
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 
