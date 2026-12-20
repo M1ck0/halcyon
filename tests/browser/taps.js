@@ -187,6 +187,117 @@ test("Modes card: gone while no button is due, back in time", () => {
   if (el.hidden || !same(told, [true])) fail("the card didn't come back");
   tap(el, "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]);
 });
+// ---------- Conditions on items: visibility, Home Assistant's own conditions, on an item of any list
+const MODE = { entity: "input_select.mode" }; // its state is Day
+for (const [what, visibility, shows] of [
+  ["a state it is in", [{ condition: "state", ...MODE, state: "Day" }], true],
+  ["one of its states", [{ condition: "state", ...MODE, state: ["Night", "Day"] }], true],
+  ["a state it isn't in", [{ condition: "state", ...MODE, state: "Night" }], false],
+  ["state_not", [{ condition: "state", ...MODE, state_not: "Day" }], false],
+  ["the state of an attribute", [{ condition: "state", entity: "media_player.lg", attribute: "source", state: "Films" }], true],
+  ["the older way without condition", [{ entity: "input_select.mode", state: "Day" }], true],
+  ["the item's own entity", [{ condition: "state", state: "off" }], true],
+  ["an entity missing", [{ condition: "state", entity: "light.nowhere", state: "on" }], false],
+  ["a single condition, not a list", { condition: "state", ...MODE, state: "Day" }, true],
+  ["above a number", [{ condition: "numeric_state", entity: "sensor.temperature", above: 20 }], true],
+  ["below a number", [{ condition: "numeric_state", entity: "sensor.temperature", below: 20 }], false],
+  ["between two numbers", [{ condition: "numeric_state", entity: "sensor.temperature", above: 21, below: 22 }], true],
+  ["a number from an attribute", [{ condition: "numeric_state", entity: "media_player.kitchen", attribute: "volume_level", above: 0.5 }], false],
+  ["a list attribute counts its items", [{ condition: "numeric_state", entity: "media_player.bath", attribute: "group_members", above: 1 }], true],
+  ["an empty list counts 0", [{ condition: "numeric_state", entity: "media_player.patio", attribute: "group_members", below: 2 }], true],
+  ["a state that isn't a number", [{ condition: "numeric_state", ...MODE, above: 0 }], false],
+  ["after a time", [{ condition: "time", after: "08:00" }], true],
+  ["before a time", [{ condition: "time", before: "08:00" }], false],
+  ["past midnight", [{ condition: "time", after: "22:00", before: "09:00" }], true],
+  ["on another weekday", [{ condition: "time", weekdays: [] }], true],
+  ["a user", [{ condition: "user", users: ["ana"] }], true],
+  ["another user", [{ condition: "user", users: ["bo"] }], false],
+  ["a screen it fits", [{ condition: "screen", media_query: "(min-width: 1px)" }], true],
+  ["a screen it doesn't fit", [{ condition: "screen", media_query: "(max-width: 1px)" }], false],
+  ["or", [{ condition: "or", conditions: [{ condition: "state", ...MODE, state: "Night" }, { condition: "user", users: ["ana"] }] }], true],
+  ["and", [{ condition: "and", conditions: [{ condition: "state", ...MODE, state: "Day" }, { condition: "user", users: ["bo"] }] }], false],
+  ["not", [{ condition: "not", conditions: [{ condition: "state", ...MODE, state: "Night" }] }], true],
+  ["every one of a list", [{ condition: "state", ...MODE, state: "Day" }, { condition: "time", before: "08:00" }], false],
+  ["an empty list", [], true],
+]) test(`Visibility: a Modes button with ${what} ${shows ? "shows" : "is hidden"}`, () => at("08:30", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility }] });
+  if (!!el.shadowRoot.querySelector('[data-e="switch.kettle"]') !== shows) fail(shows ? "it is hidden" : "it shows");
+}));
+test("Visibility: a weekday it isn't is hidden", () => {
+  const today = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "time", weekdays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].filter((d) => d !== today) }] }] });
+  if (el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it shows");
+});
+// Group shows while the speaker plays alone, Ungroup while it is in a group
+const GROUPING = (id) => ({ entities: [
+  { entity: "script.good_night", name: "Group", visibility: [{ condition: "numeric_state", entity: id, attribute: "group_members", below: 2 }] },
+  { entity: "input_boolean.guests", name: "Ungroup", visibility: [{ condition: "numeric_state", entity: id, attribute: "group_members", above: 1 }] }] });
+const names = (el) => [...el.shadowRoot.querySelectorAll("button.m b")].map((b) => b.textContent).join(", ");
+test("Visibility: Ungroup while a speaker is in a group", () => { const got = names(card("modes", GROUPING("media_player.bath"))); if (got !== "Ungroup") fail(`shows ${got}`); });
+test("Visibility: Group while a speaker plays alone", () => { const got = names(card("modes", GROUPING("media_player.patio"))); if (got !== "Group") fail(`shows ${got}`); });
+test("Visibility: a button comes back when its condition holds", () => {
+  const el = card("modes", GROUPING("media_player.patio")), h = ha.hass, p = h.states["media_player.patio"];
+  el.hass = { ...h, states: { ...h.states, "media_player.patio": { ...p, attributes: { ...p.attributes, group_members: ["media_player.patio", "media_player.bath"] }, last_updated: new Date().toISOString() } } };
+  if (names(el) !== "Ungroup") fail(`shows ${names(el)}`);
+  tap(el, "[data-act=toggle]"); called(["input_boolean.toggle", on("input_boolean.guests")]);
+});
+test("Visibility: the Modes card steps aside with every button hidden", () => {
+  const el = card("modes", { entities: [{ entity: "scene.movie", visibility: [{ condition: "user", users: ["bo"] }] }] });
+  if (!el.hidden) fail("the card still shows");
+});
+test("Visibility: the editor's preview shows every item", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "user", users: ["bo"] }] }] });
+  el._pk = true; el._redraw();
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden");
+});
+test("Visibility: a template condition shows once Home Assistant answers true", async () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "template", value_template: "{{ is_state('switch.kettle', 'off') }}" }] }] });
+  if (el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it shows before the answer");
+  let answer; const h = ha.hass;
+  el._untext(); el.hass = { ...h, connection: { ...h.connection, subscribeMessage: (cb) => { answer = cb; return Promise.resolve(() => {}); } } };
+  answer?.({ result: true }); await wait(0);
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden after the answer");
+});
+test("Visibility: an Adaptive card button runs its own action when one before it is hidden", () => {
+  const el = card("adaptive", { entity: "switch.kettle", sections: ["buttons"], buttons: [
+    { name: "Hidden", visibility: [{ condition: "user", users: ["bo"] }], tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } },
+    { name: "Shown", tap_action: RUN }] });
+  tap(el, "[data-act=hact]"); called(ran);
+});
+test("Visibility: an Adaptive card block with conditions", () => {
+  const el = card("adaptive", { entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "state", entity: "switch.kettle", state: "on" }] }], buttons: [{ name: "Run", tap_action: RUN }] });
+  if (el.shadowRoot.querySelector("[data-act=hact]")) fail("the block shows");
+  const shown = card("adaptive", { entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "state", entity: "switch.kettle", state: "off" }] }], buttons: [{ name: "Run", tap_action: RUN }] });
+  tap(shown, "[data-act=hact]"); called(ran);
+});
+test("Visibility: a block keeps its conditions when blocks are dragged in the editor", () => {
+  card("light", { entity: "light.hall" }).remove();
+  const cfg = { type: "custom:halcyon-adaptive-card", entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "user", users: ["bo"] }] }] };
+  const ed = document.createElement("halcyon-card-editor"); ed.card = customElements.get("halcyon-adaptive-card"); ed.setConfig(cfg); document.body.append(ed);
+  let saved = null; ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+  dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: cfg.type, key: "sections", order: ["buttons", "head"], card: JSON.stringify(cfg) } }));
+  ed.remove();
+  if (!same(saved?.sections, [cfg.sections[1], "head"])) fail(`saved ${show(saved?.sections)}`);
+});
+test("Visibility: a button in a pop-up of your own", async () => {
+  card("light", { entity: "light.hall" }).remove(); // a switch of its own, so its pop-up options stay out of the other tests
+  ha.hass.states["switch.lamp"] = { ...ha.hass.states["switch.kettle"], entity_id: "switch.lamp" };
+  window.Halcyon.popup("switch.lamp", { buttons: [{ name: "Hidden", visibility: [{ condition: "user", users: ["bo"] }], tap_action: RUN }, { name: "Shown", tap_action: RUN }] });
+  await wait(20);
+  const c = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no card in the pop-up");
+  const got = [...c.shadowRoot.querySelectorAll("[data-act=hact]")].map((b) => b.textContent.trim()).join(", ");
+  document.querySelector("halcyon-popup").remove();
+  if (got !== "Shown") fail(`shows ${got}`);
+});
+test("Visibility: a Room card's device with conditions", () => {
+  const el = card("room", { name: "Hall", entities: ["light.desk", { entity: "lock.front_door", visibility: [{ condition: "state", state: "unlocked" }] }] });
+  if (el.shadowRoot.querySelector('[data-e="lock.front_door"]')) fail("it shows");
+  if (!el.shadowRoot.querySelector('[data-e="light.desk"]')) fail("the other device is gone");
+});
+test("Visibility: the older when still works beside it", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", when: "Day", when_entity: "input_select.mode", visibility: [{ condition: "user", users: ["ana"] }] }] });
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden");
+});
 test("Security card: as tall as its list, so no device is out of sight", () => {
   const el = card("security", { alarm: "alarm_control_panel.home", entities: ["lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "light.hall", "binary_sensor.window"] });
   if (el.getGridOptions().rows !== "auto") fail("the card has a fixed height");

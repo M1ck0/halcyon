@@ -27,6 +27,8 @@ grid_options: { columns: 12, rows: 6 }  # its size
 | `grid_options` | `columns`, `rows` | The card's size. Home Assistant's own, in the **Layout** tab |
 | `visibility` | conditions | When the card shows. Home Assistant's own, in the **Visibility** tab |
 
+An item in a card's lists takes `visibility` too. See [Show an item only sometimes](#show-an-item-only-sometimes).
+
 Most cards also take `name`.
 
 Leave colours out and the card follows the theme, in light and dark and in all ten themes. A fixed colour can look right in one theme and wrong in the others.
@@ -42,6 +44,51 @@ entities:
 ```
 
 An item can also take `popup:`, with the options for its own pop-up. See [Your own pop-ups](../popups/your-own.md).
+
+## Show an item only sometimes
+
+Any item in a card's lists can take `visibility:`, and shows only while its conditions hold. That covers a device on the Room or Devices card, a button on the Modes card, the Adaptive card's buttons, tiles, rows, bars, links and groups, and the same lists under `popups`. The conditions are Home Assistant's own, the ones a whole card takes in its **Visibility** tab. So you write them the same way, and a condition you copy from a card works on an item too.
+
+This shows **Group** while a speaker plays alone, and **Ungroup** while it is in a group:
+
+```yaml
+type: custom:halcyon-modes-card
+entities:
+  - entity: script.group_speakers
+    name: Group
+    icon: mdi:speaker-multiple
+    visibility:
+      - condition: numeric_state
+        entity: media_player.kitchen
+        attribute: group_members
+        below: 2
+  - entity: script.ungroup_speakers
+    name: Ungroup
+    icon: mdi:speaker
+    visibility:
+      - condition: numeric_state
+        entity: media_player.kitchen
+        attribute: group_members
+        above: 1
+```
+
+| Condition | Shows the item while | Example |
+| --- | --- | --- |
+| `state` | an entity, or one of its attributes, is in one of these states (`state`), or in none of them (`state_not`) | `{ condition: state, entity: alarm_control_panel.home, state: disarmed }` |
+| `numeric_state` | a reading, or an attribute, is above or below a number. An attribute that is a list, such as `group_members`, counts its items | `{ condition: numeric_state, entity: sensor.outside, below: 5 }` |
+| `time` | it is after or before a time, on some weekdays. `after` later than `before` goes past midnight | `{ condition: time, after: "18:00", weekdays: [sat, sun] }` |
+| `screen` | the screen matches a media query | `{ condition: screen, media_query: "(min-width: 768px)" }` |
+| `user` | one of these people is signed in (their user IDs) | `{ condition: user, users: [8d3c...] }` |
+| `location` | the signed-in person is in one of these zones, or away | `{ condition: location, locations: [home] }` |
+| `template` | a template is true | `{ condition: template, value_template: "{{ is_state('sun.sun', 'below_horizon') }}" }` |
+| `and`, `or`, `not` | all, any or none of the `conditions` under it hold | `{ condition: or, conditions: [...] }` |
+
+- **With more than one condition,** the item shows only while all of them hold.
+- **Without `entity`,** `state` and `numeric_state` look at the item's own entity.
+- **The times** are those of your profile's time zone setting, as for a whole card.
+- **While you edit the dashboard,** the preview shows every item, so you can still click and drag the hidden ones.
+- **The Modes card** steps aside while every one of its buttons is hidden. On the Modes card and the Adaptive card's buttons, the shorter `when`, `when_entity`, `after` and `before` still work, and can go beside `visibility`. See [A button only at some times, or in some states](modes.md#a-button-only-at-some-times-or-in-some-states).
+- **A whole block of the Adaptive card** takes conditions too: write it as `{ part: buttons, visibility: [...] }` in `sections`. See [Blocks, in order](../adaptive-card/options.md).
 
 ## Card sizes
 

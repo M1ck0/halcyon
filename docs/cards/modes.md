@@ -64,6 +64,7 @@ entities:
 - **`when`** takes a state or a list, such as `[docked, idle]`, of `when_entity`. Without `when_entity` it looks at the button's own entity. A scene has no state to look at, so it needs `when_entity`.
 - **With more than one,** a button shows only while all of them hold.
 - **With every button hidden,** the whole card is gone until one is due. It shows while you edit the dashboard.
+- **For anything else,** such as a reading above a number, a weekday or who is signed in, give the button `visibility:` with Home Assistant's own conditions. See [Show an item only sometimes](shared-options.md#show-an-item-only-sometimes), which also has a Group and an Ungroup button for speakers.
 
 ### A row of pills for a phone
 
@@ -101,7 +102,7 @@ entities:
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states) |
+| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes) |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
 | `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row, or as many as fit with `compact` |
