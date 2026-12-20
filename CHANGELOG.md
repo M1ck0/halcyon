@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Changed
+
+- **Halcyon's header and theme menu now stay on Halcyon's dashboards.** The pill bar of views, the round header buttons and the theme menu button used to show on every dashboard, including your own plain ones. They now show only on dashboards with a `halcyon:` key, a Halcyon dashboard strategy or a Halcyon card; other dashboards keep Home Assistant's own header. To get the old behaviour on every dashboard, turn on the new **Style every dashboard** [option](docs/reference/integration-options.md#which-dashboards-get-halcyons-header). A dashboard you opened before the update is judged by its configuration, so the first load of a plain dashboard may show Halcyon's header for a moment.
+
 ## 1.8.1 (2026-12-20)
 
 ### Added

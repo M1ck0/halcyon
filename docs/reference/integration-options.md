@@ -2,7 +2,7 @@
 
 # Integration options
 
-Three settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change.
+Four settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change.
 
 ## All options
 
@@ -11,6 +11,15 @@ Three settings for the whole of Halcyon. Open them under **Settings > Devices & 
 | **Dashboards with a theme of their own** | Gives a dashboard one theme for everyone, whatever theme they picked. See below |
 | **Use Halcyon pop-ups everywhere** | Every card in Home Assistant opens the [Halcyon pop-up](../popups/README.md), not only Halcyon's own |
 | **Style Home Assistant's own pages** | On unless you turn it off. See below |
+| **Style every dashboard** | Off unless you turn it on. Halcyon's header and theme menu then show on every dashboard, not only Halcyon's own. See below |
+
+## Which dashboards get Halcyon's header
+
+Halcyon's header (the pill bar of views and the round buttons) and the theme menu button show only on Halcyon's own dashboards. A dashboard is Halcyon's when its configuration has a `halcyon:` key, a Halcyon dashboard strategy, or any Halcyon card (`custom:halcyon-...`). Any other dashboard, such as your own or Home Assistant's generated Overview, keeps Home Assistant's own header and has no theme menu button.
+
+To make a dashboard count as Halcyon's without a card, add `halcyon: {}` at the top of its configuration, next to `views` (raw configuration editor). To give every dashboard Halcyon's header and theme menu, turn on **Style every dashboard**.
+
+Your theme is still your choice: a Halcyon theme in your profile colours every page. Home Assistant's own pages (sidebar, Settings, History), its Energy page and kiosk mode are not affected by this option.
 
 ## Give a dashboard its own theme
 

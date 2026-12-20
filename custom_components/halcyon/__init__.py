@@ -30,7 +30,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
 from .pihole import async_register as _pihole_ws
-from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .const import CONF_ALL_DASHBOARDS, CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
 from .themes import EXTENDS, extend as _extend
@@ -71,6 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
     looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
     ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
+    ui += "&scope=all" if entry.options.get(CONF_ALL_DASHBOARDS) else ""
     extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
     urls = [
         f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")

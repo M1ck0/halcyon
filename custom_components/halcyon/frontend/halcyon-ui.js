@@ -15,6 +15,29 @@
   // in the address, so a reload stays in kiosk. An address without ?kiosk opens normally.
   sessionStorage.removeItem("halcyon-kiosk"); // 1.1.0 and older kept kiosk per tab, even after the address changed
   let kiosk = new URLSearchParams(location.search).has("kiosk");
+  // Which dashboards get Halcyon's header (the pill bar of views, the round buttons) and its theme menu: the ones that are
+  // Halcyon's own, meaning their configuration has a halcyon: key, a Halcyon dashboard strategy or any Halcyon card.
+  // Another dashboard keeps Home Assistant's own header. Option "Style every dashboard" (scope=all in this address) turns that off.
+  // Home Assistant's own Energy page, kiosk mode and Halcyon's other pages are not affected.
+  let scopeAll = false;
+  try { scopeAll = new URL(import.meta.url).searchParams.get("scope") === "all"; } catch {}
+  const OWN = "halcyon-own:", ownSeen = new WeakMap();
+  // true / false once the dashboard's configuration is there, undefined before; the answer is kept in this browser per dashboard
+  // so the next load decides at once (a dashboard never seen before counts as Halcyon's until its configuration arrives)
+  window.__halcyonOwn = (root) => {
+    if (scopeAll || !root) return true;
+    const page = location.pathname.split("/")[1] || "", cached = localStorage.getItem(OWN + page);
+    if (root.getRootNode()?.host?.localName === "ha-panel-energy" || new URLSearchParams(location.search).has("kiosk")) return true;
+    const l = root.lovelace, cfg = l && (l.rawConfig || l.config);
+    if (!cfg || (l.urlPath || "lovelace") !== page) return cached === null ? true : cached === "1";
+    let v = ownSeen.get(cfg);
+    if (v === undefined) {
+      v = !!(l.config?.halcyon || cfg.halcyon || /custom:halcyon/.test(JSON.stringify(cfg)));
+      ownSeen.set(cfg, v);
+      try { localStorage.setItem(OWN + page, v ? "1" : "0"); } catch {}
+    }
+    return v;
+  };
   const looks = {}; // dashboard -> its own theme (see paintLook)
   try { for (const p of (new URL(import.meta.url).searchParams.get("themes") || "").split(",")) { const i = p.indexOf("="); if (i > 0) looks[p.slice(0, i)] = p.slice(i + 1); } } catch {}
   const page = () => location.pathname.split("/")[1] || "";
@@ -65,15 +88,31 @@
       if (ASS?.set) Object.defineProperty(r, "adoptedStyleSheets", {
         configurable: true,
         get() { return ASS.get.call(this); },
-        set(v) { ASS.set.call(this, [...[...v].filter((s) => !mine.includes(s)), ...mine]); },
+        set(v) { ASS.set.call(this, [...[...v].filter((s) => !mine.includes(s)), ...(this.__halcyonOff ? [] : mine)]); },
       });
     }
     // Home Assistant's Energy panel: flag its page frame, so the Energy rules can't touch a user's own view with the same path
     if (el.localName === "hui-root" && el.getRootNode()?.host?.localName === "ha-panel-energy") el.setAttribute("halcyon-energy", "");
+    if (el.localName === "hui-root") r.__halcyonOff = window.__halcyonOwn(el) === false;
     if (mine.includes(sh)) return;
     mine.push(sh);
     r.adoptedStyleSheets = [...r.adoptedStyleSheets];
   };
+
+  // A dashboard's header is styled only when the dashboard is Halcyon's: look again after each draw, as its configuration
+  // can arrive after the header is first drawn, and the person can move to another dashboard without a new header
+  customElements.whenDefined("hui-root").then((cls) => {
+    const proto = cls.prototype, updated = proto.updated;
+    if (proto.__halcyonScope) return;
+    proto.__halcyonScope = true;
+    proto.updated = function (ch) {
+      updated?.call(this, ch);
+      const r = this.shadowRoot;
+      if (!r?.__halcyonSheets) return;
+      const off = window.__halcyonOwn(this) === false;
+      if (off !== !!r.__halcyonOff) { r.__halcyonOff = off; r.adoptedStyleSheets = [...r.adoptedStyleSheets]; }
+    };
+  });
 
   // Halcyon's own cards and pop-up are not Lit elements, so the hook below misses them; they call this when they build
   // their shadow root (a card made later, such as the panel inside the pop-up, would otherwise miss the shared rules)

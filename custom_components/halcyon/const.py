@@ -13,5 +13,8 @@ CONF_POPUPS = "popups_everywhere"
 # Option: style Home Assistant's own pages. Off leaves halcyon-ui.js out for everyone, for when a new Home Assistant version
 # moved something and a page looks broken
 CONF_PAGES = "restyle_pages"
+# Option: give every dashboard Halcyon's header and theme menu. Off (the default) keeps them to Halcyon's own dashboards
+# (a halcyon: key, a Halcyon strategy or a Halcyon card in the configuration)
+CONF_ALL_DASHBOARDS = "style_all_dashboards"
 # Option: dashboards that always show in one theme, whatever the person picked: "halcyon-home=Halcyon Glass, wall=Halcyon Night"
 CONF_THEMES = "dashboard_themes"
