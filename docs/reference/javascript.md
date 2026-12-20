@@ -18,6 +18,14 @@ Halcyon.popup("switch.camera_power", { name: "Outdoor camera" })
 
 From a card, use a tap action instead: see [From Home Assistant's own cards](../popups/your-own.md#from-home-assistants-own-cards).
 
+## Show the glance screen
+
+```js
+Halcyon.glance()
+```
+
+It shows the [glance screen](../dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it) at once, without waiting. Call it on a dashboard.
+
 ## Get a report
 
 ```js

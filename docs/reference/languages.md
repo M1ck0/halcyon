@@ -70,6 +70,7 @@ If pull requests are new to you, post the file in [Discussions](https://github.c
 
 - The Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards.
 - The pop-up's own buttons, and its page for updates.
+- The glance screen on wall tablets.
 
 These are still in English, and a file can't change them yet: the Adaptive card's device panels (most pop-ups for a single device use them), the Energy and Network cards, a few setup messages, the theme menu and the card editors.
 

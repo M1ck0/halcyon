@@ -20,6 +20,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
 - **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
 
+- **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
+
 - **Cards in your language:** the cards and the pop-up now follow the language in your Home Assistant profile, with German as the first one besides English. This covers the Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards, and the pop-up with its update page. The Adaptive card's device panels, the Energy and Network cards and the editors are still in English. [Languages](docs/reference/languages.md) has the details.
 - **Your own texts on the cards:** change any of these texts, or add a language, with a file in your config folder, such as `halcyon/translations/en.json`. It needs no new release and no restart, and updates leave it alone. `Halcyon.strings()` in the browser console lists every text with its key.
 
