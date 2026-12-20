@@ -601,7 +601,12 @@
   const SIZED = new Map();
   // In the editor's preview, a device or a part with a setting of its own shows that it can be clicked: a click opens its setting
   const PICK_CSS = `:host([hx-pick]) [data-e], :host([hx-pick]) [data-edit] { cursor:pointer; }
-    :host([hx-pick]) [data-e]:hover, :host([hx-pick]) [data-edit]:hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }`;
+    :host([hx-pick]) [data-e]:hover, :host([hx-pick]) [data-edit]:hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }
+    :host([hx-drag]), :host([hx-drag]) * { cursor:grabbing !important; user-select:none; -webkit-user-select:none; }
+    :host([hx-drag]) [data-e]:hover { outline:none; }
+    [hx-dragging] { position:relative; z-index:5; pointer-events:none; opacity:.9; transition:none !important; box-shadow:0 14px 30px rgb(0 0 0 / .3); }
+    [hx-dragging][hx-bare] { opacity:.96; background:var(--ha-card-background, var(--card-background-color, #fff)); border-radius:calc(12px * var(--halcyon-round, 1)); box-shadow:0 0 0 8px var(--ha-card-background, var(--card-background-color, #fff)), 0 14px 34px 8px rgb(0 0 0 / .3); }
+    :host([hx-drag]) [hx-drop] { outline:2px dashed var(--halcyon-accent, var(--primary-color)) !important; outline-offset:2px; }`;
   // parts of a card that stand for one of its settings, for a click in the preview: [selector, setting or settings to try in order]
   const EDIT_PARTS = [["ha-card > .hd h2, ha-card > h1, ha-card > h2, .title, .ttl", ["title", "name"]]];
   const cardCss = (C) => { let c = SIZED.get(C); if (c == null) {
@@ -689,10 +694,16 @@
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
       // (a card that hides itself is never near the screen, so it doesn't wait: it has to see when to come back)
       const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
-      this._paint = () => { if (this._far && this._sig != null && !this.hidden) this._late = true; else paint.call(this); };
+      // (nor while a device is dragged in the editor's preview: it draws once it is dropped)
+      this._paint = () => { if ((this._far && this._sig != null && !this.hidden) || this._drag?.on) this._late = true; else { paint.call(this); if (this._pk) this._dragTip(); } };
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
-      this.addEventListener("click", (ev) => this._editPick(ev), true);
+      // (the click that ends a drag opens nothing)
+      this.addEventListener("click", (ev) => { if (this._dragged) { this._dragged = false; ev.stopPropagation(); ev.preventDefault(); } else this._editPick(ev); }, true);
+      // and a device in a list can be dragged onto another to swap places in that list
+      this.shadowRoot.addEventListener("pointerdown", (ev) => this._dragDown(ev));
+      // once a finger has started a drag, it moves the device and not the page
+      this.shadowRoot.addEventListener("touchmove", (ev) => { if (this._drag?.on) ev.preventDefault(); }, { passive: false });
       this.shadowRoot.addEventListener("change", (ev) => this._change(ev));
       // range inputs keep their value in --p, so a theme can draw the filled part itself
       this.shadowRoot.addEventListener("input", (ev) => { if (ev.target.type === "range") ev.target.style.setProperty("--p", ev.target.value + "%"); });
@@ -715,7 +726,7 @@
         queueMicrotask(() => { for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { if (n._hxState && this._hxState === undefined) this.hxState = n._hxState; break; } n = n.parentNode || n.host; } });
       }
       // placed in the edit dialog's preview (a frame later, once it is on the page): its parts can be clicked to edit them
-      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk);
+      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk); if (this._pk) this._dragTip();
         if (this._intro && inPicker(this)) { this._picker = true; this._sig = null; this._paint(); } } });
       if (!this._watched) { this._watched = true; NEAR?.observe(this); }
       this._realH = hass;
@@ -739,6 +750,120 @@
       const d = { key, id, handled: false };
       window.dispatchEvent(new CustomEvent("halcyon-edit-field", { detail: d }));
       if (d.handled) { ev.stopPropagation(); ev.preventDefault(); }
+    }
+    // Drag and drop in the editor's preview. A device that one of the card's lists names (entities, tiles, rows, ...) can be
+    // dragged onto another of the same list, and takes its place there. A mouse drags at once; a finger holds still for a
+    // moment first, so a swipe still scrolls. The card only says what moved (halcyon-edit-move): the editor changes the list,
+    // and the preview is drawn again from it. Escape, or letting go away from the card, leaves everything where it was.
+    // The Adaptive card's own parts (its sections) move the same way: see _dragParts there.
+    _dragList(id) {
+      const c = this._c || {}, keys = Object.keys(c).filter((k) => k !== "type" && Array.isArray(c[k]) && c[k].some((x) => idOf(x) === id));
+      const key = keys.includes("entities") ? "entities" : keys[0];
+      return key && c[key].length > 1 ? key : null;
+    }
+    // the part that stands for a device: its button, widened to its whole tile as long as that holds no other device
+    _dragItem(el) {
+      const id = el.dataset.e;
+      for (let p = el.parentElement; p && p.localName !== "ha-card" && p.parentNode !== this.shadowRoot; p = p.parentElement) {
+        if ([...p.querySelectorAll("[data-e]")].some((x) => x.dataset.e !== id)) break;
+        el = p;
+      }
+      return el;
+    }
+    // parts of the card itself that can change places: their place in the list to the elements each one draws
+    _dragParts() { return new Map(); }
+    // a card drawn by another Halcyon card (inside a Page card, say) isn't the one being edited
+    _inCard() { for (let n = this.parentNode, i = 0; n && i < 40; i++) { if (/^halcyon-.*-card$/.test(n.localName || "")) return true; n = n.parentNode || n.host; } return false; }
+    // what can be dragged here, for the tip above the preview: "device", "part", "both" or ""
+    get hxDrags() {
+      if (this._inCard()) return "";
+      const n = {}; for (const id of new Set([...this.shadowRoot.querySelectorAll("[data-e]")].map((x) => x.dataset.e))) { const k = this._dragList(id); if (k) n[k] = (n[k] || 0) + 1; }
+      const device = Object.values(n).some((x) => x > 1), part = this._dragParts().size > 1;
+      return device && part ? "both" : device ? "device" : part ? "part" : "";
+    }
+    // tells the dialog when that changes (a new ha-card shows its contents a moment later)
+    async _dragTip() {
+      await this.shadowRoot.querySelector("ha-card")?.updateComplete;
+      const now = this.hxDrags; if (now === this._dragsNow) return; this._dragsNow = now;
+      for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { window.dispatchEvent(new CustomEvent("halcyon-preview-part", { detail: n })); return; } n = n.parentNode || n.host; }
+    }
+    _dragDown(ev) {
+      if (!this.hasAttribute("hx-pick") || this._drag || ev.button !== 0 || !ev.isPrimary || this._inCard()) return;
+      // a slider, a text field and a touchpad have a drag of their own
+      if (ev.composedPath().some((el) => el.matches?.("input, textarea, select, .slider, .tpad"))) return;
+      // the device pressed: a part of it, or its tile around it (a tile holds the parts of one device only)
+      let id = null;
+      for (const el of ev.composedPath()) {
+        if (el === this.shadowRoot || el.localName === "ha-card") break;
+        if (el.getRootNode?.() !== this.shadowRoot) continue; // inside an icon's own shadow
+        if (el.dataset?.e) { id = el.dataset.e; break; }
+        const inside = new Set([...el.querySelectorAll("[data-e]")].map((x) => x.dataset.e));
+        if (inside.size > 1) break;
+        if (inside.size) { id = [...inside][0]; break; }
+      }
+      let key = id && this._dragList(id), parts = null;
+      // not a device in a list: the part of the card it is in
+      if (!key) {
+        const path = ev.composedPath(); parts = this._dragParts();
+        id = parts.size > 1 ? [...parts].find(([, els]) => els.some((el) => path.includes(el)))?.[0] : null;
+        if (id == null) return;
+        key = "sections";
+      }
+      const d = this._drag = { id, key, parts, x: ev.clientX, y: ev.clientY, touch: ev.pointerType !== "mouse" };
+      const move = (e) => this._dragMove(e), up = (e) => this._dragEnd(e.type === "pointerup"), key2 = (e) => { if (e.key === "Escape" && d.on) { e.preventDefault(); e.stopPropagation(); this._dragEnd(false); } };
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key2, true);
+      d.off = () => { clearTimeout(d.t); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("keydown", key2, true); };
+      if (d.touch) d.t = setTimeout(() => this._dragBegin(), 350);
+    }
+    _dragBegin() {
+      const d = this._drag; if (!d || d.on) return;
+      // each one's elements: one for a device, and for a part all that it draws (found again: a redraw may have come in between)
+      const items = d.parts ? this._dragParts() : new Map();
+      if (!d.parts) { const want = new Set((this._c[d.key] || []).map(idOf));
+        for (const el of this.shadowRoot.querySelectorAll("[data-e]")) if (want.has(el.dataset.e) && !items.has(el.dataset.e)) items.set(el.dataset.e, [this._dragItem(el)]); }
+      const els = items.get(d.id), el = els?.[0];
+      if (!el || items.size < 2) { this._dragEnd(false); return; }
+      // how far one pixel of the pointer moves the device: the preview is scaled to fit
+      const home = el.getBoundingClientRect(); el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - home.left) / 100 || 1; el.style.translate = "";
+      Object.assign(d, { on: true, items, els, home: this._dragBox(els), k, card: this.shadowRoot.querySelector("ha-card") || el });
+      // a part with no background of its own takes the card's while it moves, so what is under it doesn't show through
+      for (const x of els) { const cs = getComputedStyle(x); x.toggleAttribute("hx-bare", !!d.parts && cs.backgroundImage === "none" && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)); x.setAttribute("hx-dragging", ""); }
+      this.setAttribute("hx-drag", ""); getSelection()?.removeAllRanges(); // (a mouse may have started selecting text)
+      this._fire("haptic", "selection");
+    }
+    _dragBox(els) { const b = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width || r.height);
+      return { left: Math.min(...b.map((r) => r.left)), top: Math.min(...b.map((r) => r.top)), right: Math.max(...b.map((r) => r.right)), bottom: Math.max(...b.map((r) => r.bottom)) }; }
+    _dragMove(ev) {
+      const d = this._drag; if (!d) return;
+      const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+      if (!d.on) {
+        if (Math.hypot(dx, dy) < (d.touch ? 10 : 6)) return;
+        if (d.touch) { this._dragEnd(false); return; } // a swipe: the page scrolls
+        this._dragBegin(); if (!d.on) return;
+      }
+      ev.preventDefault();
+      for (const el of d.els) el.style.translate = `${dx / d.k}px ${dy / d.k}px`;
+      // the device nearest the pointer, while the pointer is over the card (its own place counts too: dropped there, nothing moves)
+      const r = d.card.getBoundingClientRect(), over = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      let to = null, far = Infinity;
+      if (over) for (const [id, els] of d.items) {
+        // (to its edge, not its middle: parts differ a lot in height)
+        const b = id === d.id ? d.home : this._dragBox(els), n = Math.hypot(Math.max(b.left - ev.clientX, 0, ev.clientX - b.right), Math.max(b.top - ev.clientY, 0, ev.clientY - b.bottom));
+        if (n < far) { far = n; to = id; }
+      }
+      if (to === d.id) to = null;
+      if (to !== d.to) { for (const el of d.items.get(d.to) || []) el.removeAttribute("hx-drop"); d.to = to; for (const el of d.items.get(to) || []) el.setAttribute("hx-drop", ""); }
+    }
+    _dragEnd(drop) {
+      const d = this._drag; if (!d) return;
+      this._drag = null; d.off();
+      if (!d.on) return;
+      this._dragged = true; setTimeout(() => { this._dragged = false; });
+      for (const el of d.els) { el.style.translate = ""; el.removeAttribute("hx-dragging"); el.removeAttribute("hx-bare"); } this.removeAttribute("hx-drag");
+      for (const el of d.items.get(d.to) || []) el.removeAttribute("hx-drop");
+      if (drop && d.to != null && d.parts) this._dragPart(d.id, d.to);
+      else if (drop && d.to != null) window.dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: this._c.type, key: d.key, id: d.id, to: d.to } }));
+      if (this._late) { this._late = false; this._paint(); }
     }
     // the editor's preview can show a card as if its devices were all on or all off ("on", "off", or empty for as they are)
     set hxState(v) { this._hxState = v || ""; this._sig = null; if (this._realH) this.hass = this._realH; }
@@ -4419,6 +4544,21 @@
     }
     _check(c) { if (!c.entity && !c.device && !(Array.isArray(c.entities) && c.entities.length)) throw new Error("Pick a device"); }
     setConfig(config) { this._cfg = config; this._plan = null; super.setConfig(config); }
+    // Drag and drop in the editor's preview: each block that shows, by its place in the order (_html puts a comment before each)
+    _dragParts() {
+      const out = new Map(), ctl = this._order && this.shadowRoot.querySelector("ha-card > .ctl"); if (!ctl) return out;
+      let at = null;
+      for (const n of ctl.childNodes) {
+        if (n.nodeType === 8) { const m = /^hx:(\d+)$/.exec(n.data); if (m) at = +m[1]; }
+        else if (n.nodeType === 1 && at != null && !(ctl.classList.contains("pbg") && n.matches(".pic")) && n.getClientRects().length) out.set(at, [...(out.get(at) || []), n]);
+      }
+      return out;
+    }
+    // a block dropped on another takes its place; the editor saves the whole order, also when the card had the usual one
+    _dragPart(from, to) {
+      const order = [...this._order]; order.splice(to, 0, ...order.splice(from, 1));
+      window.dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: this._cfg.type, key: "sections", order, card: landKey(this._cfg) } }));
+    }
     // what each entity is for (see adaptPlan), worked out again when the entity list or the settings change; the main entity becomes this._c.entity
     _adapt() {
       const h = this._h, cfg = this._cfg || this._c; if (!h?.states || !cfg) return this._plan || null;
@@ -4996,7 +5136,7 @@
     _html() {
       if (this._picker) return this._intro();
       const P = this._adapt(), s = this._s(this._c.entity), d = this._dom();
-      this._seen = new Set(this._c.entity ? [this._c.entity] : []); this._land = new Map(); this._tileIds = new Set();
+      this._seen = new Set(this._c.entity ? [this._c.entity] : []); this._land = new Map(); this._tileIds = new Set(); this._order = null;
       // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
       const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
       if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
@@ -5021,7 +5161,8 @@
       const PLACE_OF = { options: "row", alert: "alert", status: "status", profile: "profile", picture: "pin" };
       const block = (k, f) => { const b = new Set(this._seen), out = f(); for (const id of this._seen) if (!b.has(id) && !this._land.has(id)) this._land.set(id, PLACE_OF[k] || "kind"); return out; };
       // More lists what no other block showed, so it is drawn last wherever it stands
-      const html = want.map((k) => (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
+      this._order = want;
+      const html = want.map((k, i) => `<!--hx:${i}-->` + (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
       const bg = this._picLook().style === "background" && this._c.picture && want.includes("picture");
       const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
       this._landed(P);
@@ -6400,8 +6541,28 @@
     // the Adaptive card's preview says where each entity went: "What it shows" follows it
     connectedCallback() { if (this._onLand) return; this._onLand = (e) => { if (this._c && e.detail === landKey(this._c) && this.card?.optionsFor) this._render(); };
       window.addEventListener("halcyon-landed", this._onLand);
-      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick); }
-    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick); this._onLand = this._onPick = null; }
+      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick);
+      this._onMove = (e) => this._move(e.detail); window.addEventListener("halcyon-edit-move", this._onMove); }
+    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick);
+      window.removeEventListener("halcyon-edit-move", this._onMove); this._onLand = this._onPick = this._onMove = null; }
+    // A device dragged onto another in the preview: it takes that one's place in the list, with all its own options
+    _move(d) {
+      // parts of the Adaptive card: their new order, from the preview of this very card (a stack can hold two)
+      if (d?.order) {
+        if (!this._c || d.card !== landKey(this._c)) return;
+        this._c = { ...this._c, [d.key]: d.order };
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+        this._render(); return;
+      }
+      const list = this._c?.[d?.key];
+      if (!Array.isArray(list) || this._c.type !== d.type) return;
+      const from = list.findIndex((x) => idOf(x) === d.id), to = list.findIndex((x) => idOf(x) === d.to);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
+      this._c = { ...this._c, [d.key]: next };
+      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+      this._render();
+    }
     // A click on the preview: open the setting it belongs to (from Simple, showing all settings for it if needed), bring it up and mark it
     _reveal(d) {
       if (!this._f || !this.isConnected) return;
@@ -6456,6 +6617,8 @@
           this._groups.add(f.name); return f;
         }
         if (f.schema) return { ...f, schema: adapt(f.schema) };
+        // a list of devices shows a handle on each row to drag it up or down
+        if (f.selector?.entity?.multiple) f = { ...f, selector: { ...f.selector, entity: { reorder: true, ...f.selector.entity } } };
         this._fields[f.name] = f;
         // editorSees: fields the card's editorData rewrites (the Favourites card's YAML shorthand), checked as rewritten
         const v = (this.card.editorSees || []).includes(f.name) ? data[f.name] : c[f.name], sel = f.selector || {};
@@ -6822,7 +6985,7 @@
         this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
           hide: "Leave out", name: "Name in the greeting" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
-          areas: "Shown in this order. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
+          areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
           name: "Empty: the person who is signed in." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
@@ -6842,7 +7005,7 @@
         ...(home ? [] : [{ name: "layout", selector: { select: { mode: "list", options: [{ value: "rooms", label: "Rooms" }, { value: "home", label: "Home" }] } } }]),
         { name: "columns", selector: { number: { min: 2, max: 4, mode: "slider" } } },
         { name: "name", selector: { text: {} } },
-        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "areas", selector: { area: { multiple: true, reorder: true } } },
         { name: "hide", selector: { entity: { multiple: true } } },
       ];
       this._form.data = { layout: "rooms", columns: 3, ...this._c, name: this._c.cards?.welcome?.name || "" };

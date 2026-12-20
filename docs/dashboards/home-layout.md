@@ -36,7 +36,7 @@ Press the pencil at the top right. You get a short form:
 | **Title** | For the browser tab and the sidebar |
 | **Columns on a wide screen** | 3 matches the picture, 4 suits a big monitor |
 | **Name in the greeting** | If you'd rather it said "Good evening, Sam" than the signed-in user's name |
-| **Rooms** | In the order you want the tabs |
+| **Rooms** | In the order you want the tabs. Drag a room by its handle to move it |
 | **Leave out** | The devices you never touch. Or give them the label [`halcyon-hide`](dashboard-options.md#leave-out-a-device-with-or-without-yaml) |
 
 <img src="../guide/3-layout-settings.webp" width="560" alt="The layout's settings">

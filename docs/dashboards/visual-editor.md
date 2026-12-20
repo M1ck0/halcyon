@@ -95,6 +95,22 @@ So you can style both looks without touching a switch.
 
 The choice stays put while you change settings, so you can drag a colour and watch it land.
 
+## Drag to change the order
+
+Where a card shows a list of devices, such as the Room, Devices, Modes, Security and People cards, drag a device in the preview onto another one. It takes that one's place, and the form and the YAML follow. Anything you set for the device, such as its name or colour, moves with it.
+
+- **With a mouse:** press a device or a part and move it. The place it will go is outlined.
+- **On a phone or tablet:** hold it for a moment, then drag. A quick swipe still scrolls.
+- **To stop:** press Escape, or let go outside the card. Nothing moves.
+
+On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
+
+The tip above the preview says what you can drag on the card you are editing. If it doesn't mention dragging, the card has nothing to reorder.
+
+Only the order changes: dragging never switches a device on or off, and the click that ends a drag doesn't open its setting.
+
+Each list of devices in the form also has a handle on the left of every row, to drag it up or down. Use it for a device the card doesn't show, such as one on a later page of the Devices card.
+
 ## See a part in each state
 
 Some parts of a card only show at certain times. The Welcome card's **Now playing** panel, for example, looks different when nothing plays, when something plays, and when the card turns into the player.
@@ -124,7 +140,7 @@ Settings that hold a list show as rows. The Adaptive card's own blocks are a goo
 
 - **Add** puts a new row at the end.
 - The pencil opens the row in a small dialog with its own fields.
-- Drag the handle on the left to change the order.
+- Drag the handle on the left to change the order. Lists of devices have the same handle, and you can also [drag the devices in the preview](#drag-to-change-the-order).
 - The bin removes the row.
 
 Settings that hold a few values together, such as an energy tariff, a header button or a remote's keys, open as a group of fields instead.
