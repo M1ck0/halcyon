@@ -14,7 +14,7 @@ How long Halcyon takes to load and what it costs while a page is open, on a low-
 | Low-end tablet | The same | 1280 by 800 | Weak Wi-Fi: 10 Mbit/s, 40 ms |
 | Mid-range phone | Pixel 5 (4.6 times slower) | 390 by 844 | 9 Mbit/s, 60 ms |
 
-The pages are three from a demo home with made-up devices: **Home** (11 cards), **Ground floor** (24 cards) and **Showcase** (12 large Adaptive cards with photos, the heaviest page there). Each number is the middle one of 5 to 12 runs, with the old and the new version taking turns, on 20 December 2026 with Home Assistant 2026.12.2. "New" is the version after 1.8.1.
+The pages are three from a demo home with made-up devices: **Home** (11 cards), **Ground floor** (24 cards) and **Showcase** (12 large Adaptive cards with photos, the heaviest page there). Each number is the middle one of 5 to 12 runs, with the old and the new version taking turns, on 20 December 2026 with Home Assistant 2026.12.2. "New" is 1.9.0.
 
 ## What gets downloaded
 
