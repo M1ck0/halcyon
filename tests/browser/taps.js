@@ -526,6 +526,39 @@ for (const id of ["lock.front_door", "lock.back_door", "cover.blinds", "valve.ga
     if (problems.length) fail(problems.join("\n"));
   });
 
+// ---------- Energy card: the grid's carbon
+const CO2 = "sensor.co2_intensity", FOSSIL = "sensor.fossil_share", METER = "sensor.home_energy";
+// a home with Electricity Maps: 2 kWh in the first hour of today at 100 g, 1 kWh in the second, which has no reading; now is 300 g
+async function carbon(config, state = "300", unit = "gCO2eq/kWh") {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const add = (id, value, unit_of_measurement, reg, more = {}) => { hass.states[id] = { ...hass.states["sensor.temperature"], entity_id: id, state: value, attributes: { friendly_name: id, unit_of_measurement, ...more } }; hass.entities[id] = { entity_id: id, ...reg }; };
+  add(CO2, state, unit, { platform: "co2signal", translation_key: "carbon_intensity", device_id: "grid" });
+  add(FOSSIL, "26.8", "%", { platform: "co2signal", translation_key: "fossil_fuel_percentage", device_id: "grid" });
+  add(METER, "50", "kWh", { platform: "demo" }, { device_class: "energy", state_class: "total_increasing" });
+  hass.callWS = async (q) => (q.type !== "recorder/statistics_during_period" || q.period !== "hour" ? {} : q.statistic_ids.includes(CO2) ? { [CO2]: [{ start: d0.getTime(), mean: unit.startsWith("kg") ? 0.1 : 100 }] }
+    : { [METER]: [{ start: d0.getTime(), change: 2 }, { start: d0.getTime() + 36e5, change: 1 }] });
+  const el = document.createElement("halcyon-energy-card");
+  el.setConfig({ type: "custom:halcyon-energy-card", entity: METER, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); return el;
+}
+const reads = (el, selector, ...want) => { const t = find(el, selector).textContent.replace(/\s+/g, " "); for (const w of want) if (!t.includes(w)) fail(`says "${t}", without "${w}"`); };
+const none = (el) => { if (el.shadowRoot.querySelector(".co2, .co2l")) fail("it shows the grid's carbon"); };
+test("Energy page: finds Electricity Maps and adds up the home's CO2 by the hour", async () => reads(await carbon({ detail: true }), ".co2", "300 g/kWh", "Mixed", "73% low-carbon", "About 300 g of CO₂"));
+test("Energy page: carbon: false hides the grid's carbon", async () => none(await carbon({ detail: true, carbon: false })));
+test("Energy page: a carbon sensor already under entities isn't shown twice", async () => none(await carbon({ detail: true, entities: [CO2] })));
+test("Energy card: no grid carbon unless you ask", async () => { none(await carbon({})); none(await carbon({ carbon: {} })); });
+test("Energy card: carbon: true finds the sensor", async () => reads(await carbon({ carbon: true }), ".co2l", "300 g/kWh", "Mixed", "300 g CO₂ today"));
+for (const [state, limits, want] of [["149", {}, "Clean"], ["150", {}, "Mixed"], ["400", {}, "Mixed"], ["401", {}, "Dirty"], ["90", { clean_below: 50, dirty_above: 80 }, "Dirty"], ["unavailable", {}, "No reading right now"]])
+  test(`Energy card: ${state} g/kWh with limits ${show(limits)} is ${want}`, async () => reads(await carbon({ carbon: { entity: CO2, ...limits } }, state), ".co2l em", want));
+test("Energy card: a sensor in kg/kWh reads as grams", async () => reads(await carbon({ carbon: { entity: CO2 } }, "0.3", "kg/kWh"), ".co2l", "300 g/kWh", "300 g CO₂ today"));
+test("Energy card: a tap on the grid's carbon opens its panel", async () => {
+  tap(await carbon({ carbon: true }), ".co2l"); await wait(60);
+  const panel = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no panel opened");
+  reads(panel, ".co2h", "300", "73% low-carbon, 27% fossil fuels"); reads(panel, ".bento", "Your home today", "300");
+  for (const r of ["week", "month", "day"]) { tap(panel, `[data-act=edrange][data-r=${r}]`); if (!panel.shadowRoot.querySelector(`[data-r=${r}].on`)) fail(`${r} isn't chosen`); }
+});
+
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
 const LOCKS = Array.from({ length: 8 }, (_, i) => `lock.door_${i + 1}`), GARAGE = { "cover.garage": "garage", "cover.gate": "gate" };
 async function watched(strategy, locks, covers) {

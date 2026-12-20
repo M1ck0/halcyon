@@ -305,6 +305,44 @@
     "alarm.arming": "Arming",
     "alarm.pending": "Pending",
     "alarm.triggered": "Triggered",
+    // Energy card: how clean the grid's power is, on the card and in its pop-up. {v} is a weight with its unit, such as 640 g
+    "carbon.title": "Grid carbon",
+    "carbon.about": "CO₂ for each kWh from the grid",
+    "carbon.clean": "Clean",
+    "carbon.mixed": "Mixed",
+    "carbon.dirty": "Dirty",
+    "carbon.none": "No reading right now",
+    "carbon.low": "{p}% low-carbon",
+    "carbon.split": "{low}% low-carbon, {fossil}% fossil fuels",
+    "carbon.today": "About {v} of CO₂ from your home today",
+    "carbon.today_short": "{v} CO₂ today",
+    "carbon.now": "Right now",
+    "carbon.low_word": "low-carbon",
+    "carbon.cleaner": "Cleaner than usual",
+    "carbon.cleaner_text": "A good time for the washing machine. The average here is {v} g/kWh",
+    "carbon.dirtier": "Dirtier than usual",
+    "carbon.dirtier_text": "If something can wait, let it. The average here is {v} g/kWh",
+    "carbon.usual": "About as clean as usual",
+    "carbon.usual_text": "The average here is {v} g/kWh",
+    "carbon.learning": "Getting to know your grid",
+    "carbon.learning_text": "After a day of readings, this says when the power is cleaner than usual",
+    "carbon.home_today": "Your home today",
+    "carbon.home_month": "Last 30 days",
+    "carbon.average": "Average",
+    "carbon.best": "Cleanest time",
+    "carbon.best_foot": "Usually {v} g/kWh",
+    "carbon.best_wait": "Needs three days",
+    "carbon.since": "Since {date}",
+    "carbon.kwh": "{v} kWh used",
+    "carbon.each_hour": "Each hour, g of CO₂ per kWh",
+    "carbon.each_day": "Each day, g of CO₂ per kWh",
+    "carbon.home_range": "{v} from your home",
+    "carbon.so_far": "{time}, so far",
+    "carbon.no_history": "No history yet. The first hour shows after the next full hour",
+    "carbon.history_error": "History is not available right now",
+    "carbon.24h": "24 h",
+    "carbon.7d": "7 days",
+    "carbon.30d": "30 days",
     // Agenda card
     "agenda": "Agenda",
     "agenda.all_day": "All day",
@@ -2953,6 +2991,23 @@
     .rng b { position:absolute; top:0; bottom:0; border-radius:inherit; min-width:6px; }
     .sw-attr { font-size:11px; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:center; opacity:.7; }
   `;
+  // ---- grid carbon: how much CO2 a kWh from the grid stands for, such as from Electricity Maps
+  // a level by the two limits (150 and 400 g/kWh when not given): its word, colour and icon
+  const carbonLimits = (o) => { const clean = num(o?.clean_below, 150); return { clean, dirty: Math.max(clean, num(o?.dirty_above, 400)) }; };
+  const carbonLevel = (g, L) => (!Number.isFinite(g) ? { key: "none", col: "#9aa3b2", icon: "mdi:molecule-co2" } : g < L.clean ? { key: "clean", col: "#7ee2a8", icon: "mdi:leaf" }
+    : g <= L.dirty ? { key: "mixed", col: "#ffb36b", icon: "mdi:transmission-tower" } : { key: "dirty", col: "#ff7a90", icon: "mdi:factory" });
+  // a sensor in kg for each kWh, as grams
+  const carbonScale = (s) => (/^\s*kg/i.test(s?.attributes.unit_of_measurement || "") ? 1000 : 1);
+  const grams = (g) => (!Number.isFinite(g) ? "–" : g < 1000 ? `${fmt(g, g < 10 ? 1 : 0)} g` : `${fmt(g / 1000, g < 1e5 ? 1 : 0)} kg`);
+  const pctOf = (s) => { const v = num(s?.state); return Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v))) : NaN; };
+  // grams of CO2 for hours of use: each hour's kWh times that hour's average; an hour without one takes the nearest hour that has it, else the reading now.
+  // use: [[time, kWh]], means: a Map from time to g/kWh
+  const carbonOf = (use, means, now) => {
+    const known = [...means.keys()];
+    return use.reduce((a, [t, v]) => { if (!(v > 0)) return a;
+      const k = means.has(t) ? t : known.reduce((b, x) => (b == null || Math.abs(x - t) < Math.abs(b - t) ? x : b), null);
+      return a + v * (k == null ? now : means.get(k)); }, 0);
+  };
   class EnergyCard extends HalcyonCard {
     static options = ["statistic", "cost", "tariff", "entities"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-energy-card", entity: stub(hass, ["sensor"], (s) => s.attributes.device_class === "energy")[0], power: stub(hass, ["sensor"], (s) => s.attributes.device_class === "power")[0] }; }
@@ -2962,7 +3017,13 @@
           { name: "power", selector: { entity: { domain: "sensor", device_class: "power" } } }] },
         { name: "name", selector: { text: {} } },
         { name: "devices", selector: { entity: { multiple: true, domain: "sensor", device_class: "energy" } } },
-        { type: "grid", name: "", schema: [{ name: "price", selector: { number: { min: 0, max: 10, step: 0.001, mode: "box" } } }, { name: "detail", selector: { boolean: {} } }] }],
+        { type: "grid", name: "", schema: [{ name: "price", selector: { number: { min: 0, max: 10, step: 0.001, mode: "box" } } }, { name: "detail", selector: { boolean: {} } }] },
+        { type: "expandable", name: "carbon", title: "Grid carbon", icon: "mdi:molecule-co2", schema: [
+          { name: "entity", label: "Carbon intensity", helper: "In g/kWh, such as from Electricity Maps. On a whole page, empty: the one Electricity Maps gives you.", selector: { entity: { domain: "sensor" } } },
+          { name: "fossil", label: "Share of fossil fuels", helper: "In %. Empty: the one from the same device.", selector: { entity: { domain: "sensor" } } },
+          { name: "energy", label: "Energy from the grid", helper: "In kWh, for a home with solar panels. Empty: the energy meter above.", selector: { entity: { domain: "sensor", device_class: "energy" } } },
+          { type: "grid", name: "", schema: [{ name: "clean_below", label: "Clean below", helper: "Empty: 150", selector: { number: { min: 0, max: 2000, step: 1, mode: "box", unit_of_measurement: "g/kWh" } } },
+            { name: "dirty_above", label: "Dirty above", helper: "Empty: 400", selector: { number: { min: 0, max: 2000, step: 1, mode: "box", unit_of_measurement: "g/kWh" } } }] }] }],
         computeLabel: (s) => ({ entity: "Energy meter", power: "Power now", name: "Name", devices: "Devices", price: "Price per kWh", detail: "Whole energy page" })[s.name],
         computeHelper: (s) => ({ entity: "In kWh. On a whole page, empty: the sum of the devices.", power: "Optional.",
           devices: "Their own energy sensors, listed underneath. On a whole page, empty: the devices in the Energy settings.",
@@ -2980,14 +3041,44 @@
     // the power sensor beside an energy sensor of the same name (sensor.tv_energy and sensor.tv_power), when you didn't give one
     _powerOf(id) { const p = String(id || "").replace(/_energy(_total)?$/, "_power"); return p !== id && this._s(p) ? p : undefined;
     }
+    // the grid's carbon: { id, fossil, energy, L }. carbon: { entity, fossil, energy, clean_below, dirty_above }, true to find the sensors, false for none.
+    // A whole page finds Electricity Maps' sensors by itself, unless the page already lists them under entities
+    _co2() {
+      const o = this._c.carbon, own = plain(o) ? o : {}, asked = o === true || Object.values(own).some((x) => x != null && x !== "");
+      if (o === false || !(asked || this._c.detail)) return null;
+      const E = this._h?.entities || {};
+      if (this._emOf !== E) { this._emOf = E; this._em = Object.keys(E).filter((id) => E[id].platform === "co2signal" && !E[id].hidden); }
+      const find = (key, unit, dev) => this._em.find((id) => (!dev || E[id].device_id === dev) && (E[id].translation_key ? E[id].translation_key === key : unit.test(this._s(id)?.attributes.unit_of_measurement || "")));
+      const id = own.entity || find("carbon_intensity", /\/kWh$/i); if (!id) return null;
+      if (!asked && ids(this._c.entities).includes(id)) return null;
+      const dev = E[id]?.device_id;
+      return { id, fossil: own.fossil || (dev ? find("fossil_fuel_percentage", /^%$/, dev) : undefined), energy: own.energy || undefined, L: carbonLimits(own) };
+    }
+    // what both layouts show: the reading now, its level, the low-carbon share and the home's grams today
+    _co2Now() {
+      const c = this._co2(); if (!c) return null;
+      const s = this._s(c.id), k = carbonScale(s), g = num(s?.state) * k, fossil = pctOf(this._s(c.fossil)), st = this._st, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      let home = NaN;
+      if (st) {
+        const means = new Map((st.co2?.[c.id] || []).filter((r) => Number.isFinite(r.mean)).map((r) => [new Date(r.start).getTime(), r.mean * k]));
+        const list = [c.energy || this._main() || this._devs().map((d) => d.id)].flat();
+        const use = list.flatMap((id) => (st.hour?.[id] || []).map((r) => [new Date(r.start).getTime(), num(r.change, 0)])).filter(([t]) => t >= d0.getTime());
+        if (use.length && (means.size || Number.isFinite(g))) home = carbonOf(use, means, g);
+      }
+      return { ...c, g, v: carbonLevel(g, c.L), low: 100 - fossil, home };
+    }
     _tar() { const t = this._c.tariff || {}; return [t.day_price, t.night_price, t.night_from, t.night_to, t.cheap_sunday].filter((x) => typeof x === "string" && x.includes(".")); }
-    _deps() { const c = this._c.cost || {}; return [this._main(), this._c.power, c.today, c.week, c.month, ...this._devs().flatMap((d) => [d.id, d.power]), ...this._tar(), ...ids(this._c.entities)].filter(Boolean); }
+    _deps() { const c = this._c.cost || {}; const g = this._co2(); return [this._main(), this._c.power, g?.id, g?.fossil, c.today, c.week, c.month, ...this._devs().flatMap((d) => [d.id, d.power]), ...this._tar(), ...ids(this._c.entities)].filter(Boolean); }
     _extra() { return `${this._range || (this._c.detail ? "day" : "week")}|${this._st?.at || 0}|${new Date().getHours()}`; }
     set hass(h) { super.hass = h; const t = Date.now(); if (!this._at || t - this._at > 5 * 60 * 1000) { this._at = t; this._load(); } }
     get hass() { return this._h; }
     _act(act, el) { if (act === "range") { this._range = el.dataset.r; this._redraw(); } }
     // a device (its energy or its power) opens its energy panel, with this card's tariff and its colour; the card's popups: can add to it
     _more(id) {
+      const g = this._co2();
+      if (g && g.id === id && this._c.more_info !== "home-assistant" && this._s(id))
+        return popup(id, { name: say("carbon.title"), footer: "Full history", footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(id) || {}), card: "control",
+          carbon: { fossil: g.fossil, clean_below: g.L.clean, dirty_above: g.L.dirty }, home: g.energy || this._main() || this._devs().map((x) => x.id) });
       const d = this._devs().find((x) => x.id === id || (x.power && x.power === id));
       if (!d || this._c.more_info === "home-assistant" || !this._s(d.id)) return super._more(id);
       popup(d.id, { card: "control", name: d.name, power: d.power || undefined, chart_color: d.col, tariff: this._c.tariff, price: this._c.price, home: this._main() || this._devs().map((x) => x.id),
@@ -3001,12 +3092,13 @@
           const guess = d.stat_consumption.replace(/_energy$/, "_power");
           return { entity: d.stat_consumption, name: d.name, power: d.stat_rate || (this._s(guess) ? guess : null) }; });
       }
-      const list = [...new Set([this._main(), ...this._devs().map((d) => d.id)].filter(Boolean))]; if (!list.length) return;
+      const g = this._co2(), list = [...new Set([this._main(), g?.energy, ...this._devs().map((d) => d.id)].filter(Boolean))]; if (!list.length) return;
       const d0 = new Date(); d0.setHours(0, 0, 0, 0);
       // from the start of last month (this month and the one before, for the comparison), hours from yesterday
       const from = new Date(d0.getFullYear(), d0.getMonth() - 1, 1), hFrom = new Date(d0.getTime() - 864e5);
       const q = (start, period) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: list, period, types: ["change"], units: { energy: "kWh" } });
-      try { const [day, hour] = await Promise.all([q(from, "day"), q(hFrom, "hour")]); this._st = { day, hour, at: Date.now() }; } catch { this._st = { day: {}, hour: {}, at: Date.now() }; }
+      const air = g ? this._h.callWS({ type: "recorder/statistics_during_period", start_time: hFrom.toISOString(), statistic_ids: [g.id], period: "hour", types: ["mean"] }).catch(() => ({})) : {};
+      try { const [day, hour, co2] = await Promise.all([q(from, "day"), q(hFrom, "hour"), air]); this._st = { day, hour, co2, at: Date.now() }; } catch { this._st = { day: {}, hour: {}, at: Date.now() }; }
       this._redraw();
     }
     _sum(rows, from, to = Infinity) { return (rows || []).filter((r) => { const t = new Date(r.start).getTime(); return t >= from && t < to; }).reduce((a, r) => a + Math.max(0, num(r.change, 0)), 0); }
@@ -3075,7 +3167,24 @@
       return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || "Energy")}</button>
           <div class="seg">${[["day", "Day"], ["week", "Week"]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${l}</button>`).join("")}</div></div>
         <div class="kwh"><b class="disp">${st && !empty ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
-        ${cost}${bars}${users}</div>`;
+        ${cost}${this._co2Row()}${bars}${users}</div>`;
+    }
+    // the grid's carbon as one line, on the small card
+    _co2Row() {
+      const g = this._co2Now(); if (!g) return "";
+      const ok = Number.isFinite(g.g);
+      return `<button class="co2l" style="--c:${g.v.col}" data-act="more" data-e="${esc(g.id)}"><span><ha-icon icon="${g.v.icon}"></ha-icon></span><b>${ok ? `${fmt(g.g, 0)} g/kWh` : esc(say("carbon.title"))}</b>
+        <em>${esc(say(`carbon.${g.v.key}`))}</em>${Number.isFinite(g.home) ? `<small>${esc(say("carbon.today_short", { v: grams(g.home) }))}</small>` : ""}</button>`;
+    }
+    // and as a box on the page: the reading on a bar with the two limits, the low-carbon share and the home's CO2 today
+    _co2Box() {
+      const g = this._co2Now(); if (!g) return "";
+      const ok = Number.isFinite(g.g), top = Math.max(g.L.dirty * 1.5, 1), at = (x) => Math.min(100, Math.max(0, (x / top) * 100)).toFixed(1);
+      return `<h3><span>${esc(say("carbon.title"))}</span></h3><button class="box co2" style="--c:${g.v.col}" data-act="more" data-e="${esc(g.id)}">
+        <span class="ct"><span class="sq"><ha-icon icon="${g.v.icon}"></ha-icon></span><span class="cv"><b>${ok ? fmt(g.g, 0) : "–"}<i> g/kWh</i></b><small>${esc(say(`carbon.${g.v.key}`))}</small></span>
+          ${Number.isFinite(g.low) ? `<em>${esc(say("carbon.low", { p: g.low }))}</em>` : ""}</span>
+        <span class="cs" style="--a:${at(g.L.clean)}%;--b:${at(g.L.dirty)}%">${ok ? `<i style="left:${at(g.g)}%"></i>` : ""}</span>
+        ${Number.isFinite(g.home) ? `<small>${esc(say("carbon.today", { v: grams(g.home) }))}</small>` : ""}</button>`;
     }
     // ---- the whole page (detail: true)
     _page(lang) {
@@ -3154,7 +3263,7 @@
           ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "#ffb36b" : "#7ee2a8"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
       // two panels of their own, each an ha-card, so the theme draws them like any other card
       return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>Where it went<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
-        <ha-card class="side"><h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
+        <ha-card class="side"><h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${this._co2Box()}${more}</ha-card></div>`;
     }
   }
   EnergyCard.css = `
@@ -3246,6 +3355,14 @@
     .rt span:not(.sq) { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .rt .p { font-size:17px; font-variant-numeric:tabular-nums; white-space:nowrap; } .rt .p small { font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .box { grid-template-columns:1fr; gap:6px; padding:14px 18px; } .box .row { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; font-size:14.5px; }
     .box .row > span:first-child { color:var(--halcyon-muted, var(--secondary-text-color)); } .box b { font-variant-numeric:tabular-nums; } .box > small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    /* the grid's carbon: the colour is on the icon and the bar only, with a word beside it, so the text stays readable in every theme */
+    .co2 { gap:12px; } .ct { display:flex; align-items:center; gap:14px; min-width:0; } .co2 .sq, .co2l > span { background:var(--c); color:#10141c; }
+    .cv { flex:1; min-width:0; display:flex; flex-direction:column; } .cv b { font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.2; white-space:nowrap; } .cv i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .cv small { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .ct em { font-style:normal; font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:right; }
+    .cs { position:relative; display:block; height:8px; margin:3px 0; border-radius:999px; background:linear-gradient(90deg, #7ee2a8 0 calc(var(--a) - 1px), transparent 0 calc(var(--a) + 1px), #ffb36b 0 calc(var(--b) - 1px), transparent 0 calc(var(--b) + 1px), #ff7a90 0); }
+    .cs i { position:absolute; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; box-sizing:border-box; border-radius:50%; background:#fff; border:3px solid #10141c; }
+    .co2l { display:flex; align-items:center; gap:8px; width:100%; min-height:32px; font-size:14px; text-align:left; white-space:nowrap; } .co2l > span { flex:none; width:26px; height:26px; display:grid; place-items:center; border-radius:var(--halcyon-circle, 50%); --mdc-icon-size:16px; }
+    .co2l b { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .co2l em { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font-style:normal; color:var(--halcyon-muted, var(--secondary-text-color)); } .co2l small { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
   `;
 
   // ---------- Sensor: a value with a line of the last hours (long-term statistics, or the history if there are none)
@@ -4323,7 +4440,7 @@
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
     vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote", "speakers"], remote: ["head", "now", "apps", "remote", "speakers"],
-    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"],
+    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"], carbon: ["head", "use", "hint", "usage", "tiles"],
     cover: ["head", "hint", "actions", "tiles", "options"], valve: ["head", "hint", "actions", "tiles", "options"], lock: ["head", "hint", "actions", "tiles", "options"], device: ["head", "hint", "tiles", "options"] };
   const word = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   // ---- The Adaptive card: what each of a device's entities is for, worked out from what Home Assistant says about it.
@@ -4434,6 +4551,14 @@
   const PI_COLS = ["#8e9dff", "#7ee2a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
   const PI_TYPES = { A: "Web address (IPv4)", AAAA: "Web address (IPv6)", HTTPS: "Secure web lookup", DS: "Security check (DNSSEC)", DNSKEY: "Security key (DNSSEC)", PTR: "Name of a device", SVCB: "Service lookup", TXT: "Text record", SRV: "Service record", SOA: "Zone info" };
 
+  // a smooth line through points (monotone, so it never goes past them), as an SVG path
+  const curveOf = (Q) => { const k = Q.length, dx = [], m = [], t = [];
+    for (let i = 0; i < k - 1; i++) { dx[i] = Q[i + 1][0] - Q[i][0]; m[i] = (Q[i + 1][1] - Q[i][1]) / dx[i]; }
+    t[0] = m[0]; t[k - 1] = m[k - 2]; for (let i = 1; i < k - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < k - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; } const a = t[i] / m[i], c = t[i + 1] / m[i], q = a * a + c * c; if (q > 9) { const f = 3 / Math.sqrt(q); t[i] = f * a * m[i]; t[i + 1] = f * c * m[i]; } }
+    const r = (x) => Math.round(x * 10) / 10; let d = `M${r(Q[0][0])},${r(Q[0][1])}`;
+    for (let i = 0; i < k - 1; i++) { const h = dx[i] / 3; d += `C${r(Q[i][0] + h)},${r(Q[i][1] + t[i] * h)} ${r(Q[i + 1][0] - h)},${r(Q[i + 1][1] - t[i + 1] * h)} ${r(Q[i + 1][0])},${r(Q[i + 1][1])}`; }
+    return d; };
   // A tariff from the energy card's settings: { day_price, night_price, night_from, night_to, cheap_sunday }, each a number, a time or an entity
   const tariffOf = (st, T = {}, price) => {
     T = T || {}; const v = (x) => (typeof x === "number" || /^\s*-?[\d.]+\s*$/.test(x ?? "") ? +x : num(st(x)?.state)), hhmm = (x, d) => String(st(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
@@ -4491,7 +4616,7 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
@@ -4597,11 +4722,12 @@
     // More settings: only what this kind of device reads (anything already set shows too)
     static optionsFor(c, h) {
       const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
-      const kind = d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
+      const kind = d === "sensor" && c.carbon ? "carbon" : d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
       const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
         media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
         temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
-        energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"] };
+        energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"],
+        carbon: ["card", "carbon", "home", "locale"] };
       const any = new Set(Object.values(BY).flat()), mine = new Set(BY[kind] || []);
       return AdaptiveCard.options.filter((k) => !any.has(k) || mine.has(k));
     }
@@ -5260,7 +5386,7 @@
       if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
       // sections given (a block can be { part, visibility }, and is left out while its conditions fail), or the usual ones
       const given = !!(this._given?.sections ?? this._c.sections)?.length;
-      let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
+      let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._c.carbon ? "carbon" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
       // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
       if (!given) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
@@ -5396,13 +5522,7 @@
       // a curve through the middle of each hour or day (monotone, so it never dips below zero), with a column under each for its numbers
       const N = bars.length, X = (i) => ((i + 0.5) / N) * 1000, Y = (v) => 100 - (v / max) * 100;
       const P = [[0, Y(bars[0].v)], ...bars.map((b, i) => [X(i), Y(b.v)]), [1000, Y(bars[N - 1].v)]];
-      const line = ((Q) => { const k = Q.length, dx = [], m = [], t = [];
-        for (let i = 0; i < k - 1; i++) { dx[i] = Q[i + 1][0] - Q[i][0]; m[i] = (Q[i + 1][1] - Q[i][1]) / dx[i]; }
-        t[0] = m[0]; t[k - 1] = m[k - 2]; for (let i = 1; i < k - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-        for (let i = 0; i < k - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; } const a = t[i] / m[i], c = t[i + 1] / m[i], q = a * a + c * c; if (q > 9) { const f = 3 / Math.sqrt(q); t[i] = f * a * m[i]; t[i + 1] = f * c * m[i]; } }
-        const r = (x) => Math.round(x * 10) / 10; let d = `M${r(Q[0][0])},${r(Q[0][1])}`;
-        for (let i = 0; i < k - 1; i++) { const h = dx[i] / 3; d += `C${r(Q[i][0] + h)},${r(Q[i][1] + t[i] * h)} ${r(Q[i + 1][0] - h)},${r(Q[i + 1][1] - t[i + 1] * h)} ${r(Q[i + 1][0])},${r(Q[i + 1][1])}`; }
-        return d; })(P);
+      const line = curveOf(P);
       const gid = `edg${(this._gid ||= Math.random().toString(36).slice(2, 8))}`;
       const plot = D ? `<div class="edc-p"><div class="edc-y"><span>${ax(max)}<small>${unitWh ? " Wh" : " kWh"}</small></span><span>${ax(max / 2)}</span><span>0</span></div>
           <div class="edc-g"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--c);stop-opacity:0"/></linearGradient></defs>
@@ -5419,6 +5539,69 @@
       return { head: this._head(C.icon || deviceIcon(`${name} ${id}`), on, on ? `Using ${watt(w)} now` : Number.isFinite(w) && w > 0.2 ? "On standby" : C.power ? "Off" : "", ""),
         use, hint: this._hint(tip), usage, tiles: this._tiles(tiles),
         control: ctl ? `<div class="acts one"><button class="pri" ${ctl}><ha-icon icon="${esc(ctlIcon)}"></ha-icon>${esc(C.control_name || (C.control ? `${this._name(C.control)} controls` : "Open"))}</button></div>` : "" };
+    }
+    // the grid's carbon and the home's use, each hour for 30 days; asked again after a minute
+    _carbonData() {
+      const id = this._c.entity, D = this._cd;
+      if (this._cdBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
+      this._cdBusy = true;
+      const now = new Date(), hour = new Date(now).setMinutes(0, 0, 0), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
+      const home = [].concat(this._c.home || []).filter(Boolean), ask = (list, start, period, types, units) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: now.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) });
+      Promise.all([ask([id], from, "hour", ["mean"]), home.length ? ask(home, from, "hour", ["change"], { energy: "kWh" }) : {}, home.length ? ask(home, hour, "5minute", ["change"], { energy: "kWh" }) : {}])
+        .then(([air, use, run]) => {
+          const k = carbonScale(this._s(id)), means = new Map((air?.[id] || []).filter((r) => Number.isFinite(r.mean)).map((r) => [new Date(r.start).getTime(), r.mean * k])), kwh = new Map();
+          const add = (t, v) => kwh.set(t, (kwh.get(t) || 0) + Math.max(0, v || 0));
+          for (const x of home) { for (const r of use?.[x] || []) { const t = new Date(r.start).getTime(); if (t < hour) add(t, r.change); } for (const r of run?.[x] || []) add(hour, r.change); }
+          this._cd = { id, at: Date.now(), hour, means, kwh };
+        }).catch(() => { this._cd = { id, at: Date.now(), err: true }; })
+        .finally(() => { this._cdBusy = false; this._redraw(); });
+      return D?.id === id ? D : null;
+    }
+    // the grid's carbon: now and its low-carbon share, whether that is better than usual, a curve in the colours of the levels, and what the home's use stands for.
+    // carbon: { fossil, clean_below, dirty_above }; home: the energy taken from the grid, one meter or a list
+    _carbonBlocks(s) {
+      const C = this._c, o = plain(C.carbon) ? C.carbon : {}, L = carbonLimits(o), lang = C.locale || this._h.locale?.language, g = num(s.state) * carbonScale(s), V = carbonLevel(g, L), ok = Number.isFinite(g);
+      const raw = this._carbonData(), D = raw && !raw.err ? raw : null, R = this._edRange || "day", H = 36e5, now = new Date(), today = new Date(now).setHours(0, 0, 0, 0);
+      const hh = (d) => d.toLocaleTimeString(lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)), fossil = pctOf(this._s(o.fossil)), low = 100 - fossil;
+      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
+      const back = (n) => { const x = new Date(today); x.setDate(x.getDate() - n); return x.getTime(); };
+      const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), between = (a, b) => [...means].filter(([t]) => t >= a && t < b).map(([, v]) => v);
+      const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
+      // each hour, or each day's average; an hour or day without a reading is left out of the line
+      const bars = R === "day" ? Array.from({ length: 24 }, (_, i) => { const t = hourT - (23 - i) * H, d = new Date(t), cur = t === hourT;
+          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
+        : Array.from({ length: R === "week" ? 7 : 30 }, (_, i, n = R === "week" ? 7 : 30) => { const k = n - 1 - i, t = back(k), e = back(k - 1), d = new Date(t), v = avg(between(t, e));
+          return { v: Number.isFinite(v) ? v : undefined, c: t >= new Date(first).setHours(0, 0, 0, 0) ? kg(t, e) : NaN, lab: R === "week" ? d.toLocaleDateString(lang, { weekday: "short" }) : k % 7 === 0 ? d.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "",
+            tip: d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }), now: k === 0 }; });
+      const seen = bars.filter((b) => b.v != null), N = bars.length, max = Math.max(10, ...seen.map((b) => b.v)) * 1.1, mean = avg(seen.map((b) => b.v)), total = bars.reduce((a, b) => a + (Number.isFinite(b.c) ? b.c : 0), 0);
+      const Y = (v) => 100 - (v / max) * 100, cut = (v) => Math.min(100, Math.max(0, Y(v))).toFixed(1), P = bars.map((b, i) => [((i + 0.5) / N) * 1000, b.v]).filter((p) => p[1] != null).map(([x, v]) => [x, Y(v)]);
+      const line = P.length > 1 ? curveOf(P) : "", gid = `cog${(this._gid ||= Math.random().toString(36).slice(2, 8))}`, stop = (at, key) => `<stop offset="${at}%" style="stop-color:${{ clean: "#7ee2a8", mixed: "#ffb36b", dirty: "#ff7a90" }[key]}"/>`;
+      const plot = seen.length ? `<div class="edc-p"><div class="edc-y"><span>${fmt(max, 0)}</span><span>${fmt(max / 2, 0)}</span><span>0</span></div>
+          <div class="edc-g"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stop(0, "dirty")}${stop(cut(L.dirty), "dirty")}${stop(cut(L.dirty), "mixed")}${stop(cut(L.clean), "mixed")}${stop(cut(L.clean), "clean")}${stop(100, "clean")}</linearGradient></defs>
+            ${line ? `<path fill="url(#${gid})" fill-opacity=".2" d="${line}L${P[P.length - 1][0].toFixed(1)},100L${P[0][0].toFixed(1)},100Z"/><path class="l" style="stroke:url(#${gid})" d="${line}"/>` : ""}</svg>
+          <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now && b.v != null ? "now" : ""}" style="--c:${carbonLevel(b.v, L).col}" data-tip="${esc(b.tip)} · ${b.v == null ? "–" : `${fmt(b.v, 0)} g/kWh${Number.isFinite(b.c) ? ` · ${esc(say("carbon.home_range", { v: grams(b.c) }))}` : ""}`}">${b.v == null ? "" : `<i style="bottom:calc(8px + (100% - 8px) * ${(b.v / max).toFixed(3)})"></i>`}</div>`).join("")}</div></div></div>
+          <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>` : `<div class="edc-w">${esc(raw?.err ? say("carbon.history_error") : D ? say("carbon.no_history") : say("loading"))}</div>`;
+      const usage = `<div class="edc" style="--c:${V.col}"><div class="edc-top"><div class="edc-s"><b>${Number.isFinite(mean) ? fmt(mean, 0) : "–"}<i>g/kWh</i></b><span>${total > 0 ? esc(say("carbon.home_range", { v: grams(total) })) : "&nbsp;"}</span></div>
+          <div class="edc-seg">${[["day", "24h"], ["week", "7d"], ["month", "30d"]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
+          <div class="edc-lg"><span>${esc(say(R === "day" ? "carbon.each_hour" : "carbon.each_day"))}</span></div></div>`;
+      // usual: the average of what is known, up to 30 days, once there is a day of it; the cleanest time once there are three
+      const all = [...(D?.means || [])], usual = all.length >= 24 ? avg(all.map(([, v]) => v)) : NaN, r = g / usual, u = { v: fmt(usual, 0) };
+      const tip = !ok ? null : !Number.isFinite(usual) ? (D ? [say("carbon.learning"), say("carbon.learning_text"), "mdi:chart-timeline-variant", "#8e9dff"] : null)
+        : r < 0.9 ? [say("carbon.cleaner"), say("carbon.cleaner_text", u), "mdi:leaf", "#7ee2a8"] : r > 1.1 ? [say("carbon.dirtier"), say("carbon.dirtier_text", u), "mdi:timer-sand", "#ffb36b"] : [say("carbon.usual"), say("carbon.usual_text", u), "mdi:approximately-equal", "#8e9dff"];
+      const by = new Map(); if (all.length >= 72) for (const [t, v] of all) { const h = new Date(t).getHours(); by.set(h, [...(by.get(h) || []), v]); }
+      const best = [...by].map(([h, v]) => [h, avg(v)]).sort((a, b) => a[1] - b[1])[0], kwhT = used(today, Infinity).reduce((a, [, v]) => a + v, 0);
+      const part = (x) => { const [value, unit] = grams(x).split(" "); return Number.isFinite(x) ? { value, unit: ` ${unit}` } : { value: null }; }, since = Number.isFinite(first) && first >= back(28);
+      const home = [].concat(C.home || []).filter(Boolean).length;
+      const tiles = this._userTiles() || [
+        home ? { cls: "air", label: say("carbon.home_today"), ...part(kg(today, Infinity)), art: ART.icon("mdi:home-lightning-bolt-outline"), foot: D ? say("carbon.kwh", { v: fmt(kwhT, kwhT < 10 ? 2 : 1) }) : "" } : null,
+        home ? { cls: "sky", label: say("carbon.home_month"), ...part(kg(Number.isFinite(first) ? new Date(first).setHours(0, 0, 0, 0) : today, Infinity)), art: ART.icon("mdi:calendar-month"), foot: since ? say("carbon.since", { date: new Date(first).toLocaleDateString(lang, { day: "numeric", month: "short" }) }) : "CO₂" } : null,
+        { cls: "time", label: say("carbon.average"), value: all.length ? fmt(avg(all.map(([, v]) => v)), 0) : null, unit: " g/kWh", art: ART.icon("mdi:chart-bell-curve-cumulative"), foot: since ? say("carbon.since", { date: new Date(first).toLocaleDateString(lang, { day: "numeric", month: "short" }) }) : say("carbon.30d") },
+        { cls: "net", label: say("carbon.best"), value: best ? hh(new Date(new Date(now).setHours(best[0], 0, 0, 0))) : null, art: ART.icon("mdi:clock-check-outline"), foot: best ? say("carbon.best_foot", { v: fmt(best[1], 0) }) : say("carbon.best_wait") },
+      ];
+      const use = `<div class="edh co2h" style="--c:${V.col}"><div class="edh-top"><div class="edh-t"><small>${esc(say("carbon.now"))}</small><b>${ok ? fmt(g, 0) : "–"}<i>g/kWh</i></b><span>${esc(say(`carbon.${V.key}`))}</span></div>
+          ${Number.isFinite(low) ? `<div class="edh-l"><b>${low}%</b><small>${esc(say("carbon.low_word"))}</small></div>` : ""}</div>
+          ${Number.isFinite(low) ? `<div class="edh-s"><div><i style="width:${low}%"></i></div><span>${esc(say("carbon.split", { low, fossil }))}</span></div>` : ""}</div>`;
+      return { head: this._head(C.icon || V.icon, ok, say("carbon.about"), ""), use, hint: this._hint(tip), usage, tiles: this._tiles(tiles) };
     }
     // the last 24 hours of a temperature (hourly mean, low and high from the recorder) and when the climate device ran; asked again after 5 minutes
     _inside() {
@@ -5442,6 +5625,7 @@
     // climate: the room's heater or air conditioner (its target, its hours and a button to its pop-up); climate_name, climate_short: words for it;
     // comfort: [low, high]; scale: [lowest, highest] of the bar; humidity: a sensor, with humidity_off (words while it is away)
     _sensorBlocks(s) {
+      if (this._c.carbon) return this._carbonBlocks(s);
       if (s.attributes.device_class === "energy") return this._energyBlocks(s);
       if (!this._isTemp(s)) return this._genericBlocks(s);
       const C = this._c, F = /F/.test(this._unit()), k = F ? 1.8 : 1, temp = num(s.state, NaN), now = Date.now();
@@ -5848,6 +6032,7 @@
     .edh-t { display:flex; flex-direction:column; gap:2px; } .edh-t small { font-size:13px; color:var(--halcyon-muted); }
     .edh-t b { font-size:44px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); } .edh-t b i { font-style:normal; font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:4px; opacity:.8; }
     .edh-t span { font-size:13px; color:color-mix(in srgb, var(--c) 70%, currentColor); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .co2h .edh-t span { color:inherit; }
     .edh-l { display:flex; flex-direction:column; align-items:flex-end; padding:8px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); }
     .edh-l b { display:flex; align-items:center; gap:6px; font-size:18px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edh-l b i { width:7px; height:7px; border-radius:50%; background:var(--halcyon-muted); } .edh-l.on b i { background:var(--c); }
     .edh-l small { font-size:12px; color:var(--halcyon-muted); }
@@ -5858,7 +6043,7 @@
     .edc-s b { display:flex; align-items:baseline; gap:6px; font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edc-s b i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); opacity:.8; }
     .edc-s em { font-style:normal; font-size:12px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:99px; align-self:center; } .edc-s em.up { color:#ffb36b; background:rgba(255,179,107,.14); } .edc-s em.down { color:#7ee2a8; background:rgba(126,226,168,.14); }
     .edc-s span { display:block; font-size:12.5px; color:var(--halcyon-muted); margin-top:2px; }
-    .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
+    .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { white-space:nowrap; padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
     .edc-seg button.on { background:rgba(127,127,127,.22); color:inherit; }
     .edc-p { display:grid; grid-template-columns:34px 1fr; gap:6px; height:140px; }
     .edc-y { display:flex; flex-direction:column; justify-content:space-between; font-size:11px; color:var(--halcyon-muted); text-align:right; padding-bottom:8px; white-space:nowrap; } .edc-y small { font-size:10px; }
@@ -5870,7 +6055,8 @@
     .edc-c .b.now i, .edc-c .b:hover i { display:block; } .edc-c .b u { position:absolute; left:1px; right:1px; bottom:0; height:3px; border-radius:2px; text-decoration:none; } .edc-c .b u.cheap { background:#7ee2a8; opacity:.8; }
     .edc-c .b::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 9px; border-radius:10px; background:#0f1218; color:#fff; font-size:12px; display:none; pointer-events:none; z-index:2; }
     .edc-c .b:hover::after { display:block; } .edc-c .b:nth-child(-n+5):hover::after { left:0; transform:none; } .edc-c .b:nth-last-child(-n+5):hover::after { left:auto; right:0; transform:none; }
-    .edc-x { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); margin-left:40px; } .edc-x span { font-size:11px; color:var(--halcyon-muted); white-space:nowrap; text-align:center; overflow:visible; }
+    .edc-x { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); margin-left:40px; } .edc-x span { display:flex; justify-content:center; font-size:11px; color:var(--halcyon-muted); white-space:nowrap; overflow:visible; }
+    .edc-x[style*="30"] span:last-child { justify-content:flex-end; } /* a date under a narrow column stays inside the box */
     .edc-lg { display:flex; gap:14px; font-size:12px; color:var(--halcyon-muted); } .edc-lg span { display:flex; align-items:center; gap:6px; } .edc-lg i { width:12px; height:4px; border-radius:2px; } .edc-lg i.ch { background:#7ee2a8; }
     .edc-w { height:140px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
     /* a room's temperature: the reading on a comfort scale, and the last 24 hours */

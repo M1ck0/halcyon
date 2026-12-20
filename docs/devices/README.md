@@ -19,6 +19,7 @@ Most devices need nothing special: add them to Home Assistant and pick them in a
 | A ventilation unit, a vacuum, an energy meter | [Kinds of device it knows](../adaptive-card/kinds-of-device.md) |
 | A robot vacuum with a button for each room | [Room buttons](../popups/your-own.md#room-buttons-for-a-robot-vacuum) |
 | A router, a speed test or data used | [Network card](../cards/network.md) |
+| Electricity Maps | [How clean your grid power is](../cards/energy.md#how-clean-your-grid-power-is) |
 | Pi-hole or a home server | [Ready-made setups](../cards/ready-made-setups.md) |
 | Speakers and music services | [Favourites card](../cards/favorites.md) |
 | A device that doesn't respond | [A device that isn't supported yet](../help/report-a-problem.md#a-device-that-isnt-supported-yet) |

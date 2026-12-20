@@ -43,6 +43,7 @@ tap_action:
 | A calendar | Upcoming events |
 | An update | The version you have and the new one, the release notes, **Install** (with **Back up first** where it can) and **Skip** |
 | A device on the Energy card | Its [energy panel](../cards/energy.md#a-devices-own-pop-up) |
+| Grid carbon on the Energy card | [How clean the power is](../cards/energy.md#how-clean-your-grid-power-is) now and over time |
 | A person, place or tracker | Home Assistant's own dialog, with the map and history, unless you give it options under `popups` |
 
 The **All settings** line at the end opens Home Assistant's own pop-up. To always open that one from a card, set `more_info: home-assistant` on the card.
