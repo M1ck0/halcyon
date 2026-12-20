@@ -2302,6 +2302,23 @@
   // players that can open an app: switching source (2048) is enough
   const APP_PICK = { select: { mode: "dropdown", custom_value: true, options: Object.values(TV_APPS).map((a) => ({ value: a.name, label: a.name })) } };
   const canApp = (st) => !!((st?.attributes.supported_features || 0) & (512 | 2048));
+  // a favourite's tile, on the Favourites card and in a player's pop-up
+  const FAV_CSS = `
+    .fg { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--fs), 1fr)); gap:14px; }
+    .fi { display:flex; flex-direction:column; gap:6px; min-width:0; text-align:left; padding:0; background:none; color:inherit; cursor:pointer; }
+    .fi .im { position:relative; aspect-ratio:1; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:36px;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
+    .fi .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .fi .im[style*="--fav-brand"], dialog.fd header .ph[style*="--fav-brand"] { color:var(--fav-brand); background:color-mix(in srgb, var(--fav-brand) 14%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
+    .fi .im[style*="--fav-brand"] { --mdc-icon-size:46px; }
+    .fi .im img.sm, dialog.fd header img.sm { inset:22%; width:56%; height:56%; object-fit:contain; border-radius:calc(10px * var(--halcyon-round, 1)); }
+    .fi .im:has(img:not(.sm)) > ha-icon { visibility:hidden; } .fi .im:has(img.sm) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .fi.on .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
+    .fi .im em { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:18px;
+      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+    .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }`;
   class FavoritesCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
     static getConfigForm() {
@@ -2459,35 +2476,25 @@
           : `<button class="sec" data-act="favmulti" data-i="${f.i}"><ha-icon icon="mdi:checkbox-multiple-marked-circle-outline"></ha-icon>${say("fav.several")}</button><button class="sec" data-act="favall" data-i="${f.i}"><ha-icon icon="mdi:speaker-multiple"></ha-icon>${say("fav.everywhere")}</button>`}</footer>` : ""}`;
       d.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
     }
+    // only: the players that count as playing it (empty: any)
+    _favTiles(F, only) {
+      return `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f).filter((id) => !only || only(f).includes(id)), who = on.filter((id) => id !== this._c.entity);
+          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(say("play_name", { name: f.name }))}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
+            ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${who.length ? `<small>${esc(who.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`;
+    }
     _html() {
       const F = this._favs();
       if (this._open != null) { const d = this.shadowRoot.querySelector("dialog.fd"), f = F.find((x) => x.i === this._open); if (d && f) queueMicrotask(() => this._dlgFill(d, f)); }
       const size = { small: 96, large: 170 }[this._c.size] || 128;
       return `<div class="fav" style="--fs:${size}px">${this._c.title === "" ? "" : `<h3>${esc(this._c.title || say("fav.title"))}</h3>`}
-        ${F.length ? `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f);
-          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(say("play_name", { name: f.name }))}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
-            ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${on.length ? `<small>${esc(on.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`
+        ${F.length ? this._favTiles(F)
         : `<p class="none">${say("fav.empty")}</p>`}</div>`;
     }
   }
   FavoritesCard.css = `
     .fav { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
     .fav h3 { margin:0 2px; font-size:16px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); }
-    .fg { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--fs), 1fr)); gap:14px; }
-    .fi { display:flex; flex-direction:column; gap:6px; min-width:0; text-align:left; padding:0; background:none; color:inherit; cursor:pointer; }
-    .fi .im { position:relative; aspect-ratio:1; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:36px;
-      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
-    .fi .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-    .fi .im[style*="--fav-brand"], dialog.fd header .ph[style*="--fav-brand"] { color:var(--fav-brand); background:color-mix(in srgb, var(--fav-brand) 14%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
-    .fi .im[style*="--fav-brand"] { --mdc-icon-size:46px; }
-    .fi .im img.sm, dialog.fd header img.sm { inset:22%; width:56%; height:56%; object-fit:contain; border-radius:calc(10px * var(--halcyon-round, 1)); }
-    .fi .im:has(img:not(.sm)) > ha-icon { visibility:hidden; } .fi .im:has(img.sm) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
-    .fi.on .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
-    .fi .im em { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:18px;
-      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
-    .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
-    .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }
+    ${FAV_CSS}
     .fav .none, dialog.fd .none { margin:0; padding:6px 2px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     dialog.fd { width:min(420px, calc(100vw - 24px)); max-height:min(640px, calc(100vh - 40px)); box-sizing:border-box; padding:16px; border:0; overflow:auto;
       border-radius:calc(24px * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color, #1c1f27)); color:var(--halcyon-text, var(--primary-text-color));
@@ -4232,7 +4239,7 @@
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
             .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
         ] },
         { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
@@ -4614,6 +4621,7 @@
         if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
           this._hassAction(own || (st === "on" && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action)); }
         else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
+      else if (act === "fav") { const f = this._favs().find((x) => x.i === +el.dataset.i); if (f) this._play(f, this._favOn(f)); }
       // a page, from a pop-up: the pop-up closes first
       else if (act === "go") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); this._nav(el.dataset.path); }
       else if (act === "swap") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); popup(el.dataset.e, undefined, true); }
@@ -4967,12 +4975,14 @@
       if (!this._c.sections?.length) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
+      // favourites go under what plays, or first among your own blocks on a device without a player
+      if (!this._c.sections?.length && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
       // title: the name as a heading, with an On / Off pill that switches it
       const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock() };
+        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
       const seen0 = new Set(this._seen);
       const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
       // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
@@ -4986,6 +4996,12 @@
       const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
       this._landed(P);
       return out;
+    }
+    // favorites: as on the Favourites card, each on this player unless it names its own (target)
+    _favOn(f) { return favIds(f.target).length ? favIds(f.target) : favIds(this._media()); }
+    _favBlock() {
+      const F = this._favs().filter((f) => this._favOn(f).length); if (!F.length) return "";
+      return `<div class="sec" style="--fs:88px"><small>${esc(this._text(this._c.favorites_title) || say("fav.title"))}</small>${this._favTiles(F, (f) => this._favOn(f))}</div>`;
     }
     // what the editor's "What it shows" lists as where each entity is
     _landed(P) {
@@ -5519,8 +5535,11 @@
   }
   AdaptiveCard.prototype._remoteBlocks = AdaptiveCard.prototype._media_playerBlocks;
   for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
+  for (const k of ["_favs", "_favTiles", "_img", "_on", "_play"]) AdaptiveCard.prototype[k] = FavoritesCard.prototype[k];
+  AdaptiveCard.options.push("favorites", "favorites_title");
   AdaptiveCard.css = `
     ${JOIN_CSS}
+    ${FAV_CSS}
     .intro { display:flex; flex-direction:column; gap:14px; padding:18px; }
     .intro-h { display:flex; align-items:center; gap:12px; } .intro-h small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .intro-h b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .intro-ic { flex:none; width:46px; height:46px; border-radius:calc(14px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:26px;
@@ -6158,6 +6177,9 @@
     locale: ["Language", TXT, "For days and times, for example en-GB. Empty: your profile's language."],
     play: ["Play action", GROUP("mdi:play-circle-outline", [["action", "Action", TXT, "Such as script.play_title. Its data can use {title}, {season} and {episode}."], ["data", "Data", OBJ],
       ["busy", "Words while it starts", TXT], ["busy_seconds", "For how many seconds", NUM]])],
+    favorites: ["Favourites", LIST([["name", "Name", TXT], ["media_content_id", "Link or ID", TXT], ["media_content_type", "What the link is", { select: { mode: "dropdown", custom_value: true, options: FAV_TYPES } }],
+      ["image", "Picture", TXT, "A link to a picture."], ["icon", "Icon when there's no picture", IC], ["target", "Always play on", PLAYERS]], "name"), "What to play with one tap, on this player unless you pick another."],
+    favorites_title: ["Favourites heading", TXT, "Empty: Favourites."],
     now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Link to its logo", TXT], ["color", "Colour", TXT]], "name", "id"), "A name and a logo for each app on the TV."],
     phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
     bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],

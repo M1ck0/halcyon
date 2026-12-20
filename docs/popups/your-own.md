@@ -155,6 +155,26 @@ popups:
     weather: weather.home        # optional: the weather entity for the outside temperature
 ```
 
+## Favourites under a player
+
+Put the stations and playlists you play on a speaker right in its pop-up. One tap plays it there:
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.move
+popups:
+  media_player.move:
+    favorites_title: Favourites
+    favorites:
+      - { name: Morning radio, media_content_id: https://example.com/stream.mp3, media_content_type: music }
+      - { name: Lofi beats, media_content_id: https://example.com/lofi.mp3, media_content_type: music, icon: mdi:headphones }
+```
+
+- Each one takes the same options as on the [Favourites card](../cards/favorites.md#all-options): `media` or a link, `app`, `image`, `icon` and `enqueue`. With `target` it always plays on that player. `speakers` does nothing here, since the pop-up doesn't ask where to play.
+- They go under what's playing. If you set `sections`, add `favorites` where you want them.
+
+**A pop-up can't hold other cards.** A `vertical-stack`, or a Favourites card, under `popups` does nothing. Use blocks such as this one, `buttons` or `tiles` in place of a card.
+
 ## From Home Assistant's own cards
 
 Any card with a tap action can open a Halcyon pop-up, with its options right there:

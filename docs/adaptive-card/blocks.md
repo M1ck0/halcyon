@@ -54,6 +54,7 @@ Leave out `sections` to get the usual blocks for that kind of device, with alert
 | `links` | Your `links`: a row each that opens a page or another app, with a reading and a dot that is green while `ok` holds | all |
 | `updates` | The updates waiting to install (`updates: true` for all of them, or a list) | all |
 | `lists` | Ranked lists with bars, from a sensor attribute or from Pi-hole (`source: pihole`, `list: blocked`, `domains` or `clients`) | all |
+| `favorites` | Your `favorites`: playlists and stations that play on this player with one tap (see [Favourites under a player](../popups/your-own.md#favourites-under-a-player)) | TVs and players |
 | `groups` | Your `groups`: a box each, such as a machine with its load as bars and a dot: green while on, grey while off, red while it's down (unavailable, or a connectivity sensor that's off) | all |
 | `# Any words` | A heading between blocks | all |
 

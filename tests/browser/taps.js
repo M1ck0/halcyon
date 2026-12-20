@@ -172,7 +172,19 @@ test("Favourites card: a favourite plays on its own speaker", () => {
   called(["media_player.play_media", on("media_player.speaker", { media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" })]);
 });
 
+const JAZZ = { name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }, jazz = (id) => ["media_player.play_media", on(id, { media_content_id: JAZZ.media_content_id, media_content_type: "music" })];
+test("Adaptive card: a favourite plays on the card's player", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [JAZZ] }), "[data-act=fav]"); called(jazz("media_player.kitchen")); });
+test("Adaptive card: a favourite with a target plays there", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [{ ...JAZZ, target: "media_player.speaker" }] }), "[data-act=fav]"); called(jazz("media_player.speaker")); });
+test("Adaptive card: favourites without a player to play on don't show", () => { if (card("adaptive", { entity: "switch.kettle", favorites: [JAZZ] }).shadowRoot.querySelector("[data-act=fav]")) fail("it shows"); });
+
 // ---------- The pop-up
+test("Pop-up: favourites from popups play on its player, under what plays", async () => {
+  card("devices", { entities: ["media_player.speaker"], popups: { "media_player.speaker": { favorites_title: "Radio", favorites: [JAZZ] } } });
+  const c = (await popup("media_player.speaker")).shadowRoot.querySelector("halcyon-control-card"), sec = find(c, ".sec:has([data-act=fav])");
+  if (sec.querySelector("small").textContent !== "Radio") fail(sec.textContent);
+  if (!sec.previousElementSibling?.matches(".tvh")) fail("not under the player");
+  tap(c, "[data-act=fav]"); called(jazz("media_player.speaker"));
+});
 test("Pop-up: the buttons of a cover", async () => { const p = await popup("cover.blinds"), c = p.shadowRoot.querySelector("halcyon-control-card, halcyon-adaptive-card") || p; tap(c, '[data-svc="cover.close_cover"]'); called(["cover.close_cover", on("cover.blinds")]); });
 test("Pop-up: Install makes a backup first", async () => { tap(await popup("update.app"), "[data-act=install]"); called(["update.install", on("update.app", { backup: true })]); });
 test("Pop-up: Install without a backup", async () => { const p = await popup("update.app"); tap(p, "[data-act=backup]"); tap(p, "[data-act=install]"); called(["update.install", on("update.app", { backup: false })]); });
