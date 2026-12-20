@@ -22,6 +22,7 @@ button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-str
 .h { font-size:12px; font-weight:600; color:var(--halcyon-muted); text-transform:var(--halcyon-label-case, none); letter-spacing:var(--halcyon-label-spacing, normal); padding:2px 4px 0; }
 .seg { display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2); }
 .seg button, .list button { font:inherit; color:inherit; border:0; cursor:pointer; background:none; }
+.seg.four { grid-template-columns:repeat(4, 1fr); }
 .seg button { height:32px; border-radius:calc(10px * var(--halcyon-round, 1)); }
 .seg button.on { background:var(--halcyon-nav-on, var(--halcyon-accent)); color:var(--halcyon-nav-on-ink, var(--halcyon-ink)); font-weight:600; }
 .seg button:disabled { opacity:.45; cursor:default; }
@@ -76,6 +77,10 @@ for (const tag of ["ha-sidebar", "ha-more-info-dialog"]) customElements.whenDefi
   proto.updated = function (ch) { updated?.call(this, ch); simpleIn(this); };
   if (tag === "ha-sidebar") heads().forEach(simpleIn); // the sidebar is often drawn before this file loads
 });
+
+// The glance screen (halcyon-cards.js shows it): minutes without a touch until this device shows it, kept in this browser.
+// Nothing chosen leaves it to the dashboard, whose own setting counts only in kiosk mode.
+const GLANCE = "halcyon-glance", WAITS = [["0", "Off"], ["2", "2 min"], ["5", "5 min"], ["15", "15 min"]];
 
 // Gradients, a soft shine on coloured buttons and tiles: each style has its own default (on in Modern and Night), and the
 // person can turn it on or off for every style. Kept on their account with their other Home Assistant settings, and in this
@@ -153,6 +158,8 @@ class HalcyonThemeMenu extends HTMLElement {
         saveGrad(b.dataset.grad);
       } else if (b.dataset.simple) {
         saveSimple(b.dataset.simple);
+      } else if (b.dataset.glance) {
+        localStorage.setItem(GLANCE, b.dataset.glance);
       } else if (b.dataset.style) {
         this._pick = b.dataset.style;
         this._fire({ theme: this._pick });
@@ -200,6 +207,9 @@ class HalcyonThemeMenu extends HTMLElement {
       <div class="h">Simple mode</div><div class="seg" role="radiogroup">${SIMPLES.map(([k, l]) =>
       `<button class="${k === simple() ? "on" : ""}" role="radio" aria-checked="${k === simple()}" data-simple="${k}">${l}</button>`).join("")}</div>
       <div class="note">For family and guests: hides editing, search and settings</div>${this.parentElement?.classList.contains("action-items") ? `
+      <div class="h">Glance screen when idle</div><div class="seg four" role="radiogroup">${WAITS.map(([k, l]) => { const on = k === (localStorage.getItem(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0"));
+        return `<button class="${on ? "on" : ""}" role="radio" aria-checked="${on}" data-glance="${k}">${l}</button>`; }).join("")}</div>
+      <div class="note">For wall tablets: time, weather and what needs a look. Only on this device.</div>
       <button class="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon>Hide the header buttons</button>
       <div class="note">Only on this device. The small arrow brings them back.</div>` : ""}`;
   }

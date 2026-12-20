@@ -32,6 +32,46 @@ Sign the tablet in as its own user and pick a theme there. Home Assistant keeps 
 
 To give one dashboard the same theme for everyone instead, set it in the [integration options](../reference/integration-options.md).
 
+## 4. Show a glance screen when nobody uses it
+
+After a few minutes without a touch, the tablet can show only the time, the date, the weather and what needs a look. Touch it anywhere to go back to the dashboard. That touch doesn't press anything.
+
+<img src="../screenshots/glance-day.webp" width="640" alt="The glance screen in Modern light: a large clock, the date, the weather, and three rows for a low battery, an offline camera and an unlocked door">
+
+It is off until you turn it on. On the tablet, open the theme menu in the dashboard's header and choose 2, 5 or 15 minutes under **Glance screen when idle**. The choice stays on that device.
+
+The weather and the rows come from the dashboard's first [Welcome card](../cards/welcome.md): its `weather`, and the `alerts`, `offline`, `notes` and `comfort` under its [`phone_now`](phones.md#the-welcome-card-on-a-phone). Waiting updates, and open repairs if the tablet's user is an administrator, show by themselves. With nothing to say, the rows are gone.
+
+From 22:00 to 7:00 it turns black with dim grey text. The picture also moves a few pixels every minute, so nothing burns into the screen. The tablet's own brightness stays as it is.
+
+### Change it for one dashboard
+
+Open the dashboard, choose **Edit**, then the three dots, then **Raw configuration editor**. Add this at the top, above `views:`:
+
+```yaml
+halcyon_glance:
+  minutes: 5
+  wake: binary_sensor.hallway_motion
+  night_from: "22:30"
+  night_to: "06:30"
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `minutes` | off | Minutes without a touch, for every screen that opens this dashboard with [`?kiosk`](#the-sidebar-too). A choice in a device's theme menu wins |
+| `wake` | none | A motion or presence sensor, or a list of them. Turning on brings the dashboard back, and while one is on the glance screen stays away |
+| `night_from`, `night_to` | `"22:00"`, `"07:00"` | When it is dark |
+| `dim` | `true` | `false` never turns it dark |
+| `weather` | the Welcome card's | A weather entity |
+| `alerts`, `offline`, `notes`, `comfort`, `inside` | the Welcome card's | The rows, written as under [`phone_now`](phones.md#the-welcome-card-on-a-phone). `alerts: []` leaves that kind out |
+
+### If it doesn't show
+
+- It waits while you edit the dashboard, while a video is full screen, and on pages that aren't dashboards, such as Settings.
+- `minutes` in the dashboard works only with `?kiosk` in the address. Without it, choose the minutes in the theme menu.
+- A `wake` sensor that stays on keeps the dashboard in view.
+- To see it at once, run [`Halcyon.glance()`](../reference/javascript.md#show-the-glance-screen) in the browser console.
+
 ## Related
 
 - [Simple mode](simple-mode.md): hide editing and settings
