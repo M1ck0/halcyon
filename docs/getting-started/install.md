@@ -49,6 +49,15 @@ Install the new version the same way you installed Halcyon. After an update by H
 
 The version you have is under **Settings > Devices & services > Halcyon**. [The changelog](../../CHANGELOG.md) says what changed in each release.
 
+## Try the beta
+
+New features come out as beta versions first, a few days before everyone gets them. They're tested, but you may meet a problem before others do. Tell us in an [issue](https://github.com/M1ck0/halcyon/issues) and say which beta you have.
+
+- **Marketplace or HACS:** open **Halcyon**, open the menu with the three dots and select **Redownload**. Turn on **Show beta versions** and pick the newest beta. From then on, updates offer betas as well as stable releases. HACS also has a switch for this on Halcyon's device under **Settings > Devices & services > HACS**. It's disabled at first: enable the entity, then turn it on.
+- **By hand:** download the zip from the newest release marked **Pre-release** on the [releases page](https://github.com/M1ck0/halcyon/releases).
+
+To go back, turn **Show beta versions** off. You get the next stable release when it comes out, or redownload the newest stable version now.
+
 ## After a Home Assistant update
 
 Your devices, automations and dashboards keep working. Halcyon styles Home Assistant's own pages from the outside and doesn't change any of its files, so a new Home Assistant version can still move things. Then a page may look stock until the next Halcyon release.
