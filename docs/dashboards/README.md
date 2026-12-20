@@ -14,6 +14,7 @@ Start from a ready-made dashboard, copy an example, or build your own card by ca
 | [The visual editor](visual-editor.md) | How do I change a card without YAML? |
 | [Phones](phones.md) | How do I get tabs at the bottom and an app-like layout? |
 | [Wall tablets](wall-tablets.md) | How do I hide the sidebar and give a tablet its own look? |
+| [Simple mode](simple-mode.md) | How do I hide editing and settings for family and guests? |
 
 ## Ready-made dashboards
 

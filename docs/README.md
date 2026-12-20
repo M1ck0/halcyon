@@ -22,6 +22,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
+| Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |
 
 ## All sections
