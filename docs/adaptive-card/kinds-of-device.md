@@ -20,9 +20,9 @@ The panel has Clean, Pause, Dock and Find, the battery, the suction power, and t
 
 | Option | Takes | What it does |
 | --- | --- | --- |
-| `rooms`, `rooms_title` | list of `{ script, name, icon }`, text | A button for each room. One tap runs that room's script |
+| `rooms`, `rooms_title` | list of `{ script, name, icon, done }`, text | A button for each room. One tap runs that room's script. `done` puts [a check](buttons-and-actions.md#a-check-for-whats-done) on it, such as when it was cleaned today |
 | `parts` | list of `{ entity, name, reset }` | The filter, brushes and so on. Empty: the device's % sensors. `reset` names the button that resets the part's counter |
-| `picks`, `picks_run`, `picks_title` | list of `{ entity, name, icon }`, entity, text | Helpers to pick rooms with (`input_boolean`), the script that cleans the picked rooms in one run, and the heading over them. Add `picks` to `sections` to show them |
+| `picks`, `picks_run`, `picks_title` | list of `{ entity, name, icon, done }`, entity, text | Helpers to pick rooms with (`input_boolean`), the script that cleans the picked rooms in one run, and the heading over them. `done` works here too. Add `picks` to `sections` to show them |
 | `water` | entity (select) | The mop's water setting |
 | `mop` | entity (binary_sensor) | On while the mop is attached |
 | `room`, `duration` | entity | The room it's in now, and how long the last clean took |
