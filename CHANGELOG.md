@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.8.1 (2026-12-20)
+
 ### Added
 
 - **Cameras say what they're doing.** While a camera connects, the Camera card, and the camera in a pop-up or an Adaptive card, show a loader. When something goes wrong they say what: the camera isn't answering, it is offline, its link has expired, it can't be found, live video didn't start, or Home Assistant can't be reached. **Retry** tries again at once, and Halcyon keeps trying by itself. The **Live** badge shows only while there is a picture. See [What you see while it connects](docs/cards/camera.md#what-you-see-while-it-connects).
