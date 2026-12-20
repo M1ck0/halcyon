@@ -56,7 +56,7 @@ You can do all of this in the form. With **All settings** on you'll find these p
 | First fields | The device (or one entity), and **Kind of device** for a picture it can draw | `device`, `entity`, `profile` |
 | What it shows | Each of the device's entities, grouped by where it shows now, with **Show as** to move or hide it, names and icons, entities from other devices, and your own tiles and buttons | `entities`, `auto`, `tiles`, `rows` |
 | Picture | Your own image and the readings pinned on it, with sliders to place each one | `picture`, `picture_alt`, `pins` |
-| Top button | What the big button does, while off, while on and in any state you list, with its icons and name | `head_action`, `head_action_on`, `head_states`, `head_icon`, `head_name` |
+| Top button | What the big button does, while off, while on, in any state you list and by the state of another entity, with its icons and name | `head_action`, `head_action_on`, `head_states`, `head_actions`, `head_icon`, `head_name` |
 | Blocks | Which blocks show and in what order | `sections` |
 | Your own blocks | Buttons, bars, alerts, links, ranked lists, boxes and updates, each a list of rows | `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates` |
 | Linked devices | A weather entity, a remote and a camera that belong with the device, and the card's icon | `weather`, `remote`, `camera`, `icon` |

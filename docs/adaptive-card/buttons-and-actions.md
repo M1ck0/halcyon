@@ -93,12 +93,54 @@ The helper has to hold a date, or a date and a time.
 | `head_action` | an action | What the round top button does |
 | `head_action_on` | an action | What it does while the device is on or busy |
 | `head_states` | an action by state, with `icon` and `name` | Its own action, icon and name in any state you list, ahead of the other two |
+| `head_actions` | a list of actions, each with a condition, `icon` and `name` | The first one that holds is used, ahead of the other three. See [Another entity first](#another-entity-first) |
 | `head_icon`, `head_icon_on` | icon | Its icons |
 | `head_name` | text | What a screen reader calls it. Empty: Start and Pause |
 
+### Another entity first
+
+With `head_actions`, the top button can look at another entity. This printer is on a smart plug: while the plug is off, the button turns the power on, and once it's on, the same button pauses and resumes the print:
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: sensor.printer_status
+head_actions:
+  - entity: switch.printer_power
+    state: "off"
+    action: perform-action
+    perform_action: switch.turn_on
+    target: { entity_id: switch.printer_power }
+    icon: mdi:power
+    name: Power on
+head_states:
+  running:
+    action: perform-action
+    perform_action: button.press
+    target: { entity_id: button.printer_pause }
+    icon: mdi:pause
+    name: Pause
+  pause:
+    action: perform-action
+    perform_action: button.press
+    target: { entity_id: button.printer_resume }
+    icon: mdi:play
+    name: Resume
+```
+
+The card goes down the list and uses the first item that holds. When none does, `head_states`, `head_action_on` and `head_action` work as usual. An item takes the same settings as `tap_action`, and these:
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `entity` | entity | Whose state to look at. Empty: the card's entity. An action without a `target` works on this entity too |
+| `state` | a state, or a list | Holds while the entity is in it, or in one of them |
+| `not_state` | a state, or a list | Holds while the entity is in none of them |
+| `icon`, `name` | icon, text | What the button shows, and what a screen reader calls it |
+
+An item with neither `state` nor `not_state` always holds, so put it last. Keep the quotes in `"on"` and `"off"`: without them, YAML can read them as true and false.
+
 ## In the visual editor
 
-The top button is under **Top button**, and buttons under **Your own blocks**. Both use Home Assistant's own action picker, which shows the fields each action needs. **Per state** takes `head_states` in YAML.
+The top button is under **Top button**, and buttons under **Your own blocks**. Both use Home Assistant's own action picker, which shows the fields each action needs. **Per state** takes `head_states` in YAML, and **By condition** takes `head_actions`.
 
 <img src="../screenshots/editor-top-button.webp" width="560" alt="The Top button group in the editor, with Home Assistant's own action picker">
 

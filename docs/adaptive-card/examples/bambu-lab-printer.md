@@ -192,6 +192,19 @@ css: |
 
 ## Make it yours
 
+- **A smart plug:** if the printer's power is on one, add this above `head_states`. While the plug is off, the top button turns it on; after that it pauses and resumes as before. See [Another entity first](../buttons-and-actions.md#another-entity-first).
+
+  ```yaml
+  head_actions:
+    - entity: switch.printer_power
+      state: "off"
+      action: perform-action
+      perform_action: switch.turn_on
+      target: { entity_id: switch.printer_power }
+      icon: mdi:power
+      name: Power on
+  ```
+
 - **Spool colours** are typed in, one `color` on each tray tile. Change them when you load a new spool. ha-bambulab has the colour in the tray's `color` attribute, but a tile's colour can't follow it yet.
 - **Time left:** ha-bambulab gives `remaining_time` in hours. If you changed its unit to minutes, take out `* 60` in `bars_title`.
 - **P1 and A1 printers** have no camera entity: set `camera` to `image.<your printer>_camera`, which shows the latest still.

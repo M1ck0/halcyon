@@ -50,6 +50,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
+| Turn the power on before I pause or resume, from one button | [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first) |
 | Fix something | [Help](docs/help/README.md) |
 | Build a dashboard with an AI agent | [For AI agents](docs/ai-agents/README.md) |
 

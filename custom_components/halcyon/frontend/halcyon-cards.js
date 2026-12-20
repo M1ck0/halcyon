@@ -5095,7 +5095,7 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "head_actions", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
@@ -5111,6 +5111,7 @@
           { name: "head_action_on", label: "Tap while it's on", helper: "Such as pause while it cleans. Empty: the same as Tap.", selector: { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url", "none"] } } },
           { type: "grid", name: "", schema: [{ name: "head_icon", label: "Icon", selector: { icon: {} } }, { name: "head_icon_on", label: "Icon while on", selector: { icon: {} } }] },
           { name: "head_states", label: "Per state", helper: "Its own action, icon and name in a state, such as paused: resume. In YAML.", selector: { object: {} } },
+          { name: "head_actions", label: "By condition", helper: "A list. The first one whose entity is in its state is used, ahead of the others here, such as power on while a switch is off. In YAML.", selector: { object: {} } },
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
@@ -5445,7 +5446,7 @@
       if (this._live.parentNode !== slot) slot.prepend(this._live);
     }
 
-    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
+    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows), ...ids(Array.isArray(this._c.head_actions) ? this._c.head_actions : []),
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
@@ -5509,7 +5510,8 @@
       else if (act === "fold") { this._fold = !this._fold; this._redraw(); }
       // the head's own action (head_action_on while the device is on), or a button's tap_action
       else if (act === "hact") { const k = el.dataset.k;
-        if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
+        if (k === "head" && el.dataset.i) this._hassAction(this._c.head_actions?.[+el.dataset.i]); // the one it was drawn with
+        else if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
           this._hassAction(own || (st === "on" && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action)); }
         else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
       else if (act === "fav") { const f = this._favs().find((x) => x.i === +el.dataset.i); if (f) this._play(f, this._favOn(f)); }
@@ -5524,6 +5526,12 @@
     }
     _isOnState(s) { return !!s && !["off", "unavailable", "unknown", "standby", "docked", "idle"].includes(s.state); }
 
+    // head_actions: the place in the list of the first one that holds, or -1. One without state or not_state always holds
+    _headPick() {
+      const l = this._c.head_actions, holds = (x, c) => meet({ entity: x.entity, ...c }, { h: this._h, own: this._c.entity });
+      return Array.isArray(l) ? l.findIndex((x) => plain(x) && x.action && (x.state == null || holds(x, { state: x.state })) && (x.not_state == null || holds(x, { state_not: x.not_state }))) : -1;
+    }
+
     // ---- blocks
     _head(icon, on, sub, power, pill) {
       // icon and status: your own, for any kind of device (status can be a template)
@@ -5531,7 +5539,8 @@
       // head_action: what the round button does (a Home Assistant tap action); head_action_on: what it does while the device is on,
       // such as start a favourite area, then pause. head_icon and head_icon_on: its icons
       // head_states: { paused: { action, perform_action, icon, name }, ... }: its own action, icon and name in that state, ahead of the other two
-      const hst = plain(this._c.head_states) ? this._c.head_states[String(this._s(this._c.entity)?.state)] : null, own = plain(hst) && hst.action ? hst : null;
+      // head_actions: [{ entity, state, not_state, action, perform_action, icon, name }, ...]: the first one that holds, ahead of all of these
+      const at = this._headPick(), hst = plain(this._c.head_states) ? this._c.head_states[String(this._s(this._c.entity)?.state)] : null, own = at >= 0 ? this._c.head_actions[at] : plain(hst) && hst.action ? hst : null;
       const ha = own || (on && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action);
       if (plain(ha) && ha.action && ha.action !== "none") { const lit = on;
         const ic = own?.icon || (on && this._c.head_icon_on) || this._c.head_icon || (on && plain(this._c.head_action_on) ? "mdi:pause" : "mdi:power");
@@ -5539,7 +5548,7 @@
         power = ""; pill = "";
         return `<header class="hd"><span class="ap ${lit ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
-        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head" data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
+        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head"${at >= 0 ? ` data-i="${at}"` : ""} data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
         ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
       }
       return `<header class="hd"><span class="ap ${on ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
