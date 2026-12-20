@@ -24,6 +24,9 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Show a timer or progress toward a goal, such as a fast, with what each stage means | [Rings and stages](cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](cards/canvas.md#beside-a-ring-and-the-days-before) |
+| Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](cards/canvas.md#days-of-a-number) |
+| Type a number or words into a helper from a card | [Field](cards/canvas.md#type-in-a-number-or-words) |
+| Show a list of rows, such as what was logged today | [List](cards/canvas.md#a-list) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |

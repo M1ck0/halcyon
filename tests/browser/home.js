@@ -39,6 +39,8 @@ const states = () => Object.fromEntries([
   entity("script.good_night", "off"),
   entity("button.restart", "unknown"),
   entity("input_select.mode", "Day", { options: ["Day", "Night"] }),
+  entity("input_number.amount", "300.0", { min: 0, max: 1000, step: 10, mode: "box", unit_of_measurement: "kcal" }),
+  entity("input_text.note", "Tea", { min: 0, max: 100, mode: "text" }),
   entity("alarm_control_panel.home", "disarmed", { supported_features: 7, code_arm_required: false }),
   entity("binary_sensor.window", "on", { device_class: "window" }),
   entity("sensor.temperature", "21.4", { unit_of_measurement: "°C", device_class: "temperature" }),
@@ -82,7 +84,7 @@ export const SERVICES = {
   valve: ["open_valve", "close_valve", "stop_valve", "toggle", "set_valve_position"],
   vacuum: ["start", "pause", "stop", "return_to_base", "locate", "clean_spot", "set_fan_speed", "send_command", "clean_area"],
   lawn_mower: ["start_mowing", "pause", "dock"],
-  scene: ["turn_on"], button: ["press"], input_select: ["select_option"], select: ["select_option"], number: ["set_value"],
+  scene: ["turn_on"], button: ["press"], input_number: ["set_value"], input_text: ["set_value"], input_select: ["select_option"], select: ["select_option"], number: ["set_value"],
   alarm_control_panel: ["alarm_disarm", "alarm_arm_home", "alarm_arm_away", "alarm_arm_night", "alarm_arm_vacation", "alarm_arm_custom_bypass", "alarm_trigger"],
   update: ["install", "skip", "clear_skipped"],
 };
