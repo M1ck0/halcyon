@@ -24,6 +24,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Simple mode for family and guests.** A new choice in the theme menu, for one device or for your account, hides the add, search, Assist and edit buttons, Settings in the sidebar, the buttons at the top of a device's window, and **All settings** in Halcyon's pop-ups. It is for convenience, not security: anyone can turn it off again. See [Simple mode](docs/dashboards/simple-mode.md).
 
+- **Your own texts on the cards, in any language:** Halcyon comes in English. Change any text on the cards, or put them in your own language, with a file in your config folder, such as `halcyon/translations/fr.json`. Each person sees the one for the language in their Home Assistant profile, and what your file leaves out shows in English. It needs no new release and no restart, and updates leave it alone. This covers the Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards, the pop-up with its update page, and the glance screen; the Adaptive card's device panels, the Energy and Network cards, the theme menu and the editors can't be changed yet. `Halcyon.strings()` in the browser console lists every text with its key. See [Languages](docs/reference/languages.md).
+
 ### Fixed
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.

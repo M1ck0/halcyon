@@ -33,10 +33,12 @@ Everything that ships is in `custom_components/halcyon`:
 | `config_flow.py`, `strings.json`, `translations/en.json` | The integration's setup and its options (pop-ups everywhere, a theme per dashboard, the page styling) |
 | `const.py` | The version, the static path and the option names |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
+| `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All ten themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
@@ -46,6 +48,8 @@ Everything that ships is in `custom_components/halcyon`:
 Outside it:
 
 - `tests/check_files.py` checks the theme file and the style sheet, `tests/test_themes.py` tests short themes, and `tests/install_test.py` installs Halcyon into a real Home Assistant.
+- `tests/check_languages.py` checks the English texts against the code, and that `en.json` is the same.
+- `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of the English ones.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
@@ -96,6 +100,14 @@ Short themes:
 python3 tests/test_themes.py
 ```
 
+The words on the cards, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:
+
+```bash
+python3 tests/check_languages.py
+python3 tests/test_texts.py
+node tests/test_languages.mjs
+```
+
 What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to install; set `CHROME` to the browser's path if it isn't found). A word after it runs only the tests with that word in their name, such as `remote`:
 
 ```bash
@@ -118,6 +130,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
 - **Readable in all ten themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.
+- **Words go in the table.** A text that people read or a screen reader says goes in the `EN` table in `halcyon-cards.js`, and the card draws it with `say("key")`. Use a `{name}` for a part that changes, never two texts joined together, since people translate these texts and other languages have another word order. [Languages](docs/reference/languages.md) has the details. Some device panels and the editors still hold their own English texts; move them when you change them.
 - **Private data stays out:** no tokens, keys, stream addresses, real locations or your own entity names in code, tests, screenshots or issues. Use generic names like `climate.living_room_ac`.
 - **Plain, short words** in the interface and the docs, written for someone who doesn't know Home Assistant's internals.
 
@@ -167,6 +180,10 @@ A theme for yourself doesn't need any of this: see [Make your own theme](docs/th
 
 Rules that only apply in one style go inside `@container style(--halcyon-style: <value>)`. The styling applies only while a Halcyon theme is selected, so with any other theme Home Assistant must look stock.
 
+### Another language
+
+Halcyon comes in English only. People provide their own language in a file in their config folder, so please don't send language files in a pull request. [Languages](docs/reference/languages.md) has the steps.
+
 ### A new option for the integration
 
 1. The option name goes in `const.py`, and the form in `config_flow.py`.
@@ -195,7 +212,7 @@ The structure is meant to stay. New things go into it as new pages or new sectio
 | Setting up a device or an integration | A new page in `docs/devices` |
 | A theme, or how things look | `docs/themes` |
 | A problem people run into | **When something doesn't work** on the page it belongs to, and `docs/help/README.md` if many will meet it |
-| An integration option, or JavaScript | `docs/reference` |
+| An integration option, a language, or JavaScript | `docs/reference` |
 
 Every folder has a `README.md` that lists its pages under **Pages in this section**. Each page starts with a line of links back to the docs, then its title, then a sentence or two on what you get.
 

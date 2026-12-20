@@ -45,6 +45,11 @@ jobs:
           python3 tests/check_files.py
       - name: Short themes
         run: python3 tests/test_themes.py
+      - name: Words and languages
+        run: |
+          python3 tests/check_languages.py
+          python3 tests/test_texts.py
+          node tests/test_languages.mjs
       - name: Taps on the cards call the right services
         # draws the cards in the runner's own Chrome, in a made-up home
         run: node tests/test_cards.mjs

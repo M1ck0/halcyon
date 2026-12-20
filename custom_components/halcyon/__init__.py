@@ -19,8 +19,9 @@ from pathlib import Path
 from typing import Any
 
 import jinja2
+import voluptuous as vol
 
-from homeassistant.components import frontend
+from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_THEMES_UPDATED, MAJOR_VERSION, MINOR_VERSION
@@ -31,6 +32,7 @@ from homeassistant.util.yaml import load_yaml_dict
 from .pihole import async_register as _pihole_ws
 from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
 from .start_page import SNIPPET, MARK
+from .texts import FOLDER, read_texts
 from .themes import EXTENDS, extend as _extend
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +51,7 @@ DEFAULT_THEME = "default"
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set Halcyon up from its config entry."""
     _pihole_ws(hass)
+    websocket_api.async_register_command(hass, _ws_texts)
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
     # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
@@ -101,6 +104,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(_unload)
     return True
+
+
+@websocket_api.websocket_command({vol.Required("type"): "halcyon/texts", vol.Required("language"): str})
+@websocket_api.async_response
+async def _ws_texts(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The person's own texts for the cards, read from the config folder each time a page asks."""
+    folder = Path(hass.config.path(*FOLDER))
+    connection.send_result(msg["id"], await hass.async_add_executor_job(read_texts, folder, msg["language"]))
 
 
 def _dashboard_themes(text: str) -> dict[str, str]:

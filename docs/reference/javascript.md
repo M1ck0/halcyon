@@ -34,6 +34,14 @@ Halcyon.report()
 
 It copies the versions, your browser, and every Halcyon card on the page with its settings and what its entities report. Tokens, keys, addresses, locations and links are removed. [Report a problem](../help/report-a-problem.md#collect-the-details) says how to open the console and what to do with it.
 
+## List the texts on the cards
+
+```js
+Halcyon.strings()
+```
+
+It prints every key with its text in your language, with your own changes. [Languages](languages.md#change-a-text) shows how to change them.
+
 ## Turn Halcyon off in one browser
 
 ```js

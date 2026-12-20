@@ -70,6 +70,30 @@ async def main():
             html = await r.text()
             check("start page patched", "halcyon_start" in html and "halcyon-start-bg" in html)
 
+    # the person's own texts: read from the config folder through the websocket, each time a page asks
+    own = Path(CFG) / "halcyon/translations"
+    own.mkdir(parents=True, exist_ok=True)
+    (own / "fr.json").write_text('{"on": "Allumé"}', encoding="utf-8")
+    user = await hass.auth.async_create_user("Texts", group_ids=["system-users"])
+    token = hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, "http://127.0.0.1/"))
+    async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{PORT}/api/websocket") as ws:
+        await ws.receive_json()
+        await ws.send_json({"type": "auth", "access_token": token})
+        await ws.receive_json()
+
+        async def ask(number, language):
+            await ws.send_json({"id": number, "type": "halcyon/texts", "language": language})
+            return (await ws.receive_json(timeout=10)).get("result")
+
+        got = await ask(1, "fr")
+        check("your own texts reach the cards", got == {"texts": {"on": "Allumé"}, "problems": []}, str(got))
+        (own / "fr.json").write_text('{"on": "Oui"}', encoding="utf-8")
+        got = await ask(2, "fr")
+        check("a changed text shows without a restart", got and got["texts"] == {"on": "Oui"}, str(got))
+        (own / "fr.json").write_text("{", encoding="utf-8")
+        got = await ask(3, "fr")
+        check("a broken text file is named, not fatal", got and not got["texts"] and len(got["problems"]) == 1, str(got))
+
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass", "mode": "dark"}, blocking=True)
