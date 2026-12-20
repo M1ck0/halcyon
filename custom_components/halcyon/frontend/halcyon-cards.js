@@ -581,6 +581,34 @@
     Object.values(hass?.states || {}).filter((s) => domains.includes(s.entity_id.split(".")[0]) && test(s)).map((s) => s.entity_id);
   const isTemp = (s) => s.attributes.device_class === "temperature";
 
+  // What needs a look, as rows of { icon, label, value, act, cls }, ready for HTML: the Welcome card's phone_now and the glance
+  // screen share it. o: { alerts, offline, notes, comfort }; inside: the room temperature to compare with comfort
+  const attention = (card, o, inside = NaN) => {
+    const out = [], R = (icon, label, value, act, cls) => ({ icon, label, value, act, cls });
+    // an alert's while: { entity, state } shows it only while that entity is in that state (or one of a list), such as a docked vacuum
+    for (const x of (o.alerts || []).map(item)) { const v = num(card._s(x.entity)?.state, NaN);
+      if (x.while && ![].concat(x.while.state).map(String).includes(card._s(x.while.entity)?.state)) continue;
+      if (Number.isFinite(v) && x.below != null && v < x.below) out.push(R(esc(x.icon || "mdi:alert-outline"), esc(card._name(x.entity, x.name)), `${Math.round(v)}${esc(x.unit || "")}`, `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
+    for (const x of (o.offline || []).map(item)) { const st = card._s(x.entity);
+      if (st && st.state !== "on") out.push(R("mdi:alert-circle-outline", esc(card._name(x.entity, x.name)), x.entity.startsWith("switch.") ? "Off" : "Offline", `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
+    // notes: rows of your own, shown while their value (words or a template) says something, such as an AC cleaning itself
+    for (const x of o.notes || []) { const v = card._text(x.value); if (v) out.push(R(esc(x.icon || "mdi:information-outline"), esc(x.name || ""), esc(v), x.entity ? `data-act="more" data-e="${esc(x.entity)}"` : "", x.kind === "warn" ? "warn" : "run")); }
+    // comfort: { climate, margin }: while the climate device is off, a row when the room is that far from what it was last set to
+    if (o.comfort?.climate) { const ac = card._s(o.comfort.climate), want = num(ac?.attributes.temperature, NaN), room = Number.isFinite(inside) ? inside : num(ac?.attributes.current_temperature, NaN), gap = room - want;
+      if (ac && ["off"].includes(ac.state) && Number.isFinite(gap) && Math.abs(gap) > (num(o.comfort.margin) || 1.5))
+        out.push(R(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? "Colder than you like" : "Warmer than you like", `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
+    if (card._rp) out.push(R("mdi:wrench-outline", "Repairs", `${card._rp} open`, `data-act="nav" data-path="/config/repairs"`, "warn"));
+    const up = Object.values(card._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length;
+    if (up) out.push(R("mdi:arrow-up-circle-outline", "Updates", `${up} ready`, `data-act="nav" data-path="/config/updates"`, "warn"));
+    return out;
+  };
+  // Home Assistant's open repairs (admins only), counted every 10 minutes into card._rp
+  const askRepairs = (card) => {
+    if (!card._h.user?.is_admin || Date.now() - (card._rpAt || 0) <= 600000) return;
+    card._rpAt = Date.now();
+    card._h.callWS({ type: "repairs/list_issues" }).then((r) => { card._rp = (r.issues || []).filter((i) => !i.ignored && !i.dismissed_version).length; card._paint(); }).catch(() => {});
+  };
+
   // ---------- Welcome: greeting, date or clock, a summary line, a few chips and what's playing, on a sky that follows the time of day (or your own picture)
   class WelcomeCard extends HalcyonCard {
     static getStubConfig(hass) {
@@ -850,31 +878,14 @@
         this._fcSub = this._h.connection.subscribeMessage((m) => { this._fc = m.forecast; this._paint(); }, { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: this._c.weather });
         this._fcSub.catch(() => {});
       }
-      if (this._h.user?.is_admin && Date.now() - (this._rpAt || 0) > 600000) {
-        this._rpAt = Date.now();
-        this._h.callWS({ type: "repairs/list_issues" }).then((r) => { this._rp = (r.issues || []).filter((i) => !i.ignored && !i.dismissed_version).length; this._paint(); }).catch(() => {});
-      }
+      askRepairs(this);
       const inId = o.inside || ids(this._c.entities).find((id) => this._s(id)?.attributes.device_class === "temperature");
       const inside = num(this._s(inId)?.state, NaN), hum = num(this._s(o.humidity)?.state, NaN), f = this._fc?.[0];
       const row = (icon, label, value, act, cls = "") => `<button class="nr ${cls}" ${act}><ha-icon icon="${icon}"></ha-icon><span class="nl">${label}</span><span class="nv">${value}</span>${act ? '<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>' : ""}</button>`;
       const run = (o.running || []).map(item).filter((x) => x.entity && this._isOn(this._s(x.entity)));
       const rows = [run.length === 1 ? row(esc(run[0].icon || this._s(run[0].entity)?.attributes.icon || "mdi:power"), esc(this._name(run[0].entity, run[0].name)), esc(this._state(this._s(run[0].entity))), `data-act="more" data-e="${esc(run[0].entity)}"`, "run")
         : row("mdi:power", "Running", run.length ? esc(run.map((x) => this._name(x.entity, x.name)).join(", ")) : "Nothing on", "", run.length ? "run" : "")];
-      // an alert's while: { entity, state } shows it only while that entity is in that state (or one of a list), such as a docked vacuum
-      for (const x of (o.alerts || []).map(item)) { const v = num(this._s(x.entity)?.state, NaN);
-        if (x.while && ![].concat(x.while.state).map(String).includes(this._s(x.while.entity)?.state)) continue;
-        if (Number.isFinite(v) && x.below != null && v < x.below) rows.push(row(esc(x.icon || "mdi:alert-outline"), esc(this._name(x.entity, x.name)), `${Math.round(v)}${esc(x.unit || "")}`, `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
-      for (const x of (o.offline || []).map(item)) { const st = this._s(x.entity);
-        if (st && st.state !== "on") rows.push(row("mdi:alert-circle-outline", esc(this._name(x.entity, x.name)), x.entity.startsWith("switch.") ? "Off" : "Offline", `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
-      // notes: rows of your own, shown while their value (words or a template) says something, such as an AC cleaning itself
-      for (const x of o.notes || []) { const v = this._text(x.value); if (v) rows.push(row(esc(x.icon || "mdi:information-outline"), esc(x.name || ""), esc(v), x.entity ? `data-act="more" data-e="${esc(x.entity)}"` : "", x.kind === "warn" ? "warn" : "run")); }
-      // comfort: { climate, margin }: while the climate device is off, a row when the room is that far from what it was last set to
-      if (o.comfort?.climate) { const ac = this._s(o.comfort.climate), want = num(ac?.attributes.temperature, NaN), room = Number.isFinite(inside) ? inside : num(ac?.attributes.current_temperature, NaN), gap = room - want;
-        if (ac && ["off"].includes(ac.state) && Number.isFinite(gap) && Math.abs(gap) > (num(o.comfort.margin) || 1.5))
-          rows.push(row(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? "Colder than you like" : "Warmer than you like", `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
-      if (this._rp) rows.push(row("mdi:wrench-outline", "Repairs", `${this._rp} open`, `data-act="nav" data-path="/config/repairs"`, "warn"));
-      const up = Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length;
-      if (up) rows.push(row("mdi:arrow-up-circle-outline", "Updates", `${up} ready`, `data-act="nav" data-path="/config/updates"`, "warn"));
+      for (const x of attention(this, o, inside)) rows.push(row(x.icon, x.label, x.value, x.act, x.cls));
       if (rows.length === 1) rows.push(row("mdi:check-circle-outline", "Everything looks good", "", "", "ok"));
       const h = new Date().getHours(), clip = w ? wxClip(w.state, partOfDay(h) === "night") : "";
       const rs = this._s(this._c.recent), rec = (rs?.attributes.recent || rs?.attributes.items || []).filter((x) => x?.title).slice(0, 3);
@@ -6839,8 +6850,108 @@
     .joined > .side > * + * { margin-top:calc(-8px * var(--halcyon-pad, 1)); }
   `;
 
+  // ---------- Glance screen: after some minutes without a touch, a wall tablet shows only the time, the date, the weather and
+  // what needs a look. Off until you turn it on: in the theme menu for one device, or with halcyon_glance: { minutes } in a
+  // dashboard's YAML, which counts in kiosk mode only, so phones that open the same dashboard never get it.
+  const GLANCE = "halcyon-glance";
+  const glanceRoot = () => ["home-assistant-main", "ha-panel-lovelace", "hui-root"].reduce((el, tag) => el?.shadowRoot?.querySelector(tag), document.querySelector("home-assistant"));
+  // the dashboard's own halcyon_glance, on top of what its Welcome card already lists under phone_now
+  const glanceConf = (root) => {
+    const L = root?.lovelace, own = [L?.rawConfig?.halcyon_glance, L?.config?.halcyon_glance].find(plain) || {};
+    const find = (x) => { if (!x || typeof x !== "object") return null; if (x.type === "custom:halcyon-welcome-card") return x;
+      for (const v of Object.values(x)) { const hit = find(v); if (hit) return hit; } return null; };
+    const w = find(L?.config?.views) || {}, pn = plain(w.phone_now) ? w.phone_now : {};
+    const { alerts, offline, notes, comfort, inside } = pn;
+    return { weather: w.weather, alerts, offline, notes, comfort, inside, ...own };
+  };
+  // minutes until it shows: this device's own choice, else the dashboard's while in kiosk mode; 0 is off
+  const glanceMinutes = (c) => {
+    let own = null; try { own = localStorage.getItem(GLANCE); } catch {}
+    return Math.max(0, own != null ? num(own, 0) : "halcyonKiosk" in document.documentElement.dataset ? num(c.minutes, 0) : 0);
+  };
+  const clockMin = (v, d) => { if (typeof v === "number") return v; const m = /^(\d{1,2}):(\d{2})$/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : d; }; // "22:30", or the minutes YAML may make of it
+  class HalcyonGlance extends HalcyonCard {
+    _deps() { const c = this._c; return [c.weather, c.inside, c.comfort?.climate, ...ids(c.alerts), ...(c.alerts || []).map((a) => a?.while?.entity), ...ids(c.offline)].filter(Boolean); }
+    _extra() { const d = new Date(); return [d.getHours(), d.getMinutes(), this._fc?.[0]?.temperature, this._rp, this._updates(), this.hasAttribute("night")].join("|"); }
+    _updates() { return Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length; }
+    // every minute the picture moves a few pixels along a slow curve, so no part of the screen shows the same thing for hours
+    _tick(hass) {
+      const now = new Date(), min = now.getHours() * 60 + now.getMinutes(), from = clockMin(this._c.night_from, 1320), to = clockMin(this._c.night_to, 420);
+      this.toggleAttribute("night", this._c.dim !== false && (from <= to ? min >= from && min < to : min >= from || min < to));
+      this.parentElement?.toggleAttribute("data-night", this.hasAttribute("night"));
+      const n = Math.floor(now / 60000);
+      this.style.transform = `translate(${Math.round(24 * Math.sin(n / 5))}px, ${Math.round(18 * Math.sin(n / 7))}px)`;
+      this.hass = hass;
+    }
+    disconnectedCallback() { super.disconnectedCallback(); this._fcSub?.then((u) => u()).catch(() => {}); this._fcSub = null; }
+    _html() {
+      const c = this._c, h = this._h, w = this._s(c.weather), now = new Date(), lang = h.locale?.language || navigator.language;
+      if (w && !this._fcSub && h.connection) {
+        this._fcSub = h.connection.subscribeMessage((m) => { this._fc = m.forecast; this._paint(); }, { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: c.weather });
+        this._fcSub.catch(() => {});
+      }
+      askRepairs(this);
+      const time = new Intl.DateTimeFormat(lang, hm(h)).formatToParts(now).map((x) => (x.type === "dayPeriod" ? `<small>${esc(x.value)}</small>` : esc(x.value.trim()))).join(""); // its margin is the space before am or pm
+      const f = this._fc?.[0], inside = num(this._s(c.inside)?.state, num(this._s(c.comfort?.climate)?.attributes.current_temperature));
+      const rows = attention(this, c, inside), top = rows.slice(0, innerHeight < 520 ? 2 : 5);
+      return `<div class="gl"><time class="disp">${time}</time><div class="gd">${esc(now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</div>
+        ${w && !["unavailable", "unknown"].includes(w.state) ? `<div class="gw"><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon><b>${fmt(num(w.attributes.temperature), 0)}°</b><span>${esc(WX_TEXT[w.state] || w.state)}${f?.temperature != null ? ` · H ${fmt(num(f.temperature), 0)}°${f.templow != null ? ` · L ${fmt(num(f.templow), 0)}°` : ""}` : ""}</span></div>` : ""}
+        ${top.length ? `<ul>${top.map((x) => `<li class="${x.cls}"><ha-icon icon="${x.icon}"></ha-icon><span>${x.label}</span>${x.value ? `<b>${x.value}</b>` : ""}</li>`).join("")}${rows.length > top.length ? `<li class="rest">${rows.length - top.length} more</li>` : ""}</ul>` : ""}</div>`;
+    }
+  }
+  HalcyonGlance.css = `
+    :host { transition:transform 4s ease-in-out; color:var(--halcyon-text, var(--primary-text-color)); }
+    ha-card { height:100%; background:none; border:0; box-shadow:none; border-radius:0; backdrop-filter:none; -webkit-backdrop-filter:none; color:inherit; }
+    .gl { height:100%; box-sizing:border-box; padding:40px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; font-family:var(--halcyon-font, inherit); }
+    time { font-size:clamp(88px, min(24vw, 38vh), 300px); line-height:1; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } time small { font-size:.28em; margin:0 .4em; }
+    .gd { font-size:clamp(20px, 3vw, 34px); }
+    .gw { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 12px; margin-top:8px; font-size:clamp(17px, 2.2vw, 24px); --mdc-icon-size:1.5em; } .gw b { font-size:1.3em; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    ul { list-style:none; margin:clamp(12px, 4vh, 40px) 0 0; padding:0; display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; max-width:min(560px, 100%); font-size:clamp(16px, 1.8vw, 20px); --mdc-icon-size:1.3em; }
+    li { display:flex; align-items:center; gap:12px; text-align:left; } li span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } li b { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60%; }
+    li.warn ha-icon { color:var(--halcyon-warn-text, var(--warning-color)); } .rest { justify-content:center; }
+    /* at night: white on black at half strength, 5 to 1, with no colour that lights up a dark room */
+    :host([night]) { color:#fff; opacity:.5; } :host([night]) li.warn ha-icon { color:inherit; }
+    @media (prefers-reduced-motion:reduce) { :host { transition:none; } }
+  `;
+  customElements.define("halcyon-glance", HalcyonGlance);
+  let touched = Date.now(), glanceOpen = null;
+  for (const type of ["pointerdown", "pointermove", "keydown", "wheel"]) window.addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });
+  const glance = () => {
+    const ha = document.querySelector("home-assistant"), root = glanceRoot();
+    if (!ha?.hass || glanceOpen) return;
+    const c = glanceConf(root);
+    c.weather ??= Object.keys(ha.hass.states).find((id) => id.startsWith("weather."));
+    // pop-ups left open would keep working, and streaming, behind it
+    document.querySelectorAll("halcyon-popup").forEach((p) => p.shadowRoot?.querySelector("dialog")?.close());
+    // a dialog covers everything and takes the touch that wakes the screen, so that touch never presses what is under it
+    const d = glanceOpen = document.createElement("dialog"), el = document.createElement("halcyon-glance");
+    d.className = "halcyon-glance"; d.setAttribute("aria-label", "Glance screen. Touch to go back");
+    d.innerHTML = `<style>dialog.halcyon-glance { width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; outline:0; overflow:hidden; cursor:none; touch-action:none; user-select:none; -webkit-user-select:none;
+      background:var(--halcyon-bg, var(--primary-background-color)); } dialog.halcyon-glance[data-night] { background:#000; }</style>`;
+    el.setConfig({ ...c, type: "custom:halcyon-glance" });
+    d.append(el); document.body.append(d); d.showModal();
+    const wake = ids([].concat(c.wake || [])), lit = (id) => ha.hass.states[id]?.state === "on", was = new Set(wake.filter(lit));
+    const tick = () => { for (const id of wake) if (!lit(id)) was.delete(id); else if (!was.has(id)) return d.close(); el._tick(ha.hass); };
+    const timer = setInterval(tick, 1000);
+    d.addEventListener("click", () => d.close());
+    d.addEventListener("keydown", (ev) => { ev.preventDefault(); d.close(); });
+    for (const type of ["pointerup", "pointercancel"]) d.addEventListener(type, () => setTimeout(() => d.close(), 350)); // a swipe ends without a click
+    d.addEventListener("close", () => { clearInterval(timer); d.remove(); glanceOpen = null; touched = Date.now(); });
+    tick();
+  };
+  setInterval(() => {
+    if (glanceOpen || document.hidden || document.fullscreenElement) return;
+    const root = glanceRoot(), L = root?.lovelace;
+    if (!L || L.editMode) { touched = Date.now(); return; } // only over a dashboard, and never while you edit it
+    const c = glanceConf(root), min = glanceMinutes(c); if (!min) return;
+    // a motion or presence sensor that is on keeps the dashboard awake, and counts from when it went off
+    const states = document.querySelector("home-assistant").hass?.states || {};
+    for (const id of ids([].concat(c.wake || []))) { const s = states[id]; if (s?.state === "on") touched = Date.now(); else if (s?.state === "off") touched = Math.max(touched, Math.min(Date.now(), Date.parse(s.last_changed) || 0)); }
+    if (Date.now() - touched >= min * 60000) glance();
+  }, 5000);
+
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
-  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, report, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON };
+  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON };
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],

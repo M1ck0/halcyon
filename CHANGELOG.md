@@ -10,6 +10,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.
 
+- **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
+
 ### Fixed
 
 - **Page card:** tapping a device in a card under `more:`, or in the main card or side panel, no longer throws "this._more is not a function" in the browser console. The page card also stops acting on taps that belong to the cards inside it, so a scene, script or button among them runs once instead of twice, and a link opens one tab.
