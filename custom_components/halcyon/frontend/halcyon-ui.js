@@ -2,7 +2,7 @@
 // The design is plain CSS in /halcyon_static/halcyon-ui.css, split into blocks headed  /*@ tag, tag */ .
 // This file only hands each block to the shadow root of the elements it names, so the CSS can reach inside them.
 // The CSS is re-read on every page load (a cheap 304 when unchanged) and kept in localStorage, so it applies
-// before the network answers and edits to the CSS need no restart. A block headed /*@ * */ goes into every shadow
+// before the network answers. After an edit, reload Halcyon, which makes its smaller copy again. A block headed /*@ * */ goes into every shadow
 // root, and /*@ *-card */ into every card's. It also names the open dashboard on <html data-halcyon-page>, for CSS.
 (() => {
   if (window.__halcyonUI) return;
@@ -85,9 +85,10 @@
   // Other code (Lit, card-mod) sometimes replaces a shadow root's sheet list. A small setter on that one root
   // puts our sheets back at the end every time, so they stay and still come last.
   const ASS = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "adoptedStyleSheets");
-  const adopt = (el, sh) => {
+  const adopt = (el, ...shs) => {
     const r = el.shadowRoot;
-    if (!r) return;
+    shs = shs.filter(Boolean);
+    if (!r || !shs.length) return;
     let mine = r.__halcyonSheets;
     if (!mine) {
       mine = r.__halcyonSheets = [];
@@ -100,8 +101,9 @@
     // Home Assistant's Energy panel: flag its page frame, so the Energy rules can't touch a user's own view with the same path
     if (el.localName === "hui-root" && el.getRootNode()?.host?.localName === "ha-panel-energy") el.setAttribute("halcyon-energy", "");
     if (el.localName === "hui-root") r.__halcyonOff = window.__halcyonOwn(el) === false;
-    if (mine.includes(sh)) return;
-    mine.push(sh);
+    const add = shs.filter((sh) => !mine.includes(sh));
+    if (!add.length) return;
+    mine.push(...add); // in one go: each time the list is set, the browser works out the element's styles again
     r.adoptedStyleSheets = [...r.adoptedStyleSheets];
   };
 
@@ -120,14 +122,14 @@
     };
   });
 
+  // the sheets an element of this name gets: its own block, the cards' one and the one for every element
+  const sheetsFor = (tag) => [sheets.get(tag), tag.endsWith("-card") ? sheets.get("*-card") : undefined, sheets.get("*")];
+
   // Halcyon's own cards and pop-up are not Lit elements, so the hook below misses them; they call this when they build
   // their shadow root (a card made later, such as the panel inside the pop-up, would otherwise miss the shared rules)
   const style = (el) => {
     if (!el.shadowRoot) return;
-    const sh = sheets.get(el.localName);
-    if (sh) adopt(el, sh);
-    if (el.localName.endsWith("-card") && sheets.has("*-card")) adopt(el, sheets.get("*-card"));
-    if (sheets.has("*")) adopt(el, sheets.get("*"));
+    adopt(el, ...sheetsFor(el.localName));
   };
   window.__halcyonStyle = style;
 
@@ -154,10 +156,7 @@
   const walk = () => {
     const visit = (root) => {
       for (const el of root.querySelectorAll("*")) {
-        const sh = sheets.get(el.localName);
-        if (sh) adopt(el, sh);
-        if (el.localName.endsWith("-card") && sheets.has("*-card")) adopt(el, sheets.get("*-card"));
-        if (el.shadowRoot) { if (sheets.has("*")) adopt(el, sheets.get("*")); visit(el.shadowRoot); }
+        if (el.shadowRoot) { adopt(el, ...sheetsFor(el.localName)); visit(el.shadowRoot); }
       }
     };
     visit(document);
@@ -176,11 +175,7 @@
     const orig = base.createRenderRoot;
     base.createRenderRoot = function () {
       const root = orig.call(this);
-      const sh = sheets.get(this.localName);
-      if (sh && root === this.shadowRoot) adopt(this, sh);
-      if (this.localName.endsWith("-card") && sheets.has("*-card") && root === this.shadowRoot) adopt(this, sheets.get("*-card"));
-      const all = sheets.get("*");
-      if (all && root === this.shadowRoot) adopt(this, all);
+      if (root === this.shadowRoot) adopt(this, ...sheetsFor(this.localName));
       if (this.localName === "ha-control-circular-slider" && root === this.shadowRoot) dotArcs(root);
       return root;
     };

@@ -8,6 +8,9 @@ const errors = [];
 addEventListener("error", (e) => errors.push(e.message || "a script failed"));
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
+// the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
+const lazy = !customElements.get("halcyon-card-editor");
+const firstEditor = await customElements.get("halcyon-light-card").getConfigElement();
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const show = (v) => JSON.stringify(v);
@@ -81,6 +84,13 @@ async function hold(el, selector, ms = 560, move = 0) {
 const RUN = { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } }, ran = ["script.turn_on", on("script.good_night")];
 const KETTLE = { entities: [{ entity: "switch.kettle", hold_action: RUN }], style: "large" }, SWITCH_OF = "[data-act=toggle]";
 const opened = () => document.querySelectorAll("halcyon-popup").length;
+test("Editors: not loaded with the cards, and there once one is opened, with all they need", () => {
+  if (!lazy) fail("halcyon-editor.js was loaded with the cards");
+  if (firstEditor.localName !== "halcyon-card-editor" || firstEditor.card !== customElements.get("halcyon-light-card")) fail("the light card got no editor of its own");
+  for (const tag of ["halcyon-card-editor", "halcyon-canvas-editor", "halcyon-canvas-studio", "halcyon-strategy-editor", "ha-selector-halcyon_colour"]) if (!customElements.get(tag)) fail(`${tag} is missing`);
+  const none = Object.entries(window.__halcyonShared).filter(([, v]) => v === undefined).map(([k]) => k);
+  if (none.length) fail(`window.__halcyonShared has nothing for ${none.join(", ")}`);
+});
 test("Devices card: a hold runs the action, not the tap", async () => { await hold(card("devices", KETTLE), ".dev"); called(ran); if (opened()) fail("the tap's pop-up opened too"); });
 test("Devices card: a hold on the tile's switch doesn't switch it", async () => { await hold(card("devices", KETTLE), SWITCH_OF); called(ran); });
 test("Devices card: a hold on a compact tile", async () => { await hold(card("devices", { ...KETTLE, style: "compact" }), SWITCH_OF); called(ran); });
