@@ -30,8 +30,8 @@
 
   // ---------- The words on the cards and the pop-up. Every text a person can read goes in this table and is drawn with
   // say("key") or say("key", { name }): {name} in the text is filled in, and a key with .one and .other picks by { n }.
-  // Other languages are files in languages/ with the same keys, and people can change any text with a file of their own. A key
-  // they lack shows in English. After a change here run python3 tests/check_languages.py --write, which copies it to languages/en.json. What say() returns isn't escaped: escape a name you fill in, as you would anywhere else in a card's HTML.
+  // People can change any text, or use another language, with a file of their own with the same keys. A key it lacks shows in
+  // English. After a change here run python3 tests/check_languages.py --write, which copies it to languages/en.json. What say() returns isn't escaped: escape a name you fill in, as you would anywhere else in a card's HTML.
   const EN = {
     // Used in many places
     "on": "On",
@@ -341,7 +341,6 @@
     "update.backup": "Back up first",
     "update.backup_help": "A backup is made before it installs",
   };
-  const LANGUAGES = ["de"]; // each has a file in languages/
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
   const plural = (table, lang, key, n) => { let f = "other"; try { f = new Intl.PluralRules(lang).select(Number(n)); } catch {} return table[`${key}.${f}`] ?? table[`${key}.other`]; };
@@ -350,22 +349,20 @@
   const has = (key) => key in EN;
   const word2 = (group, key) => (has(`${group}.${key}`) ? say(`${group}.${key}`) : key ?? "");
   const wx = (st) => word2("wx", st);
-  // The language of the person's Home Assistant profile: Halcyon's own file for it ("de-CH" takes de), with the person's own
-  // texts from <config>/halcyon/translations on top, also for a language Halcyon doesn't have. Called by each card before it
-  // draws; the answer changes when the words arrive, so the card knows to draw again. They are kept in this browser, so the
-  // next visit has them at once.
+  // Halcyon comes in English. Texts in another language, or other English ones, are the person's own file for the language of
+  // their Home Assistant profile, in <config>/halcyon/translations. Called by each card before it draws; the answer changes when
+  // the words arrive, so the card knows to draw again. They are kept in this browser, so the next visit has them at once, also
+  // when Home Assistant doesn't answer.
   const speak = (el) => {
     const h = el._h, full = h?.locale?.language || h?.language || "en", KEY = "halcyon-words:" + full;
     const use = (w) => { WORDS = w; TONGUE = Object.keys(w).length ? full : "en"; };
     if (full !== spoken) { spoken = full; let w = books[full]; if (!w) try { w = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {} use(w || {}); }
     if (!asked.has(full) && h?.callWS) {
       asked.add(full); loading = full;
-      const ours = [full, full.split("-")[0]].find((l) => LANGUAGES.includes(l));
-      const base = ours ? fetch(`/halcyon_static/languages/${ours}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : {};
-      // an answer that never comes doesn't hold up the rest
-      const own = Promise.race([h.callWS({ type: "halcyon/texts", language: full }), new Promise((r) => setTimeout(r, 5000))]).catch(() => null);
-      Promise.all([base, own]).then(([b, o]) => {
-        const w = books[full] = { ...b, ...ownWords(o) }, now = JSON.stringify(w);
+      // an answer that never comes isn't waited for
+      Promise.race([h.callWS({ type: "halcyon/texts", language: full }), new Promise((r) => setTimeout(r, 5000))]).catch(() => null).then((o) => {
+        if (!o) return;
+        const w = books[full] = ownWords(o), now = JSON.stringify(w);
         try { if (now === "{}") localStorage.removeItem(KEY); else localStorage.setItem(KEY, now); } catch {}
         if (full === spoken && now !== JSON.stringify(WORDS)) { use(w); wordsAt++; for (const x of hearing) { x._drawnFor = null; x._redraw(); } }
       }).finally(() => { if (loading === full) loading = ""; hearing.clear(); });

@@ -1,4 +1,4 @@
-"""Your own texts for the cards: JSON files in <config>/halcyon/translations, one per language, such as de.json.
+"""Your own texts for the cards: JSON files in <config>/halcyon/translations, one per language, such as fr.json.
 
 Plain Python with no Home Assistant imports, so tests/test_texts.py can run it on its own. The cards ask for them with the
 `halcyon/texts` websocket command, so a changed file shows after a refresh, without a restart.
@@ -17,7 +17,7 @@ _MAX = 1_000_000  # bytes; the full list is about 10 KB
 def read_texts(folder: Path, language: str) -> dict[str, object]:
     """The texts for a language: {"texts": {key: text}, "problems": [...]}.
 
-    "de-CH" takes de.json first, then de-CH.json on top. A missing file is normal; a broken one is left out and named in
+    "pt-BR" takes pt.json first, then pt-BR.json on top. A missing file is normal; a broken one is left out and named in
     problems, and the rest still counts.
     """
     texts: dict[str, str] = {}

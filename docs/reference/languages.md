@@ -2,19 +2,14 @@
 
 # Languages and your own texts
 
-The cards and the pop-up speak the language set in your Home Assistant profile, if Halcyon has it. You can change any text, or add a whole language, with a file of your own, and you don't have to wait for a new release.
+The cards and the pop-up come in English. Want them in another language, or with other words? You provide the texts yourself, in a file in your config folder. You don't have to wait for a new release, and updates leave your file alone.
 
-| Language | File |
-| --- | --- |
-| English | [en.json](../../custom_components/halcyon/frontend/languages/en.json) |
-| German | [de.json](../../custom_components/halcyon/frontend/languages/de.json) |
-
-Each person sees their own language, so one dashboard can be in German for one and in English for another. A regional language uses its main one: `de-CH` shows German.
+Each person sees the file for the language in their own Home Assistant profile, so one dashboard can be in French for one and in English for another.
 
 ## Change a text
 
 1. In your Home Assistant config folder, next to `configuration.yaml`, make a folder `halcyon`, and in it a folder `translations`.
-2. In that folder, make a file named after your language, such as `en.json` or `de.json`.
+2. In that folder, make a file named after your language, such as `en.json` or `fr.json`.
 3. Write only the texts you want to change, each as `"key": "text"`:
 
 ```json
@@ -39,7 +34,7 @@ Halcyon.strings()
 
 It prints every key with the text your cards show now, yours included, ready to copy into a file.
 
-## Use a language Halcyon doesn't have
+## Use another language
 
 1. Copy [en.json](../../custom_components/halcyon/frontend/languages/en.json) to `halcyon/translations` in your config folder, and name it after the language's code in Home Assistant, such as `fr.json` or `pt-BR.json`.
 2. Translate the text on the right of each line. Leave the key on the left as it is.
@@ -47,26 +42,17 @@ It prints every key with the text your cards show now, yours included, ready to 
 
 You don't have to finish it in one go. A line you leave out shows in English. For a regional language such as `pt-BR`, Halcyon reads `pt.json` first and puts `pt-BR.json` on top.
 
+Want to help others with the same language? Post your file in [Discussions](https://github.com/M1ck0/halcyon/discussions), so they can copy it.
+
 ### Rules for the texts
 
-- **Keep the `{names}`.** `"{n} on"` becomes `"{n} an"`: the card fills in the number. You can move one to another place in the sentence, or leave it out.
+- **Keep the `{names}`.** The card fills in `{n}` with a number and `{name}` with a name. You can move one to another place in the sentence, or leave it out.
 - **One and many.** A key that ends in `.one` or `.other` is picked by its number. If your language has more forms, add them with the endings `.few`, `.many`, `.two` or `.zero`.
 - **Keep it short.** Most texts sit on a button or a small tile.
 - **No `<`, `>`, `&` or straight double quotes (`"`)** inside a text. Use your language's own quotation marks.
 - **`compass`** is the eight wind directions from north, clockwise, with a space between them.
 
-## Share your language
-
-If your file is useful to others, send it in, and the next release has it for everyone:
-
-1. Add the file to `custom_components/halcyon/frontend/languages`.
-2. Add its code to `LANGUAGES`, just below the English texts in `halcyon-cards.js`: `const LANGUAGES = ["de", "fr"];`
-3. Add a row to the table at the top of this page.
-4. Check it with `python3 tests/check_languages.py`, then open a pull request. [Contributing](../../CONTRIBUTING.md#pull-requests) has the steps.
-
-If pull requests are new to you, post the file in [Discussions](https://github.com/M1ck0/halcyon/discussions) instead.
-
-## What is translated
+## What you can translate
 
 - The Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards.
 - The pop-up's own buttons, and its page for updates.
@@ -78,9 +64,9 @@ Names of devices and states such as "Locked" come from Home Assistant, which tra
 
 ## When something doesn't work
 
-- **Your text doesn't show:** open the browser console. One line that starts with "Halcyon: your own texts" says what is wrong, such as a missing comma or a key that no card uses. Until it's fixed, the cards show Halcyon's own texts.
+- **Your text doesn't show:** open the browser console. One line that starts with "Halcyon: your own texts" says what is wrong, such as a missing comma or a key that no card uses. Until it's fixed, the cards show the English texts.
 - **Nothing in the console either:** check that the file's name matches the language in your Home Assistant profile, and that the text is on a card in the list above. If you've just updated Halcyon, restart Home Assistant once.
-- **A card is still in English:** check your language under your profile in Home Assistant, then the list above.
+- **A card is still in English:** check that you have a file for your language, then your language under your profile in Home Assistant, then the list above.
 
 ## Related
 
