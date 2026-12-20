@@ -46,7 +46,7 @@ No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It
 
 | Page | What it answers |
 | --- | --- |
-| [Options every card shares](shared-options.md) | How do I set a card's colour, size, pop-up or own CSS? |
+| [Options every card shares](shared-options.md) | How do I set a card's colour, size, pop-up or own CSS? How do I show a button or a device only sometimes? |
 | [Readings](readings.md) | How do I change a value's unit, decimals or words? |
 | [Ready-made setups](ready-made-setups.md) | What are "Halcyon All devices", "Halcyon Wall clock" and the others under **Add card**? |
 
