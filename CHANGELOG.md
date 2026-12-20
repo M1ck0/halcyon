@@ -4,6 +4,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Changed
+
+- **Halcyon loads faster, most of all on a slow connection or an old tablet.** The first load is about 260 KB instead of 470 KB. The visual editors load only when you open one, the style sheet is now sent compressed, and browsers get the files without their comments and indentation. Nothing looks or works differently.
+- **Less work while a page is open.** In a home with thousands of entities, a change anywhere in the house costs the Adaptive and Control cards a fraction of what it did, a card whose templates answer together draws once instead of once per answer, and sliders no longer make the browser lay the page out again and again as they appear.
+- **If you edit `halcyon-ui.css` yourself,** reload Halcyon (**Settings > Devices & services > Halcyon > ⋮ > Reload**) before you refresh the page, as with the scripts.
+
 ## 1.8.1 (2026-12-20)
 
 ### Added
