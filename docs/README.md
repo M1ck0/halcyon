@@ -15,6 +15,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
+| Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |

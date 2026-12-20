@@ -51,6 +51,7 @@ Outside it:
 - `tests/check_languages.py` checks the English texts against the code, and that `en.json` is the same.
 - `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of the English ones.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
+- `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
@@ -112,6 +113,12 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 
 ```bash
 node tests/test_cards.mjs
+```
+
+The Energy tips card's rules (needs Node):
+
+```bash
+node tests/test_energy_tips.mjs
 ```
 
 The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the **All options** table on [the card's page](docs/cards/README.md) (for the Adaptive card, [its options page](docs/adaptive-card/options.md)):

@@ -650,6 +650,167 @@
     "type": "custom:halcyon-energy-card"
    }
   },
+  "custom:halcyon-energy-tips-card": {
+   "options": {
+    "entity": {
+     "label": "Energy meter",
+     "help": "In kWh, the whole home. Empty: the grid meter in the Energy settings.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "power": {
+     "label": "Power now",
+     "help": "Optional.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "max": {
+     "label": "Tips shown",
+     "help": "Empty: 4. The rest behind a button.",
+     "kind": "number",
+     "min": 1,
+     "max": 9
+    },
+    "devices": {
+     "label": "Devices",
+     "help": "Their own energy sensors, for the tips about one device. Empty: the devices in the Energy settings.",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ],
+     "multiple": true
+    },
+    "tariff": {
+     "label": "Tariff",
+     "kind": "group",
+     "fields": {
+      "cheap_sunday": {
+       "label": "Cheap Sunday",
+       "help": "A switch that is on on cheap Sundays.",
+       "kind": "entity"
+      }
+     }
+    },
+    "carbon": {
+     "label": "Grid carbon",
+     "kind": "group",
+     "fields": {
+      "entity": {
+       "label": "Carbon intensity",
+       "help": "In g/kWh. Empty: the one Electricity Maps gives you.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      },
+      "energy": {
+       "label": "Energy from the grid",
+       "help": "In kWh, for a home with solar panels. Empty: the energy meter above.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      }
+     }
+    },
+    "outdoor": {
+     "label": "Outdoor temperature",
+     "help": "A sensor with history. Empty: one named outdoor or outside.",
+     "group": "Heating and cooling",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "hvac": {
+     "label": "Heating or cooling energy",
+     "help": "In kWh, such as a heat pump's or the air conditioning's. Empty: the energy meter above.",
+     "group": "Heating and cooling",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "heat_base": {
+     "label": "Heating below",
+     "help": "Empty: 15 °C or 59 °F.",
+     "group": "Heating and cooling",
+     "kind": "number",
+     "min": -50,
+     "max": 120,
+     "step": 0.5
+    },
+    "cool_base": {
+     "label": "Cooling above",
+     "help": "Empty: 22 °C or 72 °F.",
+     "group": "Heating and cooling",
+     "kind": "number",
+     "min": -50,
+     "max": 120,
+     "step": 0.5
+    },
+    "solar": {
+     "label": "Solar panels",
+     "kind": "group",
+     "fields": {
+      "production": {
+       "label": "Solar production",
+       "help": "In kWh. Empty: the one in the Energy settings.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      },
+      "export": {
+       "label": "Sent to the grid",
+       "help": "In kWh. Empty: the one in the Energy settings.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      },
+      "export_price": {
+       "label": "Paid for each kWh sent",
+       "help": "Empty: no money, only kWh.",
+       "kind": "number",
+       "min": 0,
+       "max": 10,
+       "step": 0.001
+      }
+     }
+    },
+    "hide": {
+     "label": "Tips to leave out",
+     "kind": "select",
+     "choices": [
+      "forecast",
+      "cheap_rate",
+      "best_time",
+      "peak",
+      "standby",
+      "high_day",
+      "device_up",
+      "weather",
+      "solar"
+     ]
+    }
+   },
+   "more_settings": [
+    "price",
+    "statistic"
+   ],
+   "example": {
+    "type": "custom:halcyon-energy-tips-card"
+   }
+  },
   "custom:halcyon-favorites-card": {
    "options": {
     "title": {

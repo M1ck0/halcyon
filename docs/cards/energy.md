@@ -128,6 +128,7 @@ It also takes the [options every card shares](shared-options.md).
 
 ## Related
 
+- [Energy tips card](energy-tips.md): tips to use less or pay less, worked out from the same history
 - [Sensor card](sensor.md): the power you use now, as a line
 - [Energy, security and cameras](../dashboards/example-layouts.md#energy-security-and-cameras)
 - [Solar roof](../adaptive-card/examples/solar-roof.md): solar panels on an Adaptive card
