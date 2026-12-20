@@ -47,9 +47,40 @@ List them under `buttons`:
 | `when` | list of states | Shows the button only while the entity is in one of them |
 | `when_entity` | entity | Reads the state of another entity in place of the card's |
 | `lit` | `{ entity, state }` | Lights the button while that entity is in that state |
+| `done` | `{ entity, state }` | Puts a check on the button while that entity is in that state. Without `state`: while it's on. See [A check for what's done](#a-check-for-whats-done) |
 | `action`, `data`, `entity` | | The older way to name an action. It still works |
 
 `confirmation: true` in a tap action asks before it runs. `buttons_title` puts a heading over the buttons.
+
+## A check for what's done
+
+`done` puts a check on a button, such as a room that was cleaned today. It works on `buttons`, and on a vacuum's [`rooms` and `picks`](kinds-of-device.md#vacuums):
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: vacuum.robot
+rooms_title: Clean one room
+rooms:
+  - script: script.clean_kitchen
+    name: Kitchen
+    icon: mdi:silverware-fork-knife
+    done: { entity: binary_sensor.kitchen_cleaned_today }
+  - script: script.clean_living_room
+    name: Living room
+    icon: mdi:sofa
+    done: { entity: binary_sensor.living_room_cleaned_today }
+```
+
+The check needs something that's on once the job is done. If a date helper keeps when each room was last cleaned, a template sensor in Home Assistant's `configuration.yaml` compares it with today, and the check is gone after midnight:
+
+```yaml
+template:
+  - binary_sensor:
+      - name: Kitchen cleaned today
+        state: "{{ states('input_datetime.kitchen_last_cleaned')[:10] == now().date() | string }}"
+```
+
+The helper has to hold a date, or a date and a time.
 
 ## The top button
 

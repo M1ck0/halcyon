@@ -217,6 +217,7 @@
   "fav.everywhere": "Everywhere",
   "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
   "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
+  "button.done": "{name}, done",
   "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
   "people.places": "People and places",
   "people.map": "Map",

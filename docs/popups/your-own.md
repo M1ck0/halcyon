@@ -68,6 +68,7 @@ popups:
 
 - **The scripts are yours.** How a vacuum cleans one room depends on its integration (a segment, a zone or a room ID), so each button runs a script that holds that part. The integration's page in Home Assistant names the action. A button whose script doesn't exist still shows, and Home Assistant says so when you tap it.
 - **`when` hides the buttons while the vacuum cleans,** so nobody starts a second room in the middle of a run. Take the `when` lines out to show them all the time, or list more states, such as `[docked, idle, paused]`.
+- **A check on a room that was cleaned today:** give its button `done`. See [A check for what's done](../adaptive-card/buttons-and-actions.md#a-check-for-whats-done).
 - **Keep `tap_action` on one line** as above. See [`tap_action: null`](not-showing.md#tap_action-null) for why.
 
 ## Buttons on a reading

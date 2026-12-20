@@ -110,6 +110,11 @@ test("Modes card: a scene", () => { tap(card("modes", { entities: ["scene.movie"
 test("Modes card: a dropdown's option", () => { tap(card("modes", { entity: "input_select.mode" }), '[data-o="Night"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]); });
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
+for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {
+  const one = (name, done) => ({ name, entity, script: entity, action: "script.turn_on", done }), l = [one("On", { entity: "input_boolean.guests" }), one("State", { entity: "input_select.mode", state: "Day" }), one("Not yet", { entity: "input_select.mode", state: "Night" }), one("Gone", { entity: "sensor.gone" }), one("None")];
+  const got = [...card("adaptive", { entity: "vacuum.robot", sections: [list], [list]: l }).shadowRoot.querySelectorAll(".chips button")].map((b) => [!!b.querySelector(".did"), b.getAttribute("aria-label")]);
+  if (!same(got, [[true, "On, done"], [true, "State, done"], [false, null], [false, null], [false, null]])) fail(`got ${show(got)}`);
+});
 test("Vacuum card: pause while it cleans", () => { tap(card("vacuum", { entity: "vacuum.upstairs" }), '[data-svc="vacuum.pause"]'); called(["vacuum.pause", on("vacuum.upstairs")]); });
 test("Favourites card: a favourite plays on its own speaker", () => {
   tap(card("favorites", { favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music", target: "media_player.speaker" }] }), "[data-act=fav]");
