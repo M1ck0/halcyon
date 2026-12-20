@@ -25,6 +25,10 @@ message: Everyone is home
 action: lock.front_door
 ```
 
+### Height
+
+The card is as tall as its list, so every device shows. With a fixed height, such as `grid_options: { rows: 4 }`, devices that don't fit are left out, also one that is open. Give it more rows, or `rows: auto`.
+
 ## All options
 
 | Option | Takes | What it does |

@@ -3340,7 +3340,7 @@
         computeLabel: (s) => ({ alarm: "Alarm", entities: "What to watch", message: "Second line", action: "Button at the bottom" })[s.name],
         computeHelper: (s) => ({ alarm: "Optional.", entities: "Locks, doors, windows, cameras or servers.", message: "Optional.", action: "Optional." })[s.name] };
     }
-    getGridOptions() { return { columns: 6, rows: 4, min_columns: 6, min_rows: 3 }; }
+    getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6, min_rows: 3 }; } // as tall as its list: an open door is never out of sight
     _deps() { return [this._c.alarm, item(this._c.action).entity, ...ids(this._c.entities)]; }
     _act(act, el) {
       if (act !== "arm") return;
