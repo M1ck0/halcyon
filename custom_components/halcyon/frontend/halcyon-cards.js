@@ -3552,6 +3552,25 @@
   // ---------- Devices: every device in one panel, with a tab for each room and a search field; large tiles add a switch and readings
   const DEVICE_DOMAINS = ["light", "switch", "fan", "cover", "climate", "media_player", "lock", "humidifier", "vacuum", "valve", "lawn_mower", "input_boolean"];
   const SWITCHABLE = ["light", "switch", "fan", "input_boolean", "media_player", "humidifier", "climate", "cover", "valve", "lock", "vacuum", "siren"];
+  // A hold: a finger (or the mouse) kept still on a part of the card for half a second. find(ev) gives what to run there, or
+  // nothing. Moving more than 10 px, such as a scroll, calls it off. The click that follows a hold is dropped, wherever it lands,
+  // and so are the menu and the text selection a phone starts by itself (the .holds class)
+  const onHold = (card, find) => {
+    let p = null;
+    const drop = (ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+    const listen = (on) => { for (const [n, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]]) window[on ? "addEventListener" : "removeEventListener"](n, f, true); };
+    const free = () => window.removeEventListener("click", drop, true);
+    const off = () => { if (p) { clearTimeout(p.t); listen(false); p = null; } };
+    const move = (ev) => { if (p && ev.pointerId === p.id && !p.ran && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 10) off(); };
+    const end = (ev) => { if (!p || ev.pointerId !== p.id) return; if (p.ran) setTimeout(free, 250); off(); };
+    card.shadowRoot.addEventListener("pointerdown", (ev) => {
+      off(); free(); if (!ev.isPrimary || ev.button || ev.ctrlKey || card._pk) return; // _pk: in the editor's preview
+      const run = find(ev); if (!run) return;
+      p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { if (!p) return; p.ran = true; window.addEventListener("click", drop, true); if (card.isConnected) run(); }, 500) };
+      listen(true);
+    });
+    card.shadowRoot.addEventListener("contextmenu", (ev) => { if (p && ev.pointerType !== "mouse") ev.preventDefault(); });
+  };
   class DevicesCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-devices-card", title: "Devices", tabs: true, search: true, columns: 3, rows: 3 }; }
     static getConfigForm() {
@@ -3564,9 +3583,10 @@
         { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
+        { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
     getCardSize() { return 6; }
@@ -3591,6 +3611,8 @@
     }
     _deps() { if (!this._h) return []; const l = this._list(); return [...ids(l), ...l.flatMap((x) => [...(x.data || []).map((r) => r.entity), ...ids(x.media), ...(x.looks || []).map((k) => k.entity)]).filter(Boolean)]; }
     _extra() { return `${this._room || ""}|${this._q || ""}|${this._all ? 1 : 0}|${Math.floor(Date.now() / 60000)}`; }
+    // hold_action: a Home Assistant action for a tile held down: its own, or the card's for every tile
+    _holdOf(x) { const a = x?.hold_action ?? this._c.hold_action; return plain(a) && a.action && a.action !== "none" ? { entity: x.entity, ...a } : null; }
     _act(act, el) {
       if (act === "room") { this._room = el.dataset.room || ""; this._all = false; this._redraw(); }
       if (act === "all") { this._all = !this._all; this._redraw(); }
@@ -3660,7 +3682,8 @@
           return [].concat(k.state).map(String).includes(String(v));
         });
         if (look?.icon) icon = `<ha-icon icon="${esc(look.icon)}"></ha-icon>`;
-        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}">
+        const holds = this._holdOf(x) ? " holds" : "";
+        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}">
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}">${icon}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
@@ -3669,7 +3692,7 @@
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
         const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
-        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
+        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
@@ -3680,6 +3703,10 @@
       super();
       this.shadowRoot.addEventListener("input", (e) => { if (e.target.matches("input.q")) { this._q = e.target.value; this._redraw(); } });
       this.shadowRoot.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dev")) { e.preventDefault(); this._more(e.target.dataset.e); } });
+      onHold(this, (ev) => {
+        const tile = ev.composedPath().find((n) => n.classList?.contains("holds")), id = (tile?.dataset.e ? tile : tile?.querySelector("[data-e]"))?.dataset.e;
+        const a = id && this._holdOf(this._list().find((x) => x.entity === id));
+        return a && !(a.action === "toggle" && tile.classList.contains("hx-busy")) ? () => this._hassAction(a) : null; });
     }
   }
   DevicesCard.css = `
@@ -3700,6 +3727,7 @@
     .tog { display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
       background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); min-width:0; }
     .tog .bubble { width:42px; height:42px; --mdc-icon-size:21px; background:var(--halcyon-surface, rgba(127,127,127,.14)); }
+    .holds, .holds * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; } /* a long press is ours, not the phone's */
     .tx { display:flex; flex-direction:column; min-width:0; text-align:left; }
     .tx b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tx small { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -4225,7 +4253,7 @@
     static getConfigForm(c, h) {
       return { schema: [
         { type: "grid", name: "", schema: [{ name: "device", selector: { device: {} } },
-          { name: "entity", selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "cover", "valve", "lock", "switch", "input_boolean", "light", "select", "number", "sensor", "binary_sensor", "update", "camera"] } } }] },
+          { name: "entity", selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "cover", "valve", "lock", "switch", "input_boolean", "light", "select", "number", "sensor", "binary_sensor", "update", "camera", "input_datetime"] } } }] },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "area", selector: { text: {} } }] },
         { name: "profile", default: "auto", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: "Find it by itself" }, { value: "none", label: "None" },
           ...Object.entries(PROFILES).map(([value, p]) => ({ value, label: p.name }))] } } },
@@ -4739,6 +4767,8 @@
       if (a.action === "more-info") return e && this._more(e);
       if (a.action === "navigate" && a.navigation_path) return this._nav(a.navigation_path);
       if (a.action === "url" && a.url_path) return window.open(a.url_path, "_blank", "noopener");
+      // what Home Assistant's cards send for fire-dom-event, such as halcyon_popup for a pop-up of your own
+      if (a.action === "fire-dom-event") return this._fire("ll-custom", a);
     }
     // bars: [{ entity, name, min, max, warn_below, warn_above, format, unit }]: each reading as a bar from min to max (0 to 100 when not given)
     _barsBlock() {
@@ -5533,6 +5563,7 @@
       };
     }
   }
+  HalcyonCard.prototype._hassAction = AdaptiveCard.prototype._hassAction; // the Devices card runs a tile's hold_action with it
   AdaptiveCard.prototype._remoteBlocks = AdaptiveCard.prototype._media_playerBlocks;
   for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
   for (const k of ["_favs", "_favTiles", "_img", "_on", "_play"]) AdaptiveCard.prototype[k] = FavoritesCard.prototype[k];

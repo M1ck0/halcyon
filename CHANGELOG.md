@@ -26,6 +26,9 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
 - **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
 
+- **Devices card:** hold a tile for something else than a tap. `hold_action`, on the card or on one device, takes Home Assistant's own actions, or opens a pop-up of your own. See [Hold a tile](docs/cards/devices.md#hold-a-tile).
+- **Adaptive card:** buttons can use `fire-dom-event`, for example to open another pop-up.
+
 - **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
 
 - **Favourites in a player's pop-up:** `favorites` on the Adaptive card, or under `popups`, shows playlists and stations under the player. One tap plays there. See [Favourites under a player](docs/popups/your-own.md#favourites-under-a-player).

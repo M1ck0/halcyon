@@ -72,6 +72,34 @@ for (const [id, service, more] of [
   ["vacuum.robot", "vacuum.start"], ["vacuum.upstairs", "vacuum.return_to_base"],
 ]) test(`Devices card: ${id} calls ${service}`, () => { tap(card("devices", { entities: [id] }), `[data-act=toggle][data-e="${id}"]`); called([service, on(id, more)]); });
 
+// ---------- Holding a tile
+const press = (el, type, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: 50, clientY: 50, ...more }));
+async function hold(el, selector, ms = 560, move = 0) {
+  const b = find(el, selector); press(b, "pointerdown"); if (move) { await wait(60); press(b, "pointermove", { clientY: 50 + move }); }
+  await wait(ms); press(b, "pointerup", { clientY: 50 + move }); b.click(); await wait(300); // the click a browser sends after it
+}
+const RUN = { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } }, ran = ["script.turn_on", on("script.good_night")];
+const KETTLE = { entities: [{ entity: "switch.kettle", hold_action: RUN }], style: "large" }, SWITCH_OF = "[data-act=toggle]";
+const opened = () => document.querySelectorAll("halcyon-popup").length;
+test("Devices card: a hold runs the action, not the tap", async () => { await hold(card("devices", KETTLE), ".dev"); called(ran); if (opened()) fail("the tap's pop-up opened too"); });
+test("Devices card: a hold on the tile's switch doesn't switch it", async () => { await hold(card("devices", KETTLE), SWITCH_OF); called(ran); });
+test("Devices card: a hold on a compact tile", async () => { await hold(card("devices", { ...KETTLE, style: "compact" }), SWITCH_OF); called(ran); });
+test("Devices card: a short press is a tap", async () => { await hold(card("devices", KETTLE), SWITCH_OF, 200); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: a finger that moves isn't a hold", async () => { const el = card("devices", KETTLE), b = find(el, ".dev"); press(b, "pointerdown"); press(b, "pointermove", { clientY: 64 }); await wait(560); press(b, "pointerup", { clientY: 64 }); called(); });
+test("Devices card: a finger that shakes a little still holds", async () => { await hold(card("devices", KETTLE), ".dev", 560, 6); called(ran); });
+test("Devices card: a scroll calls a hold off", async () => { const b = find(card("devices", KETTLE), ".dev"); press(b, "pointerdown"); await wait(100); press(b, "pointercancel"); await wait(500); called(); });
+test("Devices card: the tap after a hold works", async () => { const el = card("devices", KETTLE); await hold(el, ".dev"); tap(el, SWITCH_OF); called(ran, ["switch.toggle", on("switch.kettle")]); });
+test("Devices card: hold_action on the card works on the held device", async () => { await hold(card("devices", { entities: ["light.desk", "switch.kettle"], hold_action: { action: "toggle" } }), '[data-act=more][data-e="switch.kettle"]'); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: hold_action none on a tile leaves the card's out", async () => { await hold(card("devices", { entities: [{ entity: "switch.kettle", hold_action: { action: "none" } }], hold_action: RUN }), SWITCH_OF); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: a hold opens a pop-up of your own, and it stays open", async () => {
+  await hold(card("devices", { entities: [{ entity: "switch.kettle", hold_action: { action: "fire-dom-event", halcyon_popup: "input_select.mode", halcyon_popup_options: { name: "Coffee", buttons: [{ name: "Go", tap_action: RUN }] } } }] }), "[data-act=more]");
+  const c = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no pop-up");
+  tap(c, "[data-act=hact]"); called(ran);
+});
+test("Devices card: the phone's own menu stays away while you hold, and only then", () => {
+  const b = find(card("devices", KETTLE), ".dev"), menu = (t) => !b.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, pointerType: t }));
+  const before = menu("touch"); press(b, "pointerdown"); const during = menu("touch"); press(b, "pointerup"); if (before || !during || menu("mouse")) fail(`${before}, ${during}`); });
+
 // ---------- TV remotes: every integration has its own names for the keys
 const KEYS = ["up", "down", "left", "right", "ok", "back", "home", "vol_up", "vol_down", "mute"];
 for (const [name, id, codes] of [

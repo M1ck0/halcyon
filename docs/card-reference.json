@@ -31,7 +31,8 @@
       "sensor",
       "binary_sensor",
       "update",
-      "camera"
+      "camera",
+      "input_datetime"
      ]
     },
     "name": {
@@ -548,6 +549,11 @@
      "kind": "number",
      "min": 0,
      "max": 12
+    },
+    "hold_action": {
+     "label": "When you hold a tile",
+     "help": "Empty: nothing. An action without a target works on the tile's device.",
+     "kind": "ui_action"
     }
    },
    "example": {

@@ -9,7 +9,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `device` | device ID | The device this card is about. You can also pick just one switch or reading below |
-| `entity` | entity (climate, water_heater, humidifier, fan, media_player, remote, vacuum, cover, valve, lock, switch, input_boolean, light, select, number, sensor, binary_sensor, update, camera) | Empty: picked for you from the device |
+| `entity` | entity (climate, water_heater, humidifier, fan, media_player, remote, vacuum, cover, valve, lock, switch, input_boolean, light, select, number, sensor, binary_sensor, update, camera, input_datetime) | Empty: picked for you from the device |
 | `name` | text | Your own name for the card. Empty: the device's |
 | `area` | text | Empty: the room |
 | `profile` | one of `auto`, `none`, `ventilation` | A kind it knows gets a picture of its own, such as the air flow of a ventilation unit |
