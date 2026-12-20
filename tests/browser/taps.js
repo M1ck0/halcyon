@@ -378,6 +378,15 @@ test("Editor preview: a device dragged onto another moves there, and the drop sw
   if (el.hasAttribute("hx-drag") || el.shadowRoot.querySelector("[hx-dragging], [hx-drop]")) fail("the drag left its marks behind");
   called();
 });
+test("Editor preview: a dragged tile stays under the pointer, also in a preview scaled to fit", () => {
+  const box = document.createElement("div"); box.className = "element-preview"; box.style.zoom = ".5";
+  const el = card("room", { ...ROOM3, css: "* { transition:all .25s !important; }" }); document.body.append(box); box.append(el); el.setAttribute("hx-pick", "");
+  const from = find(el, '[data-act=toggle][data-e="light.desk"]'), at = centre(from), was = from.getBoundingClientRect();
+  pointer(from, "pointerdown", at); pointer(window, "pointermove", { clientX: at.clientX + 40, clientY: at.clientY + 60 });
+  const now = from.getBoundingClientRect(), moved = [now.left - was.left, now.top - was.top];
+  dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  if (Math.abs(moved[0] - 40) > 2 || Math.abs(moved[1] - 60) > 2) fail(`the pointer moved 40, 60 and the tile ${moved.map((x) => Math.round(x))}`);
+});
 test("Editor preview: Escape, or dropping a device back on its own place, moves nothing", () => {
   const el = card("room", ROOM3); el.setAttribute("hx-pick", "");
   const from = find(el, '[data-act=toggle][data-e="light.desk"]'), to = find(el, '[data-act=toggle][data-e="cover.blinds"]'), [got, stop] = moves();
