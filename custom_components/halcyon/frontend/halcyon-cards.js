@@ -8696,8 +8696,8 @@
       const wide = cvWide(all, cols), phone = cvPhone(all, wide, cols), studio = !!this._studio;
       const area = ([x, y, w, h]) => `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`;
       const pos = all.map((_, i) => `.p${i} { ${area(wide[i])}; }`).join(" "), pph = all.map((_, i) => `.p${i} { ${area(phone[i])}; }`).join(" ");
-      const css = `.cv { --cols:${cols}; --row:${row}px; } ${pos} ${this.hasAttribute("force-phone") ? pph : `@container cv (max-width:${CV.narrow}px) { ${pph} }`}`;
-      const off = (p) => studio && p?.visibility != null && !meets(p.visibility, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: p.entity });
+      const css = `.cv { --cols:${cols}; --row:${row}px; } ${pos} ${this.hasAttribute("force-phone") ? pph : this.hasAttribute("force-wide") ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph} }`}`;
+      const off = (p) => studio && p?.visibility != null && !cvOpen(p.visibility) && !meets(p.visibility, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: p.entity });
       const bg = cvColor(c.background), acc = cvColor(c.accent);
       const style = (bg ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};` : "");
       return `<style>${css}</style><div class="cv${c.background === "none" ? " bare" : ""}"${style ? ` style="${esc(style)}"` : ""}>${all.map((p, i) => this._piece(p || {}, i, off(p))).join("")}
@@ -8885,19 +8885,27 @@
   const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
   const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
+  // what counts as off, for any kind of device: heating is "heat" and a TV "playing" when on, a door "closed" when not open
+  const CV_OFF = ["off", "closed", "locked", "docked", "idle", "standby"], CV_GONE = ["unavailable", "unknown"];
+  const CV_ONOFF = ["light", "switch", "fan", "input_boolean", "binary_sensor", "climate", "media_player", "cover", "lock", "humidifier", "water_heater", "vacuum", "valve", "siren", "remote", "automation"];
+  const CV_NUM = ["sensor", "number", "input_number"];
   // "Show it" from Home Assistant's conditions, when they are one of the simple kinds the studio offers
   const cvShowOf = (v) => {
     if (v == null || (Array.isArray(v) && !v.length)) return { k: "always" };
     const c = Array.isArray(v) && v.length === 1 ? v[0] : null; if (!isObj(c)) return { k: "custom" };
     if (c.condition === "screen") return { k: c.media_query === CV_PHONE_Q ? "phone" : c.media_query === CV_BIG_Q ? "big" : "custom" };
-    if ((c.condition === "state" || c.condition == null) && c.state === "on") return { k: "on", e: c.entity };
-    if ((c.condition === "state" || c.condition == null) && c.state === "off") return { k: "off", e: c.entity };
+    if ((c.condition === "state" || c.condition == null) && !c.attribute) {
+      if (c.state === "on" || String(c.state_not) === String([...CV_OFF, ...CV_GONE])) return { k: "on", e: c.entity };
+      if (c.state === "off" || String(c.state) === String(CV_OFF)) return { k: "off", e: c.entity };
+    }
     if (c.condition === "numeric_state" && c.above != null && c.below == null) return { k: "above", e: c.entity, n: c.above };
     if (c.condition === "numeric_state" && c.below != null && c.above == null) return { k: "below", e: c.entity, n: c.below };
     return { k: "custom" };
   };
   const cvShowTo = (k, e, n) => k === "always" ? undefined : k === "phone" ? [{ condition: "screen", media_query: CV_PHONE_Q }] : k === "big" ? [{ condition: "screen", media_query: CV_BIG_Q }]
-    : k === "on" || k === "off" ? [{ condition: "state", entity: e || "", state: k }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
+    : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF, ...CV_GONE] }] : k === "off" ? [{ condition: "state", entity: e || "", state: [...CV_OFF] }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
+  // a "Show it" rule whose device isn't picked yet: it hides nothing, and isn't kept
+  const cvOpen = (v) => Array.isArray(v) && v.length === 1 && v[0]?.entity === "";
   const CV_STUDIO_CSS = `
     :host { all:initial; } dialog { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden;
       background:var(--halcyon-bg, var(--primary-background-color, #f2f4f7)); color:var(--halcyon-text, var(--primary-text-color, #1c2430));
@@ -8961,7 +8969,7 @@
     .ask p { margin:0 0 18px; font-size:16px; line-height:1.4; } .ask .acts { justify-content:flex-end; }
     .add, .shut { display:none; }
     @media (max-width:900px) {
-      .main { grid-template-columns:minmax(0, 1fr); } .top { flex-wrap:nowrap; padding:8px 10px; gap:6px; } .top h1, .b .w, .seg .w { display:none; } .b { padding:0 11px; } .top .sp { flex:1; min-width:0; }
+      .main { grid-template-columns:minmax(0, 1fr); } .top { flex-wrap:nowrap; padding:8px 10px; gap:6px; } .top h1, .b .w, .seg .w { display:none; } .b { padding:0 11px; } .top .sp { flex:1; min-width:0; } .top .b { padding:0 9px; } .top .b.p { padding:0 12px; } .top .seg { flex-wrap:nowrap; } .top .seg button { padding:0 9px; }
       .toast { bottom:84px; max-width:calc(100% - 32px); box-sizing:border-box; }
       .pal { position:absolute; left:0; right:0; bottom:0; max-height:62%; z-index:8; border-radius:22px 22px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .2); border:0; transform:translateY(105%); transition:transform .25s; }
       .pal.open { transform:none; }
@@ -8973,13 +8981,15 @@
     }
     @media (prefers-reduced-motion:reduce) { .frame, .pal, .bt { transition:none !important; } }
   `;
+  // a device panel with nothing in it
+  const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
   class CanvasStudio extends HTMLElement {
     set hass(h) { this._h = h; if (this._card) this._card.hass = h; for (const el of this._live || []) el.hass = h; }
     get hass() { return this._h; }
     open(cfg, piece, done) {
       this._c = JSON.parse(JSON.stringify(cfg)); this._c.pieces ||= [];
       this._start = JSON.stringify(this._c); this._done = done; this._undo = []; this._redo = [];
-      this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = "wide";
+      this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = window.matchMedia(CV_PHONE_Q).matches ? "phone" : "wide";
       const r = this.attachShadow({ mode: "open" });
       r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Arrange your card"><div class="app">
         <div class="top"><button class="b" data-do="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon><span class="w">Close</span></button><h1>Arrange your card</h1>
@@ -8998,7 +9008,8 @@
       this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame");
       this._card = document.createElement("halcyon-canvas-card"); this._card._studio = true;
       r.querySelector(".host").append(this._card);
-      document.body.append(this);
+      // inside Home Assistant's own element: its pickers ask the elements around them for its texts and data
+      (document.querySelector("home-assistant")?.shadowRoot || document.body).append(this);
       r.addEventListener("click", (e) => this._click(e));
       this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._sel != null) { this._pick(null); } else this._close(); });
       this._dlg.addEventListener("keydown", (e) => this._key(e));
@@ -9022,7 +9033,7 @@
     _redoIt() { if (!this._redo.length) return; this._undo.push(this._snap()); this._c = JSON.parse(this._redo.pop()); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
     _sync(panel = true) {
       const r = this.shadowRoot, phone = this._mode === "phone";
-      this._card.toggleAttribute("force-phone", phone); this._frame.style.setProperty("--fw", phone ? "380px" : "560px");
+      this._card.toggleAttribute("force-phone", phone); this._card.toggleAttribute("force-wide", !phone); this._frame.style.setProperty("--fw", phone ? "380px" : "560px");
       r.querySelector(".lbl").textContent = phone ? "How it looks on a phone" : "How it looks on a computer or tablet";
       for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
       r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
@@ -9088,7 +9099,7 @@
       const box = e.target.closest?.(".box"); if (!box) { this._pick(null); return; }
       e.preventDefault();
       const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
-      if (this._sel !== i) this._pick(i, false);
+      this._sel = i; // its settings open once the finger is up, so a sheet never slides over a drag
       this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false }; this._ov.classList.add("busy");
       this._ov.setPointerCapture(e.pointerId);
       const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
@@ -9115,7 +9126,7 @@
     _up() {
       const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy");
       if (d?.moved && d.now) this._commit(d.before); else this._boxes();
-      if (d?.moved) this._panel();
+      if (d) this._panel(); // a tap or a drag: either way the piece's settings show
     }
     // pink lines where the piece's edges or middle line up with another piece's
     _guides(i, at) {
@@ -9153,8 +9164,8 @@
     _firstFor(kind) {
       const want = CV_FOR[kind]; if (want === undefined) return undefined;
       const fits = (id) => id && this._h?.states[id] && (!want || want.includes(id.split(".")[0]));
-      const sel = this._c.pieces[this._sel]?.entity; if (fits(sel)) return sel;
-      const used = this._c.pieces.map((p) => p.entity).find(fits); if (used) return used;
+      const own = (id) => fits(id) && (kind !== "part" || !id.startsWith("sensor.")), sel = this._c.pieces[this._sel]?.entity; if (own(sel)) return sel;
+      const used = this._c.pieces.map((p) => p.entity).find(own); if (used) return used;
       if (!want) return undefined;
       const st = Object.values(this._h?.states || {});
       for (const d of want) { const s = st.find((x) => x.entity_id.startsWith(d + ".") && x.state !== "unavailable" && (kind !== "graph" && kind !== "reading" || d !== "sensor" || Number.isFinite(parseFloat(x.state)))); if (s) return s.entity_id; }
@@ -9164,7 +9175,7 @@
       const [w, h] = this._sizeOf(kind), p = { type: kind }, e = this._firstFor(kind);
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
-      if (kind === "part") p.part = ({ climate: "target", media_player: "now", fan: "speed", vacuum: "actions", cover: "actions", remote: "remote", sensor: "tiles" })[(e || "").split(".")[0]] || "head";
+      if (kind === "part") p.part = this._firstPart(e);
       if (kind === "name" && !e) p.text = "Name";
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
@@ -9175,6 +9186,30 @@
         this._sel = i;
       });
       this._toast(`${CV_KIND[kind].n} added. Drag it where you want it.`);
+      if (kind === "part") this._fit(this._sel);
+    }
+    // the parts a device's panel really has, by drawing each one out of sight. An alert only shows while it holds, so it stays
+    _partsOf(id) {
+      this._has ||= new Map(); if (this._has.has(id)) return this._has.get(id);
+      const got = CV_PARTS.filter(([part]) => {
+        if (part === "alert") return true; if (!this._h?.states[id]) return false;
+        try { const k = document.createElement("halcyon-adaptive-card"); k.setConfig({ type: "custom:halcyon-adaptive-card", entity: id, sections: [part] }); k.hass = this._h; return !cvBlank(k); } catch { return false; }
+      });
+      this._has.set(id, got); return got;
+    }
+    _firstPart(id) {
+      const has = this._partsOf(id).map(([k]) => k), want = ({ climate: "target", media_player: "now", fan: "speed", vacuum: "actions", cover: "actions", lock: "actions", remote: "remote", sensor: "tiles" })[(id || "").split(".")[0]];
+      return has.includes(want) ? want : "head";
+    }
+    // a part of a device's panel gets the rows it needs, once it's drawn: no gap under it and nothing cut off. Part of the step
+    // before it, so one undo takes both back
+    async _fit(i) {
+      const p = this._c.pieces[i], key = p && `${p.entity}|${p.part}`, now = () => { const q = this._c.pieces[i]; return this.isConnected && !this._drag && q && `${q.entity}|${q.part}` === key; };
+      await new Promise((ok) => setTimeout(ok, 400)); if (!now()) return;
+      const kid = this._card.shadowRoot?.querySelector(`.slot[data-slot="${i}"]`)?.firstElementChild, px = kid?.offsetHeight || 0, g = this._geo(); if (!g) return;
+      if (cvBlank(kid)) { this._toast("This part has nothing to show right now."); return; }
+      const at = this._places()[i], h = Math.max(1, Math.ceil((px + g.gap - 2) / g.sy)); if (h === at[3]) return;
+      this._place(this._c, i, [at[0], at[1], at[2], h]); this._sync(false);
     }
     // the first spot where a piece of its own size fits
     _fixFree(p, taken, cols) {
@@ -9230,7 +9265,7 @@
     }
     _close() { if (this._snap() === this._start) this._finish(null); else this._ask("Leave without keeping your changes?", "Leave", () => this._finish(null)); }
     _finish(cfg) {
-      if (cfg) { cfg.pieces = cfg.pieces.map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k]; return q; }); }
+      if (cfg) { cfg.pieces = cfg.pieces.map((p) => { const q = { ...p }; if (cvOpen(q.visibility)) delete q.visibility; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k]; return q; }); }
       this._ro?.disconnect(); this._dlg.close(); this.remove(); this._done?.(cfg);
     }
     // ----- the settings, in plain words
@@ -9257,8 +9292,8 @@
       const shut = Object.assign(document.createElement("button"), { className: "b", innerHTML: `<ha-icon icon="mdi:close"></ha-icon>`, title: "Close" }); shut.dataset.do = "shut"; shut.setAttribute("aria-label", "Close"); head.append(shut);
       add(head);
       if (t === "name" || t === "text") add(this._field(t === "name" ? "Text (leave empty to use the device's name)" : "Text", this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i }), t === "text")));
-      if (CV_FOR[t] !== undefined || t === "picture") add(this._field(t === "name" ? "Name of" : t === "picture" ? "Picture of (or give an address below)" : "Shows", this._entity(p.entity, CV_FOR[t], (v) => set({ entity: v || undefined }))));
-      if (t === "part") add(this._field("Which part", this._select(CV_PARTS, p.part || "head", (v) => set({ part: v }))));
+      if (CV_FOR[t] !== undefined || t === "picture") add(this._field(t === "name" ? "Name of" : t === "picture" ? "Picture of (or give an address below)" : "Shows", this._entity(p.entity, CV_FOR[t], (v) => { set({ entity: v || undefined, ...(t === "part" && v && !this._partsOf(v).some(([k]) => k === p.part) ? { part: this._firstPart(v) } : {}) }); if (t === "part") this._fit(i); })));
+      if (t === "part") add(this._field("Which part", this._select(CV_PARTS.filter(([k]) => k === (p.part || "head") || this._partsOf(p.entity).some(([x]) => x === k)), p.part || "head", (v) => { set({ part: v }); this._fit(i); })));
       if (["reading", "button", "slider", "graph"].includes(t)) add(this._field("Name (leave empty to use the device's)", this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i }))));
       if (t === "reading") {
         add(this._field("Name under it", this._seg([["", "Show"], ["no", "Hide"]], p.label === false ? "no" : "", (v) => set({ label: v ? false : undefined }))));
@@ -9297,7 +9332,9 @@
       return null;
     }
     _entity(now, domains, on) {
-      const el = this._haSel({ entity: domains ? { domain: domains } : {} }, now, on); if (el) return el;
+      // the devices by id, not by kind: given a kind, Home Assistant's list also offers to create a helper, in a dialog that would open behind this one
+      const el = this._haSel({ entity: domains ? { include_entities: Object.keys(this._h?.states || {}).filter((x) => domains.includes(x.split(".")[0])) } : {} }, now, on, now ? "" : "Pick a device");
+      if (el) { el.required = false; return el; }
       const i = document.createElement("input"); i.type = "text"; i.value = now || ""; i.placeholder = "Pick a device";
       const dl = document.createElement("datalist"); dl.id = "ents" + Math.random().toString(36).slice(2); i.setAttribute("list", dl.id);
       for (const id of Object.keys(this._h?.states || {}).filter((x) => !domains || domains.includes(x.split(".")[0])).sort()) dl.append(new Option(this._h.states[id].attributes.friendly_name || id, id));
@@ -9331,10 +9368,12 @@
     }
     _showField(p, set) {
       const s = cvShowOf(p.visibility), opts = [...CV_SHOW, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])];
-      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") set({ visibility: cvShowTo(v, s.e || p.entity, s.n ?? (v === "above" || v === "below" ? 20 : undefined)) }); }));
+      // the device a rule follows: the one picked before, or the piece's own, if it can be on or off (or is a number)
+      const kinds = (k) => (k === "on" || k === "off" ? CV_ONOFF : CV_NUM), fit = (id, k) => (id && kinds(k).includes(id.split(".")[0]) ? id : "");
+      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") set({ visibility: cvShowTo(v, fit(s.e, v) || fit(p.entity, v), s.n ?? (v === "above" || v === "below" ? 20 : undefined)) }); }));
       if (["on", "off", "above", "below"].includes(s.k)) {
-        f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
-        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }
+        f.append(Object.assign(document.createElement("small"), { textContent: s.e ? "The device it follows:" : "Now pick the device it should follow:" }), this._entity(s.e || undefined, kinds(s.k), (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
+        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.setAttribute("aria-label", s.k === "above" ? "Above" : "Below"); n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }
       }
       if (s.k !== "always") f.append(Object.assign(document.createElement("small"), { textContent: "While it's hidden, the editor shows it faint." }));
       return f;
