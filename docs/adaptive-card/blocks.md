@@ -29,6 +29,8 @@ rows:
 
 Leave out `sections` to get the usual blocks for that kind of device, with alerts, states and the device's picture under the head, your buttons and bars after the controls, and More at the end. If you set it, add `status`, `profile` and `more` where you want them.
 
+In the visual editor you can also [drag the blocks in the preview](../dashboards/visual-editor.md#drag-to-change-the-order) to put them in order. That writes `sections` for you, with every block the card uses at that moment.
+
 ## All blocks
 
 | Block | What it is | For |
