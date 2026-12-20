@@ -34,5 +34,6 @@ To give one dashboard the same theme for everyone instead, set it in the [integr
 
 ## Related
 
+- [Simple mode](simple-mode.md): hide editing and settings
 - [Example layouts](example-layouts.md)
 - [Themes](../themes/README.md)

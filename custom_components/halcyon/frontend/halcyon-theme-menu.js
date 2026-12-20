@@ -51,6 +51,32 @@ const folded = () => localStorage.getItem(FOLD) === "off";
 const foldSheet = new CSSStyleSheet();
 foldSheet.replaceSync(".action-items:has(> halcyon-theme-menu[folded]) > :not(halcyon-theme-menu) { display: none !important; }");
 
+// Simple mode, for family and guests: no edit, add, search or Assist button, no Settings in the sidebar, no settings in a
+// device's window, and no All settings in Halcyon's pop-ups. On for this device (kept in this browser) or for the person
+// (kept on their account). It only hides things: anyone can turn it off here, and Home Assistant still allows what it allowed.
+const SIMPLE = "halcyon-simple", SIMPLE_ME = "halcyon-simple-account", SIMPLES = [["off", "Off"], ["device", "This device"], ["account", "My account"]];
+const simple = () => (localStorage.getItem(SIMPLE_ME) ? "account" : localStorage.getItem(SIMPLE) ? "device" : "off");
+const simpleSheet = new CSSStyleSheet(), simplePage = new CSSStyleSheet(); // inside Home Assistant's elements, and for the page
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, simplePage];
+const heads = () => { // the headers and sidebars on screen
+  const find = (n, out = []) => { for (const el of n.querySelectorAll("*")) { if (el.localName === "hui-root" || el.localName === "ha-sidebar") out.push(el); if (el.shadowRoot) find(el.shadowRoot, out); } return out; };
+  return find(document);
+};
+const paintSimple = () => {
+  const on = simple() !== "off";
+  simplePage.replaceSync(on ? ":root { --halcyon-simple: none; }" : "");
+  simpleSheet.replaceSync(on ? `.action-items:has(> halcyon-theme-menu[simple]) > :not(halcyon-theme-menu), #sidebar-config, :host(ha-more-info-dialog) [slot="headerActionItems"] { display: none !important; }` : "");
+};
+const simpleIn = (el) => { const r = el.shadowRoot; if (r && !r.adoptedStyleSheets.includes(simpleSheet)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, simpleSheet]; };
+paintSimple();
+for (const tag of ["ha-sidebar", "ha-more-info-dialog"]) customElements.whenDefined(tag).then(() => {
+  const proto = customElements.get(tag).prototype, updated = proto.updated;
+  if (proto.__halcyonSimple) return;
+  proto.__halcyonSimple = true;
+  proto.updated = function (ch) { updated?.call(this, ch); simpleIn(this); };
+  if (tag === "ha-sidebar") heads().forEach(simpleIn); // the sidebar is often drawn before this file loads
+});
+
 // Gradients, a soft shine on coloured buttons and tiles: each style has its own default (on in Modern and Night), and the
 // person can turn it on or off for every style. Kept on their account with their other Home Assistant settings, and in this
 // browser too, so the page paints it at once on the next load.
@@ -61,16 +87,34 @@ let userData = {}, grad = localStorage.getItem("halcyon-gradients") || "auto";
 const paintGrad = () => { gradSheet.replaceSync(grad === "on" || grad === "off" ? `:root { --halcyon-gradients-pick: ${grad}; }` : ""); localStorage.setItem("halcyon-gradients", grad); };
 paintGrad();
 const conn = () => document.querySelector("home-assistant")?.hass?.connection;
-(async () => {
+const loaded = (async () => {
   for (let i = 0; i < 240 && !conn(); i++) await new Promise((r) => setTimeout(r, 250));
   try {
     userData = (await conn()?.sendMessagePromise({ type: "frontend/get_user_data", key: "halcyon" }))?.value || {};
     if (userData.gradients && userData.gradients !== grad) { grad = userData.gradients; paintGrad(); }
+    if (!!userData.simple !== !!localStorage.getItem(SIMPLE_ME)) setSimple(userData.simple ? "account" : localStorage.getItem(SIMPLE) ? "device" : "off");
   } catch (e) { /* an older Home Assistant: this browser keeps it */ }
 })();
 const saveGrad = (g) => {
   grad = g; paintGrad(); userData = { ...userData, gradients: g };
   conn()?.sendMessagePromise({ type: "frontend/set_user_data", key: "halcyon", value: userData }).catch(() => {});
+};
+
+// pick: what the browser keeps. saveSimple also writes it to the account, after what is there has been read
+function setSimple(pick) {
+  if (pick === "account") localStorage.setItem(SIMPLE_ME, "1"); else localStorage.removeItem(SIMPLE_ME);
+  if (pick === "device") localStorage.setItem(SIMPLE, "1"); else if (pick === "off") localStorage.removeItem(SIMPLE);
+  paintSimple();
+  for (const el of heads()) if (el.localName === "hui-root") el.requestUpdate?.(); else simpleIn(el);
+}
+const saveSimple = (pick) => {
+  setSimple(pick);
+  loaded.then(() => {
+    setSimple(pick); // the account's answer may have come in between
+    if (!!userData.simple === (pick === "account")) return;
+    userData = { ...userData, simple: pick === "account" };
+    conn()?.sendMessagePromise({ type: "frontend/set_user_data", key: "halcyon", value: userData }).catch(() => {});
+  });
 };
 
 class HalcyonThemeMenu extends HTMLElement {
@@ -107,6 +151,8 @@ class HalcyonThemeMenu extends HTMLElement {
         this._fire({ dark: m === "dark" ? true : m === "light" ? false : undefined });
       } else if (b.dataset.grad) {
         saveGrad(b.dataset.grad);
+      } else if (b.dataset.simple) {
+        saveSimple(b.dataset.simple);
       } else if (b.dataset.style) {
         this._pick = b.dataset.style;
         this._fire({ theme: this._pick });
@@ -150,7 +196,10 @@ class HalcyonThemeMenu extends HTMLElement {
       <div class="h">Style</div><div class="list" role="radiogroup">${styles}</div>
       <div class="h">Gradients</div><div class="seg" role="radiogroup">${GRADS.map(([k, l]) =>
       `<button class="${k === grad ? "on" : ""}" role="radio" aria-checked="${k === grad}" data-grad="${k}">${l}</button>`).join("")}</div>
-      <div class="note">Yours on every device you sign in on</div>${this.parentElement?.classList.contains("action-items") ? `
+      <div class="note">Yours on every device you sign in on</div>
+      <div class="h">Simple mode</div><div class="seg" role="radiogroup">${SIMPLES.map(([k, l]) =>
+      `<button class="${k === simple() ? "on" : ""}" role="radio" aria-checked="${k === simple()}" data-simple="${k}">${l}</button>`).join("")}</div>
+      <div class="note">For family and guests: hides editing, search and settings</div>${this.parentElement?.classList.contains("action-items") ? `
       <button class="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon>Hide the header buttons</button>
       <div class="note">Only on this device. The small arrow brings them back.</div>` : ""}`;
   }
@@ -177,13 +226,16 @@ customElements.whenDefined("hui-root").then(() => {
     const theme = this.hass?.selectedTheme?.theme || this.hass?.themes?.default_theme || "";
     // A dashboard with a theme of its own: picking one here would change your theme everywhere else but not this page,
     // so the menu steps aside when another menu is there to change yours
-    if (other && (!theme.startsWith("Halcyon ") || window.__halcyonOwnTheme?.())) { m?.remove(); return; }
+    // (in simple mode it stays, since only this menu can turn that off)
+    if (other && simple() === "off" && (!theme.startsWith("Halcyon ") || window.__halcyonOwnTheme?.())) { m?.remove(); return; }
     if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
     m.hass = this.hass;
     // While editing, the header holds Done and the edit tools: always show those
     const root = this.shadowRoot;
     if (!root.adoptedStyleSheets.includes(foldSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, foldSheet];
+    simpleIn(this);
     m.toggleAttribute("folded", folded() && !this.lovelace?.editMode);
+    m.toggleAttribute("simple", !this.lovelace?.editMode);
   };
   // A header already on screen when this file loads would otherwise wait for its next redraw, which comes only when
   // some device changes (10 seconds or more in a quiet home): redraw the ones there now

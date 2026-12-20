@@ -1,0 +1,41 @@
+[Docs](../README.md) › [Dashboards](README.md) › Simple mode
+
+# Simple mode
+
+For family and guests: the dashboard without the buttons that change things they shouldn't need.
+
+<img src="../screenshots/simple-mode.webp" width="640" alt="The same dashboard twice: with the add, search and edit buttons and Settings in the sidebar, and in simple mode with only the theme button left">
+
+> **This is for convenience, not security.** Simple mode only hides buttons. Anyone can turn it off in the same menu, type a page's address or use a keyboard shortcut. Home Assistant has no permissions per person either: every account can control every device. Don't rely on it to keep someone away from a lock or an alarm.
+
+## Turn it on
+
+Open the theme menu in the dashboard's header and choose one under **Simple mode**:
+
+| Choice | Where it counts |
+| --- | --- |
+| **This device** | In this browser or app, whoever signs in. For a wall tablet or a guest phone |
+| **My account** | On every device you sign in on with this account. For a family member: sign in as them once and choose it |
+| **Off** | Everything is back |
+
+On a device that was already open, **My account** counts after a reload.
+
+## What it hides
+
+- The add, search, Assist and edit buttons in the dashboard's header. The theme button stays, so you can turn simple mode off again.
+- **Settings** in the sidebar.
+- The buttons at the top of a device's window in Home Assistant, such as settings and history.
+- **All settings** in Halcyon's pop-ups, and **More** beside the apps of a TV. A link you named yourself with `footer` stays.
+- The **Repairs** and **Updates** rows on a phone's [Welcome card](phones.md#the-welcome-card-on-a-phone).
+
+Devices work as before, and links you put on a card yourself stay. If a dashboard is already in edit mode, its buttons show until you are done.
+
+## For more than convenience
+
+- Give each person an account of their own, and leave **Administrator** off under **Settings > People**. Home Assistant then keeps them out of most settings and from editing dashboards, with or without simple mode.
+- Give guests a dashboard with only the devices they need. This doesn't lock the others, it only leaves them out of view.
+
+## Related
+
+- [Wall tablets](wall-tablets.md): hide the sidebar too
+- [Phones](phones.md)
