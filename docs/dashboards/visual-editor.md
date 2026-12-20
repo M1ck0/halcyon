@@ -103,7 +103,7 @@ Where a card shows a list of devices, such as the Room, Devices, Modes, Security
 - **On a phone or tablet:** hold it for a moment, then drag. A quick swipe still scrolls.
 - **To stop:** press Escape, or let go outside the card. Nothing moves.
 
-On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
+On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. A block with [conditions of its own](../cards/shared-options.md#show-an-item-only-sometimes) keeps them when you drag. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
 
 The tip above the preview says what you can drag on the card you are editing. If it doesn't mention dragging, the card has nothing to reorder.
 
