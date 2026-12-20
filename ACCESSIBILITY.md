@@ -24,6 +24,7 @@ In practice that means:
 - **Brightness by keyboard.** On the Light card and in the pop-up for a light, Tab to the bar. The arrow keys move it 5%, Page Up and Page Down 20%, End makes the light fully bright and Home turns it off. A screen reader says the light's name and the value.
 - **Colours have names.** The colour buttons of a light are called Warm white, Soft white, White, Blue, Purple and Pink.
 - **What you change is announced.** When you turn something on, unlock a door or set a temperature, a screen reader hears the new state once the device reports it, such as "Front door: Unlocked".
+- **A camera's status is announced.** On the Camera card, a screen reader hears that the camera is connecting, and what went wrong if it fails. **Retry** is a button you can reach with Tab.
 - **You keep your place.** A card that redraws because something changed leaves the keyboard on the button you were on.
 
 ## Known problems

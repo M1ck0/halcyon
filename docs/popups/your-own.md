@@ -212,6 +212,8 @@ popups:
 
 A switch without an icon gets one that fits its name. For a TV, see [The TV pop-up](tv.md).
 
+While the camera connects, the pop-up shows a loader. If it fails, it says why, and a tap on the picture tries again. [What each message means](../cards/camera.md#when-something-doesnt-work) is on the Camera card's page.
+
 ## All options
 
 An entity under `popups` takes [every Adaptive card option](../adaptive-card/options.md), and these:
