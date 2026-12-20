@@ -80,7 +80,7 @@ A room shows up to six devices, or as many as you list under `first`. A device t
 
 ## What it finds by itself
 
-Besides lights, switches and the like: garage doors and gates, with the locks, doors and windows on the Security card, and a temperature, humidity, CO2 and radon reading. Radon is known by its unit, Bq/m³ or pCi/L.
+Besides lights, switches and the like: garage doors and gates, with the locks, doors and windows on the Security card (six in all, with up to three places kept for garage doors and gates), and a temperature, humidity, CO2 and radon reading. Radon is known by its unit, Bq/m³ or pCi/L.
 
 ## All options
 

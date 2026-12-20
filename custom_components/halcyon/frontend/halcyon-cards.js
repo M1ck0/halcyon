@@ -6689,6 +6689,9 @@
       // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
       const gates = of("cover").filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
       const doors = [...gates, ...of("binary_sensor").filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+      // the Security card shows six: up to three places are kept for garage doors and gates, however many locks there are
+      const garage = doors.filter((id) => ["garage", "gate", "garage_door"].includes(dc(id))).slice(0, 3);
+      const watch = [...new Set([...locks.slice(0, 6 - garage.length), ...garage, ...locks, ...doors])].slice(0, 6);
       // the air: CO2 and radon, which many integrations send without a device class
       const co2 = of("sensor").find((id) => dc(id) === "carbon_dioxide");
       const radon = of("sensor").find((id) => dc(id) === "radon" || /^(Bq\/m|pCi\/L)/i.test(hass.states[id].attributes.unit_of_measurement || ""));
@@ -6737,7 +6740,7 @@
         climate: (o) => climate.slice(0, o.count || 1).map((e) => C("climate", { entity: e, ...half })),
         media: () => players.length ? [C("media", { entity: players.find((p) => hass.states[p].state === "playing") || players[0], ...full })] : [],
         people: () => people.length ? [C("people", { entities: people, ...half })] : [],
-        security: () => alarm || locks.length || doors.length ? [C("security", { alarm, entities: [...locks, ...doors].slice(0, 6), ...half })] : [],
+        security: () => alarm || locks.length || doors.length ? [C("security", { alarm, entities: watch, ...half })] : [],
         vacuum: () => vacuums.slice(0, 2).map((e) => C("vacuum", { entity: e, ...half })),
         sensors: () => [temps[0], hums[0], co2, radon].filter(Boolean).map((e) => C("sensor", { entity: e, ...quarter })),
         energy: () => energy ? [C("energy", { entity: energy, power, ...(energies.length > 1 ? { devices: energies.filter((e) => e !== energy).slice(0, 4) } : {}), ...half })] : [],
