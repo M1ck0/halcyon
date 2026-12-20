@@ -1005,7 +1005,8 @@
       if (ac && ["off"].includes(ac.state) && Number.isFinite(gap) && Math.abs(gap) > (num(o.comfort.margin) || 1.5))
         out.push(R(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? say("now.colder") : say("now.warmer"), `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
     if (card._rp) out.push(R("mdi:wrench-outline", say("now.repairs"), say("open_count", { n: card._rp }), `data-act="nav" data-path="/config/repairs"`, "warn"));
-    const up = Object.values(card._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length;
+    // updates, like repairs, only for an administrator: nobody else can open that page
+    const up = card._h.user?.is_admin ? Object.values(card._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : 0;
     if (up) out.push(R("mdi:arrow-up-circle-outline", say("now.updates"), say("now.ready", { n: up }), `data-act="nav" data-path="/config/updates"`, "warn"));
     return out;
   };
@@ -1078,7 +1079,7 @@
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
         pn.inside, pn.humidity, ...ids(pn.running), ...ids(pn.alerts), ...(pn.alerts || []).map((a) => a?.while?.entity), ...ids(pn.offline), pn.comfort?.climate].filter(Boolean); }
     _extra() { const d = new Date(), np = this._playing(); return (this._c.clock || np ? d.getHours() + ":" + d.getMinutes() : d.getHours() + "|" + d.getDate()) + "|" + (this._tplOut || "") + "|" + (np ? Math.floor(Date.now() / 5000) : "")
-      + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now ? Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : ""); }
+      + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now && this._h.user?.is_admin ? Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : ""); }
     // player: true, the first of the media players that plays something (or is paused on it)
     // the players you listed, without those whose if: {entity, attribute, state} does not hold now
     _players() {

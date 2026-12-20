@@ -51,7 +51,7 @@ phone_now:                    # while nothing plays, a "now" card instead of the
     - { entity: binary_sensor.server_status, name: Server }
 ```
 
-The "now" card also lists open repairs and waiting updates, says "Everything looks good" when nothing needs a look, and shows the `recent` titles as posters.
+For administrators, the "now" card also lists open repairs and waiting updates. It says "Everything looks good" when nothing needs a look, and shows the `recent` titles as posters.
 
 ## Cards on a narrow screen
 

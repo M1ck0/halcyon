@@ -33,6 +33,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 
+- **Welcome card on a phone, and the glance screen:** waiting updates now show only to administrators, as open repairs already did. Nobody else can install them.
 - **Ready-made dashboards:** devices under **Leave out** no longer show in the Devices block.
 - **Ready-made dashboards:** the Security card always keeps room for garage doors and gates. With six or more locks they didn't show.
 

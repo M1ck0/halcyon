@@ -134,6 +134,13 @@ window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = d
 test("Page card: a scene in a card inside it runs once", async () => { tap(await inside("modes", ["scene.movie"]), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Page card: a switch in a card inside it toggles once", async () => { tap(await inside("devices", ["switch.kettle"]), "[data-act=toggle]"); called(["switch.toggle", on("switch.kettle")]); });
 
+// ---------- The "now" card on a phone: repairs and updates are for administrators
+for (const admin of [true, false]) test(`Welcome card: ${admin ? "an administrator sees" : "others don't see"} waiting updates`, () => {
+  const el = card("welcome", { weather: "weather.home", phone_now: true });
+  el.hass = { ...ha.hass, user: { name: "Ana", is_admin: admin } }; el._redraw();
+  if (!!el.shadowRoot.querySelector('.nr[data-path="/config/updates"]') !== admin) fail(admin ? "no row for the update" : "the update shows");
+});
+
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
