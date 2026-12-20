@@ -484,6 +484,18 @@
     "canvas.stage_back": "Back to now",
     "canvas.stage_source": "Source",
     "canvas.stages_none": "No stages yet",
+    "canvas.stage_next": "Next, from about {from}: {name}.",
+    "canvas.stage_last": "This is the last stage.",
+    "canvas.tomorrow_at": "Tomorrow {time}",
+    "canvas.yesterday_at": "Yesterday {time}",
+    "canvas.tap_again": "Tap again to be sure",
+    "canvas.days_streak": "Streak",
+    "canvas.days_average": "Average",
+    "canvas.days_longest": "Longest",
+    "canvas.days_count.one": "{n} day",
+    "canvas.days_count.other": "{n} days",
+    "canvas.days_none": "None",
+    "canvas.days_nothing": "Nothing that day",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8226,7 +8238,7 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info" };
+  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info" };
   // Rings and stages count a number, or the time since something started. When it started: a date and time helper, a
   // timestamp sensor, or when anything else last changed (a switch turned on). A time-only helper is today at that time,
   // or yesterday if that is still to come
@@ -8241,6 +8253,19 @@
   const cvDur = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)), h = Math.floor(m / 60);
     return h && m % 60 ? say("canvas.hours_minutes", { h, m: m % 60 }) : h ? say("canvas.hours", { n: h }) : say("canvas.minutes", { n: m }); };
   const cvClock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [`${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}`, String(t % 60).padStart(2, "0")]; };
+  // a moment as a reader says it: 9:00 PM, Tomorrow 1:00 PM, or the weekday further off. From a date, a time stamp in
+  // seconds or milliseconds, or a date and time helper's state
+  const cvWhen = (x, h) => {
+    const n = Number(x), t = Number.isFinite(n) && String(x).trim() !== "" ? (n < 1e11 ? n * 1000 : n) : Date.parse(String(x).replace(" ", "T"));
+    if (!Number.isFinite(t)) return String(x ?? "");
+    const lang = h?.locale?.language || undefined, time = new Date(t).toLocaleTimeString(lang, hm(h)), day = (v) => new Date(v).setHours(0, 0, 0, 0);
+    const d = Math.round((day(t) - day(Date.now())) / 864e5);
+    return d === 0 ? time : d === 1 ? say("canvas.tomorrow_at", { time }) : d === -1 ? say("canvas.yesterday_at", { time }) : `${new Date(t).toLocaleDateString(lang, { weekday: "short" })} ${time}`;
+  };
+  // the stretches an entity was on, as [start, end] in ms (end: null while it still is), from its history
+  const cvRuns = (hist) => { const out = []; let at = null;
+    for (const x of hist) { const on = !CV_STILL.includes(x.s); if (on && at == null) at = x.t; else if (!on && at != null) { out.push([at, x.t]); at = null; } }
+    if (at != null) out.push([at, null]); return out; };
   // a stage list as given: only stages with a number to start from, in order
   const cvStages = (p) => (Array.isArray(p?.stages) ? p.stages : []).filter((x) => isObj(x) && Number.isFinite(num(x.from))).sort((a, b) => num(a.from) - num(b.from));
   // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
@@ -8286,17 +8311,21 @@
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
-      const clock = (this._c.pieces || []).some((p) => p?.type === "clock") ? new Date().toTimeString().slice(0, 5) : "";
-      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+      const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
+      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
       super.hass = h;
       // graphs load their history every five minutes; a clock looks again every 20 s
       const t = Date.now(), ids = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.entity).map((p) => `${p.entity}|${num(p.hours, 24)}`))];
       if (ids.join() !== this._gk || !this._gat || t - this._gat > 300000) { this._gk = ids.join(); this._gat = t; for (const k of ids) this._load(k); }
+      // days load their history again when their entity changes, and every five minutes
+      const dk = (this._c?.pieces || []).filter((p) => p?.type === "days" && p.entity).map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
+      const dsig = dk.join() + "|" + dk.map((k) => this._s(k.split("|")[0])?.last_changed).join();
+      if (dsig !== this._dk || t - (this._dat || 0) > 300000) { this._dk = dsig; this._dat = t; for (const k of new Set(dk)) this._loadDays(k); }
       // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
       if (!this._tk && this._timed().length) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
-      if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
+      if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock" || p?.type === "days")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
     }
     async _load(k) {
       const [id, hours] = k.split("|"); if (!this._h?.callWS) return;
@@ -8307,7 +8336,7 @@
       } catch { (this._pts ||= {})[k] = []; }
       this._paint();
     }
-    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); this._tick = this._tk = null; }
+    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null; }
     // a number: as given, a number entity's state, or a template's answer
     _n(v) {
       if (v == null || v === "") return NaN; if (typeof v === "number") return v;
@@ -8349,7 +8378,7 @@
     _ringNow(p) {
       const g = this._prog(p), goal = g.goal > 0 ? g.goal : g.time ? 16 : 100, down = p.count === "down", secs = p.seconds !== false;
       if (g.time) {
-        if (g.idle) return { main: say("canvas.hours", { n: fmt(goal, goal % 1 ? 1 : 0) }), small: "", sub: say("canvas.ring_idle"), pct: 0, idle: true };
+        if (g.idle) return { main: say("canvas.hours", { n: fmt(goal, goal % 1 ? 1 : 0) }), small: "", sub: p.idle_text != null ? this._text(p.idle_text) : say("canvas.ring_idle"), pct: 0, idle: true };
         const span = goal * 36e5, left = span - g.ms, [a, b] = cvClock(down ? left : g.ms), done = g.ms >= span;
         const sub = p.text != null ? this._text(p.text) : down ? (left > 0 ? say("canvas.ring_until", { time: new Date(g.t0 + span).toLocaleTimeString(this._h?.locale?.language || undefined, hm(this._h)) }) : say("canvas.ring_up"))
           : done ? say("canvas.ring_extra", { time: cvDur(-left) }) : say("canvas.ring_to_go", { time: cvDur(left) });
@@ -8362,13 +8391,49 @@
     _fill(g, list, n) { if (g.idle) return 0; const a = num(list[n].from), b = list[n + 1] ? num(list[n + 1].from) : null;
       return b == null ? (g.v >= a ? 100 : 0) : Math.round(Math.min(1, Math.max(0, (g.v - a) / (b - a))) * 1000) / 10; }
     _ring(p, i, name) {
-      const n = this._ringNow(p), goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
+      const n = this._ringNow(p); if (n.done && p.name_done) name = esc(this._text(p.name_done)); else if (n.idle && p.name_idle) name = esc(this._text(p.name_idle));
+      const goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
       const marks = (Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m : { at: m })).filter((m) => num(m.at) > 0 && num(m.at) / goal < 0.97).map((m) => {
         const a = (num(m.at) / goal) * 2 * Math.PI, past = !n.idle && this._prog(p).v >= num(m.at);
         return `<span class="mk${past ? " in" : ""}" style="left:${(50 + Math.sin(a) * 42).toFixed(2)}%; top:${(50 - Math.cos(a) * 42).toFixed(2)}%"${m.name ? ` title="${esc(m.name)}"` : ""}>${m.icon ? `<ha-icon icon="${esc(m.icon)}"></ha-icon>` : ""}</span>`; }).join("");
-      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}" style="--done:${esc(done)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
-        <circle class="ar" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/></svg>${marks}
+      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}${p.gradient === false ? " solid" : ""}" style="--done:${esc(done)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
+        <defs><linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop class="g1" offset="0"/><stop class="g2" offset="1"/></linearGradient></defs>
+        <circle class="ar" style="stroke:url(#rg${i})" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/></svg>${marks}
         <div class="rc">${name ? `<span class="rl">${name}</span>` : ""}<b class="rv" role="timer" data-v="${esc(n.main + n.small)}">${esc(n.main)}${n.small ? `<small>${esc(n.small)}</small>` : ""}</b><span class="rs">${esc(n.sub)}</span></div></div>`;
+    }
+    // days: a bar for each of the last days, of how long something was on: the longest stretch that ended that day (a fast
+    // over midnight counts for the day it ended), or all the time on that day. A goal line, and a streak, average and longest
+    _days(p) {
+      const n = Math.min(31, Math.max(3, Math.round(num(p.days, 7)))), hist = this._hist?.[`${p.entity}|${n}`];
+      if (!p.entity) return `<span class="muted gw">${say("canvas.no_history")}</span>`;
+      const runs = cvRuns(hist || []), now = Date.now(), goal = this._n(p.goal), hasGoal = goal > 0, total = p.per_day === "total", days = [];
+      for (let k = n - 1; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); days.push(d.getTime()); }
+      const bars = days.map((d0) => {
+        const d1 = d0 + 864e5; let h = 0, live = false;
+        for (const [a, b] of runs) {
+          const end = b ?? now;
+          if (total) h += Math.max(0, Math.min(end, d1) - Math.max(a, d0)) / 36e5;
+          else if (end >= d0 && end < d1 && (end - a) / 36e5 > h) { h = (end - a) / 36e5; live = b == null; }
+        }
+        if (total && runs.some(([a, b]) => b == null && now >= d0 && now < d1)) live = true;
+        return { d0, h, live, hit: hasGoal && h >= goal };
+      });
+      const top = Math.max(hasGoal ? goal * 1.15 : 0, ...bars.map((b) => b.h), 1), lang = this._h?.locale?.language || undefined, hrs = (v) => `${fmt(v, v % 1 && v < 100 ? 1 : 0)} h`;
+      const done = bars.filter((b) => b.h > 0 && !b.live);
+      let streak = 0; for (let k = bars.length - 1; k >= 0; k--) { if (bars[k].hit) streak++; else if (k === bars.length - 1) continue; else break; }
+      const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`;
+      return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.h ? cvDur(b.h * 36e5) : say("canvas.days_nothing");
+        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
+        ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? hrs(done.reduce((a, b) => a + b.h, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done.map((b) => b.h))) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
+    }
+    async _loadDays(k) {
+      const [id, n] = k.split("|"); if (!this._h?.callWS) return;
+      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n - 2); // two more days, for a stretch that began before the first
+      try {
+        const r = await this._h.callWS({ type: "history/history_during_period", start_time: d.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true });
+        (this._hist ||= {})[k] = (r[id] || []).map((x) => ({ s: x.s, t: (x.lu ?? x.lc) * 1000 })).filter((x) => Number.isFinite(x.t));
+      } catch { (this._hist ||= {})[k] = []; }
+      this._paint();
     }
     _stageBox(p, i) {
       const list = cvStages(p); if (!list.length) return `<span class="muted gw">${say("canvas.stages_none")}</span>`;
@@ -8378,6 +8443,9 @@
       const now = k === cur, when = now ? (g.time ? say("canvas.stage_now", { time: cvDur(g.ms) }) : say("canvas.stage_now_at", { value: at(g.v) })) : k > cur && cur >= 0 && g.time ? say("canvas.stage_in", { time: cvDur((num(s.from) - g.v) * 36e5) }) : span;
       const url = typeof s.url === "string" && /^https:\/\//.test(s.url) ? s.url : "", src = s.source || (url ? url.replace(/^https:\/\/(www\.)?([^/]+).*/, "$2") : "");
       const note = p.note ? this._text(p.note) : "";
+      // view: now, only the stage it is in and what comes next, for beside a ring
+      if (p.view === "now") { const c = list[Math.max(0, cur)], n2 = list[Math.max(0, cur) + 1];
+        return `<div class="sx sv1" aria-live="polite"><b>${esc(c.name || "")}</b><p>${n2 ? esc(say("canvas.stage_next", { from: at(n2.from), name: String(n2.name || "").toLowerCase() })) : esc(say("canvas.stage_last"))}</p></div>`; }
       return `<div class="sx"><div class="sm"><span class="si${now ? " now" : ""}"><ha-icon icon="${esc(s.icon || "mdi:circle-medium")}"></ha-icon></span>
         <div class="stx" aria-live="polite"><span class="sw${now ? " now" : ""}"${now && g.time ? " data-now" : ""}>${esc(when)}</span>${s.name ? `<b>${esc(s.name)}</b>` : ""}${s.text ? `<p>${esc(this._text(s.text))}</p>` : ""}</div>
         ${this._spick?.[i] != null && cur >= 0 ? `<button class="sbk" data-act="stage" data-s="now">${say("canvas.stage_back")}</button>` : ""}</div>
@@ -8437,9 +8505,14 @@
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
       else if (t === "text") body = `<span class="tx">${esc(this._text(p.text ?? "Text")).replace(/\n/g, "<br>")}</span>`;
       else if (t === "reading") {
-        const r = s ? this._value(s, p) : { v: "–", u: "" };
+        // value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
+        const raw = p.value != null ? this._text(String(p.value)) : null;
+        let r = raw != null ? { v: raw, u: "" } : s ? (p.format === "time" ? { v: s.state, u: "" } : this._value(s, p)) : { v: "–", u: "" };
+        if (p.format === "time" && r.v !== "–" && r.v !== "") r = { v: cvWhen(r.v, this._h), u: "" };
+        if (raw === "") r = { v: "–", u: "" };
+        const lab = `<span class="muted l">${name}${p.label_icon ? `<ha-icon class="li" icon="${esc(p.label_icon)}"></ha-icon>` : ""}</span>`;
         const ic = p.with_icon ? `<span class="ri">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : ""}</span>` : "";
-        body = `<div class="rd">${p.label_on_top && p.label !== false ? `<span class="muted l">${name}</span>` : ""}<b class="v">${ic}${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || p.label_on_top ? "" : `<span class="muted l">${name}</span>`}</div>`;
+        body = `<div class="rd">${p.label_on_top && p.label !== false ? lab : ""}<b class="v">${ic}${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || p.label_on_top ? "" : lab}</div>`;
       }
       else if (t === "icon") body = `<span class="ic${s && this._isOn(s) ? " on" : ""}${p.circle ? " circ" : ""}">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:star-four-points-outline"></ha-icon>`}</span>`;
       else if (t === "button") {
@@ -8471,7 +8544,9 @@
       }
       else if (t === "ring") body = this._ring(p, i, name);
       else if (t === "stages") body = this._stageBox(p, i);
+      else if (t === "days") body = this._days(p);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
+      if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
     }
@@ -8486,7 +8561,10 @@
       if (act === "stage") { const i = +el.closest(".pc")?.dataset.i, v = el.dataset.s; this._spick ||= {}; if (v === "now") delete this._spick[i]; else this._spick[i] = +v; this._paint();
         this.shadowRoot.querySelector(`.p${i} .sb .sel`)?.focus({ preventScroll: true }); return; }
       if (act !== "piece" || this._studio) return;
-      const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
+      const pi = +el.closest(".pc")?.dataset.i, p = (this._c.pieces || [])[pi]; if (!p) return;
+      // confirm: twice, the first tap only asks; a second one within 4 s does it
+      if (p.confirm === "twice" && this._armed !== pi) { clearTimeout(this._armT); this._armed = pi; this._paint(); this._armT = setTimeout(() => { this._armed = null; this._paint(); }, 4000); return; }
+      if (p.confirm === "twice") { clearTimeout(this._armT); this._armed = null; this._paint(); }
       const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
       // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
       if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
@@ -8627,6 +8705,24 @@
     .sb button:focus-visible, .sbk:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     .sn2 { margin:0; flex:none; font-size:12.5px; line-height:1.5; color:var(--halcyon-muted, var(--secondary-text-color)); } .sn2 a { color:inherit; text-underline-offset:3px; }
     @container (max-width: 420px) { .sb .su { display:none; } .sb { gap:3px; } }
+    .rg .g1 { stop-color:var(--on); } .rg .g2 { stop-color:color-mix(in srgb, var(--on) 60%, var(--halcyon-purple, #c79bff)); } .rg.solid .g2 { stop-color:var(--on); }
+    .sv1 { justify-content:center; gap:6px; } .sv1 b { font-size:calc(26px * var(--k)); line-height:1.2; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-font-display, inherit); }
+    .sv1 p { margin:0; font-size:calc(15px * var(--k)); line-height:1.45; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .l .li { --mdc-icon-size:1em; margin-left:6px; vertical-align:-.1em; opacity:.8; }
+    .arm { display:grid; place-items:center; width:100%; height:100%; border-radius:inherit; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-size:calc(min(16px, 34cqh) * var(--k));
+      background:var(--halcyon-red, var(--error-color, #e5484d)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .k-days { align-items:stretch; }
+    .dy { display:flex; flex-direction:column; gap:16px; width:100%; height:100%; min-height:0; }
+    .dc { flex:1; min-height:60px; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:clamp(3px, 1.6cqw, 10px); }
+    .dd { display:grid; grid-template-rows:1fr auto; gap:8px; justify-items:center; min-height:0; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .dd.today { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .dd small { font-size:13px; white-space:nowrap; }
+    .db { position:relative; width:100%; max-width:34px; min-height:0; border-radius:calc(10px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 9%, transparent); overflow:hidden; }
+    .db i { position:absolute; inset:auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
+    .db i.hit { background:var(--halcyon-accent, var(--primary-color)); }
+    .db i.live { background:repeating-linear-gradient(135deg, var(--halcyon-accent, var(--primary-color)) 0 5px, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
+    .gl .db::after { content:""; position:absolute; inset:auto 0 var(--gl); height:2px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 45%, transparent); }
+    .dst { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:10px; flex:none; } .dst div { display:grid; gap:2px; min-width:0; }
+    .dst b { font-size:calc(20px * var(--k)); line-height:1.2; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); white-space:nowrap; } .dst .muted { font-size:13px; }
     @media (prefers-reduced-motion: reduce) { .rg .ar { transition:none; } }
   `;
 
