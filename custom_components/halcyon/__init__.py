@@ -29,7 +29,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
 from .pihole import async_register as _pihole_ws
-from .const import CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
 from .start_page import SNIPPET, MARK
 from .themes import EXTENDS, extend as _extend
 
@@ -72,6 +72,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     urls = [
         f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
         for name in MODULES
+        if name != "halcyon-ui.js" or entry.options.get(CONF_PAGES, True)
     ]
     for url in urls:
         frontend.add_extra_js_url(hass, url)
