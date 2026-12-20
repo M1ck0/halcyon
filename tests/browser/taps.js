@@ -852,6 +852,57 @@ test("Canvas card: days show a bar a day from history, with a goal, streak, aver
   if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 2) fail("not 2 days at the goal");
   reads(el, ".dst", "2 days", "Streak", "16 h", "Average", "17 h", "Longest");
 });
+const typeIn = (el, value, key) => { const f = find(el, "input.fi"); f.focus(); f.value = value; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  if (key) f.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true })); else f.dispatchEvent(new Event("change", { bubbles: true, composed: true })); return f; };
+test("Canvas card: a field sets a number on Enter, kept inside the helper's range", () => {
+  const el = canvas([{ type: "field", entity: "input_number.amount" }]);
+  if (find(el, "input.fi").value !== "300") fail(`the box shows ${find(el, "input.fi").value}, not 300`); reads(el, ".fb", "kcal");
+  typeIn(el, "450", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 450 })]);
+  ha.hass.calls.length = 0; typeIn(el, "5000", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 1000 })]);
+});
+test("Canvas card: a field sets words when you leave it, then runs its enter_action, and can empty itself", () => {
+  const el = canvas([{ type: "field", entity: "input_text.note", clear: true, enter_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } } }]);
+  if (find(el, "input.fi").value !== "") fail("a field that empties itself shows the state");
+  const f = typeIn(el, "Soup"); called(["input_text.set_value", on("input_text.note", { value: "Soup" })], ["script.turn_on", on("script.good_night")]);
+  if (f.value !== "") fail("the box wasn't emptied");
+});
+test("Canvas card: what is typed in a field stays while the card draws again", () => {
+  const el = canvas([{ type: "field", entity: "input_text.note" }, { type: "button", entity: "light.desk" }]); typeIn(el, "Half", null);
+  ha.hass.calls.length = 0; find(el, "input.fi").focus();
+  const f = find(el, "input.fi"); f.value = "Half typ"; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state: "off", last_updated: new Date().toISOString() } } };
+  const now = find(el, "input.fi"); if (now.value !== "Half typ") fail(`it shows "${now.value}" after a new draw`); if (el.shadowRoot.activeElement !== now) fail("it lost the focus"); called();
+});
+test("Canvas card: a field's send button sets it", () => {
+  const el = canvas([{ type: "field", entity: "input_number.amount", send: true }]); const f = find(el, "input.fi"); f.value = "120"; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  tap(el, ".fs"); called(["input_number.set_value", on("input_number.amount", { value: 120 })]);
+});
+test("Canvas card: a list shows rows with their values, newest first, and only as many as asked", () => {
+  const el = canvas([{ type: "list", items: ["Oats | 350", "Soup | 420", { text: "Apple", value: 95, icon: "mdi:food-apple" }], reverse: true, max: 2 }]);
+  const rows = [...el.shadowRoot.querySelectorAll(".ls li")].map((x) => x.textContent.replace(/\s+/g, " ").trim());
+  if (!same(rows, ["Apple95", "Soup420"])) fail(`rows ${show(rows)}`);
+  reads(canvas([{ type: "list", items: [], empty: "Nothing eaten yet" }]), ".ls", "Nothing eaten yet");
+  const r = canvas([{ type: "list", entity: "sensor.recent", attribute: "items" }]); reads(r, ".ls li", "A film");
+});
+test("Canvas card: a button's background fills the button, and a text size stays the same", () => {
+  const el = canvas([{ type: "button", entity: "light.hall", background: "#e5484d", background_strength: 100 }, { type: "text", text: "Hi", text_size: 18, at: [0, 2, 12, 6] }]);
+  const bt = getComputedStyle(find(el, ".k-button .bt")).backgroundColor; if (/rgba\(0, 0, 0, 0\)/.test(bt) || bt === getComputedStyle(find(canvas([{ type: "button", entity: "light.hall" }]), ".k-button .bt")).backgroundColor) fail(`the button is ${bt}`);
+  const fs = getComputedStyle(find(canvas([{ type: "text", text: "Hi", text_size: 18, at: [0, 0, 12, 6] }]), ".k-text .tx")).fontSize; if (fs !== "18px") fail(`the text is ${fs}`);
+});
+test("Canvas card: days of a number show each day's last value, with a goal to stay under", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => (d0.getTime() - n * 864e5 + h * 36e5) / 1000;
+  // 1800 three days ago, 2600 two days ago, 1900 yesterday, each back to 0 at midnight; 300 so far today
+  const hist = [{ s: "0", lu: day(4, 0) }, ...[[3, 1800], [2, 2600], [1, 1900]].flatMap(([n, v]) => [{ s: String(v / 2), lu: day(n, 9) }, { s: String(v), lu: day(n, 20) }, { s: "0", lu: day(n - 1, 0) + 1 }])];
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_number.amount": hist } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_number.amount", goal: 2000, under_goal: true }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const labels = [...el.shadowRoot.querySelectorAll(".dd")].map((x) => x.title);
+  if (!same(labels.slice(-4), ["1,800 kcal", "2,600 kcal", "1,900 kcal", "300 kcal"])) fail(`days ${show(labels)}`);
+  if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 3) fail("not 3 days under the goal");
+  reads(el, ".dst", "2 days", "Streak", "Average", "2,600 kcal", "Highest");
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them

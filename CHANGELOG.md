@@ -4,6 +4,16 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Canvas card: Field and List pieces.** A **Field** is a box to type a number or words into. It sets a number or text helper when you press Enter or leave the box, can empty itself for the next one, can have a button to set it, and can run an action right after, such as a script that adds the number to a total. What you type isn't lost when the card draws again. A **List** shows rows of words with a value on the right, from your own rows, a template or an attribute that holds a list, newest first if you like. See [Type in a number or words](docs/cards/canvas.md#type-in-a-number-or-words) and [A list](docs/cards/canvas.md#a-list).
+- **Canvas card: Days of a number.** A Days piece can now draw each day's value of a number, such as the calories eaten, the steps walked or a weight: the day's last value, or its highest or lowest, with a goal line that a day can reach by staying under it (`under_goal`). See [Days of a number](docs/cards/canvas.md#days-of-a-number).
+- **Canvas card: a text size that stays the same.** `text_size` sets a piece's text in pixels, so it no longer grows with a tall piece or shrinks in a narrow one. In the editor it is under Look.
+
+### Fixed
+
+- **Canvas card:** a button's `background` now fills the button. Before, the button's own grey covered it, so the colour didn't show. From a strength of 60 the text takes a colour that reads on it. The editor offers a background for buttons too.
+
 ## 1.9.0 (2026-12-20)
 
 ### Added

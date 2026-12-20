@@ -509,6 +509,10 @@
     "canvas.days_count.other": "{n} days",
     "canvas.days_none": "None",
     "canvas.days_nothing": "Nothing that day",
+    "canvas.days_highest": "Highest",
+    "canvas.field": "Field",
+    "canvas.field_send": "Set",
+    "canvas.list_empty": "Nothing here yet",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8279,6 +8283,18 @@
   const cvRuns = (hist) => { const out = []; let at = null;
     for (const x of hist) { const on = !CV_STILL.includes(x.s); if (on && at == null) at = x.t; else if (!on && at != null) { out.push([at, x.t]); at = null; } }
     if (at != null) out.push([at, null]); return out; };
+  // a days piece counts a number (the day's last, highest or lowest value) rather than the time something was on
+  const CV_DAYNUM = ["last", "max", "min"];
+  const cvDayNum = (p, s) => CV_DAYNUM.includes(p?.per_day) || (!["longest", "total"].includes(p?.per_day) && /^(sensor|input_number|number|counter)\./.test(p?.entity || "") && Number.isFinite(parseFloat(s?.state)));
+  // a field writes to these, with their own set_value
+  const CV_FIELD = ["input_number", "number", "input_text", "text"];
+  // a list's rows: "text | value" in a line of text, or an object with a name and a value
+  const cvRow1 = (x) => {
+    if (x == null || x === "") return null;
+    if (isObj(x)) { const t = x.text ?? x.name ?? x.title ?? x.label ?? "", v = x.value ?? x.state ?? ""; return { t: String(t), v: v === "" ? "" : String(v), icon: typeof x.icon === "string" ? x.icon : "" }; }
+    const str = String(x), at = str.lastIndexOf(" | ");
+    return at < 0 ? { t: str, v: "", icon: "" } : { t: str.slice(0, at), v: str.slice(at + 3), icon: "" };
+  };
   // a stage list as given: only stages with a number to start from, in order
   const cvStages = (p) => (Array.isArray(p?.stages) ? p.stages : []).filter((x) => isObj(x) && Number.isFinite(num(x.from))).sort((a, b) => num(a.from) - num(b.from));
   // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
@@ -8333,8 +8349,9 @@
       const t = Date.now(), ids = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.entity).map((p) => `${p.entity}|${num(p.hours, 24)}`))];
       if (ids.join() !== this._gk || !this._gat || t - this._gat > 300000) { this._gk = ids.join(); this._gat = t; for (const k of ids) this._load(k); }
       // days load their history again when their entity changes, and every five minutes
-      const dk = (this._c?.pieces || []).filter((p) => p?.type === "days" && p.entity).map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
-      const dsig = dk.join() + "|" + dk.map((k) => this._s(k.split("|")[0])?.last_changed).join();
+      const dp = (this._c?.pieces || []).filter((p) => p?.type === "days" && p.entity), dk = dp.map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
+      // (a number's today is its state now, so it needs no new history each time it changes)
+      const dsig = dk.join() + "|" + dp.map((p) => (cvDayNum(p, this._s(p.entity)) ? "" : this._s(p.entity)?.last_changed)).join();
       if (dsig !== this._dk || t - (this._dat || 0) > 300000) { this._dk = dsig; this._dat = t; for (const k of new Set(dk)) this._loadDays(k); }
       // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
       if (!this._tk && this._timed().length) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
@@ -8419,6 +8436,7 @@
     _days(p) {
       const n = Math.min(31, Math.max(3, Math.round(num(p.days, 7)))), hist = this._hist?.[`${p.entity}|${n}`];
       if (!p.entity) return `<span class="muted gw">${say("canvas.no_history")}</span>`;
+      if (cvDayNum(p, this._s(p.entity))) return this._dayNums(p, n, hist || []);
       const runs = cvRuns(hist || []), now = Date.now(), goal = this._n(p.goal), hasGoal = goal > 0, total = p.per_day === "total", days = [];
       for (let k = n - 1; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); days.push(d.getTime()); }
       const bars = days.map((d0) => {
@@ -8438,6 +8456,68 @@
       return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.h ? cvDur(b.h * 36e5) : say("canvas.days_nothing");
         return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
         ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? hrs(done.reduce((a, b) => a + b.h, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done.map((b) => b.h))) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
+    }
+    // days of a number: each day's last, highest or lowest value, such as the calories eaten or a weight. Today's bar is its
+    // value now. A goal line, and a streak of days at the goal (or under it, with under_goal), the average and the highest
+    _dayNums(p, n, hist) {
+      const s = this._s(p.entity), how = CV_DAYNUM.includes(p.per_day) ? p.per_day : "last", now = Date.now(), goal = this._n(p.goal), hasGoal = goal > 0, under = !!p.under_goal;
+      const pts = hist.map((x) => ({ t: x.t, v: parseFloat(x.s) })).filter((x) => Number.isFinite(x.v) && Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+      const cur = parseFloat(s?.state), days = [];
+      for (let k = n - 1; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); days.push(d.getTime()); }
+      const bars = days.map((d0, k) => {
+        const d1 = d0 + 864e5, today = k === n - 1, before = pts.filter((x) => x.t < d0).at(-1), inside = pts.filter((x) => x.t >= d0 && x.t < d1).map((x) => x.v);
+        // the value it had as the day began counts too: a number that didn't change all day still had that value
+        const all = [...(before ? [before.v] : []), ...inside, ...(today && Number.isFinite(cur) ? [cur] : [])];
+        let v = null;
+        if (all.length) v = how === "max" ? Math.max(...all) : how === "min" ? Math.min(...all) : today && Number.isFinite(cur) ? cur : all.at(-1);
+        const hit = hasGoal && v != null && (under ? v > 0 && v <= goal : v >= goal);
+        return { d0, v, live: today, hit };
+      });
+      const unit = p.unit ?? s?.attributes?.unit_of_measurement ?? "", vals = bars.filter((b) => b.v != null).map((b) => b.v);
+      const top = Math.max(hasGoal ? goal * 1.15 : 0, ...vals, 1), lang = this._h?.locale?.language || undefined;
+      const dec = p.precision != null ? num(p.precision, 0) : null, say1 = (v) => `${fmt(v, dec ?? (Math.abs(v) < 10 && v % 1 ? 1 : 0))}${unit ? ` ${unit}` : ""}`;
+      const done = bars.filter((b) => b.v != null && !b.live);
+      let streak = 0; for (let k = bars.length - 1; k >= 0; k--) { if (bars[k].hit) streak++; else if (k === bars.length - 1) continue; else break; }
+      const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`, none = say("canvas.days_none");
+      return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.v != null ? say1(b.v) : say("canvas.days_nothing");
+        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.hit ? "hit" : b.live ? "now" : ""}" style="height:${b.v != null ? ((Math.max(0, b.v) / top) * 100).toFixed(1) : 0}%"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
+        ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? say1(done.reduce((a, b) => a + b.v, 0) / done.length) : none, say("canvas.days_average"))}${stat(vals.length ? say1(Math.max(...vals)) : none, say("canvas.days_highest"))}</div>`}</div>`;
+    }
+    // a field: a box to type a number or words into, which sets an input_number, number, input_text or text when you press
+    // Enter or leave the box. What is typed stays while the card draws again
+    _fieldBox(p, i, s, name) {
+      const d = String(p.entity || "").split(".")[0], words = d === "input_text" || d === "text", a = s?.attributes || {}, ok = s && CV_FIELD.includes(d) && s.state !== "unavailable";
+      const draft = this._draft?.[i], has = s && !["unknown", "unavailable"].includes(s.state);
+      const v = draft ?? (p.clear || !has ? "" : words ? s.state : String(num(s.state, "")));
+      const ph = p.placeholder != null ? this._text(p.placeholder) : "", unit = !words && p.unit !== false ? a.unit_of_measurement || "" : "";
+      const lim = words ? `${a.max != null ? ` maxlength="${num(a.max, 255)}"` : ""}` : ` inputmode="decimal"${a.min != null ? ` min="${num(a.min, 0)}"` : ""}${a.max != null ? ` max="${num(a.max, 0)}"` : ""} step="${a.step != null ? num(a.step, 1) : "any"}"`;
+      return `<label class="fd">${p.label === false || !name ? "" : `<span class="fl muted">${name}</span>`}<span class="fb"><input class="fi" type="${words ? (a.mode === "password" ? "password" : "text") : "number"}" data-field="${i}" value="${esc(v)}" placeholder="${esc(ph)}" enterkeyhint="done" autocomplete="off" aria-label="${name || say("canvas.field")}"${lim}${ok && !this._studio ? "" : " disabled"}>${unit ? `<small>${esc(unit)}</small>` : ""}${p.send ? `<button type="button" class="fs" data-send="${i}" aria-label="${esc(say("canvas.field_send"))}"${ok && !this._studio ? "" : " disabled"}><ha-icon icon="${esc(typeof p.send === "string" ? p.send : "mdi:check")}"></ha-icon></button>` : ""}</span></label>`;
+    }
+    // sets the field's entity to what was typed, then runs its enter_action
+    _sendField(i) {
+      const p = (this._c.pieces || [])[i], el = this.shadowRoot.querySelector(`[data-field="${i}"]`); if (!p || !el || this._studio) return;
+      const d = String(p.entity || "").split(".")[0], s = this._s(p.entity); if (!s || !CV_FIELD.includes(d)) return;
+      const raw = el.value; delete this._draft?.[i];
+      if (d === "input_text" || d === "text") this._call(`${d}.set_value`, { entity_id: p.entity, value: raw });
+      else { if (raw.trim() === "" || !Number.isFinite(Number(raw))) { this._paint(); return; }
+        const a = s.attributes || {}, x = Math.min(num(a.max, Infinity), Math.max(num(a.min, -Infinity), Number(raw)));
+        this._call(`${d}.set_value`, { entity_id: p.entity, value: x }); }
+      if (p.clear) el.value = "";
+      if (isObj(p.enter_action)) this._hassAction({ ...p.enter_action, entity: p.enter_action.entity || p.entity });
+    }
+    // a list: rows from items, a template (a line each), or an entity's attribute that holds a list
+    _listBox(p) {
+      let rows = [];
+      if (p.template != null) { const t = this._text(String(p.template)); let j = null; try { j = /^\s*\[/.test(t) ? JSON.parse(t) : null; } catch { j = null; }
+        rows = Array.isArray(j) ? j : t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); }
+      else if (Array.isArray(p.items)) rows = p.items.map((x) => (typeof x === "string" ? this._text(x) : isObj(x) ? { ...x, text: x.text != null ? this._text(String(x.text)) : x.text, value: x.value != null ? this._text(String(x.value)) : x.value } : x));
+      else if (p.entity) { const s = this._s(p.entity), v = p.attribute ? s?.attributes?.[p.attribute] : null; rows = Array.isArray(v) ? v : typeof v === "string" ? v.split(/\r?\n|;/).map((x) => x.trim()).filter(Boolean) : []; }
+      rows = rows.map(cvRow1).filter((r) => r && (r.t || r.v));
+      if (p.reverse) rows.reverse();
+      const most = Math.round(num(p.max, 0)); if (most > 0) rows = rows.slice(0, most);
+      if (!rows.length) return `<div class="ls none1 muted">${esc(p.empty != null ? this._text(p.empty) : say("canvas.list_empty"))}</div>`;
+      return `<ul class="ls${p.dividers === false ? " nodiv" : ""}">${rows.map((r) => { const ic = r.icon || p.icon || "";
+        return `<li>${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : ""}<span class="lt">${esc(r.t)}</span>${r.v !== "" ? `<b class="lv">${esc(r.v)}</b>` : ""}</li>`; }).join("")}</ul>`;
     }
     async _loadDays(k) {
       const [id, n] = k.split("|"); if (!this._h?.callWS) return;
@@ -8505,14 +8585,17 @@
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
       const st = [`--k:${k}`, col ? (["button", "slider", "ring", "stages"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
-        bgc ? `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)` : "",
+        // a button's background fills the button itself (with text that reads on it once it is strong)
+        bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
+          : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
+        n(p.text_size, 6, 200) != null ? `--fs:${n(p.text_size, 6, 200)}px` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
         rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
         bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages"].includes(t);
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field"].includes(t);
       const name = esc(p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
@@ -8558,6 +8641,8 @@
       else if (t === "ring") body = this._ring(p, i, name);
       else if (t === "stages") body = this._stageBox(p, i);
       else if (t === "days") body = this._days(p);
+      else if (t === "field") body = this._fieldBox(p, i, s, name);
+      else if (t === "list") body = this._listBox(p);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
@@ -8584,14 +8669,28 @@
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity || p.since });
     }
+    constructor() {
+      super();
+      // what is typed in a field is kept, so a new draw while typing doesn't lose it; Enter sets it
+      this.shadowRoot.addEventListener("input", (ev) => { const f = ev.target?.dataset?.field; if (f != null) (this._draft ||= {})[f] = ev.target.value; });
+      this.shadowRoot.addEventListener("keydown", (ev) => { const f = ev.target?.dataset?.field; if (f != null && ev.key === "Enter") { ev.preventDefault(); this._sendField(+f); }
+        else if (f != null && ev.key === "Escape") { delete this._draft?.[f]; this._paint(); } });
+      this.shadowRoot.addEventListener("click", (ev) => { const b = ev.composedPath().find((x) => x.dataset?.send != null); if (b) { ev.stopPropagation(); this._sendField(+b.dataset.send); } });
+    }
     _change(ev) {
-      const el = ev.target; if (!el?.dataset?.slide || this._studio) return;
+      const el = ev.target;
+      // leaving a field sets what was typed (Enter has set it already)
+      if (el?.dataset?.field != null) { if (this._draft?.[el.dataset.field] != null) this._sendField(+el.dataset.field); return; }
+      if (!el?.dataset?.slide || this._studio) return;
       const p = (this._c.pieces || [])[+el.dataset.slide], sl = cvSlide(this._s(p?.entity)); if (!sl) return;
       const [svc, data] = sl[4](num(el.value, 0)); this._call(svc, data);
     }
     _paint() {
+      // a field being typed in keeps its focus and where the caret is
+      const a = this.shadowRoot?.activeElement, f = a?.dataset?.field, at = f != null ? [a.selectionStart, a.selectionEnd] : null;
       super._paint();
       const r = this.shadowRoot; if (!r) return;
+      if (f != null) { const el = r.querySelector(`[data-field="${f}"]`); if (el && r.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...at); } catch { /* a number box has no caret to set */ } } }
       this._mount();
     }
     // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
@@ -8735,13 +8834,38 @@
     .gl .db::after { content:""; position:absolute; inset:auto 0 var(--gl); height:2px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 45%, transparent); }
     .dst { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:10px; flex:none; } .dst div { display:grid; gap:2px; min-width:0; }
     .dst b { font-size:calc(20px * var(--k)); line-height:1.2; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); white-space:nowrap; } .dst .muted { font-size:13px; }
+    .db i.now { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 70%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
+    /* field: a box to type a number or words into */
+    .k-field { align-items:stretch; }
+    .fd { display:flex; flex-direction:column; justify-content:center; gap:4px; width:100%; min-width:0; }
+    .fl { font-size:calc(13px * var(--k)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fb { display:flex; align-items:center; gap:6px; min-height:40px; flex:1; max-height:56px; padding:0 6px 0 12px; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); box-shadow:inset 0 0 0 1px var(--halcyon-line, rgba(127,127,127,.25)); }
+    .fb:focus-within { box-shadow:inset 0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
+    .fi { flex:1; min-width:0; width:100%; height:100%; border:0; outline:0; background:none; color:inherit; font:inherit; font-size:calc(17px * var(--k)); font-variant-numeric:tabular-nums; padding:0; -moz-appearance:textfield; }
+    .fi::-webkit-inner-spin-button, .fi::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; } .fi::placeholder { color:var(--halcyon-muted, var(--secondary-text-color)); opacity:1; } .fi:disabled { cursor:default; }
+    .fb small { flex:none; font-size:calc(13px * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .fs { flex:none; display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:50%; cursor:pointer; background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); --mdc-icon-size:18px; }
+    .fs:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; } .fs:disabled { opacity:.5; cursor:default; }
+    /* list: rows of words, with a value on the right */
+    .k-list { align-items:stretch; }
+    .ls { list-style:none; margin:0; padding:0; width:100%; height:100%; overflow:auto; scrollbar-width:thin; font-size:calc(15px * var(--k)); }
+    .ls li { display:flex; align-items:center; gap:10px; min-height:calc(36px * var(--k)); padding:4px 0; border-bottom:1px solid var(--halcyon-line, rgba(127,127,127,.2)); --mdc-icon-size:1.2em; }
+    .ls li:last-child, .ls.nodiv li { border-bottom:0; } .ls li ha-icon { flex:none; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .ls .lt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ls .lv { flex:none; font-variant-numeric:tabular-nums; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .ls.none1 { display:grid; place-items:center; text-align:center; font-size:calc(14px * var(--k)); }
+    /* a button's own background */
+    .pc[style*="--pbg:"] .bt:not(.on) { background:var(--pbg); color:var(--pink, inherit); } .pc[style*="--pink:"] .bt:not(.on) .bubble { color:inherit; }
+    /* text_size: a size in pixels that stays the same however big the piece is */
+    .pc[style*="--fs:"] :is(.tx, .rd .v, .ck .v, .bt b, .sn, .sv, .gl, .fi, .ls, .rv, .stx b) { font-size:var(--fs) !important; }
+    .pc[style*="--fs:"] :is(.l, .bt small, .fl, .fb small) { font-size:calc(var(--fs) * .8) !important; }
+    .k-text[style*="--fs:"] .tx { overflow:auto; scrollbar-width:none; }
     @media (prefers-reduced-motion: reduce) { .rg .ar { transition:none; } }
   `;
 
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity };
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,

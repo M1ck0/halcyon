@@ -75,7 +75,9 @@ On a Mac, use ⌘ for Ctrl.
 | **Clock** | `clock` | The time, the date or both |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
-| **Days** | `days` | A bar a day of how long something was on, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
+| **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
+| **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
+| **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
 
 In YAML there is one more, `card`, which holds a whole card of any kind. See [Another card as a piece](#another-card-as-a-piece).
@@ -187,6 +189,61 @@ pieces:
     at: [9, 4, 3, 2]
   - { type: button, entity: input_boolean.fasting, name: End fast, icon: mdi:stop, state: false, confirm: twice, at: [6, 6, 6, 1] }
   - { type: days, entity: input_boolean.fasting, goal: input_number.fasting_goal, at: [0, 8, 12, 4] }
+```
+
+### Days of a number
+
+Give a **Days** piece a number instead, such as a sensor, a number helper or a counter, and each bar is that day's last value, from its history: the calories eaten that day, the steps walked, a weight. `per_day: max` takes the day's highest instead, and `per_day: min` its lowest. Today's bar is the value now. With a `goal` in the number's own unit it draws a line at the goal; a day reaches it at or over the goal, or with `under_goal: true` at or under it (and above 0), as for calories. Under the bars are the streak, the average and the highest.
+
+```yaml
+- type: days
+  entity: sensor.calories_today
+  goal: input_number.calorie_goal
+  under_goal: true
+  at: [0, 0, 12, 4]
+```
+
+## Type in a number or words
+
+A **Field** is a box to type into. It sets a number helper (`input_number`), a text helper (`input_text`), or a `number` or `text` entity when you press Enter or leave the box. A number stays inside the helper's lowest and highest. What you type isn't lost when the card draws again, and Escape puts back what the helper says.
+
+With `clear: true` the box is empty again once it is set, ready for the next one. `send: true` adds a button that sets it, for a phone where Enter is hard to find. `enter_action` runs an action right after it is set, such as a script that adds the number to a total.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: field
+    entity: input_number.amount_to_add
+    name: Add
+    placeholder: "250"
+    clear: true
+    send: mdi:plus
+    enter_action:
+      action: perform-action
+      perform_action: script.add_amount
+    at: [0, 0, 6, 2]
+  - { type: field, entity: input_text.note, name: Note, placeholder: "What was it?", at: [6, 0, 6, 2] }
+```
+
+## A list
+
+A **List** shows rows of words, with a value on the right, and scrolls when there are more than fit. The rows come from one of three places:
+
+- `items`: your own rows. Each is a line such as `Oats | 350`, where the part after ` | ` is the value, or `{ text: Oats, value: 350, icon: mdi:bowl }`. A template works in each.
+- `template`: a template whose answer has a row a line, in the same `words | value` form, or is a JSON list.
+- `entity` and `attribute`: an attribute that holds a list, of words or of objects with a `name` (or `text` or `title`) and a `value` (or `state`). An attribute with words split by `;` works too.
+
+`reverse: true` puts the last row on top, `max` shows only that many rows, `icon` puts the same icon on every row, and `empty` is what it says when there are none.
+
+```yaml
+- type: list
+  template: >-
+    {% for e in states('input_text.food_log').split(';') if e %}{{ e.split(':')[0] }} | {{ e.split(':')[1] }} kcal
+    {% endfor %}
+  reverse: true
+  max: 6
+  empty: Nothing eaten yet today
+  at: [0, 0, 12, 4]
 ```
 
 ## Pictures
@@ -346,9 +403,10 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
+| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
-| `background` | `tile`, or a colour | A soft box, or a colour behind it |
+| `background` | `tile`, or a colour | A soft box, or a colour behind it. On a button it fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
 | `padding` | 0 to 60 | Space inside, in pixels |
@@ -400,11 +458,24 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only) and `source` (the link's name) |
 | Stages | `note` | A line under the bar, such as where the facts come from |
 | Stages | `view` | `now` shows only the stage it is in and when the next one starts |
-| Days | `entity` | What was on: a switch, a helper, a binary sensor |
+| Days | `entity` | What was on: a switch, a helper, a binary sensor. Or a number: a sensor, a number helper, a counter |
 | Days | `days` | How many days, 3 to 31. Empty: 7 |
-| Days | `per_day` | `total` adds up all the time on in a day. Empty: the longest stretch that ended that day |
-| Days | `goal` | Hours: a number or a number entity. Draws a line, fills the bars that reach it and counts a streak |
-| Days | `stats` | `false` hides the streak, average and longest |
+| Days | `per_day` | `total` adds up all the time on in a day. Empty: the longest stretch that ended that day. For a number: `max` or `min`. Empty: the day's last value |
+| Days | `goal` | Hours, or for a number its own unit: a number or a number entity. Draws a line, fills the bars that reach it and counts a streak |
+| Days | `under_goal` | For a number: `true` counts a day at or under the goal, as for calories |
+| Days | `unit`, `precision` | For a number: your own unit, and decimals |
+| Days | `stats` | `false` hides the streak, average and longest (highest, for a number) |
+| Field | `entity` | An `input_number`, `input_text`, `number` or `text` |
+| Field | `placeholder` | A hint in the empty box. A template works |
+| Field | `label`, `unit` | `false` hides the name above the box, or a number's unit |
+| Field | `clear` | `true` empties the box once it is set |
+| Field | `send` | `true`, or an icon such as `mdi:plus`: a button that sets it |
+| Field | `enter_action` | An action to run right after it is set |
+| List | `items` | Your own rows: `words \| value` lines, or `{ text, value, icon }` |
+| List | `template` | A template with a row a line, or a JSON list |
+| List | `entity`, `attribute` | An attribute that holds a list |
+| List | `reverse`, `max` | The last row on top; only this many rows |
+| List | `icon`, `empty`, `dividers` | An icon on every row; what it says when there are none; `false` takes away the lines between rows |
 | Device panel | `part` | The block: `head`, `target`, `tiles`, `modes`, `presets`, `speed`, `actions`, `now`, `remote`, `apps`, `speakers`, `chart`, `options`, `alert`, `status` or `hint`. See [Blocks](../adaptive-card/blocks.md#all-blocks) |
 | Card | `card` | The whole card's configuration |
 | Picture | `image` | The address of your own picture, instead of `entity` |

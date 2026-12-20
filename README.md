@@ -55,6 +55,9 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
+| Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](docs/cards/canvas.md#days-of-a-number) |
+| Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
+| Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |

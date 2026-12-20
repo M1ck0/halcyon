@@ -6,7 +6,7 @@
   window.__halcyonEditor = true;
   const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity } = window.__halcyonShared;
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum } = window.__halcyonShared;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
   // form can't draw. Chips and tiles with their own options ({entity, name, icon}) show by their device and keep those
@@ -725,11 +725,11 @@
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
     ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
-    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on", part: "A ready-made block for a device, such as a thermostat dial" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], part: [12, 5] };
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", part: "A ready-made block for a device, such as a thermostat dial" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], part: [12, 5] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
@@ -737,7 +737,7 @@
   // which devices fit each kind of piece, for its picker and for a good first pick
   const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
-    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], name: null };
+    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null };
   const CV_SWATCH = ["", ...CV_COLORS];
   const CV_ICONS = ["lightbulb", "lamp", "ceiling-light", "floor-lamp", "led-strip", "fan", "air-conditioner", "radiator", "thermometer", "water-percent", "snowflake", "fire", "sofa", "bed",
     "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
@@ -1265,6 +1265,7 @@
       if (kind === "part") p.part = this._firstPart(e);
       if (kind === "name" && !e) p.text = "Name";
       if (kind === "stages") p.stages = CV_STAGES.map((x) => ({ ...x }));
+      if (kind === "list") p.items = ["First row | 1", "Second row | 2"];
       if (kind === "days") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
@@ -1444,7 +1445,7 @@
         return;
       }
       const t = p.type, k = CV_KIND[t] || { n: "Piece", i: "mdi:shape" };
-      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part"].includes(t);
+      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part", "field"].includes(t);
       const pane = tabs(k.i, k.n, this._called(p) === k.n ? dev : this._called(p), [["what", "Content"], ["look", "Look"], ...(taps ? [["tap", "Tap"]] : []), ["show", "Visibility"]], "_tab");
       const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
       const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v ? (def ? undefined : true) : def ? false : undefined }));
@@ -1453,7 +1454,7 @@
       if (CV_FOR[t] !== undefined || t === "picture") what(F(t === "name" ? "Name of" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
-      if (["reading", "button", "slider", "graph"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (["reading", "button", "slider", "graph", "field"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
         what(this._picOwn(p, i, set));
         what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
@@ -1487,11 +1488,35 @@
       }
       if (t === "stages") { what(F("Show", S([["", "All stages"], ["now", "Only now and next"]], p.view || "", (v) => set({ view: v || undefined })))); what(...this._stageFields(p, i, set)); }
       if (t === "days") {
-        what(F("Device", this._entity(p.entity, ["input_boolean", "binary_sensor", "switch", "light", "fan", "climate", "media_player", "timer"], (v) => set({ entity: v || undefined }))));
+        const nums = cvDayNum(p, this._h?.states[p.entity]);
+        what(F("Device", this._entity(p.entity, ["input_boolean", "binary_sensor", "switch", "light", "fan", "climate", "media_player", "timer", "sensor", "input_number", "number", "counter"], (v) => set({ entity: v || undefined, per_day: undefined }))));
         what(F("Days", S([["", "7"], ["14", "14"], ["30", "30"]], p.days ? String(p.days) : "", (v) => set({ days: v ? +v : undefined }))));
-        what(F("A day's bar is", S([["", "Its longest stretch on"], ["total", "All the time on"]], p.per_day || "", (v) => set({ per_day: v || undefined }))));
-        what(F("Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
-        what(F("Streak, average and longest", yesNo("stats", true)));
+        if (nums) what(F("A day's bar is", S([["", "Its last value"], ["max", "Its highest"], ["min", "Its lowest"]], ["max", "min"].includes(p.per_day) ? p.per_day : "", (v) => set({ per_day: v || undefined }))));
+        else what(F("A day's bar is", S([["", "Its longest stretch on"], ["total", "All the time on"]], p.per_day || "", (v) => set({ per_day: v || undefined }))));
+        if (nums) what(F("A day reaches the goal when it is", S([["", "At or over it"], ["under", "At or under it"]], p.under_goal ? "under" : "", (v) => set({ under_goal: v ? true : undefined }))));
+        what(F(nums ? "Goal (a number or a helper)" : "Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
+        what(F(nums ? "Streak, average and highest" : "Streak, average and longest", yesNo("stats", true)));
+      }
+      if (t === "field") {
+        what(F("Name above the box", yesNo("label", true)));
+        what(F("Hint in the empty box", this._text(p.placeholder, (v) => set({ placeholder: v || undefined }, { panel: false, group: "ph" + i }))));
+        what(F("Empty the box once it is set", yesNo("clear")));
+        what(F("A button to set it", yesNo("send")));
+      }
+      if (t === "list") {
+        const from = p.template != null ? "tpl" : p.entity && p.items == null ? "ent" : "";
+        what(F("Rows from", S([["", "Rows I write"], ["tpl", "A template"], ["ent", "A device's attribute"]], from, (v) => set(v === "tpl" ? { template: p.template ?? "", items: undefined } : v === "ent" ? { template: undefined, items: undefined } : { template: undefined, items: p.items ?? ["First row | 1"] }))));
+        if (from === "") { const rows = this._text((Array.isArray(p.items) ? p.items : []).map((x) => (typeof x === "string" ? x : isObj(x) ? `${x.text ?? ""}${x.value != null ? ` | ${x.value}` : ""}` : "")).join("\n"),
+          (v) => set({ items: String(v).split("\n").filter((x) => x.trim()) }, { panel: false, group: "rows" + i }), true); rows.placeholder = "Milk | 2";
+          what(F("Rows, one a line (words | value)", rows)); }
+        if (from === "tpl") what(F("Template: a row a line, words | value", Object.assign(this._text(p.template, (v) => set({ template: v }, { panel: false, group: "tpl" + i }), true), { placeholder: "{% for s in states.sensor %}{{ s.name }} | {{ s.state }}\n{% endfor %}" })));
+        if (from === "ent") { what(F("Device", this._entity(p.entity, null, (v) => set({ entity: v || undefined }))));
+          const attrs = Object.keys(this._h?.states[p.entity]?.attributes || {}).map((k) => [k, k]);
+          what(F("Attribute with the list", attrs.length ? this._select([["", "Pick one"], ...attrs], p.attribute || "", (v) => set({ attribute: v || undefined })) : this._text(p.attribute, (v) => set({ attribute: v || undefined }, { panel: false, group: "attr" + i })))); }
+        what(F("Newest first (the last row on top)", yesNo("reverse")));
+        what(F("Most rows", this._range(p.max ?? null, 1, 50, 1, "", "All", (v) => set({ max: v }, { panel: false, group: "max" + i }), () => set({ max: undefined }))));
+        what(F("Icon on each row", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+        what(F("When there are none", Object.assign(this._text(p.empty, (v) => set({ empty: v || undefined }, { panel: false, group: "empty" + i })), { placeholder: "Nothing here yet" })));
       }
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
@@ -1499,14 +1524,16 @@
       if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"]], p.look || "", (v) => set({ look: v || undefined }))));
         look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
       if (t === "icon") look(F("In a circle", yesNo("circle")));
+      if (t === "list") look(F("Lines between rows", yesNo("dividers", true)));
       if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
       if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); }
       if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (!["part", "picture", "icon", "days"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 72, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
       if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
-      if (!["button", "slider", "picture"].includes(t)) {
+      if (!["slider", "picture"].includes(t)) {
         look(F("Background", S([["", "None"], ["tile", "Soft box"], ["colour", "A colour"]], p.background === "tile" ? "tile" : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
         if (p.background && p.background !== "tile") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
