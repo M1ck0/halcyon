@@ -767,6 +767,15 @@ for (const [id, value, service, data] of [["light.desk", 30, "light.turn_on", { 
   test(`Canvas card: a slider for ${id} at ${value} calls ${service}`, () => {
     const s = find(canvas([{ type: "slider", entity: id }]), "input[type=range]"); s.value = value; s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); called([service, on(id, data)]);
   });
+test("Canvas card: a slider's fill follows the handle while it is dragged, also when the range doesn't start at 0", () => {
+  const s = find(canvas([{ type: "slider", entity: "climate.living_room" }]), "input[type=range]"), lo = +s.min, hi = +s.max;
+  if (lo === 0 && hi === 100) fail("the test needs a range that is not 0 to 100");
+  for (const v of [lo + (hi - lo) / 4, lo + (hi - lo) / 2]) {
+    s.value = v; s.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    const want = ((s.value - lo) / (hi - lo)) * 100, got = parseFloat(s.style.getPropertyValue("--p"));
+    if (Math.abs(got - want) > 0.01) fail(`at ${s.value} of ${lo} to ${hi} the fill is ${got}%, expected ${want}%`);
+  }
+});
 test("Canvas card: a piece runs its own action", () => { tap(canvas([{ type: "text", text: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }]), ".k-text"); called(["scene.turn_on", on("scene.movie")]); });
 test("Canvas card: a piece opens the pop-up designed for it, and its buttons work", async () => {
   tap(canvas([{ type: "button", entity: "light.desk", tap_action: { action: "popup" }, popup: { title: "Desk", pieces: [{ type: "button", entity: "light.hall" }] } }]), ".k-button"); await wait(60);
