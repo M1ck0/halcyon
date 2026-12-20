@@ -187,6 +187,12 @@ test("Modes card: gone while no button is due, back in time", () => {
   if (el.hidden || !same(told, [true])) fail("the card didn't come back");
   tap(el, "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]);
 });
+test("Security card: as tall as its list, so no device is out of sight", () => {
+  const el = card("security", { alarm: "alarm_control_panel.home", entities: ["lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "light.hall", "binary_sensor.window"] });
+  if (el.getGridOptions().rows !== "auto") fail("the card has a fixed height");
+  const box = find(el, ".list").getBoundingClientRect(), out = [...el.shadowRoot.querySelectorAll(".r")].filter((r) => { const b = r.getBoundingClientRect(); return b.right > box.right + 1 || b.bottom > box.bottom + 1; });
+  if (out.length) fail(`${out.length} devices out of sight`);
+});
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
 for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {
