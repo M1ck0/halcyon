@@ -2472,7 +2472,7 @@
       return { schema: [{ name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true, domain: ["scene", "script", "input_boolean", "switch", "automation", "button", "input_button"] } } },
         { name: "entity", selector: { entity: { domain: ["input_select", "select"] } } },
-        { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
+        { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "compact", label: "Slim buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
         { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
         { type: "expandable", name: "", title: "Text on the buttons", icon: "mdi:format-text", schema: [
           { name: "subtitles", selector: { text: { multiline: true } } },
@@ -2481,9 +2481,9 @@
         computeLabel: (s) => ({ title: "Title", entities: "Buttons", entity: "Or a dropdown helper", subtitles: "Line under each button",
           columns: "Buttons per row", style: "Style", options: "Names for the dropdown's options" })[s.name],
         computeHelper: (s) => ({ title: "Optional.", entities: "Scenes, scripts or switches.", entity: "One button for each of its options, the current one lit.",
-          subtitles: "One line per button, in order.", columns: "Empty: all in one row.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
+          subtitles: "One line per button, in order.", columns: "Empty: all in one row, or as many as fit with slim buttons.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
     }
-    getGridOptions() { return { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
+    getGridOptions() { return this._c?.style === "compact" ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
     _deps() { return [this._c.entity, ...ids(this._c.entities), ...(this._c.entities || []).map((x) => x?.when_entity)].filter(Boolean); }
     // after, before: "HH:MM"; after later than before goes past midnight. YAML can read an unquoted 10:00 as 600, which is its minutes
     _mins(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? "")); return typeof t === "number" ? t : m ? +m[1] * 60 + +m[2] : null; }
@@ -2526,7 +2526,10 @@
       if (none) return `<div class="empty muted">${say("modes.not_now")}</div>`;
       if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
       const n = Math.max(1, Math.min(6, num(this._c.columns) || 2)), cols = this._c.columns ? ` cols c${n}" style="--cols:${n}` : "";
+      // compact: slim buttons, two in a row at most on a phone; halcyon-ui.css keeps such a card as tall as they are there
+      const slim = this._c.style === "compact"; this.toggleAttribute("slim", slim);
       if (this._c.style === "chips") return `<div class="row chips">${buttons.join("")}</div>`;
+      if (slim) return `${this._c.title ? `<div class="h disp">${esc(this._c.title)}</div>` : ""}<div class="row slim" style="--few:${this._c.columns ? Math.min(2, n) : 2}; --many:${this._c.columns ? n : "auto-fit"}">${buttons.join("")}</div>`;
       return `${this._c.title ? `<div class="h disp">${esc(this._c.title)}</div>` : ""}<div class="row${cols}">${buttons.join("")}</div>`;
     }
   }
@@ -2553,6 +2556,19 @@
     .row.cols .m.on .bubble { background:none; }
     .m.on .mt small { color:inherit; }
     .m:active { transform:scale(.98); }
+    /* one row in a tall card: the buttons grow to 152px, or to their words, then stay in the middle */
+    .row:not(.cols, .chips, .slim) { grid-template-rows:minmax(84px, 1fr); align-items:center; }
+    .row:not(.cols, .chips, .slim) > .m { height:100%; max-height:152px; min-height:min-content; }
+    /* style: compact. The words get two lines: a name and its line under it, or a long name, which then takes the place of that line */
+    ha-card:has(.slim) { gap:12px; }
+    .row.slim { flex:none; grid-auto-flow:row; grid-template-columns:repeat(var(--many), minmax(min(170px, 100%), 1fr)); gap:8px; overflow:visible; }
+    @container (max-width:560px) { .row.slim { grid-template-columns:repeat(var(--few), minmax(0, 1fr)); } }
+    .slim .m { flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-height:44px; padding:5px 12px; border-radius:calc(14px * var(--halcyon-round, 1)); --mdc-icon-size:20px; }
+    .slim .m:only-child { grid-column:1 / -1; }
+    .slim .bubble, .slim .m.on .bubble { flex:none; width:auto; height:auto; background:none; color:inherit; }
+    .slim .mt { max-height:34px; overflow:hidden; }
+    .slim .mt b { flex:none; font-size:14px; line-height:17px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+    .slim .mt small { flex:none; display:block; font-size:12px; line-height:17px; white-space:nowrap; text-overflow:ellipsis; }
     /* style: chips */
     ha-card:has(.chips) { background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; overflow:visible; }
     .row.chips { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; padding:12px 8px 22px; margin:-12px -8px -22px; scroll-padding-inline:8px; }

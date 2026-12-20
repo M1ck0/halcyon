@@ -172,6 +172,14 @@ const inside = async (type, entities) => {
   return fail("the card inside the page didn't show");
 };
 window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
+test("Modes card: slim buttons, and back to a panel", () => {
+  const el = card("modes", { style: "compact", entities: ["scene.movie", "script.good_night"] }), q = (s) => el.shadowRoot.querySelector(s);
+  if (!el.hasAttribute("slim") || !q(".row.slim")) fail("the buttons aren't slim");
+  if (el.getGridOptions().rows !== "auto") fail("the card doesn't take its buttons' height");
+  tap(el, '[data-e="scene.movie"]'); called(["scene.turn_on", on("scene.movie")]);
+  el.setConfig({ type: "custom:halcyon-modes-card", style: "chips", entities: ["scene.movie"] }); el._paint();
+  if (el.hasAttribute("slim") || q(".row.slim")) fail("the buttons stayed slim");
+});
 test("Page card: a scene in a card inside it runs once", async () => { tap(await inside("modes", ["scene.movie"]), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Page card: a switch in a card inside it toggles once", async () => { tap(await inside("devices", ["switch.kettle"]), "[data-act=toggle]"); called(["switch.toggle", on("switch.kettle")]); });
 

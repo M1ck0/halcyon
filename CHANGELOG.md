@@ -20,6 +20,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Devices card:** `hide` leaves devices out of the list it finds by itself.
 - **Modes card:** show a button only at some times, with `after` and `before`, or while something is in a state, with `when` and `when_entity`, such as "Open all shutters" before 9:00. See [A button only at some times, or in some states](docs/cards/modes.md#a-button-only-at-some-times-or-in-some-states).
 
+- **Modes card:** `style: compact` makes slim buttons with the icon beside the name, so the card takes far less room on a phone. Without it, a row of buttons in a tall card no longer stretches into tall blocks. See [Slim buttons for a phone](docs/cards/modes.md#slim-buttons-for-a-phone).
 - **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
 - **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
 
