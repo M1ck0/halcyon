@@ -725,11 +725,15 @@
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
     ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
-    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", part: "A ready-made block for a device, such as a thermostat dial" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], part: [12, 5] };
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", part: "A ready-made block for a device, such as a thermostat dial" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], part: [12, 5] };
+  // what a ring or stages piece can count: a number, or the time since something started
+  const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
+  const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
+    { from: 100, name: "Done", icon: "mdi:flag-checkered", text: "What happens once it is done." }];
   // which devices fit each kind of piece, for its picker and for a good first pick
   const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
@@ -823,6 +827,7 @@
     .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tabs { display:flex; gap:4px; margin:4px -8px 0; } .tabs button { flex:1; border:0; background:none; min-height:40px; padding:0 6px; cursor:pointer; color:var(--mu); border-radius:8px 8px 0 0; box-shadow:inset 0 0 0 var(--ac); transition:color .15s, box-shadow .15s; }
     .tabs button:hover { color:inherit; } .tabs button[aria-selected="true"] { color:inherit; font-weight:650; box-shadow:inset 0 -2px 0 var(--ac); }
+    .stg { margin:0 0 16px; padding:14px 14px 0; border:1px solid var(--ln); border-radius:14px; } .stg textarea { min-height:72px; }
     .pane { padding:16px 16px 24px; } .f { margin:0 0 16px; } .f > .lab { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
     .f.line { display:flex; align-items:center; gap:12px; min-height:36px; margin-bottom:8px; } .f.line > .lab { flex:1; margin:0; } .f.line + .f:not(.line) { margin-top:16px; }
     .swt { position:relative; width:44px; height:26px; flex:none; border:0; padding:0; border-radius:999px; background:color-mix(in srgb, var(--tx) 24%, transparent); cursor:pointer; transition:background .15s; } .swt::before { content:""; position:absolute; inset:-9px 0; }
@@ -1259,6 +1264,7 @@
       if (kind === "text") p.text = "Your text";
       if (kind === "part") p.part = this._firstPart(e);
       if (kind === "name" && !e) p.text = "Name";
+      if (kind === "stages") p.stages = CV_STAGES.map((x) => ({ ...x }));
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
         if (at) { this._place(c, i, at); this._sel = this._layer(c, i); return; }
@@ -1463,6 +1469,19 @@
       if (t === "icon" || t === "button" || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
       if (t === "slider") { what(F("Direction", S([["", "Across"], ["up", "Up and down"]], p.direction || "", (v) => set({ direction: v || undefined }))));
         what(F("Name and value on it", yesNo("values", true))); }
+      if (t === "ring" || t === "stages") what(...this._countFields(p, i, set));
+      if (t === "ring") {
+        what(F("Name", this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i }))));
+        if (p.since != null) { what(F("Count", S([["", "Up from the start"], ["down", "Down to the goal"]], p.count || "", (v) => set({ count: v || undefined }))));
+          what(F("Seconds", yesNo("seconds", true))); }
+        what(F("Line under it", Object.assign(this._text(p.text, (v) => set({ text: v || undefined }, { panel: false, group: "rtext" + i })), { placeholder: p.since != null ? "How long to go" : "The goal" })));
+        const marks = Object.assign(this._text((Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m.at : m)).join(", "), (v) => {
+          const old = Object.fromEntries((Array.isArray(p.marks) ? p.marks : []).filter(isObj).map((m) => [String(m.at), m]));
+          const list = String(v).split(/[,;\s]+/).map(Number).filter((x) => Number.isFinite(x) && x > 0).map((x) => old[String(x)] || x);
+          set({ marks: list.length ? list : undefined }, { panel: false, group: "marks" + i }); }), { placeholder: "12, 16" });
+        what(F("Marks on the ring, at", marks));
+      }
+      if (t === "stages") what(...this._stageFields(p, i, set));
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       const look = pane("look");
@@ -1472,9 +1491,10 @@
       if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
       if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
+      if (t === "ring") look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined }))));
       if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
       if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
-      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
       if (!["button", "slider", "picture"].includes(t)) {
         look(F("Background", S([["", "None"], ["tile", "Soft box"], ["colour", "A colour"]], p.background === "tile" ? "tile" : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
         if (p.background && p.background !== "tile") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
@@ -1494,6 +1514,40 @@
       more(F("Turn", R("rotate", -45, 45, 1, "°", "Straight")));
       if (taps) pane("tap")(this._tapField(p, set));
       pane("show")(this._showField(p, set));
+    }
+    // what a ring or stages piece counts: a number toward a goal, or the hours since something started
+    _countFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), time = p.since != null, ring = p.type === "ring", out = [];
+      out.push(F("Counts", this._seg([["", "A number"], ["time", "Time since a start"]], time ? "time" : "", (v) => set(v ? { since: p.entity && CV_SINCE.includes(p.entity.split(".")[0]) ? p.entity : "", entity: undefined, min: undefined, ...(ring ? { goal: p.goal ?? 16 } : {}) } : { since: undefined, running: undefined, count: undefined, seconds: undefined }))));
+      const goal = Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "goal" + i }); }), { placeholder: time ? "16" : "The device's highest" });
+      if (time) {
+        out.push(F("Started at", this._entity(p.since || undefined, CV_SINCE, (v) => set({ since: v || "" }), true, "Pick a date and time, or a switch")));
+        out.push(F("Only while this is on", this._entity(p.running, null, (v) => set({ running: v || undefined }))));
+        if (ring) out.push(F("Goal in hours (a number or a helper)", goal));
+      } else {
+        out.push(F("Device", this._entity(p.entity, CV_COUNTS, (v) => set({ entity: v || undefined }))));
+        if (ring) out.push(F("Goal (a number or a helper)", goal));
+        if (ring) out.push(F("Starts at", Object.assign(this._text(p.min == null ? "" : String(p.min), (v) => { const n = Number(v); set({ min: v.trim() === "" ? undefined : Number.isFinite(n) ? n : v }, { panel: false, group: "min" + i }); }), { placeholder: "The device's lowest, or 0" })));
+      }
+      return out;
+    }
+    // a stages piece's list: where each stage starts, and what it says
+    _stageFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), list = Array.isArray(p.stages) ? p.stages : [], out = [];
+      const put = (n, patch, group) => set({ stages: list.map((x, j) => (j === n ? Object.fromEntries(Object.entries({ ...x, ...patch }).filter(([, v]) => v !== undefined && v !== "")) : x)) }, group ? { panel: false, group: group + i + "-" + n } : undefined);
+      list.forEach((x, n) => {
+        const box = document.createElement("div"); box.className = "stg";
+        const from = Object.assign(this._text(x.from == null ? "" : String(x.from), (v) => put(n, { from: v.trim() === "" ? undefined : Number(v) }, "sfrom")), { inputMode: "decimal" });
+        const del = Object.assign(document.createElement("button"), { type: "button", className: "lnk", textContent: "Remove" }); del.onclick = () => set({ stages: list.filter((_, j) => j !== n) });
+        box.append(F(`Stage ${n + 1} starts at`, from, del), F("Name", this._text(x.name, (v) => put(n, { name: v }, "sname"))), F("Icon", this._icon(x.icon, (v) => put(n, { icon: v || undefined }))),
+          F("What it says", this._text(x.text, (v) => put(n, { text: v }, "stext"), true)), F("Source link (https://…)", this._text(x.url, (v) => put(n, { url: v }, "surl"))));
+        out.push(box);
+      });
+      const add = Object.assign(document.createElement("button"), { type: "button", className: "b", innerHTML: '<ha-icon icon="mdi:plus"></ha-icon>Add a stage' });
+      add.onclick = () => { const last = list[list.length - 1]; set({ stages: [...list, { from: last ? num(last.from, 0) + 1 : 0, name: "New stage" }] }); };
+      out.push(F("", add));
+      out.push(F("A note under it", this._text(p.note, (v) => set({ note: v || undefined }, { panel: false, group: "note" + i }))));
+      return out;
     }
     // a picture's own file or address, and how it looks; the background picture has more ways to mix with the card
     _picOwn(p, i, set) {

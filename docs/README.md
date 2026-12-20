@@ -22,6 +22,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
 | Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
+| Show a timer or progress toward a goal, such as a fast, with what each stage means | [Rings and stages](cards/canvas.md#rings-and-stages) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
