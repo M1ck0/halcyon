@@ -860,10 +860,10 @@ test("Canvas card: a field sets a number on Enter, kept inside the helper's rang
   typeIn(el, "450", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 450 })]);
   ha.hass.calls.length = 0; typeIn(el, "5000", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 1000 })]);
 });
-test("Canvas card: a field sets words when you leave it, then runs its enter_action, and can empty itself", () => {
+test("Canvas card: a field sets words when you leave it, then runs its enter_action, and can empty itself", async () => {
   const el = canvas([{ type: "field", entity: "input_text.note", clear: true, enter_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } } }]);
   if (find(el, "input.fi").value !== "") fail("a field that empties itself shows the state");
-  const f = typeIn(el, "Soup"); called(["input_text.set_value", on("input_text.note", { value: "Soup" })], ["script.turn_on", on("script.good_night")]);
+  const f = typeIn(el, "Soup"); await wait(0); called(["input_text.set_value", on("input_text.note", { value: "Soup" })], ["script.turn_on", on("script.good_night")]);
   if (f.value !== "") fail("the box wasn't emptied");
 });
 test("Canvas card: what is typed in a field stays while the card draws again", () => {
