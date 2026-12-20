@@ -17,6 +17,8 @@ entity: media_player.living_room_tv     # a media player
 
 With `group: true` the card lists the speakers that can play in step with this one, such as your other Sonos speakers. The ones in its group have a check. Tap a speaker to add it, tap it again to take it out.
 
+<img src="../screenshots/media-group.webp" width="480" alt="The Media card for the kitchen speaker, with a list under it: the living room plays in its group, the bathroom and the bedroom can join">
+
 ```yaml
 type: custom:halcyon-media-card
 entity: media_player.kitchen

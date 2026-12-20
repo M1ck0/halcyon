@@ -56,9 +56,12 @@ List them under `buttons`:
 
 `done` puts a check on a button, such as a room that was cleaned today. It works on `buttons`, and on a vacuum's [`rooms` and `picks`](kinds-of-device.md#vacuums):
 
+<img src="../screenshots/adaptive-done-dark.webp" width="360" alt="A vacuum panel with a button for each room: the kitchen and the living room have a check, three rooms don't">
+
 ```yaml
 type: custom:halcyon-adaptive-card
 entity: vacuum.robot
+sections: [head, hint, actions, rooms]     # the room buttons only show when rooms is in here
 rooms_title: Clean one room
 rooms:
   - script: script.clean_kitchen

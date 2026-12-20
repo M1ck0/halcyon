@@ -50,6 +50,8 @@ entities:
 
 `before` and `after` show a button at some times of the day, and `when` while something is in a state:
 
+<img src="../screenshots/modes-when.webp" width="640" alt="The same card twice: at 8:30 with Open all shutters and Arm the alarm, at 20:00 with Movie and Arm the alarm">
+
 ```yaml
 type: custom:halcyon-modes-card
 entities:
@@ -76,6 +78,8 @@ style: chips
 ### Slim buttons for a phone
 
 `style: compact` keeps the panel and the title and makes the buttons slim, with the icon beside the name:
+
+<img src="../screenshots/modes-compact.webp" width="360" alt="Slim buttons on a phone, two in a row: Clean the living area, Bedroom and Everything">
 
 ```yaml
 type: custom:halcyon-modes-card

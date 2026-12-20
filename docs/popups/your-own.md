@@ -159,6 +159,8 @@ popups:
 
 Put the stations and playlists you play on a speaker right in its pop-up. One tap plays it there:
 
+<img src="../screenshots/popup-favorites-dark.webp" width="320" alt="A speaker's pop-up with what plays at the top and six favourites under it, four with a picture and two with an icon">
+
 ```yaml
 type: custom:halcyon-media-card
 entity: media_player.move
