@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-one cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -21,6 +21,7 @@ Halcyon has twenty-one cards. Add one from **Add card** by typing "Halcyon", and
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |
+| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs and pictures where you want them |
 | **Music and TV** | | |
 | A player | [Media](media.md) | Artwork, title, progress, controls and volume |
 | Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
@@ -35,7 +36,7 @@ Halcyon has twenty-one cards. Add one from **Add card** by typing "Halcyon", and
 | Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
 | A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |
 
-No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen.
+No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen. Want to choose where everything goes? Build it with [the Canvas card](canvas.md).
 
 <details><summary>Energy, security and more, in all ten themes</summary>
 

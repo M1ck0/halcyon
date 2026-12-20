@@ -6,6 +6,12 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 *A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
+## New: build your own card
+
+<a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
+
+With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [Open the editor](cards/canvas.md#open-the-editor) and start with any device.
+
 ## I want to...
 
 | I want to | Go to |
@@ -13,6 +19,9 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Install Halcyon | [Install](getting-started/install.md) |
 | Get a finished dashboard fast | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
+| Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
+| Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
+| Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |

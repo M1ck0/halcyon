@@ -8578,7 +8578,7 @@
     const c = glanceConf(root);
     c.weather ??= Object.keys(ha.hass.states).find((id) => id.startsWith("weather."));
     // pop-ups left open would keep working, and streaming, behind it
-    document.querySelectorAll("halcyon-popup").forEach((p) => p.shadowRoot?.querySelector("dialog")?.close());
+    cvPops().forEach((p) => p.shadowRoot?.querySelector("dialog")?.close());
     // a dialog covers everything and takes the touch that wakes the screen, so that touch never presses what is under it
     const d = glanceOpen = document.createElement("dialog"), el = document.createElement("halcyon-glance");
     d.className = "halcyon-glance"; d.setAttribute("aria-label", say("glance.label"));
@@ -8659,6 +8659,8 @@
   // colours by name follow the theme; anything else is taken as a CSS colour
   const CV_COLORS = ["accent", "blue", "cyan", "teal", "green", "yellow", "orange", "red", "purple"];
   const cvColor = (v) => { const s = cssVal(v); if (!s) return ""; if (s === "accent") return "var(--halcyon-accent, var(--primary-color))"; return CV_COLORS.includes(s) ? `var(--halcyon-${s})` : s; };
+  // dark or white text on a colour someone picked; "" leaves it to the theme
+  const cvInk = (v) => { let c = cssVal(v); if (CV_COLORS.includes(c)) { const st = getComputedStyle(document.documentElement); c = st.getPropertyValue(`--halcyon-${c}`).trim() || (c === "accent" ? st.getPropertyValue("--primary-color").trim() : ""); } return c && hexOf(c) ? inkFor(c) : ""; };
   const CV_FONTS = { rounded: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif", serif: "ui-serif, Georgia, 'Times New Roman', serif", mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
     narrow: "'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif", hand: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" };
   const CV_FOCUS = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"];
@@ -8682,6 +8684,8 @@
   // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
   const CV_PARTS = [["head", "Name and status"], ["target", "Temperature dial"], ["tiles", "Readings"], ["modes", "Modes"], ["presets", "Presets"], ["speed", "Speed"], ["actions", "Buttons"],
     ["now", "Now playing"], ["remote", "Remote control"], ["apps", "Apps"], ["speakers", "Speakers"], ["chart", "Graph"], ["options", "Settings"], ["alert", "Alerts"], ["status", "Status"], ["hint", "Hint"]];
+  // every open pop-up: a designed one sits inside Home Assistant's own element, where its icons can follow each device's state
+  const cvPops = () => [...document.querySelectorAll("halcyon-popup"), ...(document.querySelector("home-assistant")?.shadowRoot?.querySelectorAll("halcyon-popup") || [])];
   // the title of a piece's own pop-up: the one given, or what the piece itself says
   const cvPopTitle = (p, h) => p?.popup?.title || p?.name || (p?.text && !p.text.includes("{") ? p.text : "") || h?.states?.[p?.entity]?.attributes.friendly_name || "";
   // a starting set of pieces for one device: its name, its reading, a button, a slider and a graph where they fit
@@ -8763,7 +8767,7 @@
       const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
         : (mixed ? `ha-card { background:color-mix(in srgb, ${bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))"} ${100 - clear}%, transparent); -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
           + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
-      const style = (bg && !mixed ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};` : "");
+      const style = (bg && !mixed ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
       // a picture set as the card's background lies under everything, across the whole card
       const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
       // it can fade into the card, be fainter, and take a colour that mixes with it
@@ -8779,7 +8783,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col ? (["button", "slider"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col ? (["button", "slider"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         bgc ? `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
         rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
@@ -8840,8 +8844,8 @@
       const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
       const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
       // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
-      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); document.body.append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
-      if (a.action === "navigate" && this.hasAttribute("in-pop")) document.querySelectorAll("halcyon-popup").forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
+      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); (document.querySelector("home-assistant")?.shadowRoot || document.body).append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
+      if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity });
     }
     _change(ev) {
@@ -8901,15 +8905,15 @@
     .ic.on { color:var(--halcyon-accent, var(--primary-color)); }
     .k-icon[style*="color:"] .ic { color:inherit; }
     .bt { display:flex; align-items:center; gap:10px; width:100%; height:100%; padding:0 12px; box-sizing:border-box; border-radius:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); transition:background .2s, color .2s; }
-    .bt.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .bt.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .bt .bubble { flex:none; display:grid; place-items:center; width:min(40px, 70cqh); height:min(40px, 70cqh); border-radius:50%; background:color-mix(in srgb, currentColor 10%, transparent); --mdc-icon-size:min(22px, 40cqh); }
     .bt .bn { display:flex; flex-direction:column; min-width:0; } .bt b { font-size:calc(min(15px, 30cqh) * var(--k)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .bt small { font-size:calc(min(13px, 24cqh) * var(--k)); opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .sl { position:relative; display:block; width:100%; height:100%; }
     .sl input { -webkit-appearance:none; appearance:none; margin:0; width:100%; height:100%; border-radius:calc(14px * var(--halcyon-round, 1)); cursor:pointer;
       background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 55%, transparent) var(--p, 0%), var(--halcyon-surface-2, rgba(127,127,127,.14)) var(--p, 0%)); }
-    .sl input::-webkit-slider-thumb { -webkit-appearance:none; width:6px; height:60%; border-radius:3px; background:var(--halcyon-on-ink, #fff); box-shadow:0 0 0 1px rgb(0 0 0 / .1); }
-    .sl input::-moz-range-thumb { width:6px; height:60%; border:0; border-radius:3px; background:var(--halcyon-on-ink, #fff); }
+    .sl input::-webkit-slider-thumb { -webkit-appearance:none; width:6px; height:60%; border-radius:3px; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:0 0 0 1px rgb(0 0 0 / .1); }
+    .sl input::-moz-range-thumb { width:6px; height:60%; border:0; border-radius:3px; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .sl input:disabled { cursor:default; }
     .sn, .sv { position:absolute; top:50%; transform:translateY(-50%); pointer-events:none; font-size:calc(min(14px, 36cqh) * var(--k)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; }
     .sn { left:14px; max-width:60%; overflow:hidden; text-overflow:ellipsis; } .sv { right:14px; font-variant-numeric:tabular-nums; }
@@ -8925,9 +8929,11 @@
     .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
     /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
     .pc.onpic:is(.k-name, .k-text, .k-reading, .k-clock):not(.tile) { padding-inline:12px; }
-    .cv.hasbg .pc:not(.k-part, .k-card), .pc.onpic:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .38); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
+    .cv.hasbg .pc:not(.k-part, .k-card), .pc.onpic:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .46); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
     /* where the picture fades into a light card, white text needs a darker edge to stay readable */
     .cv.hasbg.faint .pc:not(.k-part, .k-card) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
+    :is(.cv.hasbg .pc, .pc.onpic) .bt.on { text-shadow:none; }
+    :is(.cv.hasbg .pc, .pc.onpic) .bt:not(.on) .bubble { color:inherit; }
     .k-picture { overflow:hidden; } .cv.hasbg .none { color:#fff; text-shadow:0 1px 3px rgb(0 0 0 / .6); }
     .pic { flex-direction:column; gap:4px; } .pic small { font-size:12px; }
     .pc[style*="--w:"] :is(.tx, .rd .v, .ck .v, .bt b) { font-weight:var(--w) !important; }

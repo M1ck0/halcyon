@@ -204,6 +204,7 @@ For those, press **Show code editor** at the bottom of the form. You can switch 
 
 ## Related
 
+- [Canvas card](../cards/canvas.md): the card you arrange yourself, with a full-screen editor of its own
 - [Style one card](../themes/card-style.md)
 - [Options every card shares](../cards/shared-options.md)
 - If a field doesn't save or the preview doesn't match the page, see [Help](../help/README.md)
