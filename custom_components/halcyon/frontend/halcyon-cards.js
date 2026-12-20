@@ -1057,8 +1057,9 @@
     // every 5 s: the clock and, while a player shows, its progress (the card is only redrawn when something changed)
     connectedCallback() { clearInterval(this._t); this._t = setInterval(() => this._paint(), 5000);
       // at 760px or less the player puts its remote under the picture, taller than the rows a dashboard gives the card
-      this._wo ||= new ResizeObserver(() => this.toggleAttribute("narrow", this.clientWidth > 0 && this.clientWidth <= 760)); this._wo.observe(this); }
-    disconnectedCallback() { this._untext(); clearInterval(this._t); this._wo?.disconnect(); this._unsub?.then((u) => u()).catch(() => {}); this._unsub = this._tplFor = null; }
+      this._wo ||= new ResizeObserver(() => this.toggleAttribute("narrow", this.clientWidth > 0 && this.clientWidth <= 760)); this._wo.observe(this);
+      if (window.matchMedia) { this._mq ||= matchMedia("(max-width:640px)"); this._mq.onchange = () => { if (this._h && this._c?.phone_media) this._redraw(); }; } }
+    disconnectedCallback() { this._untext(); clearInterval(this._t); this._wo?.disconnect(); if (this._mq) this._mq.onchange = null; this._unsub?.then((u) => u()).catch(() => {}); this._unsub = this._tplFor = null; }
     set hass(h) { super.hass = h; this._tpl(); }
     get hass() { return this._h; }
     // a message with {{ }} or {% %} is a template: Home Assistant renders it and sends it again whenever it changes
@@ -1073,7 +1074,7 @@
     _message() { return /\{[{%]/.test(String(this._c.message || "")) ? this._tplOut || "" : this._c.message; }
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
     static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []; }
-    static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now"]; // options it reads that its editor doesn't show
+    static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now", "phone_media"]; // options it reads that its editor doesn't show
     _deps() { const pn = this._c.phone_now || {};
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
         pn.inside, pn.humidity, ...ids(pn.running), ...ids(pn.alerts), ...(pn.alerts || []).map((a) => a?.while?.entity), ...ids(pn.offline), pn.comfort?.climate].filter(Boolean); }
@@ -1088,6 +1089,7 @@
     }
     _playing() {
       if (!this._c.player && !String(this._hxState || "").includes("+player")) return null; // (the editor's preview can show it as the player)
+      if (this._small()) return null;
       // a player can take if: {entity, attribute, state}: it only counts while that holds (an app player that keeps saying
       // "playing" after you leave the app: only while the TV's foreground app is that app)
       return this._players().find((m) => ["playing", "paused", "buffering"].includes(m.state) && m.attributes.media_title) || this._nowItem();
@@ -1214,8 +1216,30 @@
     }
     // up to three players that have something on, with their artwork, then the recent list (a sensor whose attribute
     // recent or items is a list of { title, sub or subtitle, poster or image, at })
+    // phone_media: on a phone, what plays is a short list instead of the whole card
+    _small() { return !!this._c.phone_media && !!window.matchMedia?.("(max-width:640px)").matches; }
+    _active() { return this._players().filter((s) => s && s.attributes.media_title && !["off", "unavailable", "unknown", "standby", "idle"].includes(s.state)).slice(0, 3); }
+    _mrow(id, pic, icon, title, sub, foot) {
+      return `<button class="pr" data-act="more" data-e="${esc(id)}"><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="${esc(icon)}"></ha-icon>`}</span>
+          <span class="px"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(foot)}</small></span></button>`;
+    }
+    _mrows(list) {
+      return list.map((s) => {
+        const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
+        const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
+        const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
+        return this._mrow(s.entity_id, pic, "mdi:play", a.media_title, sub, `${s.state === "playing" ? say("playing") : this._state(s)} · ${this._name(s.entity_id)}`); }).join("");
+    }
+    // phone_media: a row for each player that plays, and for what a TV app plays (the now sensor)
+    _pmedia() {
+      if (!this._small()) return "";
+      const list = this._active(), n = this._nowItem();
+      const app = n && !list.some((s) => s.entity_id === n.tv.entity_id)
+        ? this._mrow(n.tv.entity_id, n.art?.poster || n.app?.logo, n.app?.icon || "mdi:play", n.title, n.sub || n.app?.name, `${n.state === "playing" ? say("playing") : say("paused")} · ${this._name(n.tv.entity_id)}`) : "";
+      return list.length || app ? `<div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${this._mrows(list)}${app}` : "";
+    }
     _panel() {
-      const list = this._players().filter((s) => s && s.attributes.media_title && !["off", "unavailable", "unknown", "standby", "idle"].includes(s.state)).slice(0, 3);
+      const list = this._active();
       const rs = this._s(this._c.recent), rec = (rs?.attributes.recent || rs?.attributes.items || []).filter((x) => x?.title).slice(0, 3 - list.length);
       if (!list.length && !rec.length) return "";
       const ago = (t) => { const m = (Date.now() - new Date(t)) / 6e4; if (!(m >= 0)) return "";
@@ -1227,12 +1251,7 @@
       const recent = rec.map((x, i) => { const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? say("film") : "");
         return `<button class="pr" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
           <span class="px"><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${x.at ? `<small class="pa">${esc(ago(x.at))}</small>` : ""}</span></button>`; }).join("");
-      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${recent && !list.length ? recent : ""}${list.map((s) => {
-        const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
-        const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
-        const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
-        return `<button class="pr" data-act="more" data-e="${esc(s.entity_id)}"><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
-          <span class="px"><b>${esc(a.media_title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(s.state === "playing" ? say("playing") : this._state(s))} · ${esc(this._name(s.entity_id))}</small></span></button>`; }).join("")}</div>`;
+      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${recent && !list.length ? recent : ""}${this._mrows(list)}</div>`;
     }
     // phone_head: on phones, the date and greeting above the card with the theme menu, a bell (bell: a page to open, else
     // the notifications) and your initials (the main menu). Made once and kept, so an open theme menu stays open.
@@ -1278,7 +1297,7 @@
     // phone_now: on phones, while nothing plays, a "now" card in place of the greeting: inside and outside, what runs,
     // what needs a look (alerts below a value, devices offline, repairs, updates) and the recent titles as posters.
     //   phone_now: { inside, humidity, inside_name (shown without humidity), notes: [{ name, icon, value, entity, kind }], comfort: { climate, margin }, running: [entities], alerts: [{ entity, name, below, unit, icon }], offline: [entities] }
-    _pnow() {
+    _pnow(pm) {
       const pn = this._c.phone_now; this.toggleAttribute("pnow", !!pn);
       if (!pn) return "";
       const o = typeof pn === "object" ? pn : {}, w = this._s(this._c.weather);
@@ -1303,13 +1322,13 @@
       return `<div class="pnow"${clip ? ` style="--pn-bg:url('${CLIPS}wx-${clip}.jpg')"` : ""}><div class="pin">
         <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>${say("inside")}</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `${say("humidity")} ${Math.round(hum)}%` : esc(o.inside_name || say("inside"))}</small></button>
           ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wx(w.state))}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("outside")}</small></button>` : ""}</div>
-        <div class="nls">${rows.join("")}</div>${cw}</div></div>`;
+        <div class="nls">${rows.join("")}</div>${pm ? `<div class="pcw pm">${pm}</div>` : ""}${cw}</div></div>`;
     }
     _html() {
       this._phead();
       // np and narrow (set below) let the page grid grow the card while the remote sits under the player
-      const np = this._playing(); this.toggleAttribute("np", !!np); if (np) return this._np(np);
-      const pnow = this._pnow();
+      const np = this._playing(), pm = this._pmedia(); this.toggleAttribute("np", !!np); this.toggleAttribute("pmedia", !!pm); if (np) return this._np(np);
+      const pnow = this._pnow(pm);
       const now = new Date(), h = now.getHours(), lang = this._h.locale?.language || navigator.language;
       const greet = say(`greet.${h < 5 || h >= 22 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}`);
       const name = this._c.name ?? (this._h.user?.name || "").split(" ")[0];
@@ -1322,11 +1341,11 @@
         <button class="chip" ${x.path ? `data-act="nav" data-path="${esc(x.path)}"` : `data-act="more" data-e="${esc(x.entity)}"`}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}
           <span><b>${esc(x.value != null ? this._text(x.value) : ["states", "unit", "precision", "format", "scale", "attribute"].some((k) => x[k] != null) ? ((r) => { const u = String(r.u || "").trim(); return r.v + (!u || /^[°%]/.test(u) ? u : " " + u); })(this._value(this._s(x.entity), x)) : this._state(this._s(x.entity)))}</b><small>${esc(this._name(x.entity, x.name))}</small></span></button>`).join("");
       const img = this._image(h), bg = img ? ` style="background-image:url('${esc(img)}'); background-size:cover; background-position:center"` : "";
-      const panel = this._panel();
+      const panel = pm ? "" : this._panel();
       return `${pnow}<div class="wrap sky ${partOfDay(h)}${img ? " photo" : ""}${panel ? " has-panel" : ""}"><div class="bg"${bg}></div>
         <div class="row"><div class="top"><div class="date muted">${esc(date)}</div>
           ${this._c.clock ? `<h1 class="disp clock">${time}</h1><div class="greet disp">${title}</div>` : `<h1 class="disp">${title}</h1>`}
-          <p>${esc(this._c.message ? this._message() : this._summary())}</p></div>${panel}</div>
+          <p>${esc(this._c.message ? this._message() : this._summary())}</p></div>${panel}</div>${pm ? `<div class="panel pm">${pm}</div>` : ""}
         ${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
     }
   }
@@ -1399,6 +1418,7 @@
     .pr:hover { background:rgba(255,255,255,.1); }
     .pp { flex:none; width:38px; height:56px; border-radius:calc(8px * var(--halcyon-round, 1)); overflow:hidden; background:rgba(255,255,255,.1); display:grid; place-items:center; --mdc-icon-size:18px; }
     .pp img { width:100%; height:100%; object-fit:cover; display:block; }
+    .panel.pm { display:block; width:100%; } .pm .pp { width:46px; height:46px; }
     .px { min-width:0; display:flex; flex-direction:column; gap:1px; }
     .px b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .px small { font-size:12px; color:rgba(255,255,255,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -6031,6 +6051,7 @@
     now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Link to its logo", TXT], ["color", "Colour", TXT]], "name", "id"), "A name and a logo for each app on the TV."],
     phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
     bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],
+    phone_media: ["Short list of what plays on a phone", BOOL, "On a phone, a row for each player that plays, instead of the large player. A tap opens that player."],
     phone_now: ["Phone summary", GROUP("mdi:cellphone-text", [["inside", "Inside temperature", ENT("sensor")], ["humidity", "Inside humidity", ENT("sensor")],
       ["inside_name", "Room name", TXT, "Shown when there is no humidity."],
       ["running", "Devices that count as running", LIST([["entity", "Device", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC]], "name", "entity")],

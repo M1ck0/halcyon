@@ -101,6 +101,17 @@ const slide = (el, part) => {
 test("Light card: the slider calls once, when you let go", () => { slide(card("light", { entity: "light.desk" }), 0.75); called(["light.turn_on", on("light.desk", { brightness_pct: 75 })]); });
 test("Light card: the slider at zero turns it off", () => { slide(card("light", { entity: "light.desk" }), 0); called(["light.turn_off", on("light.desk")]); });
 test("Media card: play or pause", () => { tap(card("media", { entity: "media_player.speaker" }), '[data-svc="media_player.media_play_pause"]'); called(["media_player.media_play_pause", on("media_player.speaker")]); });
+// phone_media: on a phone a row for each player, in place of the large player
+for (const phone of [true, false]) for (const now of [true, false]) test(`Welcome card, phone_media on a ${phone ? "phone" : "computer"}${now ? " with phone_now" : ""}`, () => {
+  const real = window.matchMedia; window.matchMedia = (q) => (q.includes("640") ? { matches: phone } : real(q));
+  try {
+    const el = card("welcome", { weather: "weather.home", media: ["media_player.speaker", "media_player.kitchen"], player: true, phone_media: true, ...(now ? { phone_now: true } : {}) });
+    const rows = [...el.shadowRoot.querySelectorAll(".pm .pr")].map((b) => b.dataset.e), want = phone ? ["media_player.speaker"] : [];
+    if (now && phone && el.shadowRoot.querySelectorAll(".pnow .pm .pr").length !== 1) fail("no row in the now card");
+    if (!same([...new Set(rows)], want)) fail(`rows for ${show(rows)}, expected ${show(want)}`);
+    if (el.hasAttribute("np") === phone) fail(phone ? "the large player shows" : "the large player is missing");
+  } finally { window.matchMedia = real; }
+});
 test("Media card: the volume", () => {
   const vol = find(card("media", { entity: "media_player.speaker" }), "input.vol");
   vol.value = 25; vol.dispatchEvent(new Event("change", { bubbles: true, composed: true }));

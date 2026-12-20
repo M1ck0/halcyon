@@ -51,7 +51,18 @@ image:
 
 ### The card as a player
 
-With `player: true` the card turns into the player while one of the players in `media` plays. On a phone it's a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button.
+With `player: true` the card turns into the player while one of the players in `media` plays. On a phone it's a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button. For a short list on a phone instead, add `phone_media: true`.
+
+### A short list of what's playing on a phone
+
+A phone has no room for the panel on the right. With `phone_media: true` it shows a row for each player that plays, and a tap opens that player. The large player stays on tablets and computers:
+
+```yaml
+type: custom:halcyon-welcome-card
+media: [media_player.living_room_tv, media_player.kitchen]
+player: true                  # the large player, on a tablet or a computer
+phone_media: true             # on a phone, a short list instead
+```
 
 ## All options
 
@@ -77,6 +88,7 @@ With `player: true` the card turns into the player while one of the players in `
 | `phone_head` | true/false | On a phone, the card starts with the page's date, greeting and buttons. See [Phones](../dashboards/phones.md#the-welcome-card-on-a-phone) |
 | `bell` | a page's address | Where the bell in that header goes, such as `/config/repairs`. Empty: notifications |
 | `phone_now` | options of its own | On a phone, a "now" card in place of the greeting while nothing plays. See [Phones](../dashboards/phones.md#the-welcome-card-on-a-phone) |
+| `phone_media` | true/false | On a phone, a row for each player that plays, up to three, instead of the large player. With `phone_now` they go in the "now" card |
 | `locale` | a language, such as `en-GB` | For days and times. Empty: your profile's language |
 
 It also takes the [options every card shares](shared-options.md).
