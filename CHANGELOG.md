@@ -10,13 +10,21 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.
 
+- **Turn off the restyled pages for everyone.** If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** in the [integration's options](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone). The themes and cards stay.
+
 ### Fixed
+
+- **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.
 
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 - **Page card:** tapping a device in a card under `more:`, or in the main card or side panel, no longer throws "this._more is not a function" in the browser console. The page card also stops acting on taps that belong to the cards inside it, so a scene, script or button among them runs once instead of twice, and a link opens one tab.
 - **Adaptive card and vacuum pop-up:** the browser console no longer says the card doesn't know `picks` or the other vacuum options (`parts`, `water`, `mop`, `room`, `duration`, `suction_names`, `picks_title`, `picks_run`) and `auto`. They always worked; only the warning was wrong.
 - **Docs:** `picks_title` on the vacuum pop-up, and `secondary` for a line under one button on the Modes card, are now documented.
+
+### Changed
+
+- **Less work for wall tablets and old phones.** Cards off the screen no longer redraw each time a device changes; they catch up just before you scroll to them. The weather video loads and plays only while its card is near the screen, and isn't downloaded at all with "reduce motion" on.
 
 ## 1.7.0 (2026-12-19)
 

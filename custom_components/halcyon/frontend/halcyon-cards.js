@@ -310,6 +310,16 @@
   // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
   const inPicker = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.localName === "hui-card-picker") return true; n = n.parentNode || n.host; } return false; };
   const inPreview = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.classList?.contains("element-preview")) return true; n = n.parentNode || n.host; } return false; };
+  // Cards more than a little off the screen wait with redrawing, and catch up just before they scroll into view, so a long
+  // dashboard costs a slow tablet only what it shows. The first draw never waits, so every card has its final size at once.
+  const NEAR = window.IntersectionObserver && new IntersectionObserver((es) => {
+    for (const { target: el, isIntersecting } of es) {
+      if (!el.isConnected) continue; // taken off the page, such as another view's cards: that says nothing about its place
+      el._far = !isIntersecting;
+      if (isIntersecting && el._late) { el._late = false; el._paint(); }
+      el._near?.(isIntersecting);
+    }
+  }, { rootMargin: "200px", scrollMargin: "200px" });
   class HalcyonCard extends HTMLElement {
     // The card's editor (Edit card): its form, through halcyon-card-editor, which copes with settings richer than the form
     static getConfigElement() { if (!this.getConfigForm) return undefined; const e = document.createElement("halcyon-card-editor"); e.card = this; return e; } // no form: YAML only
@@ -317,6 +327,8 @@
       super();
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
+      const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
+      this._paint = () => { if (this._far && this._sig != null) this._late = true; else paint.call(this); };
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
       this.addEventListener("click", (ev) => this._editPick(ev), true);
@@ -344,6 +356,7 @@
       // placed in the edit dialog's preview (a frame later, once it is on the page): its parts can be clicked to edit them
       if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk);
         if (this._intro && inPicker(this)) { this._picker = true; this._sig = null; this._paint(); } } });
+      if (!this._watched) { this._watched = true; NEAR?.observe(this); }
       this._realH = hass;
       this._h = this._hxState ? pretend(hass, this._hxState) : hass;
       if (WAIT.size || this._waiting) this._settle();
@@ -929,7 +942,8 @@
       :host([phead]) .wrap.sky .date, :host([phead]) .wrap.sky h1 { display:none; }
       :host([pnow]) .wrap.sky { display:none; } :host([pnow]) .pnow { display:block; }
     }
-    .pnow { display:none; position:relative; overflow:hidden; color:#eef1f7; border-radius:inherit;
+    /* min-height: the "now" card fills a card that is taller than it, such as one in a fixed-height grid row */
+    .pnow { display:none; position:relative; overflow:hidden; color:#eef1f7; border-radius:inherit; min-height:100%; box-sizing:border-box;
       background:linear-gradient(180deg, rgba(13,16,22,.35) 0%, rgba(13,16,22,.7) 100%), var(--pn-bg, none) center / cover, #121620; }
     .pin { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:16px; }
     .pts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -1078,13 +1092,17 @@
     _check(c) { if (!c.entity) throw new Error("Pick a weather entity"); }
     getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 2 }; }
     getCardSize() { return 5; }
-    connectedCallback() { this._sub(); this._vid?.play().catch(() => {}); }
+    connectedCallback() { this._sub(); this._film(); }
+    _near() { this._film(); }
     disconnectedCallback() { this._untext(); for (const k of ["_unsub", "_unsubH"]) { this[k]?.then((u) => u()).catch(() => {}); this[k] = null; } }
     set hass(h) { super.hass = h; if (!this._unsub && this.isConnected) this._sub(); }
     // The card is redrawn when the weather changes. The video element is kept and moved into the new card in the
     // same step, so it plays on without restarting; a new one is made only when the clip itself changes.
-    _paint() {
-      super._paint();
+    _paint() { super._paint(); this._film(); }
+    // The clip only loads and plays while the card is on the screen or close to it, and never with "reduce motion" on:
+    // the still picture behind it shows then
+    _film() {
+      if ((NEAR && this._far !== false) || matchMedia("(prefers-reduced-motion: reduce)").matches) { this._vid?.pause(); return; }
       const bg = this.shadowRoot.querySelector(".bg[data-clip]");
       if (!bg) return;
       let v = this._vid;
