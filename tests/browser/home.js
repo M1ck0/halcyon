@@ -55,7 +55,7 @@ export function home() {
   const all = states(), calls = [];
   return {
     states: all, calls, language: "en", locale: { language: "en", number_format: "language", time_format: "24" }, themes: { darkMode: false },
-    user: { name: "Ana", is_admin: true }, config: { unit_system: { temperature: "°C", length: "km" }, components: [], time_zone: "UTC" },
+    user: { id: "ana", name: "Ana", is_admin: true }, config: { unit_system: { temperature: "°C", length: "km" }, components: [], time_zone: "UTC" },
     areas: {}, devices: {}, services: {}, panels: {},
     entities: Object.fromEntries(Object.keys(all).map((id) => [id, { entity_id: id, platform: PLATFORM[id] || "demo" }])),
     formatEntityState: (s) => s.state, formatEntityAttributeValue: (s, k) => String(s.attributes[k]), formatEntityName: (s) => s.attributes.friendly_name,

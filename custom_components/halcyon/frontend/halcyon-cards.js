@@ -672,6 +672,98 @@
       console.warn(`Halcyon: ${cardName(tag)} doesn't know the option "${key}". Did you mean "${guess}"?`);
     }
   };
+  // ---------- Conditions on items: visibility: [...] on an item of any of a card's lists (a button, a mode, a row, a tile,
+  // a block of the Adaptive card) shows it only while every condition holds. They are Home Assistant's own visibility
+  // conditions, as on a whole card: state, numeric_state, time, screen, user, location, and, or, not, plus template.
+  // One addition: in numeric_state an attribute that is a list (group_members) counts as how many it holds.
+  const isObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
+  // the Adaptive card's blocks by name: each is a name, or { part, visibility }
+  const partNames = (l) => (Array.isArray(l) ? l : []).map((x) => (isObj(x) ? x.part : x)).filter((x) => typeof x === "string" && x);
+  const conds = (c) => (c == null ? [] : Array.isArray(c) ? c : [c]).filter(isObj);
+  const isId = (v) => typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v);
+  // true for what Home Assistant's template condition takes as true: true, yes, on, enable, or a number other than 0
+  const truthy = (v) => { v = String(v ?? "").trim().toLowerCase(); return ["true", "yes", "on", "enable"].includes(v) || (v !== "" && Number.isFinite(+v) && +v !== 0); };
+  // "HH:MM" or "HH:MM:SS" as seconds in the day; YAML reads an unquoted 10:00 as 600, its minutes
+  const daySecs = (t) => { if (typeof t === "number") return t * 60; const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(t ?? "").trim()); return m ? +m[1] * 3600 + +m[2] * 60 + +(m[3] || 0) : null; };
+  // the time and weekday now, in the time zone Home Assistant's own conditions use: the server's when the profile says so
+  const clockNow = (h) => {
+    const tz = h?.locale?.time_zone === "server" ? h?.config?.time_zone : undefined;
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return { secs: +p.hour % 24 * 3600 + +p.minute * 60 + +p.second, day: p.weekday.slice(0, 3).toLowerCase() };
+    } catch { const d = new Date(); return { secs: d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), day: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][d.getDay()] }; }
+  };
+  // whether every condition holds. ctx: { h (hass), own (the item's entity, for a condition without one), tpl (renders a
+  // template: its last answer), mq (a screen query: whether it matches) }
+  const meets = (list, ctx) => conds(list).every((c) => meet(c, ctx));
+  const meet = (c, ctx) => {
+    const h = ctx.h, st = (id) => (id ? h?.states?.[id] : undefined), sub = conds(c.conditions);
+    const value = (v) => (isId(v) ? st(v)?.state : undefined);
+    switch (c.condition) {
+      case "and": return meets(sub, ctx);
+      case "or": return !c.conditions || sub.some((x) => meet(x, ctx));
+      case "not": return !c.conditions || !sub.some((x) => meet(x, ctx));
+      case "user": return !!(h?.user?.id && [].concat(c.users || []).includes(h.user.id));
+      case "screen": return !!c.media_query && ctx.mq(String(c.media_query));
+      case "template": return truthy(ctx.tpl(String(c.value_template ?? c.template ?? "")));
+      case "time": {
+        const now = clockNow(h), days = [].concat(c.weekdays || []).map((x) => String(x).slice(0, 3).toLowerCase());
+        if (days.length && !days.includes(now.day)) return false;
+        const a = daySecs(c.after), b = daySecs(c.before), n = now.secs;
+        if (a != null && b != null) return b < a ? n >= a || n <= b : n >= a && n <= b;
+        return (a == null || n >= a) && (b == null || n <= b);
+      }
+      case "location": {
+        const me = Object.values(h?.states || {}).find((s) => s.entity_id?.startsWith("person.") && s.attributes?.user_id === h?.user?.id);
+        if (!me) return false;
+        return [].concat(c.locations || []).includes(me.state) || (c.away === true && me.state === "not_home");
+      }
+      case "numeric_state": {
+        const s = st(c.entity_id || c.entity || ctx.own); let v = c.attribute ? s?.attributes?.[c.attribute] : s?.state;
+        if (Array.isArray(v)) v = v.length;
+        if (v == null || (typeof v === "string" && !v.trim())) return false;
+        const n = Number(v), lo = Number(value(c.above) ?? c.above), hi = Number(value(c.below) ?? c.below);
+        if (Number.isNaN(n)) return false;
+        return (c.above == null || Number.isNaN(lo) || lo < n) && (c.below == null || Number.isNaN(hi) || hi > n);
+      }
+      default: { // state, and the older { entity, state } without a condition
+        const s = st(c.entity_id || c.entity || ctx.own), want = c.state ?? c.state_not;
+        if (want === undefined) return false;
+        const a = c.attribute ? s?.attributes?.[c.attribute] : undefined;
+        const now = !s ? "unknown" : c.attribute ? (a == null ? "unknown" : String(a)) : s.state;
+        const all = [].concat(want).flatMap((v) => [String(v), value(v)]).filter((v) => v !== undefined);
+        return c.state != null ? all.includes(now) : !all.includes(now);
+      }
+    }
+  };
+  // whether a config has any item with conditions (the card's own visibility, which Home Assistant handles, doesn't count)
+  const hasVis = (v, top = true) => Array.isArray(v) ? v.some((x) => (isObj(x) && x.visibility != null) || hasVis(x, false))
+    : isObj(v) ? Object.entries(v).some(([k, x]) => !(top && k === "visibility") && hasVis(x, false)) : false;
+  // the config without the items whose conditions fail; parts that lose nothing stay the same objects. keep(x) decides
+  const prune = (v, keep, top = true) => {
+    if (Array.isArray(v)) {
+      let changed = false; const out = [];
+      for (const x of v) {
+        if (isObj(x) && x.visibility != null && !keep(x)) { changed = true; continue; }
+        const y = prune(x, keep, false); if (y !== x) changed = true; out.push(y);
+      }
+      return changed ? out : v;
+    }
+    if (!isObj(v)) return v;
+    let out = v;
+    for (const [k, x] of Object.entries(v)) {
+      if (top && k === "visibility") continue;
+      const y = prune(x, keep, false); if (y !== x) { if (out === v) out = { ...v }; out[k] = y; }
+    }
+    return out;
+  };
+  // cards with a time condition look again every 20 s (only a card whose items change draws anything)
+  const TIMED = new Set();
+  const timed = (el) => {
+    TIMED.add(el);
+    TIMED.t ||= setInterval(() => { for (const x of TIMED) { if (!x.isConnected) TIMED.delete(x); else x._paint(); } }, 20000);
+    TIMED.t.unref?.(); // (in Node, where the docs are checked, it doesn't keep the process running)
+  };
   // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
   const inPicker = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.localName === "hui-card-picker") return true; n = n.parentNode || n.host; } return false; };
   const inPreview = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.classList?.contains("element-preview")) return true; n = n.parentNode || n.host; } return false; };
@@ -713,6 +805,9 @@
       this._check?.(config);
       checkConfig(this.constructor, this.localName, config);
       this._c = { ...config };
+      // items with conditions (visibility:) are taken out of this._c's lists while they fail; see _shown
+      this._given = config; this._vis = hasVis(config); this._visKey = null;
+      if (this._vis && JSON.stringify(config).includes('"time"')) timed(this);
       for (const [k, v] of Object.entries(config.popups || {})) if (v && typeof v === "object") POPUP_OPTS.set(k, v);
       for (const x of Array.isArray(config.entities) ? config.entities : []) if (x?.entity && x.popup && typeof x.popup === "object") POPUP_OPTS.set(x.entity, x.popup);
       this._sig = null;
@@ -726,7 +821,7 @@
         queueMicrotask(() => { for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { if (n._hxState && this._hxState === undefined) this.hxState = n._hxState; break; } n = n.parentNode || n.host; } });
       }
       // placed in the edit dialog's preview (a frame later, once it is on the page): its parts can be clicked to edit them
-      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk); if (this._pk) this._dragTip();
+      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk); if (this._pk) { this._dragTip(); if (this._vis) this._redraw(); }
         if (this._intro && inPicker(this)) { this._picker = true; this._sig = null; this._paint(); } } });
       if (!this._watched) { this._watched = true; NEAR?.observe(this); }
       this._realH = hass;
@@ -933,9 +1028,28 @@
     }
     _deps() { return []; }
     _extra() { return ""; }
+    // Items with visibility: [...] (see meets): this._c's lists without the ones whose conditions fail, worked out on every
+    // draw from the config as given (this._given). The editor's preview shows every item, so each can still be picked and
+    // dragged, as Home Assistant shows a hidden card while you edit. Returns what showed, so a change draws the card again
+    _shown() {
+      if (!this._vis || !this._given) return "";
+      const all = this._pk ?? inPreview(this), got = [];
+      const ctx = { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q) };
+      const keep = (x) => { if (all) return true; ctx.own = typeof x.entity === "string" ? x.entity : undefined; const ok = meets(x.visibility, ctx); got.push(ok ? 1 : 0); return ok; };
+      const out = prune(this._given, keep), key = all ? "all" : got.join("");
+      if (key !== this._visKey) { this._visKey = key; for (const k of Object.keys(this._given)) if (k !== "visibility" && hasVis(this._given[k], false)) this._c[k] = out[k]; }
+      return key;
+    }
+    // whether a screen condition's media query matches; a change draws the card again
+    _mq(q) {
+      this._mqs ||= new Map();
+      let m = this._mqs.get(q);
+      if (!m) { try { m = window.matchMedia(q); m.addEventListener?.("change", () => this._redraw()); } catch { m = { matches: false }; } this._mqs.set(q, m); }
+      return m.matches;
+    }
     _paint() {
       if (!this._h || !this._c) return;
-      const sig = this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
+      const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
         + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
       this._sig = sig;
@@ -2705,7 +2819,8 @@
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
           return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
-      const none = !buttons.length && ids(this._c.entities).length > 0;
+      // (also when visibility took them all out: this._given has them all)
+      const none = !buttons.length && ids(this._given?.entities ?? this._c.entities).length > 0;
       this._away(none && !this._pv && !this._pk && !inPreview(this));
       if (none) return `<div class="empty muted">${say("modes.not_now")}</div>`;
       if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
@@ -3228,7 +3343,7 @@
       const box = this.shadowRoot.querySelector(".mp");
       // the map stays where it is; only the words around it are drawn again
       if (!box || this._drawnFor !== this._c) { this._drawnFor = this._c; this._sig = null; super._paint(); }
-      else { const sig = this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
+      else { const sig = this._shown() + "|" + this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
         if (sig !== this._psig) { this._psig = sig; const [hd, sd] = this._parts(); box.querySelector(".hd").innerHTML = hd; box.querySelector(".sd").innerHTML = sd; } }
       this._mount();
     }
@@ -4441,7 +4556,7 @@
       const meant = (x) => (x.main ? "main" : x.place), at = (x) => (x.main ? "main" : L[x.id] || meant(x));
       // why an entity isn't where it was meant to go
       const why = (x) => { const m = meant(x), a = at(x); if (m === a || a === "hidden" || m === "hidden") return "";
-        const want = (c.sections || []).length ? c.sections : null, blk = { tile: "tiles", row: "options", alert: "alert", status: "status", profile: "profile" }[m];
+        const want = (c.sections || []).length ? partNames(c.sections) : null, blk = { tile: "tiles", row: "options", alert: "alert", status: "status", profile: "profile" }[m];
         if (a === "pin") return "Pinned on your picture, so it isn't repeated.";
         if (want && blk && !want.includes(blk)) return `Blocks leaves out ${GROUP[m]}, so it's ${a === "more" ? "under More" : "not shown"}.`;
         if (m === "tile" && a === "more") return "No room for another tile, so it's under More.";
@@ -4466,7 +4581,7 @@
     }
     static editorNeeds(c, h) {
       const out = [], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
-      if (c.pihole || (Array.isArray(c.sections) && c.sections.some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
+      if (c.pihole || (Array.isArray(c.sections) && partNames(c.sections).some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
         out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The numbers, chart and lists need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
       if (dom !== "media_player" && dom !== "remote") return out;
       const card = Object.create(AdaptiveCard.prototype); card._h = h; card._c = { ...c, entity: main }; card._kin = () => P.list.filter((x) => x.place !== "hidden").map((x) => x.id);
@@ -5140,13 +5255,15 @@
       // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
       const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
       if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
-      let want = this._c.sections?.length ? this._c.sections : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
+      // sections given (a block can be { part, visibility }, and is left out while its conditions fail), or the usual ones
+      const given = !!(this._given?.sections ?? this._c.sections)?.length;
+      let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
       // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
-      if (!this._c.sections?.length) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
+      if (!given) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
       // favourites go under what plays, or first among your own blocks on a device without a player
-      if (!this._c.sections?.length && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
+      if (!given && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
       // title: the name as a heading, with an On / Off pill that switches it
       const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
@@ -6328,16 +6445,16 @@
     buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["tap_action", "What it does", { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url"] } }],
       ["when", "Only while it is", { text: { multiple: true } }, "Such as cleaning, or docked and idle. Empty: always."], ["when_entity", "Check this device", ENT(), "Empty: the card's entity."],
       ["done", "Done mark", { object: { fields: { entity: { label: "Device or reading", selector: ENT() }, state: { label: "While it is", selector: TXT } } } }],
-      ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ]], "name", "action"),
+      ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "action"),
     bars: LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["min", "Lowest", NUM], ["max", "Highest", NUM], ["warn_below", "Warn below", NUM], ["warn_above", "Warn above", NUM],
-      ["color", "Colour", TXT], ["unit", "Unit", TXT]], "name", "entity"),
+      ["color", "Colour", TXT], ["unit", "Unit", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     alerts: LIST([["entity", "Device or reading", ENT()], ["state", "While it is", TXT], ["above", "When above", NUM], ["below", "When below", NUM], ["title", "Title", TXT], ["text", "Text", TXT],
-      ["icon", "Icon", IC], ["color", "Colour", TXT]], "title", "entity"),
-    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT]], "name", "entity"),
+      ["icon", "Icon", IC], ["color", "Colour", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "title", "entity"),
+    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     lists: LIST([["source", "From", SEL(["sensor", "A sensor's attribute"], ["pihole", "Pi-hole"])], ["entity", "Reading", ENT()], ["attribute", "Which detail of it", TXT],
-      ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT]], "title", "entity"),
+      ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "title", "entity"),
     groups: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["text", "Line under the name", TXT], ["text_entity", "Value for {value}", ENT()],
-      ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ]], "name", "entity"),
+      ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     ok: GROUP("mdi:check-circle-outline", [["title", "Title", TXT, "Empty: All good."], ["text", "Text", TXT], ["icon", "Icon", IC], ["color", "Colour", TXT]]),
   };
   const OPT = {
@@ -6550,7 +6667,9 @@
       // parts of the Adaptive card: their new order, from the preview of this very card (a stack can hold two)
       if (d?.order) {
         if (!this._c || d.card !== landKey(this._c)) return;
-        this._c = { ...this._c, [d.key]: d.order };
+        // a block given as { part, visibility } keeps them
+        const was = Array.isArray(this._c[d.key]) ? this._c[d.key] : [];
+        this._c = { ...this._c, [d.key]: d.order.map((n) => was.find((x) => isObj(x) && x.part === n) || n) };
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
         this._render(); return;
       }
@@ -7618,7 +7737,7 @@
       if (!this._h || !this._c) return;
       const box = this.shadowRoot.querySelector(".pg");
       if (!box || this._drawnFor !== this._c) { this._drawnFor = this._c; this._sig = null; super._paint(); }
-      else { const sig = this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
+      else { const sig = this._shown() + "|" + this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
         if (sig !== this._psig) { this._psig = sig; box.querySelector(".hd").innerHTML = this._head(); } }
       this._mount();
     }

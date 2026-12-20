@@ -46,6 +46,7 @@ List them under `buttons`:
 | `tap_action` | an action | What it does, with the same settings as in Home Assistant. Without a target, it works on the card's entity |
 | `when` | list of states | Shows the button only while the entity is in one of them |
 | `when_entity` | entity | Reads the state of another entity in place of the card's |
+| `visibility` | conditions | Shows the button only while Home Assistant's own conditions hold, such as a time or a reading above a number. See [Show an item only sometimes](../cards/shared-options.md#show-an-item-only-sometimes) |
 | `lit` | `{ entity, state }` | Lights the button while that entity is in that state |
 | `done` | `{ entity, state }` | Puts a check on the button while that entity is in that state. Without `state`: while it's on. See [A check for what's done](#a-check-for-whats-done) |
 | `action`, `data`, `entity` | | The older way to name an action. It still works |
