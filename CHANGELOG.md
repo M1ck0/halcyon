@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Date and time fields in pop-ups and forms** (such as an `input_datetime`, "Fasting started"): the hour, minute and AM/PM tiles overlapped, a stray underline showed under the colon and the AM/PM tile was cut off. The date and the time are now one even row of tiles, 56 px tall, in every theme, light and dark. On a phone the time takes its own full-width row under the date.
 - **Canvas card, and every slider that doesn't run from 0 to 100:** while you drag a slider, the coloured fill now follows the handle. Before, a slider such as a fasting goal of 12 to 72 hours, or a thermostat from 7 to 30 degrees, drew the fill at the raw number (31 hours showed 31 per cent), so it seemed to lag behind your pointer and jumped to the right place when you let go.
 
 ## 1.8.1 (2026-12-20)
