@@ -133,6 +133,41 @@ popups:
 
 [Your own pop-ups](../popups/your-own.md) has the rest.
 
+### Hold a tile
+
+`hold_action` runs when you hold a tile for half a second, while a tap keeps opening the device's pop-up. It takes the same actions as Home Assistant's own cards. Here a hold on the coffee machine asks when it should turn on:
+
+```yaml
+type: custom:halcyon-devices-card
+entities:
+  - entity: switch.coffee_machine
+    name: Coffee machine
+    icon: mdi:coffee-maker
+    hold_action:
+      action: fire-dom-event
+      halcyon_popup: input_datetime.coffee_on_at     # a time helper of your own
+      halcyon_popup_options:
+        name: Coffee at
+        icon: mdi:coffee
+        sections: [head, buttons]
+        buttons_title: Turn on at
+        buttons:
+          - name: "6:30"
+            lit: {entity: input_datetime.coffee_on_at, state: "06:30:00"}
+            tap_action: {action: perform-action, perform_action: input_datetime.set_datetime, data: {time: "06:30:00"}}
+          - name: "7:30"
+            lit: {entity: input_datetime.coffee_on_at, state: "07:30:00"}
+            tap_action: {action: perform-action, perform_action: input_datetime.set_datetime, data: {time: "07:30:00"}}
+  - light.kitchen
+hold_action: {action: toggle}        # every other tile: a hold turns it on or off
+```
+
+- The time helper only keeps the time. An automation with a time trigger on `input_datetime.coffee_on_at` turns the machine on.
+- **Open the pop-up on the helper, not on the machine.** `halcyon_popup_options` count for that entity on the whole page, so on the machine they would change what a tap opens too.
+- `hold_action` on a device goes before the card's. `{action: none}` leaves the card's out for that device.
+- An action without a target works on the device you hold.
+- Moving your finger, as when you scroll, calls the hold off. A keyboard has no hold.
+
 ### Set its height
 
 The card grows with its tiles. Beside the thermostat in the Home layout, both are seven rows high: open the **Layout** tab and set the height to 7, or add `rows: 7` under `grid_options`.
@@ -151,6 +186,7 @@ The card grows with its tiles. Beside the thermostat in the Home layout, both ar
 | `rows` | number | How many rows show before a **Show all** button. `0` shows every tile |
 | `tabs` | `true`, `false` or `phone` | A tab for each room. `phone` shows them only on screens up to 640 px wide. Write `false`, not `never` |
 | `search` | true/false | A search field in the header |
+| `hold_action` | an action | What holding a tile does, for every tile without its own. See [Hold a tile](#hold-a-tile) |
 | `colors` | true/false | Left out, a tile that's on takes a colour for its kind (teal for climate, green for fans, blue for vacuums). `false` gives every tile the theme's accent, as in the picture |
 
 To pick a colour for a kind of device or for one tile, see [Colours for each kind and each device](../themes/card-style.md#colours-for-each-kind-and-each-device).
@@ -170,6 +206,7 @@ It also takes the [options every card shares](shared-options.md).
 | `busy_color` | The tile's colour while `status` says something, such as `linear-gradient(160deg, #697b90 0%, #3f5a78 100%)`. Left out, a busy tile takes the colour of its kind. Themes with a styled look (Glass, Mono, Tactile and the others) use their own art colour instead |
 | `looks` | A list of `{ status, entity, attribute, state, icon, color }`. The first that fits sets the tile's icon and busy colour: `status` matches the start of the status line (such as `Paused`), `state` a state or attribute value (a list works too). For example a pause icon while paused, each app's icon while it plays, or purple while the vacuum goes home |
 | `alert` | `{ entity, state }`: while that entity is in that state and `status` says something, the tile takes the warning colour. The ad-blocking tile above turns orange when blocking is paused |
+| `hold_action` | What holding this tile does. See [Hold a tile](#hold-a-tile) |
 | `popup` | The options of this device's own pop-up. See [Your own pop-ups](../popups/your-own.md) |
 
 A climate device that is on adds its set point to the line by itself, as in "Heat · 28° · Living room".
