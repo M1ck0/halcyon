@@ -49,6 +49,39 @@ strategy:
 
 The blocks are `welcome`, `devices`, `modes`, `rooms`, `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy` and `agenda`. A normal card works as a block too.
 
+## Leave out a device, with or without YAML
+
+List it under `hide`, or give it a label in Home Assistant, which also works for things you add later:
+
+1. Open the entity, the device or the area under **Settings**, and edit it.
+2. Under **Labels**, add one named `halcyon-hide`.
+3. Refresh the dashboard.
+
+A label on a device leaves out all its entities, and one on an area leaves out the whole room. It counts on both ready-made dashboards, not on cards you place yourself.
+
+## Change one room
+
+`rooms` sets what a room's card shows, by the room's name:
+
+```yaml
+strategy:
+  type: custom:halcyon
+  rooms:
+    Kitchen:
+      first: [light.kitchen_table, switch.coffee]   # these first, then the rest
+      cards:                                        # your own, right after the room's card
+        - type: tile
+          entity: sensor.fridge_temperature
+    Bedroom:
+      icon: mdi:bed-king-outline                    # any option of the Room card
+```
+
+A room shows up to six devices, or as many as you list under `first`. A device there can come from another room, and can be written as `{ entity: light.kitchen_table, name: Table }`. The Home layout has no room cards of its own, so this counts there only once you add the `rooms` block under `sections`.
+
+## What it finds by itself
+
+Besides lights, switches and the like: garage doors and gates, with the locks, doors and windows on the Security card, and a temperature, humidity, CO2 and radon reading. Radon is known by its unit, Bq/m³ or pCi/L.
+
 ## All options
 
 | Option | Takes | What it does |
@@ -57,7 +90,8 @@ The blocks are `welcome`, `devices`, `modes`, `rooms`, `weather`, `climate`, `me
 | `title` | text | For the browser tab and the sidebar |
 | `columns` | 2 to 4 | Columns on a wide screen |
 | `areas` | list of area names | Only these rooms, in this order |
-| `hide` | list of entities | Leaves these out |
+| `hide` | list of entities | Leaves these out. So does the [label](#leave-out-a-device-with-or-without-yaml) `halcyon-hide` |
+| `rooms` | options by room name | `first`: these devices first. `cards`: your own cards after the room's. Anything else goes to its [Room card](../cards/room.md). See [Change one room](#change-one-room) |
 | `cards` | options by block name | Added to the cards it makes, such as `welcome: { clock: true }` |
 | `sections` | list | Your own arrangement: each has `blocks`, and optionally a `heading` and a `span` (how many columns wide) |
 | `extra` | list of cards | More cards at the end, of any kind |
