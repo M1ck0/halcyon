@@ -187,6 +187,24 @@ for (const id of ["lock.front_door", "lock.back_door", "cover.blinds", "valve.ga
     if (problems.length) fail(problems.join("\n"));
   });
 
+// ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
+const LOCKS = Array.from({ length: 8 }, (_, i) => `lock.door_${i + 1}`), GARAGE = { "cover.garage": "garage", "cover.gate": "gate" };
+async function watched(strategy, locks, covers) {
+  const hass = home(), add = (id, device_class) => { hass.states[id] = { ...hass.states["lock.front_door"], entity_id: id, attributes: { friendly_name: id, device_class } }; };
+  for (const id of ["lock.front_door", "lock.back_door", "binary_sensor.window"]) delete hass.states[id];
+  locks.forEach((id) => add(id)); Object.entries(covers).forEach(([id, kind]) => add(id, kind));
+  const all = [], look = (x) => { if (x?.type === "custom:halcyon-security-card") all.push(x); if (x && typeof x === "object") Object.values(x).forEach(look); };
+  look(await customElements.get(`ll-strategy-dashboard-${strategy}`).generate({}, hass));
+  return all.length === 1 ? all[0].entities : fail(`${all.length} Security cards`);
+}
+for (const strategy of ["halcyon", "halcyon-home"]) for (const [what, locks, covers, want] of [
+  ["eight locks leave room for the garage door and the gate", LOCKS, GARAGE, [...LOCKS.slice(0, 4), "cover.garage", "cover.gate"]],
+  ["a garage door sensor counts too", LOCKS, { "binary_sensor.garage": "garage_door" }, [...LOCKS.slice(0, 5), "binary_sensor.garage"]],
+  ["many garage doors leave room for three locks", LOCKS, { "cover.a": "garage", "cover.b": "garage", "cover.c": "gate", "cover.d": "garage" }, [...LOCKS.slice(0, 3), "cover.a", "cover.b", "cover.c"]],
+  ["without one, six locks", LOCKS, { "cover.terrace": "door" }, LOCKS.slice(0, 6)],
+  ["with two locks, everything fits", LOCKS.slice(0, 2), { "cover.terrace": "door", ...GARAGE }, [...LOCKS.slice(0, 2), "cover.garage", "cover.gate", "cover.terrace"]],
+]) test(`Ready-made dashboard ${strategy}: ${what}`, async () => { const got = await watched(strategy, locks, covers); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); });
+
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
   if (only && !name.toLowerCase().includes(only)) continue;
