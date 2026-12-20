@@ -2,7 +2,7 @@
 
 # Halcyon
 
-[![Latest release](https://img.shields.io/github/v/release/M1ck0/halcyon)](https://github.com/M1ck0/halcyon/releases/latest) [![Home Assistant 2026.12 or newer](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-41BDF5)](#requirements) [![Validate](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml/badge.svg)](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml) [![MIT licence](https://img.shields.io/github/license/M1ck0/halcyon)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/M1ck0/halcyon)](https://github.com/M1ck0/halcyon/releases/latest) [![Home Assistant 2026.6 or newer](https://img.shields.io/badge/Home%20Assistant-2026.6%2B-41BDF5)](#requirements) [![Validate](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml/badge.svg)](https://github.com/M1ck0/halcyon/actions/workflows/validate.yml) [![MIT licence](https://img.shields.io/github/license/M1ck0/halcyon)](LICENSE)
 
 Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Assistant's own pages. Use all of it, or only the parts you like.
 
@@ -27,7 +27,7 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 ## Install
 
-You need Home Assistant 2026.12 or newer.
+You need Home Assistant 2026.6 or newer.
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**, then **Submit** when Home Assistant offers to set it up.
@@ -119,7 +119,7 @@ Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** 
 
 ## Requirements
 
-Home Assistant 2026.12 or newer, in a current browser or the Home Assistant app. [What you need](docs/getting-started/install.md#what-you-need) has the details, and [Will it slow down a big home?](docs/help/faq.md#will-it-slow-down-a-big-home) what it costs.
+Home Assistant 2026.6 or newer, in a current browser or the Home Assistant app. [What you need](docs/getting-started/install.md#what-you-need) has the details, and [Will it slow down a big home?](docs/help/faq.md#will-it-slow-down-a-big-home) what it costs.
 
 ## Something not working?
 
