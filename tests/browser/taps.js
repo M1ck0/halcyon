@@ -545,6 +545,7 @@ async function carbon(config, state = "300", unit = "gCO2eq/kWh") {
 const reads = (el, selector, ...want) => { const t = find(el, selector).textContent.replace(/\s+/g, " "); for (const w of want) if (!t.includes(w)) fail(`says "${t}", without "${w}"`); };
 const none = (el) => { if (el.shadowRoot.querySelector(".co2, .co2l")) fail("it shows the grid's carbon"); };
 test("Energy page: finds Electricity Maps and adds up the home's CO2 by the hour", async () => reads(await carbon({ detail: true }), ".co2", "300 g/kWh", "Mixed", "73% low-carbon", "About 300 g of CO₂"));
+test("Energy page: the grid's carbon is above Right now", async () => { const h = [...(await carbon({ detail: true })).shadowRoot.querySelectorAll(".side h3")].map((x) => x.textContent); if (!h[0].includes("Grid carbon") || !h[1].includes("Right now")) fail(`the headings are ${show(h)}`); });
 test("Energy page: carbon: false hides the grid's carbon", async () => none(await carbon({ detail: true, carbon: false })));
 test("Energy page: a carbon sensor already under entities isn't shown twice", async () => none(await carbon({ detail: true, entities: [CO2] })));
 test("Energy card: no grid carbon unless you ask", async () => { none(await carbon({})); none(await carbon({ carbon: {} })); });

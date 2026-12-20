@@ -3263,7 +3263,7 @@
           ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "#ffb36b" : "#7ee2a8"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
       // two panels of their own, each an ha-card, so the theme draws them like any other card
       return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>Where it went<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
-        <ha-card class="side"><h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${this._co2Box()}${more}</ha-card></div>`;
+        <ha-card class="side">${this._co2Box()}<h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
     }
   }
   EnergyCard.css = `

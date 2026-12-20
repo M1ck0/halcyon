@@ -47,7 +47,7 @@ price: 0.25
 
 The numbers come from Home Assistant's [Electricity Maps](https://www.home-assistant.io/integrations/co2signal/) integration. Add it under **Settings > Devices & services**.
 
-- **On a whole page** (`detail: true`) it shows by itself once you have Electricity Maps, unless its sensor is already in the page's `entities`. Take it out of there to get this one instead. `carbon: false` hides it.
+- **On a whole page** (`detail: true`) it shows by itself, above **Right now**, once you have Electricity Maps, unless its sensor is already in the page's `entities`. Take it out of there to get this one instead. `carbon: false` hides it.
 - **On the small card**, turn it on with `carbon: true`, or pick the sensor in the visual editor under **Grid carbon**.
 
 ```yaml
