@@ -39,7 +39,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `updates` | `true` or a list | Updates waiting to install |
 | `weather` | entity (weather) | The weather entity for the Outside tile |
 | `remote` | entity (remote) | For a TV. Empty: the one on the same device |
-| `camera` | entity (camera) | A live picture that belongs with the device |
+| `camera` | entity (camera) | A live picture that belongs with the device. It [says what's wrong](../cards/camera.md#when-something-doesnt-work) when it can't load, and a tap tries again |
 | `icon` | icon (`mdi:...`) | The card's icon |
 | `entities` | list of `{ entity, place, name, icon, role, title }` | The entities you want different, and ones from other devices. See [What it shows](entities.md) |
 | `auto` | true/false | `false` shows only what you list |

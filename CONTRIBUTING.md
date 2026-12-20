@@ -115,6 +115,12 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 node tests/test_cards.mjs
 ```
 
+What a camera says while it connects or fails, and when it tries again (needs Node):
+
+```bash
+node tests/camera_states.mjs
+```
+
 The Energy tips card's rules (needs Node):
 
 ```bash
