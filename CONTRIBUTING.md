@@ -30,7 +30,7 @@ Everything that ships is in `custom_components/halcyon`:
 | File | What it does |
 | --- | --- |
 | `__init__.py` | Serves the files, loads the themes, adds the scripts to every page, fills in short themes, patches the start page |
-| `config_flow.py`, `strings.json`, `translations/en.json` | The integration's setup and its options (pop-ups everywhere, a theme per dashboard) |
+| `config_flow.py`, `strings.json`, `translations/en.json` | The integration's setup and its options (pop-ups everywhere, a theme per dashboard, the page styling) |
 | `const.py` | The version, the static path and the option names |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
@@ -101,7 +101,7 @@ The docs (needs PyYAML and Node). If you changed a card's options, first run `no
 python3 tests/check_docs.py
 ```
 
-The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable and beta for every pull request, so running it yourself is optional. The steps are in the `install` job of `.github/workflows/validate.yml`.
+The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable and beta for every pull request, so running it yourself is optional. A failure on beta shows as a warning on a pull request and doesn't block it; the weekly run on Monday fails instead. The steps are in the `install` job of `.github/workflows/validate.yml`.
 
 ## House rules
 

@@ -10,5 +10,8 @@ MODULES = ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "h
 
 # Option: open the Halcyon pop-up instead of Home Assistant's for every card
 CONF_POPUPS = "popups_everywhere"
+# Option: style Home Assistant's own pages. Off leaves halcyon-ui.js out for everyone, for when a new Home Assistant version
+# moved something and a page looks broken
+CONF_PAGES = "restyle_pages"
 # Option: dashboards that always show in one theme, whatever the person picked: "halcyon-home=Halcyon Glass, wall=Halcyon Night"
 CONF_THEMES = "dashboard_themes"
