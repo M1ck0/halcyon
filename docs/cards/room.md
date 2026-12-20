@@ -45,7 +45,7 @@ navigation_path: /dashboard-home/kitchen
 | `icon` | icon (`mdi:...`) | The room's icon |
 | `temperature` | entity (sensor) | The room's temperature |
 | `humidity` | entity (sensor) | The room's humidity |
-| `entities` | list of entities | The room's devices. Each gets an on and off switch |
+| `entities` | list of entities | The room's devices. Each gets an on and off switch. [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `navigation_path` | a page's address | Opens when the name is tapped, such as /dashboard-home/kitchen |
 | `colors` | true/false | `false` gives every tile that's on the theme's accent, in place of a colour for its kind |
 

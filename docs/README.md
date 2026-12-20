@@ -6,6 +6,12 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 *A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
+## New: build your own card
+
+<a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
+
+With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [Open the editor](cards/canvas.md#open-the-editor) and start with any device.
+
 ## I want to...
 
 | I want to | Go to |
@@ -13,15 +19,24 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Install Halcyon | [Install](getting-started/install.md) |
 | Get a finished dashboard fast | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
+| Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
+| Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
+| Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
+| Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
+| Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
+| Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |
 | Change a card's colours or corners | [Style one card](themes/card-style.md) |
+| Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
 | Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
+| Show a button or a device only sometimes, such as Group only while a speaker plays alone | [Show an item only sometimes](cards/shared-options.md#show-an-item-only-sometimes) |
+| Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |
 | Do something else when I hold a tile | [Hold a tile](cards/devices.md#hold-a-tile) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
@@ -36,7 +51,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | [Getting started](getting-started/README.md) | Install, pick a theme, build your first dashboard |
 | [Dashboards](dashboards/README.md) | Ready-made dashboards, example layouts, the visual editor, phones and wall tablets |
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
-| [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and twelve examples |
+| [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
 | [Themes and styling](themes/README.md) | The ten themes, styling one card, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |

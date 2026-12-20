@@ -17,7 +17,7 @@ entities: [person.ana, person.sam]      # people or device trackers
 
 | Option | Takes | What it does |
 | --- | --- | --- |
-| `entities` | list of entities (person, device_tracker) | The people, or their device trackers |
+| `entities` | list of entities (person, device_tracker) | The people, or their device trackers. [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `detail` | true/false | Everything this card can show, as in its pop-up: a whole page |
 | `zones` | list of zones | Empty: every zone |
 | `hours_to_show` | number | How far back the map goes |

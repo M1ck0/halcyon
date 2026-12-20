@@ -39,10 +39,10 @@ The name at the top is the device's, unless you give one with `name`. A card wit
 | Move, rename or hide something, or find out why it's there | [What it shows](entities.md) |
 | Put your own photo or floor plan on it, with live readings | [Your own picture](picture.md) |
 | Add buttons, or change what the round top button does | [Buttons and actions](buttons-and-actions.md) |
-| Choose the blocks and their order, or build a panel from nothing | [Blocks](blocks.md) |
+| Choose the blocks and their order, or build a panel from nothing | [Blocks](blocks.md), or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor |
 | See what it does for a ventilation unit, a vacuum, a TV, a room's temperature or an energy meter | [Kinds of device it knows](kinds-of-device.md) |
 | Look up an option | [All options](options.md) |
-| Copy a finished card | [Twelve examples](examples/README.md) |
+| Copy a finished card | [Thirteen examples](examples/README.md) |
 | Change its colours and corners | [Style one card](../themes/card-style.md) |
 
 ## In the visual editor
@@ -56,7 +56,7 @@ You can do all of this in the form. With **All settings** on you'll find these p
 | First fields | The device (or one entity), and **Kind of device** for a picture it can draw | `device`, `entity`, `profile` |
 | What it shows | Each of the device's entities, grouped by where it shows now, with **Show as** to move or hide it, names and icons, entities from other devices, and your own tiles and buttons | `entities`, `auto`, `tiles`, `rows` |
 | Picture | Your own image and the readings pinned on it, with sliders to place each one | `picture`, `picture_alt`, `pins` |
-| Top button | What the big button does, while off, while on and in any state you list, with its icons and name | `head_action`, `head_action_on`, `head_states`, `head_icon`, `head_name` |
+| Top button | What the big button does, while off, while on, in any state you list and by the state of another entity, with its icons and name | `head_action`, `head_action_on`, `head_states`, `head_actions`, `head_icon`, `head_name` |
 | Blocks | Which blocks show and in what order | `sections` |
 | Your own blocks | Buttons, bars, alerts, links, ranked lists, boxes and updates, each a list of rows | `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates` |
 | Linked devices | A weather entity, a remote and a camera that belong with the device, and the card's icon | `weather`, `remote`, `camera`, `icon` |
@@ -91,4 +91,5 @@ The card used to be called the Control card. `halcyon-control-card` still works 
 ## Related
 
 - [The visual editor](../dashboards/visual-editor.md)
+- [Canvas card](../cards/canvas.md): choose where everything goes yourself, and use parts of this panel as pieces
 - [Page card](../cards/page.md): a large card with this panel beside it

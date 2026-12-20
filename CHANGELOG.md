@@ -2,15 +2,27 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.8.0 (2026-12-20)
 
 ### Added
+
+- **New card: Canvas. Build your own card by dragging.** Put names, readings, buttons, sliders, graphs, text, pictures, clocks and parts of a device's panel where you want them, in a full-screen editor with undo, and pull a corner to resize. Each piece has its own look, what a tap does and when it shows. A picture or a camera can fill the card, with the pieces on top, and pieces dropped on a picture move with it. The card can be see-through, frosted glass or no card at all. A tap can open a pop-up you design in the same editor, or run any action, found by searching. Phones can have their own layout, and you can edit on the phone too. See [Canvas card](docs/cards/canvas.md).
+
+- **New card: Energy tips.** Your energy use today, over the last seven days and this month, and tips worked out from your own history by fixed rules, each with the numbers behind it and what to do: this month's forecast (days without readings count as usual days, never as zero), how much you use at the cheap rate and what moving some saves, the best time for the dishwasher by price and grid carbon, your busiest hours, what is always on and what it costs a year, a day or a device above usual, heating or cooling against the outdoor temperature, and how much of your solar power you use. A tip only shows when the data backs it up. It takes the Energy card's `tariff` and grid carbon, finds your meter, devices and solar panels in the Energy settings, and has a visual editor. See [Energy tips card](docs/cards/energy-tips.md).
+
+- **Energy card: how clean your grid power is.** With Home Assistant's Electricity Maps integration, the card shows the CO₂ for each kWh, the low-carbon share, and about how much CO₂ your home's use adds up to today, with green, amber and red levels you can change. A tap opens its history over 24 hours, 7 days or 30 days and the time of day that is usually cleanest. A whole page (`detail: true`) shows it by itself; `carbon: true` adds it to the small card and `carbon: false` hides it. See [How clean your grid power is](docs/cards/energy.md#how-clean-your-grid-power-is).
+
+- **Show any item only sometimes.** A button, a mode, a device in a list, a tile or a row can take `visibility:` with Home Assistant's own conditions (state, numeric_state, time, screen, user, location, template, and, or, not), the same ones a whole card takes. It hides while they fail, such as a **Group** button that shows only while a speaker plays alone and an **Ungroup** button only while it is in a group. A whole block of the Adaptive card can take them too. See [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes).
+
+- **Adaptive card example: [Bambu Lab printer](docs/adaptive-card/examples/bambu-lab-printer.md).** A card for a printer from the ha-bambulab integration, with the live camera and the progress over it, the nozzle and bed temperatures, the AMS spools, pause and resume, the speed modes and the chamber light. Paste it and change the entity IDs to your printer's.
 
 - **Beta versions:** new features now come out as betas first. Turn on **Show beta versions** for Halcyon in the Marketplace or HACS to get them early. See [Try the beta](docs/getting-started/install.md#try-the-beta).
 
 - **Drag and drop in the visual editor.** In the preview, drag a device onto another to change their order, on the Room, Devices, Modes, Security and People cards and anywhere else a card lists devices. On the Adaptive card, whole parts such as the target, the tiles and the modes can be dragged up and down too, which saves their order in `sections`. On a phone or tablet, hold for a moment, then drag. The tip above the preview says what can be dragged on the card you are editing. Each list of devices in the form now has a handle on every row to drag it up or down too, and so does **Rooms** in the ready-made dashboards' settings, where changing the order used to mean removing rooms and adding them back. See [Drag to change the order](docs/dashboards/visual-editor.md#drag-to-change-the-order).
 
 - **Adaptive card:** style your picture without CSS. `picture_style` (`inline`, `banner`, `background`, `framed`, `arch` or `round`) sets how it sits, and `picture_focus`, `picture_dim`, `picture_fade` and `picture_height` change what stays in view, how dark it is, whether it fades into the card and how tall it is. The visual editor has them under **Picture**, and the Sauna example no longer needs CSS for its photo.
+
+- **Adaptive card:** the top button can depend on another entity. `head_actions` is a list of actions, each with an optional `entity` and `state` or `not_state`, and the first one that holds is used, ahead of `head_states`, `head_action_on` and `head_action`. One button can turn a printer's power on while its plug is off, then pause and resume the print. See [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first).
 
 - **Adaptive card and vacuum pop-up:** `done` puts a check on a button, or on a vacuum's room, such as one that was cleaned today. See [A check for what's done](docs/adaptive-card/buttons-and-actions.md#a-check-for-whats-done).
 
@@ -49,6 +61,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.
 
+- **Pop-ups:** the icons now follow the device's state. A lamp that is off had the icon of one that is on, and locks, covers and fans could show a bookmark.
+- **Pop-ups:** a button inside a pop-up that opens Home Assistant's own dialog now opens it. Before, nothing happened.
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 

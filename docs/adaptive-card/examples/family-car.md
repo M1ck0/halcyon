@@ -438,5 +438,5 @@ css: |
 ## Related
 
 - Next example: [Solar roof](solar-roof.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

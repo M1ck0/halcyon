@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -21,12 +21,14 @@ Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |
+| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs and pictures where you want them |
 | **Music and TV** | | |
 | A player | [Media](media.md) | Artwork, title, progress, controls and volume |
 | Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
 | A TV remote | [Remote](remote.md) | Arrows, back, home, volume and your apps |
 | **Keeping an eye on things** | | |
-| Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, and which devices used the most |
+| Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, which devices used the most, and how clean the grid's power is |
+| How to use less energy, or pay less | [Energy tips](energy-tips.md) | Your use today, this week and this month, and tips from your own history: the cheap rate, always-on use, a device using more than usual |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
@@ -34,7 +36,7 @@ Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set
 | Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
 | A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |
 
-No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen.
+No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen. Want to choose where everything goes? Build it with [the Canvas card](canvas.md).
 
 <details><summary>Energy, security and more, in all ten themes</summary>
 
@@ -46,7 +48,7 @@ No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It
 
 | Page | What it answers |
 | --- | --- |
-| [Options every card shares](shared-options.md) | How do I set a card's colour, size, pop-up or own CSS? |
+| [Options every card shares](shared-options.md) | How do I set a card's colour, size, pop-up or own CSS? How do I show a button or a device only sometimes? |
 | [Readings](readings.md) | How do I change a value's unit, decimals or words? |
 | [Ready-made setups](ready-made-setups.md) | What are "Halcyon All devices", "Halcyon Wall clock" and the others under **Add card**? |
 

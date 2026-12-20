@@ -379,6 +379,6 @@ popups:
 
 ## Related
 
-- Next example: [Pool](pool.md)
-- [All twelve examples](README.md)
+- Next example: [Bambu Lab printer](bambu-lab-printer.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

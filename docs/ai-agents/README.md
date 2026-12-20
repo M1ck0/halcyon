@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.7.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.8.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -31,7 +31,7 @@ Written for Halcyon 1.7.0 and Home Assistant 2026.12. Each card's options are in
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds three things you work with:
 
-- **Twenty cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-two cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
@@ -74,7 +74,9 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A TV remote | `halcyon-remote-card` | Android TV, Google TV, Apple TV, Roku, Samsung, Sony, LG; `commands` for others. |
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
-| Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. |
+| Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
+| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. |
+| Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
@@ -143,7 +145,7 @@ buttons:
 updates: true
 ```
 
-What you can build from: tiles (`art: ring`, `battery`, `thermo`, `bars` or `icon`; `color: red`, `orange`, `green`, `blue`, `violet`, `teal`, `pink`, `purple`, `grey` or any CSS colour), rows of buttons, your own `buttons` with any Home Assistant action, `bars`, `alerts`, `links`, ranked `lists`, `groups` of boxes, `updates`, your own picture with live readings pinned on it (`picture`, `pins`), and a round top button with your own actions (`head_action`, `head_states`). [The Adaptive card](../adaptive-card/README.md) covers each, with examples, and [All options](../adaptive-card/options.md) lists them all.
+What you can build from: tiles (`art: ring`, `battery`, `thermo`, `bars` or `icon`; `color: red`, `orange`, `green`, `blue`, `violet`, `teal`, `pink`, `purple`, `grey` or any CSS colour), rows of buttons, your own `buttons` with any Home Assistant action, `bars`, `alerts`, `links`, ranked `lists`, `groups` of boxes, `updates`, your own picture with live readings pinned on it (`picture`, `pins`), and a round top button with your own actions (`head_action`, `head_states`, and `head_actions` when it depends on another entity). [The Adaptive card](../adaptive-card/README.md) covers each, with examples, and [All options](../adaptive-card/options.md) lists them all.
 
 Put an Adaptive card on the right of a big card with the Page card (`side`), or open it as a pop-up from any card (see [The Halcyon pop-up](../popups/README.md)).
 
@@ -159,6 +161,8 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-favorites-card` | [Favourites card](../cards/favorites.md#all-options) |
 | `halcyon-modes-card` | [Modes card](../cards/modes.md#all-options) |
 | `halcyon-energy-card` | [Energy card](../cards/energy.md#all-options) |
+| `halcyon-energy-tips-card` | [Energy tips card](../cards/energy-tips.md#all-options) |
+| `halcyon-canvas-card` | [Canvas card](../cards/canvas.md#all-options) |
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |
@@ -171,7 +175,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-network-card` | [Network card](../cards/network.md#all-options) |
 | `halcyon-vacuum-card` | [Vacuum card](../cards/vacuum.md#all-options) |
 | `halcyon-adaptive-card` | [All Adaptive card options](../adaptive-card/options.md) |
-| Any card: `color`, `look`, `css`, `popups`, `more_info`, lists of entities | [Options every card shares](../cards/shared-options.md) |
+| Any card: `color`, `look`, `css`, `popups`, `more_info`, lists of entities, `visibility` on an item | [Options every card shares](../cards/shared-options.md) |
 | `look`, key by key | [Style one card](../themes/card-style.md#all-options) |
 | How a value reads: `format`, `precision`, `unit`, `states` | [Readings](../cards/readings.md) |
 | Default sizes in a sections view | [Card sizes](../cards/shared-options.md#card-sizes) |
@@ -272,7 +276,7 @@ views:
 
 ## Gotchas
 
-These are easy to get wrong. Each was checked against the code of 1.7.0.
+These are easy to get wrong. Each was checked against the code of 1.8.0.
 
 - **The Style options are `look:`, not `style:`.** `color` and `color_ink` sit at the top level of the card, beside `look`, not inside it. On the Devices and Modes cards `style` is a different option (the kind of tiles, or `chips`).
 - **A console line saying a card "doesn't know the option" is real: you have a typo.** (Halcyon 1.5.0 also printed it for `look` on the Welcome, Media, Page and Adaptive cards, and for `colors` on the Devices and Room cards. Those two work on every card; newer versions don't warn about them.)
@@ -280,6 +284,7 @@ These are easy to get wrong. Each was checked against the code of 1.7.0.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.
+- **To show an item only sometimes, use `visibility:` on the item,** with Home Assistant's own conditions, not a conditional card around a copy of the card. The Devices card's `when` on a reading (`data`) is something else: it means on or off. See [Show an item only sometimes](../cards/shared-options.md#show-an-item-only-sometimes).
 - **An Adaptive alert with one `entity` needs a rule.** Without `state`, `above` or `below` it never shows.
 - **`halcyon-control-card` is the Adaptive card's old name.** It still works, but write `halcyon-adaptive-card` in anything new.
 - **The themes only style things while a Halcyon theme is selected.** With another theme, Home Assistant looks stock and the cards still work, in a plainer look. If a screenshot looks wrong, check which theme the person has picked.

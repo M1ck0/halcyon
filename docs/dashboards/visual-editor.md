@@ -103,7 +103,7 @@ Where a card shows a list of devices, such as the Room, Devices, Modes, Security
 - **On a phone or tablet:** hold it for a moment, then drag. A quick swipe still scrolls.
 - **To stop:** press Escape, or let go outside the card. Nothing moves.
 
-On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
+On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. A block with [conditions of its own](../cards/shared-options.md#show-an-item-only-sometimes) keeps them when you drag. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
 
 The tip above the preview says what you can drag on the card you are editing. If it doesn't mention dragging, the card has nothing to reorder.
 
@@ -165,7 +165,7 @@ Every card has **Style** and **More settings**. This is what else you'll find, w
 | Devices, All devices | Title, devices, look, tabs, search | |
 | Light, Climate, Media, Vacuum | The device and its name (the dial for Climate, the battery for Vacuum) | Media's More settings has the list of what you watched and how a tap plays |
 | Modes | Title, modes, look, columns | Text on the buttons |
-| Energy | Name, devices | More settings has the tariff and the day and night prices |
+| Energy | Name, devices | Grid carbon. More settings has the tariff and the day and night prices |
 | Sensor | The sensor, hours of history | How the value reads |
 | People | People | More settings has zones and how far back the map goes |
 | Security | Alarm, sensors, message, its button's action | |
@@ -204,6 +204,7 @@ For those, press **Show code editor** at the bottom of the form. You can switch 
 
 ## Related
 
+- [Canvas card](../cards/canvas.md): the card you arrange yourself, with a full-screen editor of its own
 - [Style one card](../themes/card-style.md)
 - [Options every card shares](../cards/shared-options.md)
 - If a field doesn't save or the preview doesn't match the page, see [Help](../help/README.md)

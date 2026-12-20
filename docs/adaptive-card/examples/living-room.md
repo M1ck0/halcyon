@@ -151,5 +151,5 @@ css: |
 ## Related
 
 - Next example: [Bedroom](bedroom.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

@@ -100,6 +100,19 @@ test("Devices card: the phone's own menu stays away while you hold, and only the
   const b = find(card("devices", KETTLE), ".dev"), menu = (t) => !b.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, pointerType: t }));
   const before = menu("touch"); press(b, "pointerdown"); const during = menu("touch"); press(b, "pointerup"); if (before || !during || menu("mouse")) fail(`${before}, ${during}`); });
 
+// ---------- Pop-ups go inside Home Assistant's own element: outside it, its icons can't follow a device's state
+test("Pop-up: it opens inside Home Assistant's element, and goes when it closes", async () => {
+  card("light", { entity: "light.hall" }).remove();
+  const real = document.createElement("home-assistant"), root = real.attachShadow({ mode: "open" }); real.hass = ha.hass; ha.before(real); // one with a shadow root, as in a running Home Assistant
+  try {
+    window.Halcyon.popup("lock.front_door"); await wait(20);
+    const p = root.querySelector("halcyon-popup") || fail("it isn't in Home Assistant's element"); if (opened()) fail("it is on the page itself");
+    let asked = null; real.addEventListener("hass-more-info", (e) => { asked = e.detail.entityId; });
+    tap(p, "[data-act=ha]"); await wait(50);
+    if (asked !== "lock.front_door") fail("All settings didn't ask for Home Assistant's own dialog"); if (root.querySelector("halcyon-popup")) fail("it is still there after closing");
+  } finally { real.remove(); }
+});
+
 // ---------- TV remotes: every integration has its own names for the keys
 const KEYS = ["up", "down", "left", "right", "ok", "back", "home", "vol_up", "vol_down", "mute"];
 for (const [name, id, codes] of [
@@ -187,6 +200,183 @@ test("Modes card: gone while no button is due, back in time", () => {
   if (el.hidden || !same(told, [true])) fail("the card didn't come back");
   tap(el, "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]);
 });
+// ---------- Conditions on items: visibility, Home Assistant's own conditions, on an item of any list
+const MODE = { entity: "input_select.mode" }; // its state is Day
+for (const [what, visibility, shows] of [
+  ["a state it is in", [{ condition: "state", ...MODE, state: "Day" }], true],
+  ["one of its states", [{ condition: "state", ...MODE, state: ["Night", "Day"] }], true],
+  ["a state it isn't in", [{ condition: "state", ...MODE, state: "Night" }], false],
+  ["state_not", [{ condition: "state", ...MODE, state_not: "Day" }], false],
+  ["the state of an attribute", [{ condition: "state", entity: "media_player.lg", attribute: "source", state: "Films" }], true],
+  ["the older way without condition", [{ entity: "input_select.mode", state: "Day" }], true],
+  ["the item's own entity", [{ condition: "state", state: "off" }], true],
+  ["an entity missing", [{ condition: "state", entity: "light.nowhere", state: "on" }], false],
+  ["a single condition, not a list", { condition: "state", ...MODE, state: "Day" }, true],
+  ["above a number", [{ condition: "numeric_state", entity: "sensor.temperature", above: 20 }], true],
+  ["below a number", [{ condition: "numeric_state", entity: "sensor.temperature", below: 20 }], false],
+  ["between two numbers", [{ condition: "numeric_state", entity: "sensor.temperature", above: 21, below: 22 }], true],
+  ["a number from an attribute", [{ condition: "numeric_state", entity: "media_player.kitchen", attribute: "volume_level", above: 0.5 }], false],
+  ["a list attribute counts its items", [{ condition: "numeric_state", entity: "media_player.bath", attribute: "group_members", above: 1 }], true],
+  ["an empty list counts 0", [{ condition: "numeric_state", entity: "media_player.patio", attribute: "group_members", below: 2 }], true],
+  ["a state that isn't a number", [{ condition: "numeric_state", ...MODE, above: 0 }], false],
+  ["after a time", [{ condition: "time", after: "08:00" }], true],
+  ["before a time", [{ condition: "time", before: "08:00" }], false],
+  ["past midnight", [{ condition: "time", after: "22:00", before: "09:00" }], true],
+  ["on another weekday", [{ condition: "time", weekdays: [] }], true],
+  ["a user", [{ condition: "user", users: ["ana"] }], true],
+  ["another user", [{ condition: "user", users: ["bo"] }], false],
+  ["a screen it fits", [{ condition: "screen", media_query: "(min-width: 1px)" }], true],
+  ["a screen it doesn't fit", [{ condition: "screen", media_query: "(max-width: 1px)" }], false],
+  ["or", [{ condition: "or", conditions: [{ condition: "state", ...MODE, state: "Night" }, { condition: "user", users: ["ana"] }] }], true],
+  ["and", [{ condition: "and", conditions: [{ condition: "state", ...MODE, state: "Day" }, { condition: "user", users: ["bo"] }] }], false],
+  ["not", [{ condition: "not", conditions: [{ condition: "state", ...MODE, state: "Night" }] }], true],
+  ["every one of a list", [{ condition: "state", ...MODE, state: "Day" }, { condition: "time", before: "08:00" }], false],
+  ["an empty list", [], true],
+]) test(`Visibility: a Modes button with ${what} ${shows ? "shows" : "is hidden"}`, () => at("08:30", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility }] });
+  if (!!el.shadowRoot.querySelector('[data-e="switch.kettle"]') !== shows) fail(shows ? "it is hidden" : "it shows");
+}));
+test("Visibility: a weekday it isn't is hidden", () => {
+  const today = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "time", weekdays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].filter((d) => d !== today) }] }] });
+  if (el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it shows");
+});
+// Group shows while the speaker plays alone, Ungroup while it is in a group
+const GROUPING = (id) => ({ entities: [
+  { entity: "script.good_night", name: "Group", visibility: [{ condition: "numeric_state", entity: id, attribute: "group_members", below: 2 }] },
+  { entity: "input_boolean.guests", name: "Ungroup", visibility: [{ condition: "numeric_state", entity: id, attribute: "group_members", above: 1 }] }] });
+const names = (el) => [...el.shadowRoot.querySelectorAll("button.m b")].map((b) => b.textContent).join(", ");
+test("Visibility: Ungroup while a speaker is in a group", () => { const got = names(card("modes", GROUPING("media_player.bath"))); if (got !== "Ungroup") fail(`shows ${got}`); });
+test("Visibility: Group while a speaker plays alone", () => { const got = names(card("modes", GROUPING("media_player.patio"))); if (got !== "Group") fail(`shows ${got}`); });
+test("Visibility: a button comes back when its condition holds", () => {
+  const el = card("modes", GROUPING("media_player.patio")), h = ha.hass, p = h.states["media_player.patio"];
+  el.hass = { ...h, states: { ...h.states, "media_player.patio": { ...p, attributes: { ...p.attributes, group_members: ["media_player.patio", "media_player.bath"] }, last_updated: new Date().toISOString() } } };
+  if (names(el) !== "Ungroup") fail(`shows ${names(el)}`);
+  tap(el, "[data-act=toggle]"); called(["input_boolean.toggle", on("input_boolean.guests")]);
+});
+test("Visibility: the Modes card steps aside with every button hidden", () => {
+  const el = card("modes", { entities: [{ entity: "scene.movie", visibility: [{ condition: "user", users: ["bo"] }] }] });
+  if (!el.hidden) fail("the card still shows");
+});
+test("Visibility: the editor's preview shows every item", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "user", users: ["bo"] }] }] });
+  el._pk = true; el._redraw();
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden");
+});
+test("Visibility: a template condition shows once Home Assistant answers true", async () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", visibility: [{ condition: "template", value_template: "{{ is_state('switch.kettle', 'off') }}" }] }] });
+  if (el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it shows before the answer");
+  let answer; const h = ha.hass;
+  el._untext(); el.hass = { ...h, connection: { ...h.connection, subscribeMessage: (cb) => { answer = cb; return Promise.resolve(() => {}); } } };
+  answer?.({ result: true }); await wait(0);
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden after the answer");
+});
+test("Visibility: an Adaptive card button runs its own action when one before it is hidden", () => {
+  const el = card("adaptive", { entity: "switch.kettle", sections: ["buttons"], buttons: [
+    { name: "Hidden", visibility: [{ condition: "user", users: ["bo"] }], tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } },
+    { name: "Shown", tap_action: RUN }] });
+  tap(el, "[data-act=hact]"); called(ran);
+});
+// ---------- The Adaptive card's top button: head_actions, the first one that holds, ahead of head_states, head_action_on and head_action
+const runs = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } }), pressed = (id) => ["button.press", on(id)];
+const POWER = { entity: "switch.kettle", state: "off", action: "perform-action", perform_action: "switch.turn_on", target: { entity_id: "switch.kettle" }, icon: "mdi:power", name: "Power on" };
+const VACUUM = { entity: "vacuum.upstairs", head_states: { cleaning: { ...runs("button.pause"), icon: "mdi:pause", name: "Pause" }, paused: { ...runs("button.resume"), icon: "mdi:play", name: "Resume" } }, head_action: runs("button.start"), head_name: "Start it" };
+const HEAD = "[data-act=hact][data-k=head]";
+// the top button's name and icon, then what a tap on it calls
+const top = (el, name, icon, ...calls) => {
+  const b = find(el, HEAD), got = [b.getAttribute("aria-label"), b.querySelector("ha-icon").getAttribute("icon")];
+  if (!same(got, [name, icon])) fail(`shows ${show(got)}, expected ${show([name, icon])}`);
+  b.click(); called(...calls);
+};
+test("Top button: head_actions turns the power on first, then head_states pauses and resumes", () => {
+  const config = { ...VACUUM, head_actions: [POWER] }, power = ["switch.turn_on", on("switch.kettle")];
+  top(card("adaptive", config), "Power on", "mdi:power", power);
+  top(card("adaptive", config, { "vacuum.upstairs": "paused" }), "Power on", "mdi:power", power);
+  top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+  top(card("adaptive", config, { "switch.kettle": "on", "vacuum.upstairs": "paused" }), "Resume", "mdi:play", pressed("button.resume"));
+});
+test("Top button: head_actions turns the power on while the card's own entity is unavailable", () => {
+  for (const entity of ["vacuum.upstairs", "sensor.temperature"]) top(card("adaptive", { ...VACUUM, entity, head_actions: [POWER] }, { [entity]: "unavailable" }), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+});
+test("Top button: head_actions redraws when the other entity changes", () => {
+  const el = card("adaptive", { ...VACUUM, head_actions: [POWER] }), hass = ha.hass;
+  if (find(el, HEAD).getAttribute("aria-label") !== "Power on") fail("it doesn't start with Power on");
+  hass.states = { ...hass.states, "switch.kettle": { ...hass.states["switch.kettle"], state: "on" } };
+  el.hass = { ...hass };
+  top(el, "Pause", "mdi:pause", pressed("button.pause"));
+});
+test("Top button: a tap runs the head action it shows, also when the state has changed since", () => {
+  const el = card("adaptive", { ...VACUUM, head_actions: [POWER] }), b = find(el, HEAD);
+  el._h.states["switch.kettle"] = { ...el._h.states["switch.kettle"], state: "on" }; // not drawn yet
+  b.click(); called(["switch.turn_on", on("switch.kettle")]);
+});
+test("Top button: the first of the head_actions that holds wins", () => {
+  const list = [{ ...POWER, state: "on" }, { ...runs("button.second"), name: "Second", icon: "mdi:numeric-2" }, { ...runs("button.third"), name: "Third" }];
+  top(card("adaptive", { ...VACUUM, head_actions: list }), "Second", "mdi:numeric-2", pressed("button.second"));
+});
+test("Top button: head_actions with a list of states, on the card's own entity", () => {
+  const config = { ...VACUUM, head_actions: [{ state: ["cleaning", "returning"], ...runs("button.stop"), name: "Stop", icon: "mdi:stop" }] };
+  top(card("adaptive", config), "Stop", "mdi:stop", pressed("button.stop"));
+  top(card("adaptive", config, { "vacuum.upstairs": "returning" }), "Stop", "mdi:stop", pressed("button.stop"));
+  top(card("adaptive", config, { "vacuum.upstairs": "paused" }), "Resume", "mdi:play", pressed("button.resume"));
+});
+test("Top button: head_actions with not_state, one state or a list", () => {
+  for (const not_state of ["on", ["on", "unavailable"]]) {
+    const config = { ...VACUUM, head_actions: [{ ...POWER, state: undefined, not_state }] };
+    top(card("adaptive", config), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+    top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+  }
+});
+test("Top button: head_actions with both state and not_state needs both", () => {
+  const config = { ...VACUUM, head_actions: [{ ...POWER, state: ["off", "on"], not_state: "on" }] };
+  top(card("adaptive", config), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+  top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+});
+test("Top button: no head_actions hold, and head_action runs", () => {
+  const config = { ...VACUUM, head_states: undefined, head_actions: [{ ...POWER, state: "on" }] };
+  top(card("adaptive", config), "Start it", "mdi:power", pressed("button.start"));
+});
+test("Top button: without head_actions, head_states, head_action_on and head_action work as before", () => {
+  top(card("adaptive", VACUUM), "Pause", "mdi:pause", pressed("button.pause"));
+  const config = { ...VACUUM, head_name: undefined, head_action_on: runs("button.hold") };
+  top(card("adaptive", { ...config, head_states: undefined }), "Pause", "mdi:pause", pressed("button.hold"));
+  top(card("adaptive", config, { "vacuum.upstairs": "docked" }), "Start", "mdi:power", pressed("button.start"));
+});
+
+test("Visibility: an Adaptive card block with conditions", () => {
+  const el = card("adaptive", { entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "state", entity: "switch.kettle", state: "on" }] }], buttons: [{ name: "Run", tap_action: RUN }] });
+  if (el.shadowRoot.querySelector("[data-act=hact]")) fail("the block shows");
+  const shown = card("adaptive", { entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "state", entity: "switch.kettle", state: "off" }] }], buttons: [{ name: "Run", tap_action: RUN }] });
+  tap(shown, "[data-act=hact]"); called(ran);
+});
+test("Visibility: a block keeps its conditions when blocks are dragged in the editor", () => {
+  card("light", { entity: "light.hall" }).remove();
+  const cfg = { type: "custom:halcyon-adaptive-card", entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "user", users: ["bo"] }] }] };
+  const ed = document.createElement("halcyon-card-editor"); ed.card = customElements.get("halcyon-adaptive-card"); ed.setConfig(cfg); document.body.append(ed);
+  let saved = null; ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+  dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: cfg.type, key: "sections", order: ["buttons", "head"], card: JSON.stringify(cfg) } }));
+  ed.remove();
+  if (!same(saved?.sections, [cfg.sections[1], "head"])) fail(`saved ${show(saved?.sections)}`);
+});
+test("Visibility: a button in a pop-up of your own", async () => {
+  card("light", { entity: "light.hall" }).remove(); // a switch of its own, so its pop-up options stay out of the other tests
+  ha.hass.states["switch.lamp"] = { ...ha.hass.states["switch.kettle"], entity_id: "switch.lamp" };
+  window.Halcyon.popup("switch.lamp", { buttons: [{ name: "Hidden", visibility: [{ condition: "user", users: ["bo"] }], tap_action: RUN }, { name: "Shown", tap_action: RUN }] });
+  await wait(20);
+  const c = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no card in the pop-up");
+  const got = [...c.shadowRoot.querySelectorAll("[data-act=hact]")].map((b) => b.textContent.trim()).join(", ");
+  document.querySelector("halcyon-popup").remove();
+  if (got !== "Shown") fail(`shows ${got}`);
+});
+test("Visibility: a Room card's device with conditions", () => {
+  const el = card("room", { name: "Hall", entities: ["light.desk", { entity: "lock.front_door", visibility: [{ condition: "state", state: "unlocked" }] }] });
+  if (el.shadowRoot.querySelector('[data-e="lock.front_door"]')) fail("it shows");
+  if (!el.shadowRoot.querySelector('[data-e="light.desk"]')) fail("the other device is gone");
+});
+test("Visibility: the older when still works beside it", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "switch.kettle", when: "Day", when_entity: "input_select.mode", visibility: [{ condition: "user", users: ["ana"] }] }] });
+  if (!el.shadowRoot.querySelector('[data-e="switch.kettle"]')) fail("it is hidden");
+});
 test("Security card: as tall as its list, so no device is out of sight", () => {
   const el = card("security", { alarm: "alarm_control_panel.home", entities: ["lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "light.hall", "binary_sensor.window"] });
   if (el.getGridOptions().rows !== "auto") fail("the card has a fixed height");
@@ -267,6 +457,15 @@ test("Editor preview: a device dragged onto another moves there, and the drop sw
   if (el.hasAttribute("hx-drag") || el.shadowRoot.querySelector("[hx-dragging], [hx-drop]")) fail("the drag left its marks behind");
   called();
 });
+test("Editor preview: a dragged tile stays under the pointer, also in a preview scaled to fit", () => {
+  const box = document.createElement("div"); box.className = "element-preview"; box.style.zoom = ".5";
+  const el = card("room", { ...ROOM3, css: "* { transition:all .25s !important; }" }); document.body.append(box); box.append(el); el.setAttribute("hx-pick", "");
+  const from = find(el, '[data-act=toggle][data-e="light.desk"]'), at = centre(from), was = from.getBoundingClientRect();
+  pointer(from, "pointerdown", at); pointer(window, "pointermove", { clientX: at.clientX + 40, clientY: at.clientY + 60 });
+  const now = from.getBoundingClientRect(), moved = [now.left - was.left, now.top - was.top];
+  dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  if (Math.abs(moved[0] - 40) > 2 || Math.abs(moved[1] - 60) > 2) fail(`the pointer moved 40, 60 and the tile ${moved.map((x) => Math.round(x))}`);
+});
 test("Editor preview: Escape, or dropping a device back on its own place, moves nothing", () => {
   const el = card("room", ROOM3); el.setAttribute("hx-pick", "");
   const from = find(el, '[data-act=toggle][data-e="light.desk"]'), to = find(el, '[data-act=toggle][data-e="cover.blinds"]'), [got, stop] = moves();
@@ -318,6 +517,13 @@ test("Editor preview: an Adaptive card with the usual blocks sends the whole ord
   const want = [...before]; want.splice(to, 0, ...want.splice(from, 1));
   if (!same(got[0]?.order, want) || !before.includes("more")) fail(`moves ${show(got)}`);
 });
+test("Editor preview: a block of the Adaptive card keeps its visibility when the blocks are dragged", () => {
+  const when = { part: "modes", visibility: [{ condition: "state", entity: "climate.living_room", state: "heat" }] };
+  const el = card("adaptive", { ...BLOCKS, sections: ["head", "target", when] }); el.setAttribute("hx-pick", "");
+  const [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves();
+  pointer(modes, "pointerdown", centre(modes)); pointer(window, "pointermove", centre(head)); pointer(window, "pointerup", centre(head)); stop();
+  if (!same(got[0]?.order, [when, "head", "target"])) fail(`moves ${show(got)}`);
+});
 test("Editor preview: Escape, or a drop on its own place, leaves the Adaptive card's parts alone", () => {
   const el = card("adaptive", BLOCKS); el.setAttribute("hx-pick", "");
   const [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves();
@@ -357,6 +563,8 @@ const SWEEP = {
   modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }],
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
+  "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
+  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -398,6 +606,115 @@ for (const id of ["lock.front_door", "lock.back_door", "cover.blinds", "valve.ga
     for (let i = 0; i < count; i++) { const b = actions(await popup(id))[i]; if (!b) continue; b.click(); buttons++; problems.push(...check(nameOf(b))); }
     if (problems.length) fail(problems.join("\n"));
   });
+
+// ---------- Energy card: the grid's carbon
+const CO2 = "sensor.co2_intensity", FOSSIL = "sensor.fossil_share", METER = "sensor.home_energy";
+// a home with Electricity Maps: 2 kWh in the first hour of today at 100 g, 1 kWh in the second, which has no reading; now is 300 g
+async function carbon(config, state = "300", unit = "gCO2eq/kWh") {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const add = (id, value, unit_of_measurement, reg, more = {}) => { hass.states[id] = { ...hass.states["sensor.temperature"], entity_id: id, state: value, attributes: { friendly_name: id, unit_of_measurement, ...more } }; hass.entities[id] = { entity_id: id, ...reg }; };
+  add(CO2, state, unit, { platform: "co2signal", translation_key: "carbon_intensity", device_id: "grid" });
+  add(FOSSIL, "26.8", "%", { platform: "co2signal", translation_key: "fossil_fuel_percentage", device_id: "grid" });
+  add(METER, "50", "kWh", { platform: "demo" }, { device_class: "energy", state_class: "total_increasing" });
+  hass.callWS = async (q) => (q.type !== "recorder/statistics_during_period" || q.period !== "hour" ? {} : q.statistic_ids.includes(CO2) ? { [CO2]: [{ start: d0.getTime(), mean: unit.startsWith("kg") ? 0.1 : 100 }] }
+    : { [METER]: [{ start: d0.getTime(), change: 2 }, { start: d0.getTime() + 36e5, change: 1 }] });
+  const el = document.createElement("halcyon-energy-card");
+  el.setConfig({ type: "custom:halcyon-energy-card", entity: METER, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); return el;
+}
+const reads = (el, selector, ...want) => { const t = find(el, selector).textContent.replace(/\s+/g, " "); for (const w of want) if (!t.includes(w)) fail(`says "${t}", without "${w}"`); };
+const none = (el) => { if (el.shadowRoot.querySelector(".co2, .co2l")) fail("it shows the grid's carbon"); };
+test("Energy page: finds Electricity Maps and adds up the home's CO2 by the hour", async () => reads(await carbon({ detail: true }), ".co2", "300 g/kWh", "Mixed", "73% low-carbon", "About 300 g of CO₂"));
+test("Energy page: the grid's carbon is above Right now", async () => { const h = [...(await carbon({ detail: true })).shadowRoot.querySelectorAll(".side h3")].map((x) => x.textContent); if (!h[0].includes("Grid carbon") || !h[1].includes("Right now")) fail(`the headings are ${show(h)}`); });
+test("Energy page: carbon: false hides the grid's carbon", async () => none(await carbon({ detail: true, carbon: false })));
+test("Energy page: a carbon sensor already under entities isn't shown twice", async () => none(await carbon({ detail: true, entities: [CO2] })));
+test("Energy card: no grid carbon unless you ask", async () => { none(await carbon({})); none(await carbon({ carbon: {} })); });
+test("Energy card: carbon: true finds the sensor", async () => reads(await carbon({ carbon: true }), ".co2l", "300 g/kWh", "Mixed", "300 g CO₂ today"));
+for (const [state, limits, want] of [["149", {}, "Clean"], ["150", {}, "Mixed"], ["400", {}, "Mixed"], ["401", {}, "Dirty"], ["90", { clean_below: 50, dirty_above: 80 }, "Dirty"], ["unavailable", {}, "No reading right now"]])
+  test(`Energy card: ${state} g/kWh with limits ${show(limits)} is ${want}`, async () => reads(await carbon({ carbon: { entity: CO2, ...limits } }, state), ".co2l em", want));
+test("Energy card: a sensor in kg/kWh reads as grams", async () => reads(await carbon({ carbon: { entity: CO2 } }, "0.3", "kg/kWh"), ".co2l", "300 g/kWh", "300 g CO₂ today"));
+test("Energy card: a tap on the grid's carbon opens its panel", async () => {
+  tap(await carbon({ carbon: true }), ".co2l"); await wait(60);
+  const panel = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no panel opened");
+  reads(panel, ".co2h", "300", "73% low-carbon, 27% fossil fuels"); reads(panel, ".bento", "Your home today", "300");
+  for (const r of ["week", "month", "day"]) { tap(panel, `[data-act=edrange][data-r=${r}]`); if (!panel.shadowRoot.querySelector(`[data-r=${r}].on`)) fail(`${r} isn't chosen`); }
+});
+
+// ---------- Energy tips card: tips from the home's own history, and the rest behind a button
+async function tips(config, hourly = 0.5) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  hass.states[METER] = { ...hass.states["sensor.temperature"], entity_id: METER, state: "50", attributes: { friendly_name: "Home", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" } };
+  const rows = (n, step, change) => Array.from({ length: n }, (_, i) => ({ start: d0.getTime() - (n - i) * step, change })).concat(step > 864e5 - 1 ? [] : [{ start: d0.getTime(), change }]).filter((r) => r.start + step <= now || step > 864e5 - 1);
+  hass.callWS = async (q) => (q.type === "energy/get_prefs" ? Promise.reject(new Error("No prefs")) : q.type !== "recorder/statistics_during_period" ? {} : { [METER]: q.period === "hour" ? rows(14 * 24, 36e5, hourly) : rows(40, 864e5, 24 * hourly) });
+  const el = document.createElement("halcyon-energy-tips-card");
+  el.setConfig({ type: "custom:halcyon-energy-tips-card", entity: METER, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); return el;
+}
+const tipIds = (el) => [...el.shadowRoot.querySelectorAll(".tp")].map((x) => x.dataset.tip);
+test("Energy tips card: the month, the cheap rate and the always-on use, from the history", async () => {
+  const el = await tips({ tariff: { day_price: 0.25, night_price: 0.12 } }), ids = tipIds(el);
+  if (ids[0] !== "forecast" || !same(ids.slice(1).sort(), ["cheap_rate", "standby"])) fail(`shows ${show(ids)}`);
+  reads(el, ".sts", "Today", "Last 7 days", "This month"); reads(el, "[data-tip=standby]", "500 W");
+});
+test("Energy tips card: max shows that many, and the button the rest", async () => {
+  const el = await tips({ tariff: { day_price: 0.25, night_price: 0.12 }, max: 1 });
+  if (tipIds(el).length !== 1) fail(`shows ${show(tipIds(el))}`);
+  reads(el, "[data-act=all]", "2 more tips"); tap(el, "[data-act=all]");
+  if (tipIds(el).length !== 3) fail(`after the tap it shows ${show(tipIds(el))}`); reads(el, "[data-act=all]", "Fewer tips");
+});
+test("Energy tips card: hide leaves a tip out, and no tariff means no money", async () => {
+  const el = await tips({ hide: ["standby"] });
+  if (!same(tipIds(el), ["forecast"])) fail(`shows ${show(tipIds(el))}`);
+  if (/€/.test(el.shadowRoot.textContent)) fail("it shows money without a price");
+});
+test("Energy tips card: the visual editor has the tariff, the tips to leave out, and saves a change", async () => {
+  card("light", { entity: "light.hall" }).remove();
+  const ed = document.createElement("halcyon-card-editor"), config = { type: "custom:halcyon-energy-tips-card", entity: METER, tariff: { day_price: 0.25 }, hide: ["peak"] };
+  ed.card = customElements.get("halcyon-energy-tips-card"); ed.hass = ha.hass;
+  localStorage.setItem("halcyon-editor-all", "1"); // All settings: every part, set or not
+  ed.setConfig(config); document.body.append(ed); await wait(30);
+  const form = ed.querySelector("ha-form") || (localStorage.removeItem("halcyon-editor-all"), fail("no form")), flat = (list) => list.flatMap((x) => [x, ...flat(x.schema || [])]), fields = flat(form.schema);
+  for (const want of ["entity", "devices", "max", "outdoor", "hvac", "hide", "export_price"]) if (!fields.some((f) => f.name === want)) fail(`the form has no ${want}`);
+  if (!fields.some((f) => f.type === "expandable" && f.name === "tariff")) fail("the form has no Tariff");
+  const more = fields.find((f) => f.title === "More settings"); if (more && flat(more.schema).some((f) => f.name === "tariff")) fail("the tariff is under More settings too");
+  let saved = null; ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+  form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, max: 2 } } })); ed.remove(); localStorage.removeItem("halcyon-editor-all");
+  if (saved?.max !== 2 || !same(saved.hide, ["peak"]) || saved.tariff?.day_price !== 0.25) fail(`saved ${show(saved)}`);
+});
+test("Energy tips card: with no history yet it says how long tips take", async () => reads(await tips({}, 0), ".msg", "Tips need about a week"));
+
+// ---------- Canvas card: what a tap on each piece does, and where pieces go
+const canvas = (pieces, more) => card("canvas", { pieces, ...more });
+for (const [id, service] of [["light.desk", "light.toggle"], ["lock.front_door", "lock.unlock"], ["scene.movie", "scene.turn_on"]])
+  test(`Canvas card: a button for ${id} calls ${service}`, () => { tap(canvas([{ type: "button", entity: id }]), ".k-button"); called([service, on(id)]); });
+for (const [id, value, service, data] of [["light.desk", 30, "light.turn_on", { brightness_pct: 30 }], ["light.desk", 0, "light.turn_off", {}], ["cover.blinds", 20, "cover.set_cover_position", { position: 20 }],
+  ["media_player.speaker", 50, "media_player.volume_set", { volume_level: 0.5 }], ["climate.living_room", 22, "climate.set_temperature", { temperature: 22 }]])
+  test(`Canvas card: a slider for ${id} at ${value} calls ${service}`, () => {
+    const s = find(canvas([{ type: "slider", entity: id }]), "input[type=range]"); s.value = value; s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); called([service, on(id, data)]);
+  });
+test("Canvas card: a piece runs its own action", () => { tap(canvas([{ type: "text", text: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }]), ".k-text"); called(["scene.turn_on", on("scene.movie")]); });
+test("Canvas card: a piece opens the pop-up designed for it, and its buttons work", async () => {
+  tap(canvas([{ type: "button", entity: "light.desk", tap_action: { action: "popup" }, popup: { title: "Desk", pieces: [{ type: "button", entity: "light.hall" }] } }]), ".k-button"); await wait(60);
+  called(); const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Desk");
+  tap(pop.shadowRoot.querySelector("halcyon-canvas-card"), ".k-button"); called(["light.toggle", on("light.hall")]);
+});
+test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
+test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
+  const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
+  if (el.shadowRoot.querySelector(".k-text")) fail("it shows"); tap(el, ".k-button"); called(["light.toggle", on("light.desk")]);
+  find(card("canvas", { pieces }, { "light.hall": "on" }), ".k-text");
+});
+test("Canvas card: a time condition works on a piece", () => {
+  const pieces = [{ type: "text", text: "Evening", visibility: [{ condition: "time", after: "18:00" }] }];
+  at("20:00", () => find(canvas(pieces), ".k-text")); at("10:00", () => { if (canvas(pieces).shadowRoot.querySelector(".k-text")) fail("it shows in the morning"); });
+});
+test("Canvas card: a background picture takes no room", () => {
+  const el = canvas([{ type: "picture", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", card_background: true }, { type: "name", text: "Garden" }]);
+  find(el, ".cbg img"); if (el.shadowRoot.querySelectorAll(".pc").length !== 1) fail("the picture is also a piece"); reads(el, ".k-name", "Garden");
+});
+test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
 const LOCKS = Array.from({ length: 8 }, (_, i) => `lock.door_${i + 1}`), GARAGE = { "cover.garage": "garage", "cover.gate": "gate" };

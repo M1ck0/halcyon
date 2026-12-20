@@ -1,5 +1,5 @@
 // Halcyon cards: ready-made dashboard cards in the Halcyon style. They show up in "Add card" with a visual editor.
-// Welcome, Weather, Room, Climate, Media, Modes, Energy, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
+// Welcome, Weather, Room, Climate, Media, Modes, Energy, Energy tips, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
 // Network and Vacuum, plus the Halcyon pop-up. They work with any theme and look their best with a Halcyon one.
 // Plain custom elements: each card redraws only when one of its own entities changes, and has no load animations.
 (() => {
@@ -305,6 +305,123 @@
     "alarm.arming": "Arming",
     "alarm.pending": "Pending",
     "alarm.triggered": "Triggered",
+    // Energy card: how clean the grid's power is, on the card and in its pop-up. {v} is a weight with its unit, such as 640 g
+    "carbon.title": "Grid carbon",
+    "carbon.about": "CO₂ for each kWh from the grid",
+    "carbon.clean": "Clean",
+    "carbon.mixed": "Mixed",
+    "carbon.dirty": "Dirty",
+    "carbon.none": "No reading right now",
+    "carbon.low": "{p}% low-carbon",
+    "carbon.split": "{low}% low-carbon, {fossil}% fossil fuels",
+    "carbon.today": "About {v} of CO₂ from your home today",
+    "carbon.today_short": "{v} CO₂ today",
+    "carbon.now": "Right now",
+    "carbon.low_word": "low-carbon",
+    "carbon.cleaner": "Cleaner than usual",
+    "carbon.cleaner_text": "A good time for the washing machine. The average here is {v} g/kWh",
+    "carbon.dirtier": "Dirtier than usual",
+    "carbon.dirtier_text": "If something can wait, let it. The average here is {v} g/kWh",
+    "carbon.usual": "About as clean as usual",
+    "carbon.usual_text": "The average here is {v} g/kWh",
+    "carbon.learning": "Getting to know your grid",
+    "carbon.learning_text": "After a day of readings, this says when the power is cleaner than usual",
+    "carbon.home_today": "Your home today",
+    "carbon.home_month": "Last 30 days",
+    "carbon.average": "Average",
+    "carbon.best": "Cleanest time",
+    "carbon.best_foot": "Usually {v} g/kWh",
+    "carbon.best_wait": "Needs three days",
+    "carbon.since": "Since {date}",
+    "carbon.kwh": "{v} kWh used",
+    "carbon.each_hour": "Each hour, g of CO₂ per kWh",
+    "carbon.each_day": "Each day, g of CO₂ per kWh",
+    "carbon.home_range": "{v} from your home",
+    "carbon.so_far": "{time}, so far",
+    "carbon.no_history": "No history yet. The first hour shows after the next full hour",
+    "carbon.history_error": "History is not available right now",
+    "carbon.24h": "24 h",
+    "carbon.7d": "7 days",
+    "carbon.30d": "30 days",
+    // Energy tips card: the card, and each rule's tip. {kwh}, {money}, {pct}, {w}, {g} and the times come with their units
+    "tips.title": "Energy tips",
+    "tips.today": "Today",
+    "tips.week": "Last 7 days",
+    "tips.month": "This month",
+    "tips.loading": "Reading your history…",
+    "tips.no_meter": "Pick an energy meter in kWh, or add your grid meter or devices in Home Assistant's Energy settings.",
+    "tips.failed": "Home Assistant's history isn't available right now.",
+    "tips.learning.one": "Tips need about a week of readings. There is {n} full day so far.",
+    "tips.learning.other": "Tips need about a week of readings. There are {n} full days so far.",
+    "tips.none": "Nothing to change right now: your use looks like a usual week.",
+    "tips.more.one": "{n} more tip",
+    "tips.more.other": "{n} more tips",
+    "tips.fewer": "Fewer tips",
+    "tips.rule.forecast": "This month's forecast",
+    "tips.rule.cheap_rate": "Use at the cheap rate",
+    "tips.rule.best_time": "Best time for big jobs",
+    "tips.rule.peak": "When you use the most",
+    "tips.rule.standby": "Always-on use",
+    "tips.rule.high_day": "A day above usual",
+    "tips.rule.device_up": "A device using more than usual",
+    "tips.rule.weather": "Heating and cooling",
+    "tips.rule.solar": "Using your solar power",
+    "tips.forecast.title": "About {kwh} this month",
+    "tips.forecast.text": "{so} so far, and about {usual} on a usual day lately.",
+    "tips.forecast.cost": "At your prices that comes to about {money}.",
+    "tips.forecast.missing.one": "{n} day without readings counts as a usual day.",
+    "tips.forecast.missing.other": "{n} days without readings count as usual days.",
+    "tips.forecast.more": "That is {pct} more than last month ({last}).",
+    "tips.forecast.less": "That is {pct} less than last month ({last}).",
+    "tips.forecast.same": "About the same as last month ({last}).",
+    "tips.forecast.act": "See which device uses more than last month, or whether heating or cooling ran longer.",
+    "tips.cheap_rate.title": "Use more at the cheap rate",
+    "tips.cheap_rate.text": "{share} of your use in the last {days} days was at the cheap rate, {from} to {to}. Each kWh moved there saves {diff}.",
+    "tips.cheap_rate.act": "Start the dishwasher, washing machine or car charging after {from}. Moving {move} a day saves about {money} a month.",
+    "tips.cheap_rate.act_sunday": "Today is a cheap Sunday, so all of today is at the cheap rate. On other days, moving {move} a day to after {from} saves about {money} a month.",
+    "tips.cheap_rate.good_title": "Most of your use is at the cheap rate",
+    "tips.cheap_rate.good_text": "{share} of your use in the last {days} days was at the cheap rate, {from} to {to}. Keep it that way.",
+    "tips.best_time.title": "Best time for big jobs: {from} to {to}",
+    "tips.best_time.both": "It is at the cheap rate, and the grid is usually at {g} then, {pct} cleaner than its average.",
+    "tips.best_time.cheap": "It is at the cheap rate, {diff} a kWh less than the day rate.",
+    "tips.best_time.clean": "Your grid is usually cleanest then: about {g}, {pct} below its average.",
+    "tips.best_time.title_sunday": "Best time for big jobs: any time today",
+    "tips.best_time.sunday": "It is a cheap Sunday, so the cheap rate runs all day. On other days, start them from {from}.",
+    "tips.best_time.act": "Start the dishwasher, washing machine or dryer then, with its delay timer if it has one.",
+    "tips.peak.title": "Your busiest hours: {from} to {to}",
+    "tips.peak.day": "You use about {kwh} an hour then, {x} times your average hour, all at the day rate.",
+    "tips.peak.dirty": "You use about {kwh} an hour then, {x} times your average hour, while the grid is usually {pct} dirtier than average ({g}).",
+    "tips.peak.act_day": "Anything that can wait, such as the dishwasher, the dryer or charging, costs {diff} less a kWh from {night}.",
+    "tips.peak.act_dirty": "Anything that can wait, such as the dishwasher, the dryer or charging, is cleaner from {best}.",
+    "tips.standby.title": "Always on: about {w}",
+    "tips.standby.text": "Even in its quietest hour, your home uses about {w}, day and night.",
+    "tips.standby.cost": "That is {kwh}, about {money}, a year.",
+    "tips.standby.year": "That is {kwh} a year.",
+    "tips.standby.share": "It is {pct} of all your use.",
+    "tips.standby.act": "If heating or a pump runs all night, that is part of it. Otherwise look for what never turns off, such as an old freezer, a towel rail, or a computer or console on standby. A smart plug shows what each one uses.",
+    "tips.standby.good_title": "Little use on standby: about {w}",
+    "tips.standby.good_text": "Even in its quietest hour, your home uses only about {w}. That is {kwh} a year.",
+    "tips.high_day.title": "Yesterday was higher than usual",
+    "tips.high_day.text": "Your home used {kwh}, {pct} more than on a usual day ({usual}).",
+    "tips.high_day.device": "{name} alone used {extra} more than usual.",
+    "tips.high_day.act": "If it wasn't a one-off, such as guests or a laundry day, look for something that was left on.",
+    "tips.high_day.act_device": "If it wasn't a one-off, check {name} first.",
+    "tips.device_up.title": "{name} uses more than usual",
+    "tips.device_up.text": "It used about {now} a day in the last week, {pct} more than its usual {usual}.",
+    "tips.device_up.cost": "At that rate it costs {money} more a year.",
+    "tips.device_up.act": "If you didn't expect that, check its settings, and whether it runs longer than it should or was left on.",
+    "tips.weather.cool_title": "Cooling follows the heat outside",
+    "tips.weather.cool_text": "On warm days your home uses about {b} more for each degree above {base}. Over the last {n} days that added up to about {extra}.",
+    "tips.weather.heat_title": "Heating follows the cold outside",
+    "tips.weather.heat_text": "On cold days your home uses about {b} more for each degree below {base}. Over the last {n} days that added up to about {extra}.",
+    "tips.weather.cost": "That is about {money}.",
+    "tips.weather.cool_act": "Set the air conditioning a degree or two warmer, close the blinds on sunny windows, and cool the house in the cheap hours if you can.",
+    "tips.weather.heat_act": "Set the heating a degree lower, more so at night and while you're out, and keep the doors to rooms you don't heat closed.",
+    "tips.solar.title": "Use more of your solar power",
+    "tips.solar.good_title": "You use most of your solar power",
+    "tips.solar.text": "You used {pct} of what your panels made in the last {n} days, and sent {sold} to the grid.",
+    "tips.solar.gain": "Each kWh you use yourself instead saves about {gain}.",
+    "tips.solar.act": "Run the dishwasher, washing machine and car charging around midday, while the panels make the most.",
     // Agenda card
     "agenda": "Agenda",
     "agenda.all_day": "All day",
@@ -324,6 +441,13 @@
     "devices.search": "Search devices",
     "devices.count": "{n} devices",
     "devices.on": "{n} of {all} on",
+    // Canvas card: what it says when a piece has nothing to show, or no name of its own
+    "canvas.empty": "Open the editor to add pieces",
+    "canvas.no_history": "No history yet",
+    "canvas.no_picture": "No picture",
+    "canvas.bad": "This piece could not be drawn: {error}",
+    "canvas.button": "Button",
+    "canvas.slider": "Slider",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -672,6 +796,98 @@
       console.warn(`Halcyon: ${cardName(tag)} doesn't know the option "${key}". Did you mean "${guess}"?`);
     }
   };
+  // ---------- Conditions on items: visibility: [...] on an item of any of a card's lists (a button, a mode, a row, a tile,
+  // a block of the Adaptive card) shows it only while every condition holds. They are Home Assistant's own visibility
+  // conditions, as on a whole card: state, numeric_state, time, screen, user, location, and, or, not, plus template.
+  // One addition: in numeric_state an attribute that is a list (group_members) counts as how many it holds.
+  const isObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
+  // the Adaptive card's blocks by name: each is a name, or { part, visibility }
+  const partNames = (l) => (Array.isArray(l) ? l : []).map((x) => (isObj(x) ? x.part : x)).filter((x) => typeof x === "string" && x);
+  const conds = (c) => (c == null ? [] : Array.isArray(c) ? c : [c]).filter(isObj);
+  const isId = (v) => typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v);
+  // true for what Home Assistant's template condition takes as true: true, yes, on, enable, or a number other than 0
+  const truthy = (v) => { v = String(v ?? "").trim().toLowerCase(); return ["true", "yes", "on", "enable"].includes(v) || (v !== "" && Number.isFinite(+v) && +v !== 0); };
+  // "HH:MM" or "HH:MM:SS" as seconds in the day; YAML reads an unquoted 10:00 as 600, its minutes
+  const daySecs = (t) => { if (typeof t === "number") return t * 60; const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(t ?? "").trim()); return m ? +m[1] * 3600 + +m[2] * 60 + +(m[3] || 0) : null; };
+  // the time and weekday now, in the time zone Home Assistant's own conditions use: the server's when the profile says so
+  const clockNow = (h) => {
+    const tz = h?.locale?.time_zone === "server" ? h?.config?.time_zone : undefined;
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return { secs: +p.hour % 24 * 3600 + +p.minute * 60 + +p.second, day: p.weekday.slice(0, 3).toLowerCase() };
+    } catch { const d = new Date(); return { secs: d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), day: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][d.getDay()] }; }
+  };
+  // whether every condition holds. ctx: { h (hass), own (the item's entity, for a condition without one), tpl (renders a
+  // template: its last answer), mq (a screen query: whether it matches) }
+  const meets = (list, ctx) => conds(list).every((c) => meet(c, ctx));
+  const meet = (c, ctx) => {
+    const h = ctx.h, st = (id) => (id ? h?.states?.[id] : undefined), sub = conds(c.conditions);
+    const value = (v) => (isId(v) ? st(v)?.state : undefined);
+    switch (c.condition) {
+      case "and": return meets(sub, ctx);
+      case "or": return !c.conditions || sub.some((x) => meet(x, ctx));
+      case "not": return !c.conditions || !sub.some((x) => meet(x, ctx));
+      case "user": return !!(h?.user?.id && [].concat(c.users || []).includes(h.user.id));
+      case "screen": return !!c.media_query && ctx.mq(String(c.media_query));
+      case "template": return truthy(ctx.tpl(String(c.value_template ?? c.template ?? "")));
+      case "time": {
+        const now = clockNow(h), days = [].concat(c.weekdays || []).map((x) => String(x).slice(0, 3).toLowerCase());
+        if (days.length && !days.includes(now.day)) return false;
+        const a = daySecs(c.after), b = daySecs(c.before), n = now.secs;
+        if (a != null && b != null) return b < a ? n >= a || n <= b : n >= a && n <= b;
+        return (a == null || n >= a) && (b == null || n <= b);
+      }
+      case "location": {
+        const me = Object.values(h?.states || {}).find((s) => s.entity_id?.startsWith("person.") && s.attributes?.user_id === h?.user?.id);
+        if (!me) return false;
+        return [].concat(c.locations || []).includes(me.state) || (c.away === true && me.state === "not_home");
+      }
+      case "numeric_state": {
+        const s = st(c.entity_id || c.entity || ctx.own); let v = c.attribute ? s?.attributes?.[c.attribute] : s?.state;
+        if (Array.isArray(v)) v = v.length;
+        if (v == null || (typeof v === "string" && !v.trim())) return false;
+        const n = Number(v), lo = Number(value(c.above) ?? c.above), hi = Number(value(c.below) ?? c.below);
+        if (Number.isNaN(n)) return false;
+        return (c.above == null || Number.isNaN(lo) || lo < n) && (c.below == null || Number.isNaN(hi) || hi > n);
+      }
+      default: { // state, and the older { entity, state } without a condition
+        const s = st(c.entity_id || c.entity || ctx.own), want = c.state ?? c.state_not;
+        if (want === undefined) return false;
+        const a = c.attribute ? s?.attributes?.[c.attribute] : undefined;
+        const now = !s ? "unknown" : c.attribute ? (a == null ? "unknown" : String(a)) : s.state;
+        const all = [].concat(want).flatMap((v) => [String(v), value(v)]).filter((v) => v !== undefined);
+        return c.state != null ? all.includes(now) : !all.includes(now);
+      }
+    }
+  };
+  // whether a config has any item with conditions (the card's own visibility, which Home Assistant handles, doesn't count)
+  const hasVis = (v, top = true) => Array.isArray(v) ? v.some((x) => (isObj(x) && x.visibility != null) || hasVis(x, false))
+    : isObj(v) ? Object.entries(v).some(([k, x]) => !(top && k === "visibility") && hasVis(x, false)) : false;
+  // the config without the items whose conditions fail; parts that lose nothing stay the same objects. keep(x) decides
+  const prune = (v, keep, top = true) => {
+    if (Array.isArray(v)) {
+      let changed = false; const out = [];
+      for (const x of v) {
+        if (isObj(x) && x.visibility != null && !keep(x)) { changed = true; continue; }
+        const y = prune(x, keep, false); if (y !== x) changed = true; out.push(y);
+      }
+      return changed ? out : v;
+    }
+    if (!isObj(v)) return v;
+    let out = v;
+    for (const [k, x] of Object.entries(v)) {
+      if (top && k === "visibility") continue;
+      const y = prune(x, keep, false); if (y !== x) { if (out === v) out = { ...v }; out[k] = y; }
+    }
+    return out;
+  };
+  // cards with a time condition look again every 20 s (only a card whose items change draws anything)
+  const TIMED = new Set();
+  const timed = (el) => {
+    TIMED.add(el);
+    TIMED.t ||= setInterval(() => { for (const x of TIMED) { if (!x.isConnected) TIMED.delete(x); else x._paint(); } }, 20000);
+    TIMED.t.unref?.(); // (in Node, where the docs are checked, it doesn't keep the process running)
+  };
   // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
   const inPicker = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.localName === "hui-card-picker") return true; n = n.parentNode || n.host; } return false; };
   const inPreview = (el) => { for (let n = el, i = 0; n && i < 40; i++) { if (n.classList?.contains("element-preview")) return true; n = n.parentNode || n.host; } return false; };
@@ -713,6 +929,9 @@
       this._check?.(config);
       checkConfig(this.constructor, this.localName, config);
       this._c = { ...config };
+      // items with conditions (visibility:) are taken out of this._c's lists while they fail; see _shown
+      this._given = config; this._vis = hasVis(config); this._visKey = null;
+      if (this._vis && JSON.stringify(config).includes('"time"')) timed(this);
       for (const [k, v] of Object.entries(config.popups || {})) if (v && typeof v === "object") POPUP_OPTS.set(k, v);
       for (const x of Array.isArray(config.entities) ? config.entities : []) if (x?.entity && x.popup && typeof x.popup === "object") POPUP_OPTS.set(x.entity, x.popup);
       this._sig = null;
@@ -726,7 +945,7 @@
         queueMicrotask(() => { for (let n = this, i = 0; n && i < 40; i++) { if (n.localName === "hui-dialog-edit-card") { if (n._hxState && this._hxState === undefined) this.hxState = n._hxState; break; } n = n.parentNode || n.host; } });
       }
       // placed in the edit dialog's preview (a frame later, once it is on the page): its parts can be clicked to edit them
-      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk); if (this._pk) this._dragTip();
+      if (this._pk === undefined) requestAnimationFrame(() => { if (this._pk === undefined && this.isConnected) { this._pk = inPreview(this); this.toggleAttribute("hx-pick", this._pk); if (this._pk) { this._dragTip(); if (this._vis) this._redraw(); }
         if (this._intro && inPicker(this)) { this._picker = true; this._sig = null; this._paint(); } } });
       if (!this._watched) { this._watched = true; NEAR?.observe(this); }
       this._realH = hass;
@@ -823,11 +1042,14 @@
         for (const el of this.shadowRoot.querySelectorAll("[data-e]")) if (want.has(el.dataset.e) && !items.has(el.dataset.e)) items.set(el.dataset.e, [this._dragItem(el)]); }
       const els = items.get(d.id), el = els?.[0];
       if (!el || items.size < 2) { this._dragEnd(false); return; }
-      // how far one pixel of the pointer moves the device: the preview is scaled to fit
-      const home = el.getBoundingClientRect(); el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - home.left) / 100 || 1; el.style.translate = "";
-      Object.assign(d, { on: true, items, els, home: this._dragBox(els), k, card: this.shadowRoot.querySelector("ha-card") || el });
+      const home = this._dragBox(els);
       // a part with no background of its own takes the card's while it moves, so what is under it doesn't show through
       for (const x of els) { const cs = getComputedStyle(x); x.toggleAttribute("hx-bare", !!d.parts && cs.backgroundImage === "none" && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)); x.setAttribute("hx-dragging", ""); }
+      // how far one pixel of the pointer moves the device: the preview is scaled to fit. Both ends are measured
+      // once hx-dragging has turned the tile's transition off: with it on, the tile hasn't moved yet, and would then trail
+      // behind the pointer
+      const left = el.getBoundingClientRect().left; el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - left) / 100 || 1; el.style.translate = "";
+      Object.assign(d, { on: true, items, els, home, k, card: this.shadowRoot.querySelector("ha-card") || el });
       this.setAttribute("hx-drag", ""); getSelection()?.removeAllRanges(); // (a mouse may have started selecting text)
       this._fire("haptic", "selection");
     }
@@ -933,9 +1155,28 @@
     }
     _deps() { return []; }
     _extra() { return ""; }
+    // Items with visibility: [...] (see meets): this._c's lists without the ones whose conditions fail, worked out on every
+    // draw from the config as given (this._given). The editor's preview shows every item, so each can still be picked and
+    // dragged, as Home Assistant shows a hidden card while you edit. Returns what showed, so a change draws the card again
+    _shown() {
+      if (!this._vis || !this._given) return "";
+      const all = this._pk ?? inPreview(this), got = [];
+      const ctx = { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q) };
+      const keep = (x) => { if (all) return true; ctx.own = typeof x.entity === "string" ? x.entity : undefined; const ok = meets(x.visibility, ctx); got.push(ok ? 1 : 0); return ok; };
+      const out = prune(this._given, keep), key = all ? "all" : got.join("");
+      if (key !== this._visKey) { this._visKey = key; for (const k of Object.keys(this._given)) if (k !== "visibility" && hasVis(this._given[k], false)) this._c[k] = out[k]; }
+      return key;
+    }
+    // whether a screen condition's media query matches; a change draws the card again
+    _mq(q) {
+      this._mqs ||= new Map();
+      let m = this._mqs.get(q);
+      if (!m) { try { m = window.matchMedia(q); m.addEventListener?.("change", () => this._redraw()); } catch { m = { matches: false }; } this._mqs.set(q, m); }
+      return m.matches;
+    }
     _paint() {
       if (!this._h || !this._c) return;
-      const sig = this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
+      const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
         + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
       this._sig = sig;
@@ -2705,7 +2946,8 @@
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
           return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
-      const none = !buttons.length && ids(this._c.entities).length > 0;
+      // (also when visibility took them all out: this._given has them all)
+      const none = !buttons.length && ids(this._given?.entities ?? this._c.entities).length > 0;
       this._away(none && !this._pv && !this._pk && !inPreview(this));
       if (none) return `<div class="empty muted">${say("modes.not_now")}</div>`;
       if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
@@ -2835,6 +3077,23 @@
     .rng b { position:absolute; top:0; bottom:0; border-radius:inherit; min-width:6px; }
     .sw-attr { font-size:11px; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:center; opacity:.7; }
   `;
+  // ---- grid carbon: how much CO2 a kWh from the grid stands for, such as from Electricity Maps
+  // a level by the two limits (150 and 400 g/kWh when not given): its word, colour and icon
+  const carbonLimits = (o) => { const clean = num(o?.clean_below, 150); return { clean, dirty: Math.max(clean, num(o?.dirty_above, 400)) }; };
+  const carbonLevel = (g, L) => (!Number.isFinite(g) ? { key: "none", col: "#9aa3b2", icon: "mdi:molecule-co2" } : g < L.clean ? { key: "clean", col: "#7ee2a8", icon: "mdi:leaf" }
+    : g <= L.dirty ? { key: "mixed", col: "#ffb36b", icon: "mdi:transmission-tower" } : { key: "dirty", col: "#ff7a90", icon: "mdi:factory" });
+  // a sensor in kg for each kWh, as grams
+  const carbonScale = (s) => (/^\s*kg/i.test(s?.attributes.unit_of_measurement || "") ? 1000 : 1);
+  const grams = (g) => (!Number.isFinite(g) ? "–" : g < 1000 ? `${fmt(g, g < 10 ? 1 : 0)} g` : `${fmt(g / 1000, g < 1e5 ? 1 : 0)} kg`);
+  const pctOf = (s) => { const v = num(s?.state); return Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v))) : NaN; };
+  // grams of CO2 for hours of use: each hour's kWh times that hour's average; an hour without one takes the nearest hour that has it, else the reading now.
+  // use: [[time, kWh]], means: a Map from time to g/kWh
+  const carbonOf = (use, means, now) => {
+    const known = [...means.keys()];
+    return use.reduce((a, [t, v]) => { if (!(v > 0)) return a;
+      const k = means.has(t) ? t : known.reduce((b, x) => (b == null || Math.abs(x - t) < Math.abs(b - t) ? x : b), null);
+      return a + v * (k == null ? now : means.get(k)); }, 0);
+  };
   class EnergyCard extends HalcyonCard {
     static options = ["statistic", "cost", "tariff", "entities"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-energy-card", entity: stub(hass, ["sensor"], (s) => s.attributes.device_class === "energy")[0], power: stub(hass, ["sensor"], (s) => s.attributes.device_class === "power")[0] }; }
@@ -2844,7 +3103,13 @@
           { name: "power", selector: { entity: { domain: "sensor", device_class: "power" } } }] },
         { name: "name", selector: { text: {} } },
         { name: "devices", selector: { entity: { multiple: true, domain: "sensor", device_class: "energy" } } },
-        { type: "grid", name: "", schema: [{ name: "price", selector: { number: { min: 0, max: 10, step: 0.001, mode: "box" } } }, { name: "detail", selector: { boolean: {} } }] }],
+        { type: "grid", name: "", schema: [{ name: "price", selector: { number: { min: 0, max: 10, step: 0.001, mode: "box" } } }, { name: "detail", selector: { boolean: {} } }] },
+        { type: "expandable", name: "carbon", title: "Grid carbon", icon: "mdi:molecule-co2", schema: [
+          { name: "entity", label: "Carbon intensity", helper: "In g/kWh, such as from Electricity Maps. On a whole page, empty: the one Electricity Maps gives you.", selector: { entity: { domain: "sensor" } } },
+          { name: "fossil", label: "Share of fossil fuels", helper: "In %. Empty: the one from the same device.", selector: { entity: { domain: "sensor" } } },
+          { name: "energy", label: "Energy from the grid", helper: "In kWh, for a home with solar panels. Empty: the energy meter above.", selector: { entity: { domain: "sensor", device_class: "energy" } } },
+          { type: "grid", name: "", schema: [{ name: "clean_below", label: "Clean below", helper: "Empty: 150", selector: { number: { min: 0, max: 2000, step: 1, mode: "box", unit_of_measurement: "g/kWh" } } },
+            { name: "dirty_above", label: "Dirty above", helper: "Empty: 400", selector: { number: { min: 0, max: 2000, step: 1, mode: "box", unit_of_measurement: "g/kWh" } } }] }] }],
         computeLabel: (s) => ({ entity: "Energy meter", power: "Power now", name: "Name", devices: "Devices", price: "Price per kWh", detail: "Whole energy page" })[s.name],
         computeHelper: (s) => ({ entity: "In kWh. On a whole page, empty: the sum of the devices.", power: "Optional.",
           devices: "Their own energy sensors, listed underneath. On a whole page, empty: the devices in the Energy settings.",
@@ -2862,14 +3127,44 @@
     // the power sensor beside an energy sensor of the same name (sensor.tv_energy and sensor.tv_power), when you didn't give one
     _powerOf(id) { const p = String(id || "").replace(/_energy(_total)?$/, "_power"); return p !== id && this._s(p) ? p : undefined;
     }
+    // the grid's carbon: { id, fossil, energy, L }. carbon: { entity, fossil, energy, clean_below, dirty_above }, true to find the sensors, false for none.
+    // A whole page finds Electricity Maps' sensors by itself, unless the page already lists them under entities
+    _co2() {
+      const o = this._c.carbon, own = plain(o) ? o : {}, asked = o === true || Object.values(own).some((x) => x != null && x !== "");
+      if (o === false || !(asked || this._c.detail)) return null;
+      const E = this._h?.entities || {};
+      if (this._emOf !== E) { this._emOf = E; this._em = Object.keys(E).filter((id) => E[id].platform === "co2signal" && !E[id].hidden); }
+      const find = (key, unit, dev) => this._em.find((id) => (!dev || E[id].device_id === dev) && (E[id].translation_key ? E[id].translation_key === key : unit.test(this._s(id)?.attributes.unit_of_measurement || "")));
+      const id = own.entity || find("carbon_intensity", /\/kWh$/i); if (!id) return null;
+      if (!asked && ids(this._c.entities).includes(id)) return null;
+      const dev = E[id]?.device_id;
+      return { id, fossil: own.fossil || (dev ? find("fossil_fuel_percentage", /^%$/, dev) : undefined), energy: own.energy || undefined, L: carbonLimits(own) };
+    }
+    // what both layouts show: the reading now, its level, the low-carbon share and the home's grams today
+    _co2Now() {
+      const c = this._co2(); if (!c) return null;
+      const s = this._s(c.id), k = carbonScale(s), g = num(s?.state) * k, fossil = pctOf(this._s(c.fossil)), st = this._st, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      let home = NaN;
+      if (st) {
+        const means = new Map((st.co2?.[c.id] || []).filter((r) => Number.isFinite(r.mean)).map((r) => [new Date(r.start).getTime(), r.mean * k]));
+        const list = [c.energy || this._main() || this._devs().map((d) => d.id)].flat();
+        const use = list.flatMap((id) => (st.hour?.[id] || []).map((r) => [new Date(r.start).getTime(), num(r.change, 0)])).filter(([t]) => t >= d0.getTime());
+        if (use.length && (means.size || Number.isFinite(g))) home = carbonOf(use, means, g);
+      }
+      return { ...c, g, v: carbonLevel(g, c.L), low: 100 - fossil, home };
+    }
     _tar() { const t = this._c.tariff || {}; return [t.day_price, t.night_price, t.night_from, t.night_to, t.cheap_sunday].filter((x) => typeof x === "string" && x.includes(".")); }
-    _deps() { const c = this._c.cost || {}; return [this._main(), this._c.power, c.today, c.week, c.month, ...this._devs().flatMap((d) => [d.id, d.power]), ...this._tar(), ...ids(this._c.entities)].filter(Boolean); }
+    _deps() { const c = this._c.cost || {}; const g = this._co2(); return [this._main(), this._c.power, g?.id, g?.fossil, c.today, c.week, c.month, ...this._devs().flatMap((d) => [d.id, d.power]), ...this._tar(), ...ids(this._c.entities)].filter(Boolean); }
     _extra() { return `${this._range || (this._c.detail ? "day" : "week")}|${this._st?.at || 0}|${new Date().getHours()}`; }
     set hass(h) { super.hass = h; const t = Date.now(); if (!this._at || t - this._at > 5 * 60 * 1000) { this._at = t; this._load(); } }
     get hass() { return this._h; }
     _act(act, el) { if (act === "range") { this._range = el.dataset.r; this._redraw(); } }
     // a device (its energy or its power) opens its energy panel, with this card's tariff and its colour; the card's popups: can add to it
     _more(id) {
+      const g = this._co2();
+      if (g && g.id === id && this._c.more_info !== "home-assistant" && this._s(id))
+        return popup(id, { name: say("carbon.title"), footer: "Full history", footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(id) || {}), card: "control",
+          carbon: { fossil: g.fossil, clean_below: g.L.clean, dirty_above: g.L.dirty }, home: g.energy || this._main() || this._devs().map((x) => x.id) });
       const d = this._devs().find((x) => x.id === id || (x.power && x.power === id));
       if (!d || this._c.more_info === "home-assistant" || !this._s(d.id)) return super._more(id);
       popup(d.id, { card: "control", name: d.name, power: d.power || undefined, chart_color: d.col, tariff: this._c.tariff, price: this._c.price, home: this._main() || this._devs().map((x) => x.id),
@@ -2883,12 +3178,13 @@
           const guess = d.stat_consumption.replace(/_energy$/, "_power");
           return { entity: d.stat_consumption, name: d.name, power: d.stat_rate || (this._s(guess) ? guess : null) }; });
       }
-      const list = [...new Set([this._main(), ...this._devs().map((d) => d.id)].filter(Boolean))]; if (!list.length) return;
+      const g = this._co2(), list = [...new Set([this._main(), g?.energy, ...this._devs().map((d) => d.id)].filter(Boolean))]; if (!list.length) return;
       const d0 = new Date(); d0.setHours(0, 0, 0, 0);
       // from the start of last month (this month and the one before, for the comparison), hours from yesterday
       const from = new Date(d0.getFullYear(), d0.getMonth() - 1, 1), hFrom = new Date(d0.getTime() - 864e5);
       const q = (start, period) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: list, period, types: ["change"], units: { energy: "kWh" } });
-      try { const [day, hour] = await Promise.all([q(from, "day"), q(hFrom, "hour")]); this._st = { day, hour, at: Date.now() }; } catch { this._st = { day: {}, hour: {}, at: Date.now() }; }
+      const air = g ? this._h.callWS({ type: "recorder/statistics_during_period", start_time: hFrom.toISOString(), statistic_ids: [g.id], period: "hour", types: ["mean"] }).catch(() => ({})) : {};
+      try { const [day, hour, co2] = await Promise.all([q(from, "day"), q(hFrom, "hour"), air]); this._st = { day, hour, co2, at: Date.now() }; } catch { this._st = { day: {}, hour: {}, at: Date.now() }; }
       this._redraw();
     }
     _sum(rows, from, to = Infinity) { return (rows || []).filter((r) => { const t = new Date(r.start).getTime(); return t >= from && t < to; }).reduce((a, r) => a + Math.max(0, num(r.change, 0)), 0); }
@@ -2957,7 +3253,24 @@
       return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || "Energy")}</button>
           <div class="seg">${[["day", "Day"], ["week", "Week"]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${l}</button>`).join("")}</div></div>
         <div class="kwh"><b class="disp">${st && !empty ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
-        ${cost}${bars}${users}</div>`;
+        ${cost}${this._co2Row()}${bars}${users}</div>`;
+    }
+    // the grid's carbon as one line, on the small card
+    _co2Row() {
+      const g = this._co2Now(); if (!g) return "";
+      const ok = Number.isFinite(g.g);
+      return `<button class="co2l" style="--c:${g.v.col}" data-act="more" data-e="${esc(g.id)}"><span><ha-icon icon="${g.v.icon}"></ha-icon></span><b>${ok ? `${fmt(g.g, 0)} g/kWh` : esc(say("carbon.title"))}</b>
+        <em>${esc(say(`carbon.${g.v.key}`))}</em>${Number.isFinite(g.home) ? `<small>${esc(say("carbon.today_short", { v: grams(g.home) }))}</small>` : ""}</button>`;
+    }
+    // and as a box on the page: the reading on a bar with the two limits, the low-carbon share and the home's CO2 today
+    _co2Box() {
+      const g = this._co2Now(); if (!g) return "";
+      const ok = Number.isFinite(g.g), top = Math.max(g.L.dirty * 1.5, 1), at = (x) => Math.min(100, Math.max(0, (x / top) * 100)).toFixed(1);
+      return `<h3><span>${esc(say("carbon.title"))}</span></h3><button class="box co2" style="--c:${g.v.col}" data-act="more" data-e="${esc(g.id)}">
+        <span class="ct"><span class="sq"><ha-icon icon="${g.v.icon}"></ha-icon></span><span class="cv"><b>${ok ? fmt(g.g, 0) : "–"}<i> g/kWh</i></b><small>${esc(say(`carbon.${g.v.key}`))}</small></span>
+          ${Number.isFinite(g.low) ? `<em>${esc(say("carbon.low", { p: g.low }))}</em>` : ""}</span>
+        <span class="cs" style="--a:${at(g.L.clean)}%;--b:${at(g.L.dirty)}%">${ok ? `<i style="left:${at(g.g)}%"></i>` : ""}</span>
+        ${Number.isFinite(g.home) ? `<small>${esc(say("carbon.today", { v: grams(g.home) }))}</small>` : ""}</button>`;
     }
     // ---- the whole page (detail: true)
     _page(lang) {
@@ -3036,7 +3349,7 @@
           ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "#ffb36b" : "#7ee2a8"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
       // two panels of their own, each an ha-card, so the theme draws them like any other card
       return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>Where it went<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
-        <ha-card class="side"><h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
+        <ha-card class="side">${this._co2Box()}<h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
     }
   }
   EnergyCard.css = `
@@ -3128,6 +3441,414 @@
     .rt span:not(.sq) { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .rt .p { font-size:17px; font-variant-numeric:tabular-nums; white-space:nowrap; } .rt .p small { font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .box { grid-template-columns:1fr; gap:6px; padding:14px 18px; } .box .row { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; font-size:14.5px; }
     .box .row > span:first-child { color:var(--halcyon-muted, var(--secondary-text-color)); } .box b { font-variant-numeric:tabular-nums; } .box > small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    /* the grid's carbon: the colour is on the icon and the bar only, with a word beside it, so the text stays readable in every theme */
+    .co2 { gap:12px; } .ct { display:flex; align-items:center; gap:14px; min-width:0; } .co2 .sq, .co2l > span { background:var(--c); color:#10141c; }
+    .cv { flex:1; min-width:0; display:flex; flex-direction:column; } .cv b { font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.2; white-space:nowrap; } .cv i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .cv small { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .ct em { font-style:normal; font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:right; }
+    .cs { position:relative; display:block; height:8px; margin:3px 0; border-radius:999px; background:linear-gradient(90deg, #7ee2a8 0 calc(var(--a) - 1px), transparent 0 calc(var(--a) + 1px), #ffb36b 0 calc(var(--b) - 1px), transparent 0 calc(var(--b) + 1px), #ff7a90 0); }
+    .cs i { position:absolute; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; box-sizing:border-box; border-radius:50%; background:#fff; border:3px solid #10141c; }
+    .co2l { display:flex; align-items:center; gap:8px; width:100%; min-height:32px; font-size:14px; text-align:left; white-space:nowrap; } .co2l > span { flex:none; width:26px; height:26px; display:grid; place-items:center; border-radius:var(--halcyon-circle, 50%); --mdc-icon-size:16px; }
+    .co2l b { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .co2l em { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font-style:normal; color:var(--halcyon-muted, var(--secondary-text-color)); } .co2l small { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+  `;
+
+  // ---------- Energy tips: fixed rules that read your home's own history and say how to use less, or pay less, with the numbers behind
+  // each tip. No AI: each rule is a few lines of arithmetic, and a rule says nothing when the data can't back it up.
+  // energyTips(D, F) gives the tips, best first. D is the history, every list [[time, value]] in milliseconds and the browser's own time:
+  //   now, hours: the home's kWh each hour (two weeks), days: its kWh each day (two months), devices: [{ id, name, days }],
+  //   tariff: { day, night, from, to, sunday } (prices, and the cheap rate's start and end in minutes after midnight; night NaN for one
+  //   price; sunday: Sundays may be cheap, today_cheap: today is one) or null, carbon: the grid's g/kWh each hour, outdoor: each day's mean temperature, unit: °C or °F,
+  //   hvac: kWh each day of the heating or cooling (empty: the home's), solar: { made, sold } kWh each day, export_price, cool_base, heat_base.
+  // F formats numbers for the texts: kwh, money, pct (0.25 is 25%), w, time (minutes after midnight), g, temp, x (a factor).
+  // A tip is { id, kind: save | warn | info | good, icon, title, text, act, rank }: title and act are [key, values] or null (a key under tips. in the
+  // table of words), text a list of them, one for each sentence. rank is about what it is worth in a year, to put the best first. Tested in tests/test_energy_tips.mjs.
+  const ENERGY_TIPS = (() => {
+    const DAY = 864e5;
+    const ok = Number.isFinite;
+    const mid = (t) => new Date(t).setHours(0, 0, 0, 0);
+    const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }; // a day with a clock change is 23 or 25 hours
+    const minOf = (t) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const mean = (a) => (a.length ? sum(a) / a.length : NaN);
+    const median = (a) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const clean = (rows) => (rows || []).filter((r) => Array.isArray(r) && ok(r[0]) && ok(r[1]));
+    const between = (rows, a, b) => clean(rows).filter(([t]) => t >= a && t < b);
+    // a day rate and a cheaper night rate
+    const two = (T) => !!T && ok(T.day) && ok(T.night) && T.night < T.day && ok(T.from) && ok(T.to) && T.from !== T.to;
+    const inNight = (m, T) => (T.from > T.to ? m >= T.from || m < T.to : m >= T.from && m < T.to);
+    // a whole hour at the cheap rate
+    const cheapHour = (h, T) => inNight(h * 60, T) && inNight(h * 60 + 59, T);
+    // null when it can't be known: a past Sunday, when Sundays can be cheap (only today's switch is known)
+    const cheapAt = (t, T) => (T.sunday && new Date(t).getDay() === 0 ? null : inNight(minOf(t), T));
+    const nightShare = (T) => { let n = 0; for (let m = 0; m < 1440; m += 5) n += inNight(m, T) ? 1 : 0; return n / 288; };
+    // the price of a kWh used evenly through the day (always-on use), and of one used the way the home used them
+    const flatPrice = (T) => (!T || !ok(T.day) ? NaN : two(T) ? T.day * (1 - nightShare(T)) + T.night * nightShare(T) : T.day);
+    const paidPrice = (D) => {
+      const T = D.tariff; if (!two(T)) return flatPrice(T);
+      let all = 0, cost = 0;
+      for (const [t, v] of between(D.hours, addDays(mid(D.now), -14), D.now)) { if (v <= 0) continue; all += v; cost += v * (cheapAt(t, T) ? T.night : T.day); }
+      return all > 1 ? cost / all : flatPrice(T);
+    };
+    // the money a rank is worth: the price when there is one, else 1 a kWh, so tips still sort by kWh
+    const worth = (D) => { const p = flatPrice(D.tariff); return ok(p) && p > 0 ? p : 1; };
+    // full days of hours, with at least 22 of them (a clock change gives 23 or 25): Map(day → [[t, kWh]])
+    const fullDays = (hours, a, b) => {
+      const m = new Map();
+      for (const r of between(hours, a, b)) { const k = mid(r[0]); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+      for (const [k, rows] of m) if (rows.length < 22) m.delete(k);
+      return m;
+    };
+    // the grid's usual g/kWh for each hour of the day, from at least three days of readings: [24 numbers] or null
+    const carbonByHour = (D) => {
+      const from = addDays(mid(D.now), -14), rows = between(D.carbon, from, D.now).filter(([, g]) => g >= 0);
+      if (new Set(rows.map(([t]) => mid(t))).size < 3) return null;
+      const by = Array.from({ length: 24 }, () => []);
+      for (const [t, g] of rows) by[new Date(t).getHours()].push(g);
+      const out = by.map((a) => (a.length >= 2 ? mean(a) : NaN));
+      return out.every(ok) ? out : null;
+    };
+    const hoursOf = (s, n = 3) => Array.from({ length: n }, (_, i) => (s + i) % 24);
+    // the cleanest three hours (within the cheap rate when there is one): { s, g } or null
+    const bestWindow = (D, G) => {
+      const T = D.tariff, isT = two(T), first = isT ? Math.ceil(T.from / 60) % 24 : 0;
+      let best = null;
+      for (let i = 0; i < 24; i++) {
+        const s = (first + i) % 24, w = hoursOf(s);
+        if (isT && !w.every((h) => cheapHour(h, T))) continue;
+        const g = G ? mean(w.map((h) => G[h])) : NaN;
+        if (!best || (G && g < best.g - 1e-9)) best = { s, g };
+      }
+      return best;
+    };
+    const tip = (id, kind, icon, title, text, act, rank) => ({ id, kind, icon, title, text: text.filter(Boolean), act: act || null, rank: ok(rank) ? rank : 0 });
+
+    const RULES = {
+      // what this month will come to, from the days that have readings: days without any count at the usual use, never as zero
+      forecast(D, F) {
+        const now = D.now, d0 = mid(now), dt = new Date(now), m1 = new Date(dt.getFullYear(), dt.getMonth(), 1).getTime();
+        const next = new Date(dt.getFullYear(), dt.getMonth() + 1, 1).getTime(), last1 = new Date(dt.getFullYear(), dt.getMonth() - 1, 1).getTime();
+        const recent = between(D.days, addDays(d0, -14), d0).map(([, v]) => Math.max(0, v));
+        if (recent.length < 3 || !(sum(recent) > 0)) return null; // a meter that never moved isn't a forecast of nothing
+        const usual = mean(recent);
+        const known = between(D.days, m1, d0), today = sum(between(D.hours, d0, now + 1).map(([, v]) => Math.max(0, v)));
+        let past = 0; for (let t = m1; t < d0; t = addDays(t, 1)) past++;
+        let left = 0; for (let t = addDays(d0, 1); t < next; t = addDays(t, 1)) left++;
+        const missing = Math.max(0, past - known.length), done = Math.min(1, Math.max(0, (now - d0) / (addDays(d0, 1) - d0)));
+        const so = sum(known.map(([, v]) => Math.max(0, v))) + today;
+        const total = so + usual * (missing + left + (1 - done));
+        // last month, only when it has readings for nearly every day
+        let lastDays = 0; for (let t = last1; t < m1; t = addDays(t, 1)) lastDays++;
+        const lastRows = between(D.days, last1, m1), last = lastRows.length >= lastDays - 1 ? sum(lastRows.map(([, v]) => Math.max(0, v))) : NaN;
+        const ch = ok(last) && last > 1 ? total / last - 1 : NaN, price = paidPrice(D);
+        const kind = ch >= 0.1 && total - last >= 5 ? "warn" : ch <= -0.1 ? "good" : "info";
+        return tip("forecast", kind, "mdi:calendar-month", ["forecast.title", { kwh: F.kwh(total) }],
+          [["forecast.text", { so: F.kwh(so), usual: F.kwh(usual) }],
+            ok(price) ? ["forecast.cost", { money: F.money(total * price) }] : null,
+            missing ? ["forecast.missing", { n: missing }] : null,
+            !ok(ch) ? null : Math.abs(ch) < 0.05 ? ["forecast.same", { last: F.kwh(last) }] : [ch > 0 ? "forecast.more" : "forecast.less", { pct: F.pct(Math.abs(ch)), last: F.kwh(last) }]],
+          kind === "warn" ? ["forecast.act"] : null, kind === "warn" ? (total - last) * 12 * worth(D) : 0);
+      },
+      // how much of the use falls in the cheap hours, and what moving some of it would save
+      cheap_rate(D, F) {
+        const T = D.tariff; if (!two(T) || T.day - T.night < T.day * 0.1) return null;
+        const d0 = mid(D.now); let all = 0, cheap = 0; const days = new Set();
+        for (const [t, v] of between(D.hours, addDays(d0, -14), d0)) { const c = cheapAt(t, T); if (c == null || v < 0) continue; all += v; if (c) cheap += v; days.add(mid(t)); }
+        if (days.size < 5 || all < 1) return null;
+        const share = cheap / all, diff = T.day - T.night, vals = { share: F.pct(share), days: days.size, from: F.time(T.from), to: F.time(T.to), diff: F.money(diff) };
+        if (share >= 0.6) return tip("cheap_rate", "good", "mdi:weather-night", ["cheap_rate.good_title"], [["cheap_rate.good_text", vals]], null, 0);
+        // a dishwasher or a wash is one to two kWh: move up to two a day, never more than a quarter of the day-rate use
+        const move = Math.min(2, ((all - cheap) / days.size) * 0.25);
+        if (move < 0.3) return null;
+        return tip("cheap_rate", "save", "mdi:cash-clock", ["cheap_rate.title"], [["cheap_rate.text", vals]],
+          [T.today_cheap ? "cheap_rate.act_sunday" : "cheap_rate.act", { ...vals, move: F.kwh(move), money: F.money(move * diff * 30) }], move * diff * 365);
+      },
+      // when to start the big jobs: the cheap rate's cleanest hours, or the grid's cleanest hours
+      best_time(D, F) {
+        const T = D.tariff, isT = two(T), G = carbonByHour(D);
+        if (!isT && !G) return null;
+        const b = bestWindow(D, G); if (!b) return null;
+        const avg = G ? mean(G) : NaN, pct = G ? 1 - b.g / avg : NaN;
+        if (!isT && !(pct >= 0.1)) return null;
+        const vals = { from: F.time(b.s * 60), to: F.time(((b.s + 3) % 24) * 60), g: F.g(b.g), pct: F.pct(pct), diff: isT ? F.money(T.day - T.night) : "" };
+        const key = isT && T.today_cheap ? "sunday" : isT && pct >= 0.05 ? "both" : isT ? "cheap" : "clean";
+        return tip("best_time", "info", "mdi:clock-check-outline", [key === "sunday" ? "best_time.title_sunday" : "best_time.title", vals], [[`best_time.${key}`, vals]], ["best_time.act"],
+          isT ? (T.day - T.night) * 365 : 0);
+      },
+      // the hours the home uses most, when they are at the day rate or the grid is dirtier than usual
+      peak(D, F) {
+        const T = D.tariff, isT = two(T), G = carbonByHour(D), d0 = mid(D.now), days = fullDays(D.hours, addDays(d0, -14), d0);
+        if (days.size < 5 || (!isT && !G) || (isT && T.today_cheap)) return null;
+        const byH = Array(24).fill(0);
+        for (const rows of days.values()) for (const [t, v] of rows) byH[new Date(t).getHours()] += Math.max(0, v) / days.size;
+        const avg = mean(byH); if (!(avg > 0)) return null;
+        let top = null;
+        for (let s = 0; s < 24; s++) { const w = hoursOf(s); if (isT && w.some((h) => cheapHour(h, T))) continue; const v = mean(w.map((h) => byH[h])); if (!top || v > top.v) top = { s, v, w }; }
+        if (!top || top.v < 0.3 || top.v < avg * 1.8) return null;
+        const vals = { from: F.time(top.s * 60), to: F.time(((top.s + 3) % 24) * 60), kwh: F.kwh(top.v), x: F.x(top.v / avg) };
+        if (isT) return tip("peak", "save", "mdi:chart-bell-curve", ["peak.title", vals], [["peak.day", vals]],
+          ["peak.act_day", { diff: F.money(T.day - T.night), night: F.time(T.from) }], (T.day - T.night) * 365 * 0.5);
+        const g = mean(top.w.map((h) => G[h])), all = mean(G);
+        if (g < all * 1.15) return null;
+        const b = bestWindow(D, G);
+        return tip("peak", "info", "mdi:chart-bell-curve", ["peak.title", vals], [["peak.dirty", { ...vals, pct: F.pct(g / all - 1), g: F.g(g) }]],
+          ["peak.act_dirty", { best: F.time(b.s * 60) }], 0);
+      },
+      // what the home uses even at its quietest hour, all year
+      standby(D, F) {
+        const d0 = mid(D.now), days = fullDays(D.hours, addDays(d0, -14), d0);
+        if (days.size < 3) return null;
+        // with solar panels the meter can read nothing by day, so only the night counts (21:00 to 05:00)
+        const night = (t) => { const h = new Date(t).getHours(); return h >= 21 || h < 5; };
+        // (a meter glitch below zero is not the quietest hour)
+        const lows = [...days.values()].map((rows) => Math.min(...rows.filter(([t, v]) => v >= 0 && (!D.solar || night(t))).map(([, v]) => v))).filter(ok);
+        if (lows.length < 3) return null;
+        const w = median(lows) * 1000; // the lowest hour's kWh is its average kW
+        if (!(w >= 30)) return null;
+        const daily = mean([...days.values()].map((rows) => sum(rows.map(([, v]) => Math.max(0, v))))), share = daily > 0 ? Math.min(1, (w * 24) / 1000 / daily) : NaN;
+        const year = (w * 8760) / 1000, price = flatPrice(D.tariff), kind = w >= 150 ? "save" : w >= 60 ? "info" : "good";
+        const vals = { w: F.w(w), kwh: F.kwh(year), money: ok(price) ? F.money(year * price) : "", pct: F.pct(share) };
+        if (kind === "good") return tip("standby", "good", "mdi:power-sleep", ["standby.good_title", vals], [["standby.good_text", vals]], null, 0);
+        return tip("standby", kind, "mdi:power-plug-outline", ["standby.title", vals],
+          [["standby.text", vals], ok(price) ? ["standby.cost", vals] : ["standby.year", vals], ok(share) ? ["standby.share", vals] : null],
+          ["standby.act"], year * 0.25 * worth(D));
+      },
+      // yesterday against a usual day, and the device that made the difference
+      high_day(D, F) {
+        const d0 = mid(D.now), y = addDays(d0, -1), row = between(D.days, y, d0)[0];
+        if (!row) return null;
+        const base = between(D.days, addDays(y, -28), y).map(([, v]) => Math.max(0, v));
+        if (base.length < 7) return null;
+        const usual = median(base), yv = Math.max(0, row[1]), more = yv - usual;
+        if (!(usual > 0) || yv < usual * 1.4 || more < 2) return null;
+        let dev = null;
+        for (const d of D.devices || []) {
+          const r = between(d.days, y, d0)[0], b = between(d.days, addDays(y, -28), y).map(([, v]) => Math.max(0, v));
+          if (!r || b.length < 5) continue;
+          const extra = Math.max(0, r[1]) - median(b);
+          if (extra >= 0.5 && extra >= more * 0.3 && (!dev || extra > dev.extra)) dev = { name: d.name, extra };
+        }
+        return tip("high_day", "warn", "mdi:alert-circle-outline", ["high_day.title"],
+          [["high_day.text", { kwh: F.kwh(yv), pct: F.pct(more / usual), usual: F.kwh(usual) }], dev ? ["high_day.device", { name: dev.name, extra: F.kwh(dev.extra) }] : null],
+          dev ? ["high_day.act_device", { name: dev.name }] : ["high_day.act"], more * 12 * worth(D));
+      },
+      // a device that used much more this week than in the three weeks before
+      device_up(D, F) {
+        const d0 = mid(D.now), wk = addDays(d0, -7), price = flatPrice(D.tariff), out = [];
+        for (const d of D.devices || []) {
+          const now = between(d.days, wk, d0).map(([, v]) => Math.max(0, v)), before = between(d.days, addDays(wk, -21), wk).map(([, v]) => Math.max(0, v));
+          if (now.length < 5 || before.length < 10) continue;
+          const a = mean(now), b = mean(before);
+          if (!(b >= 0.05) || a < b * 1.5 || a - b < 0.3) continue;
+          const vals = { name: d.name, now: F.kwh(a), usual: F.kwh(b), pct: F.pct(a / b - 1), money: ok(price) ? F.money((a - b) * 365 * price) : "" };
+          out.push(tip("device_up", "warn", "mdi:trending-up", ["device_up.title", vals], [["device_up.text", vals], ok(price) ? ["device_up.cost", vals] : null],
+            ["device_up.act", vals], (a - b) * 365 * worth(D)));
+        }
+        return out.sort((x, y) => y.rank - x.rank).slice(0, 2);
+      },
+      // heating or cooling: how much more the home uses for each degree colder or warmer outside, from a straight line through the days
+      weather(D, F) {
+        const d0 = mid(D.now), from = addDays(d0, -30), use = D.hvac && D.hvac.length ? D.hvac : D.days;
+        const temps = new Map(between(D.outdoor, from, d0).map(([t, v]) => [mid(t), v]));
+        const pairs = between(use, from, d0).filter(([t]) => temps.has(mid(t))).map(([t, v]) => [temps.get(mid(t)), Math.max(0, v)]);
+        if (pairs.length < 10) return null;
+        const F_ = D.unit === "°F", fit = (base, dir) => {
+          const xs = pairs.map(([T]) => Math.max(0, dir * (T - base))), ys = pairs.map(([, v]) => v);
+          if (xs.filter((x) => x > (F_ ? 2 : 1)).length < 4) return null;
+          const mx = mean(xs), my = mean(ys), sxx = sum(xs.map((x) => (x - mx) ** 2)), sxy = sum(xs.map((x, i) => (x - mx) * (ys[i] - my))), syy = sum(ys.map((y) => (y - my) ** 2));
+          if (!(sxx > 0) || !(syy > 0)) return null;
+          const b = sxy / sxx, r2 = (sxy * sxy) / (sxx * syy), extra = sum(xs.map((x) => b * x));
+          return b > 0 && r2 >= 0.4 && extra >= 3 ? { b, extra, base } : null;
+        };
+        const cool = fit(ok(D.cool_base) ? D.cool_base : F_ ? 72 : 22, 1), heat = fit(ok(D.heat_base) ? D.heat_base : F_ ? 59 : 15, -1);
+        const k = cool && (!heat || cool.extra >= heat.extra) ? "cool" : heat ? "heat" : null;
+        if (!k) return null;
+        const f = k === "cool" ? cool : heat, price = paidPrice(D);
+        const vals = { b: F.kwh(f.b), base: F.temp(f.base), n: pairs.length, extra: F.kwh(f.extra), money: ok(price) ? F.money(f.extra * price) : "" };
+        return tip("weather", "info", k === "cool" ? "mdi:snowflake-thermometer" : "mdi:radiator", [`weather.${k}_title`],
+          [[`weather.${k}_text`, vals], ok(price) ? ["weather.cost", vals] : null], [`weather.${k}_act`], f.extra * (365 / pairs.length) * 0.1 * worth(D));
+      },
+      // solar panels: how much of what they make the home uses itself
+      solar(D, F) {
+        const S = D.solar; if (!S) return null;
+        const d0 = mid(D.now), from = addDays(d0, -14), made = new Map(between(S.made, from, d0).map(([t, v]) => [mid(t), Math.max(0, v)]));
+        const sold = between(S.sold, from, d0).filter(([t]) => made.has(mid(t)));
+        if (made.size < 7 || sold.length < made.size - 1) return null;
+        const m = sum([...made.values()]), s = Math.min(m, sum(sold.map(([, v]) => Math.max(0, v))));
+        if (m < 5) return null;
+        const self = (m - s) / m, T = D.tariff, gain = T && ok(T.day) && ok(D.export_price) ? T.day - D.export_price : NaN;
+        const vals = { pct: F.pct(self), n: made.size, sold: F.kwh(s), gain: ok(gain) ? F.money(gain) : "" };
+        if (self >= 0.8) return tip("solar", "good", "mdi:solar-power-variant", ["solar.good_title"], [["solar.text", vals]], null, 0);
+        if (self >= 0.6 || gain <= 0) return null; // selling pays as much as using it: nothing to win
+        return tip("solar", "save", "mdi:solar-power-variant", ["solar.title"], [["solar.text", vals], ok(gain) ? ["solar.gain", vals] : null], ["solar.act"],
+          (s / made.size) * 0.3 * 365 * (ok(gain) ? gain : worth(D) * 0.5));
+      },
+    };
+    const ORDER = { warn: 0, save: 0, info: 1, good: 2 };
+    // every rule, or only those not in hide; a rule that throws is left out rather than breaking the card
+    const energyTips = (D, F, hide = []) => {
+      const out = [];
+      for (const [id, rule] of Object.entries(RULES)) {
+        if (hide.includes(id)) continue;
+        try { out.push(...[].concat(rule(D, F) || [])); } catch (e) { console.warn(`Halcyon: the energy tip ${id} could not be worked out.`, e); }
+      }
+      // the cheap rate's own tip already says from when, so the best time only adds to it with the grid's cleanest hours
+      const cheap = out.find((t) => t.id === "cheap_rate" && t.kind === "save");
+      if (cheap) { const i = out.findIndex((t) => t.id === "best_time" && ["best_time.cheap", "best_time.sunday"].includes(t.text[0][0])); if (i >= 0) out.splice(i, 1); }
+      // the month first, then what is worth most
+      return out.sort((a, b) => (a.id === "forecast" ? -1 : b.id === "forecast" ? 1 : 0) || ORDER[a.kind] - ORDER[b.kind] || b.rank - a.rank);
+    };
+    return { energyTips, paidPrice, rules: Object.keys(RULES), RULES };
+  })();
+
+  // ---------- Energy tips: your use today, this week and this month, and what the rules above make of your history. It reads the
+  // same history as the Energy card, with the same tariff and grid carbon, and adds two weeks of hours, the outdoor temperature and solar.
+  class EnergyTipsCard extends EnergyCard {
+    static options = ["statistic", "price"]; // options it reads that its editor doesn't show
+    static getStubConfig(hass) { const s = EnergyCard.getStubConfig(hass); return { type: "custom:halcyon-energy-tips-card", entity: s.entity, power: s.power }; }
+    static getConfigForm() {
+      const T = (name, label, helper) => ({ name, label, ...(helper ? { helper } : {}), selector: { text: {} } }), E = (name, label, helper, more = {}) => ({ name, label, ...(helper ? { helper } : {}), selector: { entity: { domain: "sensor", ...more } } });
+      const N = (name, label, helper, unit) => ({ name, label, helper, selector: { number: { min: -50, max: 120, step: 0.5, mode: "box", ...(unit ? { unit_of_measurement: unit } : {}) } } });
+      return { schema: [
+        { type: "grid", name: "", schema: [{ name: "entity", selector: { entity: { domain: "sensor", device_class: "energy" } } }, { name: "power", selector: { entity: { domain: "sensor", device_class: "power" } } }] },
+        { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "max", selector: { number: { min: 1, max: 9, mode: "box" } } }] },
+        { name: "devices", selector: { entity: { multiple: true, domain: "sensor", device_class: "energy" } } },
+        { type: "expandable", name: "tariff", title: "Tariff", icon: "mdi:cash-clock", schema: [
+          { type: "grid", name: "", schema: [T("day_price", "Day price", "A price, such as 0.25, or a reading that holds it."), T("night_price", "Night price", "Empty: one price all day.")] },
+          { type: "grid", name: "", schema: [T("night_from", "Night from", "Such as 23:00."), T("night_to", "Night until", "Such as 07:00.")] },
+          { name: "cheap_sunday", label: "Cheap Sunday", helper: "A switch that is on on cheap Sundays.", selector: { entity: {} } }] },
+        { type: "expandable", name: "carbon", title: "Grid carbon", icon: "mdi:molecule-co2", schema: [
+          E("entity", "Carbon intensity", "In g/kWh. Empty: the one Electricity Maps gives you."),
+          E("energy", "Energy from the grid", "In kWh, for a home with solar panels. Empty: the energy meter above.", { device_class: "energy" })] },
+        { type: "expandable", name: "", title: "Heating and cooling", icon: "mdi:thermometer", schema: [
+          E("outdoor", "Outdoor temperature", "A sensor with history. Empty: one named outdoor or outside.", { device_class: "temperature" }),
+          E("hvac", "Heating or cooling energy", "In kWh, such as a heat pump's or the air conditioning's. Empty: the energy meter above.", { device_class: "energy" }),
+          { type: "grid", name: "", schema: [N("heat_base", "Heating below", "Empty: 15 °C or 59 °F."), N("cool_base", "Cooling above", "Empty: 22 °C or 72 °F.")] }] },
+        { type: "expandable", name: "solar", title: "Solar panels", icon: "mdi:solar-power-variant", schema: [
+          E("production", "Solar production", "In kWh. Empty: the one in the Energy settings.", { device_class: "energy" }),
+          E("export", "Sent to the grid", "In kWh. Empty: the one in the Energy settings.", { device_class: "energy" }),
+          { name: "export_price", label: "Paid for each kWh sent", helper: "Empty: no money, only kWh.", selector: { number: { min: 0, max: 10, step: 0.001, mode: "box" } } }] },
+        { name: "hide", selector: { select: { multiple: true, mode: "list", options: ENERGY_TIPS.rules.map((value) => ({ value, label: say(`tips.rule.${value}`) })) } } }],
+        computeLabel: (s) => ({ entity: "Energy meter", power: "Power now", name: "Name", max: "Tips shown", devices: "Devices", hide: "Tips to leave out" })[s.name],
+        computeHelper: (s) => ({ entity: "In kWh, the whole home. Empty: the grid meter in the Energy settings.", power: "Optional.", max: "Empty: 4. The rest behind a button.",
+          devices: "Their own energy sensors, for the tips about one device. Empty: the devices in the Energy settings." })[s.name] };
+    }
+    _check() {} // with nothing set, it takes the Energy settings
+    setConfig(c) { super.setConfig(c && c.carbon === undefined ? { ...c, carbon: true } : c); } // finds Electricity Maps by itself
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
+    getCardSize() { return 6; }
+    _extra() { return `${this._st?.at || 0}|${this._all ? 1 : 0}|${new Date().getHours()}`; }
+    _act(act, el) { if (act === "all") { this._all = !this._all; this._redraw(); } else super._act(act, el); }
+    _deps() { return [...super._deps(), this._outId()].filter(Boolean); }
+    // the home's meter: yours, else the grid in the Energy settings, else your devices added up
+    _homeIds() { const m = this._main(); return m ? [m] : this._grid?.length ? this._grid : this._devs().map((d) => d.id); }
+    _outId() {
+      if (this._c.outdoor) return this._c.outdoor;
+      const S = this._h?.states || {};
+      return Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.device_class === "temperature" && S[id].attributes.state_class === "measurement"
+        && /outdoor|outside|exterior/i.test(`${id} ${S[id].attributes.friendly_name || ""}`));
+    }
+    _solarIds() {
+      const o = this._c.solar; if (o === false) return null;
+      const own = plain(o) ? o : {}, made = own.production ? [own.production] : this._sun || [], sold = own.export ? [own.export] : this._sold || [];
+      return made.length && sold.length ? { made, sold } : null;
+    }
+    // the Energy settings: the grid meters, solar, what is sent back and the devices (older and newer ways of writing the grid)
+    async _prefsLoad() {
+      const p = await this._h.callWS({ type: "energy/get_prefs" }).catch(() => null); // a home without Energy settings answers with an error
+      const src = p?.energy_sources || [], grid = src.filter((s) => s.type === "grid");
+      this._grid = grid.flatMap((g) => [g.stat_energy_from, ...(g.flow_from || []).map((f) => f.stat_energy_from)]).filter(Boolean);
+      this._sold = grid.flatMap((g) => [g.stat_energy_to, ...(g.flow_to || []).map((f) => f.stat_energy_to)]).filter(Boolean);
+      this._sun = src.filter((s) => s.type === "solar").map((s) => s.stat_energy_from).filter(Boolean);
+      this._prefs = (p?.device_consumption || []).filter((d) => this._s(d.stat_consumption)).map((d) => ({ entity: d.stat_consumption, name: d.name, power: d.stat_rate || this._powerOf(d.stat_consumption) }));
+    }
+    async _load() {
+      if (!this._c || !this._h) return;
+      if (!this._prefsAt) { this._prefsAt = 1; await this._prefsLoad(); }
+      const home = this._homeIds(); if (!home.length) { this._st = { none: true, at: Date.now() }; this._redraw(); return; }
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      // days from the start of last month (five weeks at least), hours for two weeks, and a month of outdoor temperatures
+      const dFrom = new Date(Math.min(new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime(), d0.getTime() - 35 * 864e5)), hFrom = new Date(d0.getTime() - 14 * 864e5);
+      const sol = this._solarIds(), g = this._co2(), out = this._outId();
+      const days = [...new Set([...home, ...this._devs().map((d) => d.id), ...(sol ? [...sol.made, ...sol.sold] : []), this._c.hvac].filter(Boolean))];
+      const q = (list, start, period, types, units) => (list.length ? this._h.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) }) : Promise.resolve({}));
+      try {
+        const [day, hour, co2, temp] = await Promise.all([q(days, dFrom, "day", ["change"], { energy: "kWh" }), q(home, hFrom, "hour", ["change"], { energy: "kWh" }),
+          g ? q([g.id], hFrom, "hour", ["mean"]).catch(() => ({})) : {}, out ? q([out], new Date(d0.getTime() - 31 * 864e5), "day", ["mean"]).catch(() => ({})) : {}]);
+        this._st = { day, hour, co2, temp, at: Date.now() };
+      } catch { this._st = { day: {}, hour: {}, failed: true, at: Date.now() }; }
+      this._memo = null; this._redraw();
+    }
+    // the history as the rules take it (see ENERGY_TIPS)
+    _data() {
+      const st = this._st, now = Date.now();
+      // [[time, value]] for these ids, added up hour by hour or day by day; the current, unfinished hour left out
+      const rows = (map, list, key = "change") => { const m = new Map();
+        for (const id of list) for (const r of map?.[id] || []) { const v = num(r[key]), t = new Date(r.start).getTime(); if (Number.isFinite(v) && Number.isFinite(t) && t <= now) m.set(t, (m.get(t) || 0) + v); }
+        return [...m].sort((a, b) => a[0] - b[0]); };
+      const T = this._c.tariff || {}, v = (x) => (typeof x === "number" || /^\s*-?[\d.]+\s*$/.test(x ?? "") ? +x : num(this._s(x)?.state));
+      const hhmm = (x, d) => String(this._s(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + (b || 0); };
+      const day = v(T.day_price ?? this._c.price), sunday = !!T.cheap_sunday;
+      const tariff = Number.isFinite(day) ? { day, night: v(T.night_price), from: mins(hhmm(T.night_from, "23:00")), to: mins(hhmm(T.night_to, "07:00")), sunday,
+        today_cheap: sunday && new Date().getDay() === 0 && this._s(T.cheap_sunday)?.state === "on" } : null;
+      const g = this._co2(), k = g ? carbonScale(this._s(g.id)) : 1, out = this._outId(), sol = this._solarIds(), S = plain(this._c.solar) ? this._c.solar : {};
+      return { now, hours: rows(st.hour, this._homeIds()), days: rows(st.day, this._homeIds()), tariff,
+        devices: this._devs().map((d) => ({ id: d.id, name: d.name, days: rows(st.day, [d.id]) })),
+        carbon: g ? rows(st.co2, [g.id], "mean").map(([t, x]) => [t, x * k]) : [], outdoor: out ? rows(st.temp, [out], "mean") : [],
+        unit: /F/.test(this._s(out)?.attributes.unit_of_measurement || "") ? "°F" : "°C", hvac: this._c.hvac ? rows(st.day, [this._c.hvac]) : null,
+        solar: sol ? { made: rows(st.day, sol.made), sold: rows(st.day, sol.sold) } : null, export_price: num(S.export_price), cool_base: num(this._c.cool_base), heat_base: num(this._c.heat_base) };
+    }
+    _fmts(lang) {
+      const money = this._money(lang), pf = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 0 }), unit = this._s(this._outId())?.attributes.unit_of_measurement || "°C";
+      return { kwh: (x) => `${fmt(x, x < 1 ? 2 : x < 10 ? 1 : 0)} kWh`, money: (x) => money(x, Math.abs(x) < 0.1 ? 3 : Math.abs(x) < 100 ? 2 : 0), pct: (x) => (Number.isFinite(x) ? pf.format(x) : "–"),
+        w: (x) => (x >= 1000 ? `${fmt(x / 1000, 2)} kW` : `${fmt(x, 0)} W`), time: (m) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(lang, hm(this._h)),
+        g: (x) => `${fmt(x, 0)} g/kWh`, temp: (x) => `${fmt(x, 0)} ${unit}`, x: (x) => fmt(x, 1) };
+    }
+    _html() {
+      const lang = this._h.locale?.language || navigator.language, st = this._st, title = esc(this._c.name || say("tips.title"));
+      const p = this._s(this._c.power), w = num(p?.state), now = p && Number.isFinite(w) ? `<em><i></i>${w >= 1000 ? fmt(w / 1000, 2) + " kW" : fmt(w, 0) + " W"}</em>` : "";
+      const head = `<div class="hd"><button class="t disp" data-act="more" data-e="${esc(this._homeIds()[0] || "")}">${title}</button>${now}</div>`;
+      if (!st) return `<div class="wrap">${head}<div class="msg muted">${esc(say("tips.loading"))}</div></div>`;
+      if (st.none) return `<div class="wrap">${head}<div class="msg muted">${esc(say("tips.no_meter"))}</div></div>`;
+      if (st.failed) return `<div class="wrap">${head}<div class="msg muted">${esc(say("tips.failed"))}</div></div>`;
+      // worked out once an hour, or when new history comes in, not on every change of the power reading
+      const key = `${st.at}|${new Date().getHours()}|${lang}`;
+      if (this._memo?.key !== key) { const D = this._data(), F = this._fmts(lang); this._memo = { key, D, F, tips: ENERGY_TIPS.energyTips(D, F, [].concat(this._c.hide || [])) }; }
+      const { D, F, tips } = this._memo, d0 = new Date().setHours(0, 0, 0, 0), m1 = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), wk = d0 - 6 * 864e5;
+      // today, the last seven days and this month, each with what it cost at the tariff
+      const price = ENERGY_TIPS.paidPrice(D), sumOf = (rows, a) => rows.filter(([t]) => t >= a).reduce((x, [, y]) => x + Math.max(0, y), 0);
+      const tot = (a) => sumOf(D.days.filter(([t]) => t < d0), a) + sumOf(D.hours, Math.max(a, d0));
+      const stat = (label, kwh) => `<div class="st"><small>${esc(label)}</small><b>${D.hours.length || D.days.length ? esc(F.kwh(kwh)) : "–"}</b><span>${Number.isFinite(price) && kwh > 0 ? esc(F.money(kwh * price)) : "&nbsp;"}</span></div>`;
+      const stats = `<div class="sts">${stat(say("tips.today"), tot(d0))}${stat(say("tips.week"), tot(wk))}${stat(say("tips.month"), tot(m1))}</div>`;
+      const line = ([k, v]) => say(`tips.${k}`, v), COL = { save: "#ffb36b", warn: "#ff7a90", info: "#6fd3ff", good: "#7ee2a8" };
+      const max = Math.max(1, num(this._c.max, 4)), shown = this._all ? tips : tips.slice(0, max);
+      const full = new Set(D.days.filter(([t, x]) => t < d0 && x > 0).map(([t]) => new Date(t).setHours(0, 0, 0, 0))).size; // days with use
+      const list = tips.length ? shown.map((t) => `<div class="tp ${t.kind}" style="--c:${COL[t.kind]}" data-tip="${t.id}"><span class="ic"><ha-icon icon="${t.icon}"></ha-icon></span><div>
+          <b>${esc(line(t.title))}</b><p>${esc(t.text.map(line).join(" "))}</p>${t.act ? `<p class="act">${esc(line(t.act))}</p>` : ""}</div></div>`).join("")
+        : `<div class="msg muted">${esc(full < 7 ? say("tips.learning", { n: full }) : say("tips.none"))}</div>`;
+      const more = tips.length > max ? `<button class="all" data-act="all">${esc(this._all ? say("tips.fewer") : say("tips.more", { n: tips.length - max }))}</button>` : "";
+      return `<div class="wrap">${head}${stats}<div class="tps">${list}</div>${more}</div>`;
+    }
+  }
+  EnergyTipsCard.css = `
+    .wrap { box-sizing:border-box; padding:calc(20px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; container-type:inline-size; }
+    .hd { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .t { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); text-align:left; }
+    .hd em { font-style:normal; font-size:13px; line-height:28px; height:28px; padding:0 11px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap;
+      color:var(--halcyon-muted, var(--secondary-text-color)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
+    .hd em i { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--success-color, #3ec46d); margin-right:6px; vertical-align:middle; position:relative; top:-1px; }
+    .sts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+    .st { display:flex; flex-direction:column; gap:1px; min-width:0; padding:10px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
+    .st small, .st span { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .st b { font-size:clamp(16px, 4.6cqi, 21px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tps { display:flex; flex-direction:column; gap:8px; }
+    .tp { display:flex; align-items:flex-start; gap:12px; padding:12px 13px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 11%, var(--halcyon-surface-2, rgba(127,127,127,.08))); }
+    .tp .ic { flex:none; width:36px; height:36px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--c); color:#10141c; --mdc-icon-size:20px; }
+    .tp > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .tp b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); line-height:1.3; }
+    .tp p { margin:0; font-size:13.5px; line-height:1.45; color:var(--halcyon-text-2, var(--halcyon-muted, var(--secondary-text-color))); } /* the second text colour: the muted one is too faint on the tinted box */
+    .tp p.act { color:inherit; font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
+    .tp p.act::before { content:"→ "; }
+    .msg { padding:14px 8px; text-align:center; font-size:13.5px; line-height:1.45; border:1px dashed color-mix(in srgb, currentColor 14%, transparent); border-radius:calc(16px * var(--halcyon-round, 1)); }
+    .all { align-self:flex-start; min-height:40px; padding:6px 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
   `;
 
   // ---------- Sensor: a value with a line of the last hours (long-term statistics, or the history if there are none)
@@ -3228,7 +3949,7 @@
       const box = this.shadowRoot.querySelector(".mp");
       // the map stays where it is; only the words around it are drawn again
       if (!box || this._drawnFor !== this._c) { this._drawnFor = this._c; this._sig = null; super._paint(); }
-      else { const sig = this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
+      else { const sig = this._shown() + "|" + this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
         if (sig !== this._psig) { this._psig = sig; const [hd, sd] = this._parts(); box.querySelector(".hd").innerHTML = hd; box.querySelector(".sd").innerHTML = sd; } }
       this._mount();
     }
@@ -3616,6 +4337,8 @@
     }
     @keyframes hx-up { from { transform:translateY(100%); } }
     @keyframes hx-dim { from { opacity:0; } }
+    /* a pop-up of pieces (the Canvas card's): as wide as its big-screen arrangement needs */
+    @media (min-width:641px) { dialog.cv { width:min(var(--cvw, 560px), calc(100vw - 32px)); } }
     .in { display:flex; flex-direction:column; max-height:inherit; }
     .grab { display:none; width:40px; height:5px; border-radius:3px; background:rgba(127,127,127,.4); margin:10px auto -4px; }
     header { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; }
@@ -4205,7 +4928,7 @@
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
     vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote", "speakers"], remote: ["head", "now", "apps", "remote", "speakers"],
-    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"],
+    temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"], carbon: ["head", "use", "hint", "usage", "tiles"],
     cover: ["head", "hint", "actions", "tiles", "options"], valve: ["head", "hint", "actions", "tiles", "options"], lock: ["head", "hint", "actions", "tiles", "options"], device: ["head", "hint", "tiles", "options"] };
   const word = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   // ---- The Adaptive card: what each of a device's entities is for, worked out from what Home Assistant says about it.
@@ -4316,6 +5039,14 @@
   const PI_COLS = ["#8e9dff", "#7ee2a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
   const PI_TYPES = { A: "Web address (IPv4)", AAAA: "Web address (IPv6)", HTTPS: "Secure web lookup", DS: "Security check (DNSSEC)", DNSKEY: "Security key (DNSSEC)", PTR: "Name of a device", SVCB: "Service lookup", TXT: "Text record", SRV: "Service record", SOA: "Zone info" };
 
+  // a smooth line through points (monotone, so it never goes past them), as an SVG path
+  const curveOf = (Q) => { const k = Q.length, dx = [], m = [], t = [];
+    for (let i = 0; i < k - 1; i++) { dx[i] = Q[i + 1][0] - Q[i][0]; m[i] = (Q[i + 1][1] - Q[i][1]) / dx[i]; }
+    t[0] = m[0]; t[k - 1] = m[k - 2]; for (let i = 1; i < k - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < k - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; } const a = t[i] / m[i], c = t[i + 1] / m[i], q = a * a + c * c; if (q > 9) { const f = 3 / Math.sqrt(q); t[i] = f * a * m[i]; t[i + 1] = f * c * m[i]; } }
+    const r = (x) => Math.round(x * 10) / 10; let d = `M${r(Q[0][0])},${r(Q[0][1])}`;
+    for (let i = 0; i < k - 1; i++) { const h = dx[i] / 3; d += `C${r(Q[i][0] + h)},${r(Q[i][1] + t[i] * h)} ${r(Q[i + 1][0] - h)},${r(Q[i + 1][1] - t[i + 1] * h)} ${r(Q[i + 1][0])},${r(Q[i + 1][1])}`; }
+    return d; };
   // A tariff from the energy card's settings: { day_price, night_price, night_from, night_to, cheap_sunday }, each a number, a time or an entity
   const tariffOf = (st, T = {}, price) => {
     T = T || {}; const v = (x) => (typeof x === "number" || /^\s*-?[\d.]+\s*$/.test(x ?? "") ? +x : num(st(x)?.state)), hhmm = (x, d) => String(st(x)?.state || x || d).slice(0, 5), mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
@@ -4373,7 +5104,7 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "head_actions", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
@@ -4389,6 +5120,7 @@
           { name: "head_action_on", label: "Tap while it's on", helper: "Such as pause while it cleans. Empty: the same as Tap.", selector: { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url", "none"] } } },
           { type: "grid", name: "", schema: [{ name: "head_icon", label: "Icon", selector: { icon: {} } }, { name: "head_icon_on", label: "Icon while on", selector: { icon: {} } }] },
           { name: "head_states", label: "Per state", helper: "Its own action, icon and name in a state, such as paused: resume. In YAML.", selector: { object: {} } },
+          { name: "head_actions", label: "By condition", helper: "A list. The first one whose entity is in its state is used, ahead of the others here, such as power on while a switch is off. In YAML.", selector: { object: {} } },
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
@@ -4441,7 +5173,7 @@
       const meant = (x) => (x.main ? "main" : x.place), at = (x) => (x.main ? "main" : L[x.id] || meant(x));
       // why an entity isn't where it was meant to go
       const why = (x) => { const m = meant(x), a = at(x); if (m === a || a === "hidden" || m === "hidden") return "";
-        const want = (c.sections || []).length ? c.sections : null, blk = { tile: "tiles", row: "options", alert: "alert", status: "status", profile: "profile" }[m];
+        const want = (c.sections || []).length ? partNames(c.sections) : null, blk = { tile: "tiles", row: "options", alert: "alert", status: "status", profile: "profile" }[m];
         if (a === "pin") return "Pinned on your picture, so it isn't repeated.";
         if (want && blk && !want.includes(blk)) return `Blocks leaves out ${GROUP[m]}, so it's ${a === "more" ? "under More" : "not shown"}.`;
         if (m === "tile" && a === "more") return "No room for another tile, so it's under More.";
@@ -4466,7 +5198,7 @@
     }
     static editorNeeds(c, h) {
       const out = [], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
-      if (c.pihole || (Array.isArray(c.sections) && c.sections.some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
+      if (c.pihole || (Array.isArray(c.sections) && partNames(c.sections).some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
         out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The numbers, chart and lists need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
       if (dom !== "media_player" && dom !== "remote") return out;
       const card = Object.create(AdaptiveCard.prototype); card._h = h; card._c = { ...c, entity: main }; card._kin = () => P.list.filter((x) => x.place !== "hidden").map((x) => x.id);
@@ -4479,11 +5211,12 @@
     // More settings: only what this kind of device reads (anything already set shows too)
     static optionsFor(c, h) {
       const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
-      const kind = d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
+      const kind = d === "sensor" && c.carbon ? "carbon" : d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
       const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
         media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
         temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
-        energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"] };
+        energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"],
+        carbon: ["card", "carbon", "home", "locale"] };
       const any = new Set(Object.values(BY).flat()), mine = new Set(BY[kind] || []);
       return AdaptiveCard.options.filter((k) => !any.has(k) || mine.has(k));
     }
@@ -4722,7 +5455,7 @@
       if (this._live.parentNode !== slot) slot.prepend(this._live);
     }
 
-    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
+    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows), ...ids(Array.isArray(this._c.head_actions) ? this._c.head_actions : []),
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
@@ -4786,7 +5519,8 @@
       else if (act === "fold") { this._fold = !this._fold; this._redraw(); }
       // the head's own action (head_action_on while the device is on), or a button's tap_action
       else if (act === "hact") { const k = el.dataset.k;
-        if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
+        if (k === "head" && el.dataset.i) this._hassAction(this._c.head_actions?.[+el.dataset.i]); // the one it was drawn with
+        else if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
           this._hassAction(own || (st === "on" && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action)); }
         else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
       else if (act === "fav") { const f = this._favs().find((x) => x.i === +el.dataset.i); if (f) this._play(f, this._favOn(f)); }
@@ -4801,6 +5535,12 @@
     }
     _isOnState(s) { return !!s && !["off", "unavailable", "unknown", "standby", "docked", "idle"].includes(s.state); }
 
+    // head_actions: the place in the list of the first one that holds, or -1. One without state or not_state always holds
+    _headPick() {
+      const l = this._c.head_actions, holds = (x, c) => meet({ entity: x.entity, ...c }, { h: this._h, own: this._c.entity });
+      return Array.isArray(l) ? l.findIndex((x) => plain(x) && x.action && (x.state == null || holds(x, { state: x.state })) && (x.not_state == null || holds(x, { state_not: x.not_state }))) : -1;
+    }
+
     // ---- blocks
     _head(icon, on, sub, power, pill) {
       // icon and status: your own, for any kind of device (status can be a template)
@@ -4808,7 +5548,8 @@
       // head_action: what the round button does (a Home Assistant tap action); head_action_on: what it does while the device is on,
       // such as start a favourite area, then pause. head_icon and head_icon_on: its icons
       // head_states: { paused: { action, perform_action, icon, name }, ... }: its own action, icon and name in that state, ahead of the other two
-      const hst = plain(this._c.head_states) ? this._c.head_states[String(this._s(this._c.entity)?.state)] : null, own = plain(hst) && hst.action ? hst : null;
+      // head_actions: [{ entity, state, not_state, action, perform_action, icon, name }, ...]: the first one that holds, ahead of all of these
+      const at = this._headPick(), hst = plain(this._c.head_states) ? this._c.head_states[String(this._s(this._c.entity)?.state)] : null, own = at >= 0 ? this._c.head_actions[at] : plain(hst) && hst.action ? hst : null;
       const ha = own || (on && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action);
       if (plain(ha) && ha.action && ha.action !== "none") { const lit = on;
         const ic = own?.icon || (on && this._c.head_icon_on) || this._c.head_icon || (on && plain(this._c.head_action_on) ? "mdi:pause" : "mdi:power");
@@ -4816,7 +5557,7 @@
         power = ""; pill = "";
         return `<header class="hd"><span class="ap ${lit ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
-        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head" data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
+        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head"${at >= 0 ? ` data-i="${at}"` : ""} data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
         ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
       }
       return `<header class="hd"><span class="ap ${on ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
@@ -5140,13 +5881,15 @@
       // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
       const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
       if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
-      let want = this._c.sections?.length ? this._c.sections : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
+      // sections given (a block can be { part, visibility }, and is left out while its conditions fail), or the usual ones
+      const given = !!(this._given?.sections ?? this._c.sections)?.length;
+      let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._c.carbon ? "carbon" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
       // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
-      if (!this._c.sections?.length) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
+      if (!given) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
       // favourites go under what plays, or first among your own blocks on a device without a player
-      if (!this._c.sections?.length && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
+      if (!given && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
       // title: the name as a heading, with an On / Off pill that switches it
       const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
@@ -5161,7 +5904,9 @@
       const PLACE_OF = { options: "row", alert: "alert", status: "status", profile: "profile", picture: "pin" };
       const block = (k, f) => { const b = new Set(this._seen), out = f(); for (const id of this._seen) if (!b.has(id) && !this._land.has(id)) this._land.set(id, PLACE_OF[k] || "kind"); return out; };
       // More lists what no other block showed, so it is drawn last wherever it stands
-      this._order = want;
+      // the order as the config has it, for a drag in the editor: with each block's own conditions, and only while none is left out
+      const all = this._given?.sections ?? this._c.sections;
+      this._order = !given ? want : Array.isArray(all) && all.length === want.length ? all : null;
       const html = want.map((k, i) => `<!--hx:${i}-->` + (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
       const bg = this._picLook().style === "background" && this._c.picture && want.includes("picture");
       const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
@@ -5274,13 +6019,7 @@
       // a curve through the middle of each hour or day (monotone, so it never dips below zero), with a column under each for its numbers
       const N = bars.length, X = (i) => ((i + 0.5) / N) * 1000, Y = (v) => 100 - (v / max) * 100;
       const P = [[0, Y(bars[0].v)], ...bars.map((b, i) => [X(i), Y(b.v)]), [1000, Y(bars[N - 1].v)]];
-      const line = ((Q) => { const k = Q.length, dx = [], m = [], t = [];
-        for (let i = 0; i < k - 1; i++) { dx[i] = Q[i + 1][0] - Q[i][0]; m[i] = (Q[i + 1][1] - Q[i][1]) / dx[i]; }
-        t[0] = m[0]; t[k - 1] = m[k - 2]; for (let i = 1; i < k - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-        for (let i = 0; i < k - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; } const a = t[i] / m[i], c = t[i + 1] / m[i], q = a * a + c * c; if (q > 9) { const f = 3 / Math.sqrt(q); t[i] = f * a * m[i]; t[i + 1] = f * c * m[i]; } }
-        const r = (x) => Math.round(x * 10) / 10; let d = `M${r(Q[0][0])},${r(Q[0][1])}`;
-        for (let i = 0; i < k - 1; i++) { const h = dx[i] / 3; d += `C${r(Q[i][0] + h)},${r(Q[i][1] + t[i] * h)} ${r(Q[i + 1][0] - h)},${r(Q[i + 1][1] - t[i + 1] * h)} ${r(Q[i + 1][0])},${r(Q[i + 1][1])}`; }
-        return d; })(P);
+      const line = curveOf(P);
       const gid = `edg${(this._gid ||= Math.random().toString(36).slice(2, 8))}`;
       const plot = D ? `<div class="edc-p"><div class="edc-y"><span>${ax(max)}<small>${unitWh ? " Wh" : " kWh"}</small></span><span>${ax(max / 2)}</span><span>0</span></div>
           <div class="edc-g"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--c);stop-opacity:0"/></linearGradient></defs>
@@ -5297,6 +6036,69 @@
       return { head: this._head(C.icon || deviceIcon(`${name} ${id}`), on, on ? `Using ${watt(w)} now` : Number.isFinite(w) && w > 0.2 ? "On standby" : C.power ? "Off" : "", ""),
         use, hint: this._hint(tip), usage, tiles: this._tiles(tiles),
         control: ctl ? `<div class="acts one"><button class="pri" ${ctl}><ha-icon icon="${esc(ctlIcon)}"></ha-icon>${esc(C.control_name || (C.control ? `${this._name(C.control)} controls` : "Open"))}</button></div>` : "" };
+    }
+    // the grid's carbon and the home's use, each hour for 30 days; asked again after a minute
+    _carbonData() {
+      const id = this._c.entity, D = this._cd;
+      if (this._cdBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
+      this._cdBusy = true;
+      const now = new Date(), hour = new Date(now).setMinutes(0, 0, 0), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
+      const home = [].concat(this._c.home || []).filter(Boolean), ask = (list, start, period, types, units) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: now.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) });
+      Promise.all([ask([id], from, "hour", ["mean"]), home.length ? ask(home, from, "hour", ["change"], { energy: "kWh" }) : {}, home.length ? ask(home, hour, "5minute", ["change"], { energy: "kWh" }) : {}])
+        .then(([air, use, run]) => {
+          const k = carbonScale(this._s(id)), means = new Map((air?.[id] || []).filter((r) => Number.isFinite(r.mean)).map((r) => [new Date(r.start).getTime(), r.mean * k])), kwh = new Map();
+          const add = (t, v) => kwh.set(t, (kwh.get(t) || 0) + Math.max(0, v || 0));
+          for (const x of home) { for (const r of use?.[x] || []) { const t = new Date(r.start).getTime(); if (t < hour) add(t, r.change); } for (const r of run?.[x] || []) add(hour, r.change); }
+          this._cd = { id, at: Date.now(), hour, means, kwh };
+        }).catch(() => { this._cd = { id, at: Date.now(), err: true }; })
+        .finally(() => { this._cdBusy = false; this._redraw(); });
+      return D?.id === id ? D : null;
+    }
+    // the grid's carbon: now and its low-carbon share, whether that is better than usual, a curve in the colours of the levels, and what the home's use stands for.
+    // carbon: { fossil, clean_below, dirty_above }; home: the energy taken from the grid, one meter or a list
+    _carbonBlocks(s) {
+      const C = this._c, o = plain(C.carbon) ? C.carbon : {}, L = carbonLimits(o), lang = C.locale || this._h.locale?.language, g = num(s.state) * carbonScale(s), V = carbonLevel(g, L), ok = Number.isFinite(g);
+      const raw = this._carbonData(), D = raw && !raw.err ? raw : null, R = this._edRange || "day", H = 36e5, now = new Date(), today = new Date(now).setHours(0, 0, 0, 0);
+      const hh = (d) => d.toLocaleTimeString(lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)), fossil = pctOf(this._s(o.fossil)), low = 100 - fossil;
+      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
+      const back = (n) => { const x = new Date(today); x.setDate(x.getDate() - n); return x.getTime(); };
+      const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), between = (a, b) => [...means].filter(([t]) => t >= a && t < b).map(([, v]) => v);
+      const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
+      // each hour, or each day's average; an hour or day without a reading is left out of the line
+      const bars = R === "day" ? Array.from({ length: 24 }, (_, i) => { const t = hourT - (23 - i) * H, d = new Date(t), cur = t === hourT;
+          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
+        : Array.from({ length: R === "week" ? 7 : 30 }, (_, i, n = R === "week" ? 7 : 30) => { const k = n - 1 - i, t = back(k), e = back(k - 1), d = new Date(t), v = avg(between(t, e));
+          return { v: Number.isFinite(v) ? v : undefined, c: t >= new Date(first).setHours(0, 0, 0, 0) ? kg(t, e) : NaN, lab: R === "week" ? d.toLocaleDateString(lang, { weekday: "short" }) : k % 7 === 0 ? d.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "",
+            tip: d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }), now: k === 0 }; });
+      const seen = bars.filter((b) => b.v != null), N = bars.length, max = Math.max(10, ...seen.map((b) => b.v)) * 1.1, mean = avg(seen.map((b) => b.v)), total = bars.reduce((a, b) => a + (Number.isFinite(b.c) ? b.c : 0), 0);
+      const Y = (v) => 100 - (v / max) * 100, cut = (v) => Math.min(100, Math.max(0, Y(v))).toFixed(1), P = bars.map((b, i) => [((i + 0.5) / N) * 1000, b.v]).filter((p) => p[1] != null).map(([x, v]) => [x, Y(v)]);
+      const line = P.length > 1 ? curveOf(P) : "", gid = `cog${(this._gid ||= Math.random().toString(36).slice(2, 8))}`, stop = (at, key) => `<stop offset="${at}%" style="stop-color:${{ clean: "#7ee2a8", mixed: "#ffb36b", dirty: "#ff7a90" }[key]}"/>`;
+      const plot = seen.length ? `<div class="edc-p"><div class="edc-y"><span>${fmt(max, 0)}</span><span>${fmt(max / 2, 0)}</span><span>0</span></div>
+          <div class="edc-g"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stop(0, "dirty")}${stop(cut(L.dirty), "dirty")}${stop(cut(L.dirty), "mixed")}${stop(cut(L.clean), "mixed")}${stop(cut(L.clean), "clean")}${stop(100, "clean")}</linearGradient></defs>
+            ${line ? `<path fill="url(#${gid})" fill-opacity=".2" d="${line}L${P[P.length - 1][0].toFixed(1)},100L${P[0][0].toFixed(1)},100Z"/><path class="l" style="stroke:url(#${gid})" d="${line}"/>` : ""}</svg>
+          <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now && b.v != null ? "now" : ""}" style="--c:${carbonLevel(b.v, L).col}" data-tip="${esc(b.tip)} · ${b.v == null ? "–" : `${fmt(b.v, 0)} g/kWh${Number.isFinite(b.c) ? ` · ${esc(say("carbon.home_range", { v: grams(b.c) }))}` : ""}`}">${b.v == null ? "" : `<i style="bottom:calc(8px + (100% - 8px) * ${(b.v / max).toFixed(3)})"></i>`}</div>`).join("")}</div></div></div>
+          <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>` : `<div class="edc-w">${esc(raw?.err ? say("carbon.history_error") : D ? say("carbon.no_history") : say("loading"))}</div>`;
+      const usage = `<div class="edc" style="--c:${V.col}"><div class="edc-top"><div class="edc-s"><b>${Number.isFinite(mean) ? fmt(mean, 0) : "–"}<i>g/kWh</i></b><span>${total > 0 ? esc(say("carbon.home_range", { v: grams(total) })) : "&nbsp;"}</span></div>
+          <div class="edc-seg">${[["day", "24h"], ["week", "7d"], ["month", "30d"]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
+          <div class="edc-lg"><span>${esc(say(R === "day" ? "carbon.each_hour" : "carbon.each_day"))}</span></div></div>`;
+      // usual: the average of what is known, up to 30 days, once there is a day of it; the cleanest time once there are three
+      const all = [...(D?.means || [])], usual = all.length >= 24 ? avg(all.map(([, v]) => v)) : NaN, r = g / usual, u = { v: fmt(usual, 0) };
+      const tip = !ok ? null : !Number.isFinite(usual) ? (D ? [say("carbon.learning"), say("carbon.learning_text"), "mdi:chart-timeline-variant", "#8e9dff"] : null)
+        : r < 0.9 ? [say("carbon.cleaner"), say("carbon.cleaner_text", u), "mdi:leaf", "#7ee2a8"] : r > 1.1 ? [say("carbon.dirtier"), say("carbon.dirtier_text", u), "mdi:timer-sand", "#ffb36b"] : [say("carbon.usual"), say("carbon.usual_text", u), "mdi:approximately-equal", "#8e9dff"];
+      const by = new Map(); if (all.length >= 72) for (const [t, v] of all) { const h = new Date(t).getHours(); by.set(h, [...(by.get(h) || []), v]); }
+      const best = [...by].map(([h, v]) => [h, avg(v)]).sort((a, b) => a[1] - b[1])[0], kwhT = used(today, Infinity).reduce((a, [, v]) => a + v, 0);
+      const part = (x) => { const [value, unit] = grams(x).split(" "); return Number.isFinite(x) ? { value, unit: ` ${unit}` } : { value: null }; }, since = Number.isFinite(first) && first >= back(28);
+      const home = [].concat(C.home || []).filter(Boolean).length;
+      const tiles = this._userTiles() || [
+        home ? { cls: "air", label: say("carbon.home_today"), ...part(kg(today, Infinity)), art: ART.icon("mdi:home-lightning-bolt-outline"), foot: D ? say("carbon.kwh", { v: fmt(kwhT, kwhT < 10 ? 2 : 1) }) : "" } : null,
+        home ? { cls: "sky", label: say("carbon.home_month"), ...part(kg(Number.isFinite(first) ? new Date(first).setHours(0, 0, 0, 0) : today, Infinity)), art: ART.icon("mdi:calendar-month"), foot: since ? say("carbon.since", { date: new Date(first).toLocaleDateString(lang, { day: "numeric", month: "short" }) }) : "CO₂" } : null,
+        { cls: "time", label: say("carbon.average"), value: all.length ? fmt(avg(all.map(([, v]) => v)), 0) : null, unit: " g/kWh", art: ART.icon("mdi:chart-bell-curve-cumulative"), foot: since ? say("carbon.since", { date: new Date(first).toLocaleDateString(lang, { day: "numeric", month: "short" }) }) : say("carbon.30d") },
+        { cls: "net", label: say("carbon.best"), value: best ? hh(new Date(new Date(now).setHours(best[0], 0, 0, 0))) : null, art: ART.icon("mdi:clock-check-outline"), foot: best ? say("carbon.best_foot", { v: fmt(best[1], 0) }) : say("carbon.best_wait") },
+      ];
+      const use = `<div class="edh co2h" style="--c:${V.col}"><div class="edh-top"><div class="edh-t"><small>${esc(say("carbon.now"))}</small><b>${ok ? fmt(g, 0) : "–"}<i>g/kWh</i></b><span>${esc(say(`carbon.${V.key}`))}</span></div>
+          ${Number.isFinite(low) ? `<div class="edh-l"><b>${low}%</b><small>${esc(say("carbon.low_word"))}</small></div>` : ""}</div>
+          ${Number.isFinite(low) ? `<div class="edh-s"><div><i style="width:${low}%"></i></div><span>${esc(say("carbon.split", { low, fossil }))}</span></div>` : ""}</div>`;
+      return { head: this._head(C.icon || V.icon, ok, say("carbon.about"), ""), use, hint: this._hint(tip), usage, tiles: this._tiles(tiles) };
     }
     // the last 24 hours of a temperature (hourly mean, low and high from the recorder) and when the climate device ran; asked again after 5 minutes
     _inside() {
@@ -5320,6 +6122,7 @@
     // climate: the room's heater or air conditioner (its target, its hours and a button to its pop-up); climate_name, climate_short: words for it;
     // comfort: [low, high]; scale: [lowest, highest] of the bar; humidity: a sensor, with humidity_off (words while it is away)
     _sensorBlocks(s) {
+      if (this._c.carbon) return this._carbonBlocks(s);
       if (s.attributes.device_class === "energy") return this._energyBlocks(s);
       if (!this._isTemp(s)) return this._genericBlocks(s);
       const C = this._c, F = /F/.test(this._unit()), k = F ? 1.8 : 1, temp = num(s.state, NaN), now = Date.now();
@@ -5726,6 +6529,7 @@
     .edh-t { display:flex; flex-direction:column; gap:2px; } .edh-t small { font-size:13px; color:var(--halcyon-muted); }
     .edh-t b { font-size:44px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); } .edh-t b i { font-style:normal; font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:4px; opacity:.8; }
     .edh-t span { font-size:13px; color:color-mix(in srgb, var(--c) 70%, currentColor); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .co2h .edh-t span { color:inherit; }
     .edh-l { display:flex; flex-direction:column; align-items:flex-end; padding:8px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); }
     .edh-l b { display:flex; align-items:center; gap:6px; font-size:18px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edh-l b i { width:7px; height:7px; border-radius:50%; background:var(--halcyon-muted); } .edh-l.on b i { background:var(--c); }
     .edh-l small { font-size:12px; color:var(--halcyon-muted); }
@@ -5736,7 +6540,7 @@
     .edc-s b { display:flex; align-items:baseline; gap:6px; font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edc-s b i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); opacity:.8; }
     .edc-s em { font-style:normal; font-size:12px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:99px; align-self:center; } .edc-s em.up { color:#ffb36b; background:rgba(255,179,107,.14); } .edc-s em.down { color:#7ee2a8; background:rgba(126,226,168,.14); }
     .edc-s span { display:block; font-size:12.5px; color:var(--halcyon-muted); margin-top:2px; }
-    .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
+    .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { white-space:nowrap; padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
     .edc-seg button.on { background:rgba(127,127,127,.22); color:inherit; }
     .edc-p { display:grid; grid-template-columns:34px 1fr; gap:6px; height:140px; }
     .edc-y { display:flex; flex-direction:column; justify-content:space-between; font-size:11px; color:var(--halcyon-muted); text-align:right; padding-bottom:8px; white-space:nowrap; } .edc-y small { font-size:10px; }
@@ -5748,7 +6552,8 @@
     .edc-c .b.now i, .edc-c .b:hover i { display:block; } .edc-c .b u { position:absolute; left:1px; right:1px; bottom:0; height:3px; border-radius:2px; text-decoration:none; } .edc-c .b u.cheap { background:#7ee2a8; opacity:.8; }
     .edc-c .b::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 9px; border-radius:10px; background:#0f1218; color:#fff; font-size:12px; display:none; pointer-events:none; z-index:2; }
     .edc-c .b:hover::after { display:block; } .edc-c .b:nth-child(-n+5):hover::after { left:0; transform:none; } .edc-c .b:nth-last-child(-n+5):hover::after { left:auto; right:0; transform:none; }
-    .edc-x { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); margin-left:40px; } .edc-x span { font-size:11px; color:var(--halcyon-muted); white-space:nowrap; text-align:center; overflow:visible; }
+    .edc-x { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); margin-left:40px; } .edc-x span { display:flex; justify-content:center; font-size:11px; color:var(--halcyon-muted); white-space:nowrap; overflow:visible; }
+    .edc-x[style*="30"] span:last-child { justify-content:flex-end; } /* a date under a narrow column stays inside the box */
     .edc-lg { display:flex; gap:14px; font-size:12px; color:var(--halcyon-muted); } .edc-lg span { display:flex; align-items:center; gap:6px; } .edc-lg i { width:12px; height:4px; border-radius:2px; } .edc-lg i.ch { background:#7ee2a8; }
     .edc-w { height:140px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
     /* a room's temperature: the reading on a comfort scale, and the last 24 hours */
@@ -6183,6 +6988,26 @@
       tick(); this._t = setInterval(tick, 400);
       d.showModal(); backCloses(d, () => shut(d));
     }
+    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }
+    openCanvas(conf, title) {
+      const ha = document.querySelector("home-assistant"); if (!ha?.hass) return;
+      this._h = ha.hass; speak(this);
+      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
+      this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog class="cv" aria-label="${esc(title || "Pop-up")}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
+        <header>${conf.icon ? `<ha-icon class="hi" icon="${esc(conf.icon)}"></ha-icon>` : ""}<span class="tx"><b>${esc(title)}</b></span>
+          <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
+        <div class="body"></div></div></dialog>`;
+      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement("halcyon-canvas-card");
+      if (conf.width === "wide") d.style.setProperty("--cvw", "800px");
+      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: "custom:halcyon-canvas-card" });
+      this.shadowRoot.querySelector(".body").append(card);
+      d.addEventListener("click", (ev) => { if (ev.target === d || (!ev.composedPath().includes(card) && ev.composedPath().some((n) => n.dataset?.act === "close"))) shut(d); });
+      d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });
+      d.addEventListener("close", () => { clearInterval(this._t); clearTimeout(d.__t); this.remove(); });
+      sheetDrag(d);
+      this._tick = () => { card.hass = ha.hass; }; this._tick(); this._t = setInterval(this._tick, 400);
+      d.showModal(); backCloses(d, () => shut(d));
+    }
     _redraw() { this._tick?.(); } // the words of another language have arrived
     _generic(h, s, domain, txt) {
       if (!s) return `<div class="gen">${say("popup.not_found")}</div>`;
@@ -6268,9 +7093,11 @@
   if (!customElements.get("halcyon-popup")) customElements.define("halcyon-popup", HalcyonPopup);
   // people, places and trackers keep Home Assistant's own dialog, which has their map and history, unless you gave them options
   const HA_DIALOG = new Set(["person", "zone", "device_tracker"]);
+  // Pop-ups go inside Home Assistant's own element, as its own dialogs do: its icons only follow a device's state in there
+  const popupHost = () => document.querySelector("home-assistant")?.shadowRoot || document.body;
   const popup = (entityId, opts, still) => { if (!entityId) return; if (opts && typeof opts === "object") POPUP_OPTS.set(entityId, opts);
     if (HA_DIALOG.has(entityId.split(".")[0]) && !POPUP_OPTS.has(entityId)) { (document.querySelector("home-assistant") || window).dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); return; }
-    const p = document.createElement("halcyon-popup"); document.body.append(p); p.open(entityId, POPUP_OPTS.get(entityId), still); };
+    const p = document.createElement("halcyon-popup"); popupHost().append(p); p.open(entityId, POPUP_OPTS.get(entityId), still); };
 
   // Any card can open it: tap_action: { action: fire-dom-event, halcyon_popup: light.kitchen }
   window.addEventListener("ll-custom", (ev) => { if (ev.detail?.halcyon_popup) popup(ev.detail.halcyon_popup, ev.detail.halcyon_popup_options); });
@@ -6328,16 +7155,16 @@
     buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["tap_action", "What it does", { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url"] } }],
       ["when", "Only while it is", { text: { multiple: true } }, "Such as cleaning, or docked and idle. Empty: always."], ["when_entity", "Check this device", ENT(), "Empty: the card's entity."],
       ["done", "Done mark", { object: { fields: { entity: { label: "Device or reading", selector: ENT() }, state: { label: "While it is", selector: TXT } } } }],
-      ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ]], "name", "action"),
+      ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "action"),
     bars: LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["min", "Lowest", NUM], ["max", "Highest", NUM], ["warn_below", "Warn below", NUM], ["warn_above", "Warn above", NUM],
-      ["color", "Colour", TXT], ["unit", "Unit", TXT]], "name", "entity"),
+      ["color", "Colour", TXT], ["unit", "Unit", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     alerts: LIST([["entity", "Device or reading", ENT()], ["state", "While it is", TXT], ["above", "When above", NUM], ["below", "When below", NUM], ["title", "Title", TXT], ["text", "Text", TXT],
-      ["icon", "Icon", IC], ["color", "Colour", TXT]], "title", "entity"),
-    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT]], "name", "entity"),
+      ["icon", "Icon", IC], ["color", "Colour", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "title", "entity"),
+    links: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["path", "Page to open", TXT], ["url", "Web address to open", TXT], ["foot", "Note", TXT], ["status", "Status", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     lists: LIST([["source", "From", SEL(["sensor", "A sensor's attribute"], ["pihole", "Pi-hole"])], ["entity", "Reading", ENT()], ["attribute", "Which detail of it", TXT],
-      ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT]], "title", "entity"),
+      ["list", "Pi-hole list", SEL(["blocked", "Blocked most"], ["domains", "Asked for most"], ["clients", "Busiest devices"])], ["count", "Rows", NUM], ["title", "Title", TXT], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "title", "entity"),
     groups: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["entity", "Device or reading", ENT()], ["text", "Line under the name", TXT], ["text_entity", "Value for {value}", ENT()],
-      ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ]], "name", "entity"),
+      ["off_text", "When it is down", TXT], ["bars", "Bars", OBJ], ["visibility", "Show only when", OBJ, "Home Assistant's visibility conditions, such as state, numeric_state or time. Empty: always."]], "name", "entity"),
     ok: GROUP("mdi:check-circle-outline", [["title", "Title", TXT, "Empty: All good."], ["text", "Text", TXT], ["icon", "Icon", IC], ["color", "Colour", TXT]]),
   };
   const OPT = {
@@ -6550,7 +7377,9 @@
       // parts of the Adaptive card: their new order, from the preview of this very card (a stack can hold two)
       if (d?.order) {
         if (!this._c || d.card !== landKey(this._c)) return;
-        this._c = { ...this._c, [d.key]: d.order };
+        // a block given as { part, visibility } keeps them
+        const was = Array.isArray(this._c[d.key]) ? this._c[d.key] : [];
+        this._c = { ...this._c, [d.key]: d.order.map((n) => was.find((x) => isObj(x) && x.part === n) || n) };
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
         this._render(); return;
       }
@@ -7618,7 +8447,7 @@
       if (!this._h || !this._c) return;
       const box = this.shadowRoot.querySelector(".pg");
       if (!box || this._drawnFor !== this._c) { this._drawnFor = this._c; this._sig = null; super._paint(); }
-      else { const sig = this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
+      else { const sig = this._shown() + "|" + this._extra() + "|" + this._deps().map((id) => { const x = this._s(id); return x ? x.state + "|" + x.last_updated : "-"; }).join(",");
         if (sig !== this._psig) { this._psig = sig; box.querySelector(".hd").innerHTML = this._head(); } }
       this._mount();
     }
@@ -7751,7 +8580,7 @@
     const c = glanceConf(root);
     c.weather ??= Object.keys(ha.hass.states).find((id) => id.startsWith("weather."));
     // pop-ups left open would keep working, and streaming, behind it
-    document.querySelectorAll("halcyon-popup").forEach((p) => p.shadowRoot?.querySelector("dialog")?.close());
+    cvPops().forEach((p) => p.shadowRoot?.querySelector("dialog")?.close());
     // a dialog covers everything and takes the touch that wakes the screen, so that touch never presses what is under it
     const d = glanceOpen = document.createElement("dialog"), el = document.createElement("halcyon-glance");
     d.className = "halcyon-glance"; d.setAttribute("aria-label", say("glance.label"));
@@ -7779,8 +8608,1344 @@
     if (Date.now() - touched >= min * 60000) glance();
   }, 5000);
 
+  // ---------- Canvas: a card you arrange yourself, with no code. Each piece (a name, a reading, a button, a slider, a graph,
+  // a picture, a clock, a part of a device's panel, a whole card) sits on a grid: at: [column, row, width, height], counted
+  // in cells. Columns share the card's width, so a layout keeps its shape at any size. On a narrow card (a phone) each piece
+  // goes to its own place there (phone: [...]), or without one, the pieces stack in reading order. The editor is a full
+  // screen studio (halcyon-canvas-studio, below): drag, resize, undo, and plain settings for every piece.
+  const CV = { cols: 12, row: 40, gap: 8, pad: 12, narrow: 480 };
+  const cvAt = (a) => { if (!Array.isArray(a) || a.length !== 4) return null; const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
+  const cvCols = (c) => Math.min(24, Math.max(4, Math.round(num(c?.columns, CV.cols))));
+  const cvRow = (c) => ({ compact: 32, normal: 40, roomy: 52 })[c?.rows] || Math.min(120, Math.max(20, num(c?.row_height, CV.row)));
+  // a picture used as the card's background lies under the whole card: it takes no cells, so pieces can go anywhere on it
+  const cvBack = (p) => p?.type === "picture" && !!p.card_background, CV_NONE = [0, 0, 0, 0];
+  const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
+    if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && p?.type === "picture" && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
+      && (pieces[i]?.type !== "picture" || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
+    return best; };
+  // how many rows a card has: what its pieces need, or more when it is asked to be taller (min_rows). Only a picture: five
+  const cvRows = (c, at) => Math.max(1, at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
+  // where each piece goes on a wide card, filling the first free spot for a piece with no place yet
+  const cvWide = (pieces, cols) => {
+    const out = [], taken = [];
+    const free = (x, y, w, h) => !taken.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
+    for (const p of pieces) {
+      if (cvBack(p)) { out.push([...CV_NONE]); continue; }
+      let at = cvAt(p?.at);
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2 })[p?.type] || 1;
+        let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
+      at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
+      out.push(at); taken.push(at);
+    }
+    return out;
+  };
+  // on a phone: a piece's own phone place, or (for the rest) reading order, small pieces two to a row, the rest full width
+  const cvPhone = (pieces, wide, cols) => {
+    const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
+    let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
+    // a piece on a picture stays on it, in the same spot, and takes no room of its own
+    const on = pieces.map((_, i) => (out[i] ? -1 : cvOn(pieces, wide, i)));
+    const order = pieces.map((_, i) => i).filter((i) => !out[i] && on[i] < 0).sort((a, b) => wide[a][1] - wide[b][1] || wide[a][0] - wide[b][0]);
+    for (const i of order) {
+      const half = wide[i][2] <= cols / 3, w = half ? cols / 2 : cols, h = wide[i][3];
+      if (x + w > cols) { y += rowH; x = 0; rowH = 0; }
+      out[i] = [x, y, w, h]; x += w; rowH = Math.max(rowH, h);
+      if (x >= cols) { y += rowH; x = 0; rowH = 0; }
+    }
+    const follow = (i) => { if (out[i]) return out[i]; const k = on[i], p = follow(k), a = wide[i], b = wide[k], f = p[2] / b[2];
+      const w = Math.min(p[2], Math.max(1, Math.round(a[2] * f))), h = Math.min(p[3], a[3]);
+      return (out[i] = [p[0] + Math.min(Math.max(0, Math.round((a[0] - b[0]) * f)), p[2] - w), p[1] + Math.min(Math.max(0, a[1] - b[1]), p[3] - h), w, h]); };
+    on.forEach((k, i) => { if (k >= 0) follow(i); });
+    return out;
+  };
+  // colours by name follow the theme; anything else is taken as a CSS colour
+  const CV_COLORS = ["accent", "blue", "cyan", "teal", "green", "yellow", "orange", "red", "purple"];
+  const cvColor = (v) => { const s = cssVal(v); if (!s) return ""; if (s === "accent") return "var(--halcyon-accent, var(--primary-color))"; return CV_COLORS.includes(s) ? `var(--halcyon-${s})` : s; };
+  // dark or white text on a colour someone picked; "" leaves it to the theme
+  const cvInk = (v) => { let c = cssVal(v); if (CV_COLORS.includes(c)) { const st = getComputedStyle(document.documentElement); c = st.getPropertyValue(`--halcyon-${c}`).trim() || (c === "accent" ? st.getPropertyValue("--primary-color").trim() : ""); } return c && hexOf(c) ? inkFor(c) : ""; };
+  const CV_FONTS = { rounded: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif", serif: "ui-serif, Georgia, 'Times New Roman', serif", mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+    narrow: "'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif", hand: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" };
+  const CV_FOCUS = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"];
+  // how a colour mixes into a background picture (CSS blend modes), with plain names
+  const CV_MIX = [["multiply", "Darker"], ["screen", "Lighter"], ["overlay", "Rich"], ["soft-light", "Soft"], ["luminosity", "Coloured"]];
+  const CV_SIZE = { s: 0.72, m: 0.86, l: 1, xl: 1.3 };
+  // what a slider moves, by the kind of device: [value now, min, max, step, service, data for a value]
+  const cvSlide = (s) => {
+    if (!s) return null; const d = s.entity_id.split(".")[0], a = s.attributes, id = s.entity_id;
+    if (d === "light") return [s.state === "on" ? Math.round(num(a.brightness, 255) / 2.55) : 0, 0, 100, 1, (v) => (v > 0 ? ["light.turn_on", { entity_id: id, brightness_pct: v }] : ["light.turn_off", { entity_id: id }]), "%"];
+    if (d === "cover") return [num(a.current_position, s.state === "open" ? 100 : 0), 0, 100, 1, (v) => ["cover.set_cover_position", { entity_id: id, position: v }], "%"];
+    if (d === "valve") return [num(a.current_position, s.state === "open" ? 100 : 0), 0, 100, 1, (v) => ["valve.set_valve_position", { entity_id: id, position: v }], "%"];
+    if (d === "media_player") return [Math.round(num(a.volume_level, 0) * 100), 0, 100, 1, (v) => ["media_player.volume_set", { entity_id: id, volume_level: v / 100 }], "%"];
+    if (d === "fan") return [s.state === "on" ? num(a.percentage, 0) : 0, 0, 100, num(a.percentage_step, 1), (v) => ["fan.set_percentage", { entity_id: id, percentage: v }], "%"];
+    if (d === "number" || d === "input_number") return [num(s.state, 0), num(a.min, 0), num(a.max, 100), num(a.step, 1), (v) => [`${d}.set_value`, { entity_id: id, value: v }], a.unit_of_measurement || ""];
+    if (d === "climate" || d === "water_heater") return [num(a.temperature, num(a.min_temp, 7)), num(a.min_temp, 7), num(a.max_temp, 35), num(a.target_temp_step, 0.5), (v) => [`${d}.set_temperature`, { entity_id: id, temperature: v }], "°"];
+    if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
+    return null;
+  };
+  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info" };
+  // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
+  const CV_PARTS = [["head", "Name and status"], ["target", "Temperature dial"], ["tiles", "Readings"], ["modes", "Modes"], ["presets", "Presets"], ["speed", "Speed"], ["actions", "Buttons"],
+    ["now", "Now playing"], ["remote", "Remote control"], ["apps", "Apps"], ["speakers", "Speakers"], ["chart", "Graph"], ["options", "Settings"], ["alert", "Alerts"], ["status", "Status"], ["hint", "Hint"]];
+  // every open pop-up: a designed one sits inside Home Assistant's own element, where its icons can follow each device's state
+  const cvPops = () => [...document.querySelectorAll("halcyon-popup"), ...(document.querySelector("home-assistant")?.shadowRoot?.querySelectorAll("halcyon-popup") || [])];
+  // the title of a piece's own pop-up: the one given, or what the piece itself says
+  const cvPopTitle = (p, h) => p?.popup?.title || p?.name || (p?.text && !p.text.includes("{") ? p.text : "") || h?.states?.[p?.entity]?.attributes.friendly_name || "";
+  // a starting set of pieces for one device: its name, its reading, a button, a slider and a graph where they fit
+  const cvFromEntity = (hass, id, top = 0, cols = CV.cols) => {
+    const s = hass?.states?.[id]; if (!s) return [];
+    const d = id.slice(0, id.indexOf(".")), numeric = Number.isFinite(parseFloat(s.state)), h = cols / 2, out = [];
+    out.push({ type: "name", entity: id, at: [0, top, cols, 1] });
+    const canSwitch = ["light", "switch", "fan", "input_boolean", "cover", "media_player", "lock", "climate", "humidifier", "vacuum", "valve", "scene", "script", "button", "siren"].includes(d);
+    if (numeric || d === "climate") out.push({ type: "reading", entity: id, ...(d === "climate" ? { attribute: "current_temperature", unit: "°" } : {}), at: [0, top + 1, canSwitch ? h : cols, 2] });
+    else out.push({ type: "reading", entity: id, at: [0, top + 1, canSwitch ? h : cols, 2] });
+    if (canSwitch) out.push({ type: "button", entity: id, at: [h, top + 1, h, 2] });
+    if (cvSlide(s)) out.push({ type: "slider", entity: id, at: [0, top + 3, cols, 1] });
+    if (numeric && d === "sensor") out.push({ type: "graph", entity: id, at: [0, top + 3, cols, 3] });
+    return out;
+  };
+
+  class CanvasCard extends HalcyonCard {
+    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
+    static getConfigElement() { return document.createElement("halcyon-canvas-editor"); }
+    static getStubConfig(hass) {
+      const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];
+      if (temp) pieces.push({ type: "reading", entity: temp, at: [0, 1, light ? 6 : 12, 2], size: "l" });
+      if (light) pieces.push({ type: "button", entity: light, at: [temp ? 6 : 0, 1, temp ? 6 : 12, 2] }, { type: "slider", entity: light, at: [0, 3, 12, 1] });
+      return { type: "custom:halcyon-canvas-card", pieces };
+    }
+    _check(c) { if (c.pieces != null && !Array.isArray(c.pieces)) throw new Error("pieces: a list of pieces"); }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 3 }; }
+    getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
+    // Pieces with "Show it" conditions: the card works them out itself, so the list keeps its order (a tap knows its piece)
+    // and the studio can draw a hidden piece faint instead of leaving it out. Returns what showed, so a change draws again
+    _shown() { if (this._given) this._c.pieces = this._given.pieces; return (this._c.pieces || []).map((p) => (this._ok(p) ? 1 : 0)).join(""); }
+    _ok(p) {
+      const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
+      try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
+    }
+    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
+    _deps() { return [...new Set(this._ids())]; }
+    _extra() {
+      const clock = (this._c.pieces || []).some((p) => p?.type === "clock") ? new Date().toTimeString().slice(0, 5) : "";
+      return clock + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+    }
+    set hass(h) {
+      super.hass = h;
+      // graphs load their history every five minutes; a clock looks again every 20 s
+      const t = Date.now(), ids = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.entity).map((p) => `${p.entity}|${num(p.hours, 24)}`))];
+      if (ids.join() !== this._gk || !this._gat || t - this._gat > 300000) { this._gk = ids.join(); this._gat = t; for (const k of ids) this._load(k); }
+      if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
+    }
+    async _load(k) {
+      const [id, hours] = k.split("|"); if (!this._h?.callWS) return;
+      const start = new Date(Date.now() - hours * 3600e3).toISOString();
+      try {
+        const r = await this._h.callWS({ type: "history/history_during_period", start_time: start, entity_ids: [id], minimal_response: true, no_attributes: true });
+        (this._pts ||= {})[k] = (r[id] || []).map((x) => num(x.s)).filter(Number.isFinite);
+      } catch { (this._pts ||= {})[k] = []; }
+      this._paint();
+    }
+    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); this._tick = null; }
+    // a click on the card in Home Assistant's edit dialog opens the studio at that piece
+    _editPick(ev) {
+      if (!this.hasAttribute("hx-pick") && !inPreview(this)) return;
+      ev.stopPropagation(); ev.preventDefault();
+      const el = ev.composedPath().find((n) => n.dataset?.i != null && n.classList?.contains("pc"));
+      window.dispatchEvent(new CustomEvent("halcyon-canvas-open", { detail: { piece: el ? +el.dataset.i : null } }));
+    }
+    _dragDown() {} // pieces are moved in the studio, not by the list dragging of other cards
+    _html() {
+      const c = this._c, cols = cvCols(c), row = cvRow(c), all = c.pieces || [];
+      const wide = cvWide(all, cols), phone = cvPhone(all, wide, cols), studio = !!this._studio;
+      const area = ([x, y, w, h]) => `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`;
+      const pos = all.map((_, i) => `.p${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:repeat(${cvRows(c, phone)}, var(--row)); } ` + all.map((_, i) => `.p${i} { ${area(phone[i])}; }`).join(" ");
+      // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
+      const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph} }`}`;
+      const off = (p) => !this._ok(p);
+      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => cvOn(all, here, i) >= 0); }
+      const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
+      // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
+      const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
+      const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
+        : (mixed ? `ha-card { background:color-mix(in srgb, ${bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))"} ${100 - clear}%, transparent); -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
+          + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
+      const style = (bg && !mixed ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
+      // a picture set as the card's background lies under everything, across the whole card
+      const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
+      // it can fade into the card, be fainter, and take a colour that mixes with it
+      const to = ({ bottom: "to bottom", top: "to top", left: "to left", right: "to right" })[bgp?.fade], tint = bgp && cvColor(bgp.tint);
+      const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
+      const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
+      const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
+      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
+          try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">${esc(say("canvas.bad", { error: err?.message || err }))}</span></div>`; } }).join("")}
+        ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
+    }
+    _piece(p, i, off) {
+      const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
+      const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
+      const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
+      const st = [`--k:${k}`, col ? (["button", "slider"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+        bgc ? `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)` : "",
+        p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
+        rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
+        bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
+        p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
+        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
+        p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
+      const tap = p.tap_action?.action || (p.entity ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card"].includes(t);
+      const name = esc(p.name || (p.entity ? this._name(p.entity) : ""));
+      let body = "";
+      if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
+      else if (t === "text") body = `<span class="tx">${esc(this._text(p.text ?? "Text")).replace(/\n/g, "<br>")}</span>`;
+      else if (t === "reading") {
+        const r = s ? this._value(s, p) : { v: "–", u: "" };
+        const ic = p.with_icon ? `<span class="ri">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : ""}</span>` : "";
+        body = `<div class="rd">${p.label_on_top && p.label !== false ? `<span class="muted l">${name}</span>` : ""}<b class="v">${ic}${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || p.label_on_top ? "" : `<span class="muted l">${name}</span>`}</div>`;
+      }
+      else if (t === "icon") body = `<span class="ic${s && this._isOn(s) ? " on" : ""}${p.circle ? " circ" : ""}">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:star-four-points-outline"></ha-icon>`}</span>`;
+      else if (t === "button") {
+        const on = s && this._isOn(s);
+        body = `<div class="bt${on ? " on" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
+          <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._state(s))}</small>`}</span></div>`;
+      }
+      else if (t === "slider") {
+        const sl = cvSlide(s), [v, lo, hi, step, , unit] = sl || [0, 0, 100, 1, null, ""], pc = hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0;
+        body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}>
+          <span class="sn">${name}</span><span class="sv">${esc(fmt(v, step % 1 ? 1 : 0))}${esc(unit)}</span></label>`;
+      }
+      else if (t === "graph") {
+        const pts = [...(this._pts?.[`${p.entity}|${num(p.hours, 24)}`] || []), num(s?.state)].filter(Number.isFinite);
+        let path = "";
+        if (pts.length > 1) { const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo;
+          path = pts.map((x, j) => `${j ? "L" : "M"}${((j / (pts.length - 1)) * 100).toFixed(2)} ${(sp ? 36 - ((x - lo) / sp) * 30 - 3 : 20).toFixed(2)}`).join(" "); }
+        const r = s ? this._value(s, p) : { v: "–", u: "" };
+        body = `<div class="gr${p.fill === false ? " nofill" : ""} lw-${esc(p.line || "m")}">${p.label === false ? "" : `<span class="gl"><span class="muted">${name}</span><b>${esc(r.v)}${esc(r.u)}</b></span>`}
+          ${path ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${path} L100 40 L0 40 Z"/><path class="ln" d="${path}" vector-effect="non-scaling-stroke"/></svg>` : `<span class="muted gw">${say("canvas.no_history")}</span>`}</div>`;
+      }
+      else if (t === "picture") {
+        const src = p.image || s?.attributes?.entity_picture || "";
+        body = src ? this._img(p, src, name) : `<span class="muted pic"><ha-icon icon="mdi:image-outline"></ha-icon><small>${this._studio ? "Pick a picture in its settings" : say("canvas.no_picture")}</small></span>`;
+      }
+      else if (t === "clock") {
+        const d = new Date(), time = d.toLocaleTimeString(this._h?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit", ...(p.hours24 != null ? { hour12: !p.hours24 } : {}) }), date = d.toLocaleDateString(this._h?.locale?.language || undefined, { weekday: "long", day: "numeric", month: "long" });
+        body = `<div class="ck">${p.show !== "date" ? `<b class="v">${esc(time)}</b>` : ""}${p.show !== "time" ? `<span class="${p.show === "date" ? "tx" : "muted l"}">${esc(date)}</span>` : ""}</div>`;
+      }
+      else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
+      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
+      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+    }
+    // a picture with its fit, focus point, zoom, darkening, blur and black and white
+    _img(p, src, alt) {
+      const z = Math.min(400, Math.max(100, num(p.zoom, 100))), f = [p.blur ? `blur(${Math.min(30, num(p.blur, 0))}px)` : "", p.gray ? "grayscale(1)" : "", p.dim ? `brightness(${1 - Math.min(90, num(p.dim, 0)) / 100})` : ""].filter(Boolean).join(" ");
+      const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || "cover", pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
+      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}">`;
+    }
+    _act(act, el) {
+      if (act !== "piece" || this._studio) return;
+      const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
+      const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
+      // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
+      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
+      if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
+      this._hassAction({ ...a, entity: a.entity || p.entity });
+    }
+    _change(ev) {
+      const el = ev.target; if (!el?.dataset?.slide || this._studio) return;
+      const p = (this._c.pieces || [])[+el.dataset.slide], sl = cvSlide(this._s(p?.entity)); if (!sl) return;
+      const [svc, data] = sl[4](num(el.value, 0)); this._call(svc, data);
+    }
+    _paint() {
+      super._paint();
+      const r = this.shadowRoot; if (!r) return;
+      for (const el of r.querySelectorAll("input[data-slide]")) if (!el._cv) { el._cv = true; el.addEventListener("input", () => { const lo = num(el.min, 0), hi = num(el.max, 100); el.style.setProperty("--p", ((el.value - lo) / (hi - lo || 1)) * 100 + "%"); }); }
+      this._mount();
+    }
+    // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
+    async _mount() {
+      const r = this.shadowRoot, all = this._c?.pieces || []; if (!r) return;
+      this._kids ||= new Map();
+      const want = new Set();
+      for (const [i, p] of all.entries()) {
+        if (p?.type !== "part" && p?.type !== "card") continue;
+        const cfg = p.type === "part" ? (p.entity ? { type: "custom:halcyon-adaptive-card", entity: p.entity, sections: [p.part || "head"] } : null) : p.card;
+        if (!cfg) continue;
+        const key = JSON.stringify(cfg); want.add(key);
+        let kid = this._kids.get(key);
+        if (!kid) {
+          if (p.type === "part") { kid = document.createElement("halcyon-adaptive-card"); try { kid.setConfig(cfg); } catch { continue; } }
+          else { try { const helpers = await window.loadCardHelpers?.(); if (!helpers) continue; kid = helpers.createCardElement(cfg); } catch { continue; } }
+          kid.setAttribute("in-panel", ""); this._kids.set(key, kid);
+        }
+        kid.hass = this._h;
+        const slot = r.querySelector(`.slot[data-slot="${i}"]`); if (slot && kid.parentNode !== slot) slot.replaceChildren(kid);
+        // a part this device has nothing for draws nothing: in the studio, say so instead of leaving an empty box
+        if (slot && this._studio) setTimeout(() => { if (!slot.isConnected || slot.querySelector(".pn")) return;
+          if (kid.offsetHeight < 12) slot.append(Object.assign(document.createElement("span"), { className: "pn muted", textContent: "This device has nothing to show in this part. Pick another part on the right." })); }, 400);
+      }
+      for (const k of [...this._kids.keys()]) if (!want.has(k)) this._kids.delete(k);
+    }
+  }
+  CanvasCard.css = `
+    ha-card { display:block; height:auto; overflow:hidden; container:cv / inline-size; }
+    :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
+    .cv.bare { background:none; }
+    .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }
+    .pc { position:relative; min-width:0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:var(--al, flex-start); text-align:var(--ta, left); border-radius:calc(14px * var(--halcyon-round, 1)); box-sizing:border-box; }
+    .pc.tile { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); padding:0 calc(12px * var(--halcyon-pad, 1)); }
+    .pc[data-act] { cursor:pointer; } .pc[data-act]:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .pc.off { opacity:.35; } .pc[style*="--bd:"]::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:var(--bd); pointer-events:none; z-index:2; }
+    .tx { display:block; width:100%; font-size:calc(min(62cqh, 9cqw) * var(--k)); line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
+    .k-name .tx { font-weight:calc(700 + var(--halcyon-weight-shift, 0)); }
+    .k-text .tx { white-space:normal; font-size:calc(min(52cqh, 7cqw) * var(--k)); max-height:100%; }
+    .rd, .ck { display:flex; flex-direction:column; justify-content:center; align-items:var(--al, flex-start); width:100%; height:100%; min-width:0; }
+    .rd .v, .ck .v { font-size:calc(min(52cqh, 24cqw) * var(--k)); line-height:1; font-weight:calc(400 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .rd .v small { font-size:.5em; margin-left:2px; opacity:.7; vertical-align:top; }
+    .l { font-size:calc(min(18cqh, 9cqw, 15px) * max(var(--k), 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; margin-top:4px; }
+    .ic { display:grid; place-items:center; width:100%; height:100%; --mdc-icon-size:calc(min(70cqh, 70cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .ic.on { color:var(--halcyon-accent, var(--primary-color)); }
+    .k-icon[style*="color:"] .ic { color:inherit; }
+    .bt { display:flex; align-items:center; gap:10px; width:100%; height:100%; padding:0 12px; box-sizing:border-box; border-radius:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); transition:background .2s, color .2s; }
+    .bt.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .bt .bubble { flex:none; display:grid; place-items:center; width:min(40px, 70cqh); height:min(40px, 70cqh); border-radius:50%; background:color-mix(in srgb, currentColor 10%, transparent); --mdc-icon-size:min(22px, 40cqh); }
+    .bt .bn { display:flex; flex-direction:column; min-width:0; } .bt b { font-size:calc(min(15px, 30cqh) * var(--k)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .bt small { font-size:calc(min(13px, 24cqh) * var(--k)); opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sl { position:relative; display:block; width:100%; height:100%; }
+    .sl input { -webkit-appearance:none; appearance:none; margin:0; width:100%; height:100%; border-radius:calc(14px * var(--halcyon-round, 1)); cursor:pointer;
+      background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 55%, transparent) var(--p, 0%), var(--halcyon-surface-2, rgba(127,127,127,.14)) var(--p, 0%)); }
+    .sl input::-webkit-slider-thumb { -webkit-appearance:none; width:6px; height:60%; border-radius:3px; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:0 0 0 1px rgb(0 0 0 / .1); }
+    .sl input::-moz-range-thumb { width:6px; height:60%; border:0; border-radius:3px; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .sl input:disabled { cursor:default; }
+    .sn, .sv { position:absolute; top:50%; transform:translateY(-50%); pointer-events:none; font-size:calc(min(14px, 36cqh) * var(--k)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; }
+    .sn { left:14px; max-width:60%; overflow:hidden; text-overflow:ellipsis; } .sv { right:14px; font-variant-numeric:tabular-nums; }
+    .gr { position:relative; width:100%; height:100%; display:flex; flex-direction:column; }
+    .gl { display:flex; justify-content:space-between; gap:8px; font-size:calc(min(14px, 20cqh) * var(--k)); padding:2px 2px 0; } .gl b { font-variant-numeric:tabular-nums; }
+    .gr svg { flex:1; width:100%; min-height:0; } .gw { margin:auto; font-size:13px; }
+    .gr .a { fill:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }
+    .gr .ln { fill:none; stroke:var(--halcyon-accent, var(--primary-color)); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+    .k-graph[style*="color:"] .gr .ln { stroke:currentColor; } .k-graph[style*="color:"] .gr .a { fill:color-mix(in srgb, currentColor 16%, transparent); }
+    .k-picture img { width:100%; height:100%; border-radius:inherit; display:block; }
+    .pic { display:grid; place-items:center; width:100%; height:100%; border-radius:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:32px; }
+    .slot { width:100%; height:100%; overflow:auto; scrollbar-width:none; border-radius:inherit; display:grid; align-content:center; }
+    .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
+    /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
+    .pc.onpic:is(.k-name, .k-text, .k-reading, .k-clock):not(.tile) { padding-inline:12px; }
+    .cv.hasbg .pc:not(.k-part, .k-card), .pc.onpic:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .46); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
+    /* where the picture fades into a light card, white text needs a darker edge to stay readable */
+    .cv.hasbg.faint .pc:not(.k-part, .k-card) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
+    :is(.cv.hasbg .pc, .pc.onpic) .bt.on { text-shadow:none; }
+    :is(.cv.hasbg .pc, .pc.onpic) .bt:not(.on) .bubble { color:inherit; }
+    .k-picture { overflow:hidden; } .cv.hasbg .none { color:#fff; text-shadow:0 1px 3px rgb(0 0 0 / .6); }
+    .pic { flex-direction:column; gap:4px; } .pic small { font-size:12px; }
+    .pc[style*="--w:"] :is(.tx, .rd .v, .ck .v, .bt b) { font-weight:var(--w) !important; }
+    .rd .v .ri { display:inline-grid; vertical-align:middle; margin-right:.15em; --mdc-icon-size:.7em; opacity:.85; } .rd .v .ri ha-state-icon { --mdc-icon-size:.7em; }
+    .ic.circ { width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; border-radius:50%; background:color-mix(in srgb, currentColor 14%, transparent); --mdc-icon-size:calc(min(46cqh, 46cqw) * var(--k)); }
+    .bt.on:is(.b-outline, .b-plain) .bubble { background:color-mix(in srgb, currentColor 16%, transparent); color:inherit; }
+    .bt.b-outline { background:none; box-shadow:inset 0 0 0 2px var(--halcyon-line, rgba(127,127,127,.35)); } .bt.b-outline.on { background:none; color:var(--halcyon-on, var(--primary-color)); box-shadow:inset 0 0 0 2px currentColor; }
+    .bt.b-plain { background:none; } .bt.b-plain.on { background:none; color:var(--halcyon-on, var(--primary-color)); }
+    .bt.b-round { justify-content:center; padding:0; border-radius:50%; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; } .bt.b-round .bn { display:none; }
+    .bt.b-round .bubble { background:none; width:auto; height:auto; --mdc-icon-size:min(50cqh, 50cqw); }
+    .bt.noi .bubble { display:none; } .bt.stack { flex-direction:column; justify-content:center; text-align:center; gap:4px; } .bt.stack .bn { align-items:center; }
+    .sl.thin input { height:8px; margin-top:calc(50cqh - 4px); } .sl.thin .sn, .sl.thin .sv { top:calc(50cqh - 20px); } .sl.nov .sn, .sl.nov .sv { display:none; }
+    .sl.up input { writing-mode:vertical-lr; direction:rtl; background:linear-gradient(0deg, color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 55%, transparent) var(--p, 0%), var(--halcyon-surface-2, rgba(127,127,127,.14)) var(--p, 0%)); }
+    .sl.up input::-webkit-slider-thumb { width:60%; height:6px; } .sl.up .sn { left:50%; top:auto; bottom:10px; transform:translateX(-50%); max-width:90%; } .sl.up .sv { left:50%; right:auto; top:12px; transform:translateX(-50%); }
+    .gr.nofill .a { display:none; } .gr.lw-s .ln { stroke-width:1.2; } .gr.lw-l .ln { stroke-width:3.5; }
+    .slot > * { display:block; } .pn { padding:12px; font-size:13px; text-align:center; }
+  `;
+
+  // ---------- The Canvas card's editor in Home Assistant's dialog: one big button that opens the studio
+  class CanvasEditor extends HTMLElement {
+    setConfig(c) { this._c = c; this._draw(); }
+    set hass(h) { this._h = h; if (this._st) this._st.hass = h; if (!this._drawn) this._draw(); }
+    connectedCallback() { this._onOpen = (e) => this._open(e.detail?.piece); window.addEventListener("halcyon-canvas-open", this._onOpen); }
+    disconnectedCallback() { window.removeEventListener("halcyon-canvas-open", this._onOpen); }
+    _draw() {
+      if (!this._c) return; this._drawn = !!this._h;
+      if (!this.shadowRoot) {
+        this.attachShadow({ mode: "open" }).innerHTML = `<style>
+          :host { display:block; } .wrap { display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 8px; text-align:center; }
+          button { font:inherit; font-size:16px; font-weight:600; border:0; border-radius:999px; padding:14px 26px; cursor:pointer; display:inline-flex; gap:10px; align-items:center;
+            background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, var(--text-primary-color, #fff)); --mdc-icon-size:22px; }
+          button:focus-visible { outline:3px solid color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 40%, transparent); outline-offset:3px; }
+          p { margin:0; color:var(--secondary-text-color); font-size:14px; line-height:1.5; max-width:420px; }
+        </style><div class="wrap"><button type="button"><ha-icon icon="mdi:gesture-tap-hold"></ha-icon><span>Arrange the card</span></button><p class="n"></p>
+        <p>Drag pieces where you want them, change what each one shows and how it looks. Then press <b>Save</b>.</p></div>`;
+        this.shadowRoot.querySelector("button").addEventListener("click", () => this._open(null));
+      }
+      const n = (this._c.pieces || []).length;
+      this.shadowRoot.querySelector(".n").textContent = n ? `This card has ${n} piece${n === 1 ? "" : "s"}. You can also tap a piece in the preview.` : "This card is empty.";
+    }
+    _open(piece) {
+      if (!this.isConnected || !this._c || this._st) return;
+      const st = document.createElement("halcyon-canvas-studio"); this._st = st;
+      st.hass = this._h;
+      st.open(this._c, piece, (cfg) => {
+        this._st = null;
+        if (!cfg) return;
+        this._c = cfg; this._draw();
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
+      });
+    }
+  }
+  if (!customElements.get("halcyon-canvas-editor")) customElements.define("halcyon-canvas-editor", CanvasEditor);
+
+  // ---------- The studio: the Canvas card's full screen editor. The card itself is drawn in the middle with live data, and a
+  // layer over it takes the drags: move a piece, pull a corner to resize, snap to the grid, pink lines where edges line up.
+  // Settings for the picked piece are plain choices on the right (a sheet from the bottom on a phone). Undo and redo keep
+  // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
+  const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
+    ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
+    ["clock", "Clock", "mdi:clock-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+  const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
+  const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", part: "A ready-made block for a device, such as a thermostat dial" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], part: [12, 5] };
+  // which devices fit each kind of piece, for its picker and for a good first pick
+  const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
+    slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
+    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], name: null };
+  const CV_SWATCH = ["", ...CV_COLORS];
+  const CV_ICONS = ["lightbulb", "lamp", "ceiling-light", "floor-lamp", "led-strip", "fan", "air-conditioner", "radiator", "thermometer", "water-percent", "snowflake", "fire", "sofa", "bed",
+    "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
+    "washing-machine", "dishwasher", "stove", "coffee", "kettle", "fridge", "flower", "leaf", "sprinkler", "pool", "car", "ev-station", "solar-power", "flash", "battery", "weather-sunny",
+    "weather-night", "weather-rainy", "clock-outline", "calendar", "account", "account-group", "heart", "star", "alert", "information-outline", "check-circle", "cog", "gamepad-variant"];
+  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["perform-action", "Do something else…"]];
+  const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
+    ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
+  const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
+  const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
+  // "Show it" from Home Assistant's conditions, when they are one of the simple kinds the studio offers
+  const cvShowOf = (v) => {
+    if (v == null || (Array.isArray(v) && !v.length)) return { k: "always" };
+    const c = Array.isArray(v) && v.length === 1 ? v[0] : null; if (!isObj(c)) return { k: "custom" };
+    if (c.condition === "screen") return { k: c.media_query === CV_PHONE_Q ? "phone" : c.media_query === CV_BIG_Q ? "big" : "custom" };
+    if ((c.condition === "state" || c.condition == null) && (c.state === "on" || String(c.state_not) === String(CV_OFF))) return { k: "on", e: c.entity };
+    if ((c.condition === "state" || c.condition == null) && c.state === "off") return { k: "off", e: c.entity };
+    if (c.condition === "numeric_state" && c.above != null && c.below == null) return { k: "above", e: c.entity, n: c.above };
+    if (c.condition === "numeric_state" && c.below != null && c.above == null) return { k: "below", e: c.entity, n: c.below };
+    return { k: "custom" };
+  };
+  const cvShowTo = (k, e, n) => k === "always" ? undefined : k === "phone" ? [{ condition: "screen", media_query: CV_PHONE_Q }] : k === "big" ? [{ condition: "screen", media_query: CV_BIG_Q }]
+    : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF] }] : k === "off" ? [{ condition: "state", entity: e || "", state: "off" }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
+  const CV_STUDIO_CSS = `
+    :host { all:initial; } dialog { --ac:var(--halcyon-accent, var(--primary-color)); --rd:color-mix(in srgb, var(--halcyon-red, var(--error-color, #d33)) 84%, var(--tx)); --cd:var(--ha-card-background, var(--card-background-color, #fff)); --ln:var(--halcyon-line, var(--divider-color, #e2e6ec));
+      --mu:var(--halcyon-muted, var(--secondary-text-color)); --s2:var(--halcyon-surface-2, rgba(127,127,127,.12)); --tx:var(--halcyon-text, var(--primary-text-color, #1c2430)); --bg:var(--halcyon-bg, var(--primary-background-color, #f2f4f7));
+      position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; overflow:clip; background:var(--bg); color:var(--tx); accent-color:var(--ac); caret-color:var(--ac);
+      font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, system-ui, sans-serif)); font-size:14px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+    dialog::backdrop { background:rgb(0 0 0 / .4); } [hidden] { display:none !important; }
+    button, input, select, textarea { font:inherit; color:inherit; } h1, h2, p { margin:0; }
+    :is(button, summary, select, input, textarea, label):focus-visible { outline:2px solid var(--ac); outline-offset:2px; } [tabindex="-1"]:focus { outline:none; }
+    .app { position:relative; display:grid; grid-template-rows:auto auto minmax(0, 1fr); height:100%; }
+    /* the bar on top: leave on the left, the screen size in the middle, undo and Done on the right */
+    .top { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:8px 16px; background:var(--cd); border-bottom:1px solid var(--ln); }
+    .top > div { display:flex; align-items:center; gap:8px; min-width:0; } .top > div:last-child { justify-content:flex-end; }
+    h1 { font-size:16px; font-weight:650; white-space:nowrap; } .dirty { font-size:13px; color:var(--mu); white-space:nowrap; display:flex; align-items:center; gap:6px; margin-left:8px; } .dirty::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ac); }
+    .b { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--ln); background:transparent; cursor:pointer; --mdc-icon-size:18px; white-space:nowrap; box-sizing:border-box; transition:background .15s; }
+    .b:hover { background:color-mix(in srgb, currentColor 8%, transparent); } .b:active { background:color-mix(in srgb, currentColor 14%, transparent); } .b:disabled { opacity:.35; cursor:default; background:none; }
+    .b.ic { width:40px; padding:0; border-color:transparent; --mdc-icon-size:20px; flex:none; }
+    .b.p { background:var(--ac); border-color:transparent; color:var(--ink, #fff); font-weight:600; } .b.p:hover { background:color-mix(in srgb, var(--ac) 88%, var(--tx)); } .b.red { color:var(--rd); }
+    .seg { display:inline-flex; background:var(--s2); border-radius:999px; padding:3px; gap:2px; }
+    .seg button { border:0; background:none; border-radius:999px; min-height:34px; padding:0 14px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; justify-content:center; --mdc-icon-size:18px; transition:background .15s; }
+    .seg button:hover { background:color-mix(in srgb, currentColor 7%, transparent); }
+    .seg button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 24%, var(--cd)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent); font-weight:600; }
+    .crumb { display:flex; align-items:center; gap:12px; padding:8px 16px; background:color-mix(in srgb, var(--ac) 12%, var(--cd)); border-bottom:1px solid var(--ln); } .crumb .b { flex:none; background:var(--cd); } .where { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .main { grid-row:3; display:grid; grid-template-columns:232px minmax(0, 1fr) 344px; min-height:0; }
+    .pal, .props { background:var(--cd); overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tx) 25%, transparent) transparent; } .pal { border-right:1px solid var(--ln); padding:16px; } .props { border-left:1px solid var(--ln); }
+    /* the left side: what can be added, and what is on the card */
+    .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
+    .kinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .t { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 10px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
+    .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
+    .rows { display:flex; flex-direction:column; gap:2px; margin:0 -8px; }
+    .r { display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 8px; border:0; border-radius:10px; background:none; text-align:left; cursor:pointer; --mdc-icon-size:18px; min-width:0; transition:background .15s; }
+    .r.in { margin-left:20px; } .r ha-icon { flex:none; color:var(--mu); } .r span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r ha-icon.lk { --mdc-icon-size:15px; }
+    .r:hover { background:var(--s2); } .r[aria-current="true"] { background:color-mix(in srgb, var(--ac) 20%, transparent); font-weight:600; } .r[aria-current="true"] ha-icon { color:inherit; }
+    /* the middle: the card as it will look; lines and outlines only show when they help */
+    .stage { position:relative; overflow:auto; padding:72px 24px 96px; display:flex; justify-content:center; align-items:flex-start; background-image:radial-gradient(circle, color-mix(in srgb, var(--tx) 11%, transparent) 1px, transparent 1.5px); background-size:20px 20px; }
+    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; }
+    .ph { display:none; } .frame.pop { border-radius:28px; box-shadow:0 16px 50px rgb(0 0 0 / .22); background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff)))); }
+    .pop .host { padding:4px 8px; } .pop .ph { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; min-height:40px; font-size:18px; } .ph b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .px { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--s2); --mdc-icon-size:20px; opacity:.6; }
+    .lbl { padding:12px 4px 0; font-size:13px; color:var(--mu); text-align:center; text-wrap:balance; }
+    .hello { margin-top:24px; text-align:center; } .hello h2 { font-size:18px; font-weight:650; } .hello p { margin:4px auto 16px; max-width:40ch; color:var(--mu); text-wrap:pretty; }
+    .hello .acts { justify-content:center; margin:0; } .hello .b { background:var(--cd); } .hello .b[aria-pressed="true"] { border-color:var(--ac); background:color-mix(in srgb, var(--ac) 20%, var(--cd)); } .hello .pick { max-width:360px; margin:16px auto 0; text-align:left; }
+    .ov { position:absolute; isolation:isolate; touch-action:pan-y; }
+    .ov.grid::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:4px; opacity:0; transition:opacity .15s;
+      background-image:linear-gradient(to right, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--cw), transparent var(--cw)), linear-gradient(to bottom, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--rh), transparent var(--rh)); background-size:var(--sx) var(--sy); }
+    .ov.lines::before { opacity:1; }
+    .box { position:absolute; border-radius:12px; cursor:grab; transition:left .14s ease-out, top .14s ease-out, width .14s ease-out, height .14s ease-out; will-change:left, top; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
+    .box:hover, .box.hint { outline-color:color-mix(in srgb, var(--ac) 65%, transparent); } .lines .box { outline:1px dashed color-mix(in srgb, var(--ac) 40%, transparent); }
+    .box.sel, .lines .box.sel { outline:2px solid var(--ac); } .box .h { z-index:6; } .box.locked { cursor:default; }
+    .box.lift { transition:none; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
+    .box .h { position:absolute; width:28px; height:28px; display:none; touch-action:none; } .box.sel:not(.locked) .h { display:block; }
+    .box .h::after { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--cd); border:2px solid var(--ac); box-sizing:border-box; transition:inset .12s; } .box .h:hover::after { inset:5px; }
+    .h.nw { left:-14px; top:-14px; cursor:nwse-resize; } .h.ne { right:-14px; top:-14px; cursor:nesw-resize; } .h.sw { left:-14px; bottom:-14px; cursor:nesw-resize; } .h.se { right:-14px; bottom:-14px; cursor:nwse-resize; }
+    .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
+    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; transition:left .1s, top .1s, width .1s, height .1s; }
+    .drop b { align-self:end; margin-bottom:6px; font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); }
+    /* what can be done with the picked piece, right above it */
+    .bar { position:absolute; z-index:7; display:flex; align-items:center; gap:2px; padding:4px; border-radius:14px; background:color-mix(in srgb, var(--tx) 7%, var(--cd)); box-shadow:0 6px 22px rgb(0 0 0 / .28); --mdc-icon-size:19px; max-width:100%; box-sizing:border-box; }
+    .bar b { font-size:13px; font-weight:600; padding:0 8px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bar button { width:36px; height:36px; border:0; border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; flex:none; transition:background .15s; }
+    .bar button:hover { background:var(--s2); } .bar button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 22%, transparent); } .bar .red { color:var(--rd); } .bar .ed { display:none; }
+    .ghost { position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
+    /* the right side: the settings, in tabs */
+    .hd { position:sticky; top:0; z-index:3; background:var(--cd); padding:12px 16px 0; border-bottom:1px solid var(--ln); } .who { display:flex; align-items:center; gap:12px; min-height:44px; --mdc-icon-size:22px; } .who > ha-icon { color:var(--mu); flex:none; }
+    .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tabs { display:flex; gap:4px; margin:4px -8px 0; } .tabs button { flex:1; border:0; background:none; min-height:40px; padding:0 6px; cursor:pointer; color:var(--mu); border-radius:8px 8px 0 0; box-shadow:inset 0 0 0 var(--ac); transition:color .15s, box-shadow .15s; }
+    .tabs button:hover { color:inherit; } .tabs button[aria-selected="true"] { color:inherit; font-weight:650; box-shadow:inset 0 -2px 0 var(--ac); }
+    .pane { padding:16px 16px 24px; } .f { margin:0 0 16px; } .f > .lab { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+    .f.line { display:flex; align-items:center; gap:12px; min-height:36px; margin-bottom:8px; } .f.line > .lab { flex:1; margin:0; } .f.line + .f:not(.line) { margin-top:16px; }
+    .swt { position:relative; width:44px; height:26px; flex:none; border:0; padding:0; border-radius:999px; background:color-mix(in srgb, var(--tx) 24%, transparent); cursor:pointer; transition:background .15s; } .swt::before { content:""; position:absolute; inset:-9px 0; }
+    .swt::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgb(0 0 0 / .35); transition:transform .15s; } .swt[aria-checked="true"] { background:var(--ac); } .swt[aria-checked="true"]::after { transform:translateX(18px); }
+    .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { width:100%; box-sizing:border-box; min-height:42px; padding:8px 12px; border-radius:10px; border:1px solid var(--ln); background:var(--cd); } ::placeholder { color:var(--mu); opacity:1; }
+    .f textarea { min-height:70px; resize:vertical; } .f small { display:block; color:var(--mu); margin-top:6px; font-size:12.5px; }
+    .sws { display:grid; grid-template-columns:repeat(auto-fill, minmax(28px, 1fr)); gap:8px 0; align-items:center; }
+    .sw { width:24px; height:24px; border-radius:50%; border:0; cursor:pointer; background:var(--c); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tx) 22%, transparent); padding:0; display:grid; place-items:center; --mdc-icon-size:14px; transition:transform .12s; } .sw:hover { transform:scale(1.12); }
+    .sw[aria-pressed="true"] { outline:2px solid var(--ac); outline-offset:2px; }
+    .sw.none { background:repeating-linear-gradient(45deg, transparent 0 5px, rgb(127 127 127 / .25) 5px 7px); }
+    .sw.own { position:relative; overflow:hidden; background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red); } .sw.own input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .grp { border-top:1px solid var(--ln); } .grp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; font-weight:600; min-height:48px; --mdc-icon-size:18px; border-radius:8px; }
+    .grp > summary::-webkit-details-marker { display:none; } .grp > summary ha-icon:last-child { margin-left:auto; color:var(--mu); transition:transform .15s; } .grp[open] > summary ha-icon:last-child { transform:rotate(180deg); }
+    .props .seg { display:grid; grid-template-columns:repeat(auto-fit, minmax(66px, 1fr)); width:100%; box-sizing:border-box; border-radius:12px; padding:4px; gap:4px; }
+    .props .seg button { border-radius:9px; text-align:center; min-height:36px; padding:4px 6px; font-size:13px; line-height:1.2; } .props .seg.two { grid-template-columns:1fr 1fr; } .props .seg.many { grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); }
+    .rng { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:10px; min-height:36px; }
+    .rng input { width:100%; margin:0; } .rv { min-width:48px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; color:var(--mu); }
+    .lnk { border:0; background:none; padding:6px 4px; font-size:13px; font-weight:600; color:var(--ac); cursor:pointer; border-radius:6px; } .lnk:hover { text-decoration:underline; text-underline-offset:3px; } .rng .lnk[hidden] { display:block !important; visibility:hidden; }
+    .focus { position:relative; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); width:144px; height:96px; border-radius:12px; overflow:hidden; background:color-mix(in srgb, var(--ac) 16%, transparent); box-shadow:inset 0 0 0 1px var(--ln); }
+    .focus button { border:0; background:none; cursor:pointer; display:grid; place-items:center; padding:0; } .focus button:focus-visible { outline-offset:-3px; border-radius:10px; }
+    .focus button::after { content:""; width:9px; height:9px; border-radius:50%; background:color-mix(in srgb, currentColor 35%, transparent); transition:transform .12s; }
+    .focus button:hover::after { transform:scale(1.4); } .focus button[aria-pressed="true"]::after { width:16px; height:16px; background:var(--ac); box-shadow:0 0 0 3px var(--cd); }
+    .f > .b.up { display:flex; margin-bottom:8px; } .pick { position:relative; }
+    .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px; border:1px solid var(--ln); border-radius:10px; background:var(--cd); transition:background .15s; } .cur:hover { background:var(--s2); }
+    .cur > span, .o > span { flex:1; min-width:0; display:flex; flex-direction:column; } .cur b, .o b { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cur small, .o small { font-size:12px; margin:0; color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .list { margin-top:6px; border:1px solid var(--ln); border-radius:12px; padding:8px; background:var(--cd); } .list input { margin-bottom:6px; }
+    .opts { max-height:260px; overflow:auto; display:flex; flex-direction:column; gap:2px; } .o { border:0; min-height:44px; flex:none; } .o:hover, .o[aria-selected="true"] { background:color-mix(in srgb, var(--ac) 14%, transparent); } .o:focus-visible { outline-offset:-2px; }
+    .nil { margin:8px; color:var(--mu); } .row.icon { display:flex; gap:10px; align-items:center; } .row.icon > ha-icon { flex:none; --mdc-icon-size:26px; } .row.icon > input { flex:1; min-width:0; }
+    .toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:var(--tx); color:var(--bg); border-radius:12px; padding:8px 8px 8px 16px; min-height:28px; display:flex; gap:8px; align-items:center; z-index:20; box-shadow:0 8px 24px rgb(0 0 0 / .3); }
+    .toast span { padding-right:8px; } .toast button { background:color-mix(in srgb, currentColor 14%, transparent); border:0; border-radius:8px; font-weight:650; cursor:pointer; min-height:32px; padding:0 12px; }
+    .ask { position:absolute; inset:0; background:rgb(0 0 0 / .45); display:grid; place-items:center; z-index:30; }
+    .ask > div { background:var(--cd); border-radius:16px; padding:24px; max-width:380px; margin:16px; box-shadow:0 20px 50px rgb(0 0 0 / .3); } .ask h2 { font-size:17px; font-weight:650; margin-bottom:12px; }
+    .ask p { margin:0 0 20px; font-size:16px; } .ask .acts { justify-content:flex-end; } .ask dl { display:grid; grid-template-columns:auto 1fr; gap:10px 16px; margin:0 0 20px; align-items:center; } .ask dd { margin:0; } kbd { font:inherit; font-size:13px; font-weight:600; padding:3px 8px; border-radius:7px; background:var(--s2); white-space:nowrap; }
+    .add, .shut { display:none; }
+    @media (max-width:900px) {
+      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .seg { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help { display:none; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
+      .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
+      .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
+      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; } .props:not(.open) { display:none; }
+      .add { display:inline-flex; position:absolute; right:16px; bottom:20px; z-index:6; box-shadow:0 8px 20px rgb(0 0 0 / .25); min-height:48px; padding:0 20px; font-size:15px; } .add.whole { right:auto; left:16px; background:var(--cd); } .sheet .add { display:none; }
+      .main::after { content:""; position:absolute; left:0; right:0; bottom:0; height:96px; z-index:5; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--bg) 35%); }
+      .shut { display:inline-flex; } .pal .shut { position:absolute; right:8px; top:6px; } .pal h2 { margin-bottom:12px; } .kinds { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); } .t { min-height:48px; }
+      .bar button { width:44px; height:44px; } .bar b { display:none; } .bar .ed { display:flex; align-items:center; gap:6px; width:auto; padding:0 12px; font-weight:600; }
+      .r, .props .seg button, .tabs button, .f.line { min-height:44px; } .sws { grid-template-columns:repeat(auto-fill, 36px); gap:8px; justify-content:start; } .sw { width:36px; height:36px; --mdc-icon-size:18px; } .box .h { width:40px; height:40px; } .box .h::after, .box .h:hover::after { inset:12px; }
+      .h.nw, .h.sw { left:-20px; } .h.ne, .h.se { right:-20px; } .h.nw, .h.ne { top:-20px; } .h.sw, .h.se { bottom:-20px; } .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { font-size:16px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  `;
+  // a device panel with nothing in it
+  const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
+  class CanvasStudio extends HTMLElement {
+    set hass(h) {
+      this._h = h; for (const el of this._live || []) el.hass = h;
+      if (!this._card) return; const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
+      // drawn again with new readings: the same room below the last piece, and a piece being dragged stays under the pointer
+      if (this._g && this._card.shadowRoot?.querySelector(".cv") !== cv) { this._boxes(); this._follow(); }
+    }
+    get hass() { return this._h; }
+    // the page going away (or loading again) with changes not kept: the browser asks first
+    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); }
+    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); }
+    _dirty() { return !!this._all && JSON.stringify(this._all) !== this._start; }
+    get _small() { return window.matchMedia("(max-width:900px)").matches; }
+    open(cfg, piece, done) {
+      this._path = []; this._all = JSON.parse(JSON.stringify(cfg)); this._all.pieces ||= [];
+      this._start = JSON.stringify(this._all); this._done = done; this._undo = []; this._redo = [];
+      this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = window.innerWidth < 700 ? "phone" : "wide"; // on a phone, start with the phone layout
+      const r = this.attachShadow({ mode: "open" });
+      const ib = (d, icon, label, cls = "", tip = label) => `<button class="b ic ${cls}" data-do="${d}" aria-label="${label}" title="${tip}"><ha-icon icon="${icon}"></ha-icon></button>`;
+      r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Edit card"><div class="app">
+        <div class="top"><div>${ib("close", "mdi:close", "Close")}<h1>Edit card</h1><span class="dirty" hidden>Unsaved changes</span></div>
+          <span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span>
+          <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b p" data-do="done">Done</button></div></div>
+        <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
+        <div class="main">
+          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="kinds">${CV_KINDS.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[k])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("")}</div><div class="dev"></div></section>
+            <section><h2 class="onit">On the card</h2><div class="rows"></div></section></div>
+          <div class="stage" tabindex="-1" autofocus><div class="frame"><div class="ph"></div><div class="host"></div><div class="ov grid"></div><div class="bar" role="toolbar" aria-label="The picked piece" hidden></div><div class="lbl" hidden></div><div class="hello" hidden></div></div></div>
+          <div class="props"></div>
+          <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button><button class="b add whole" data-do="whole"><ha-icon icon="mdi:palette-outline"></ha-icon><span></span></button>
+        </div></div></dialog>`;
+      this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame");
+      this._card = document.createElement("halcyon-canvas-card"); this._card._studio = true;
+      r.querySelector(".host").append(this._card);
+      // inside Home Assistant's own page, so its pickers find its translations; on the page itself where it isn't there
+      popupHost().append(this);
+      r.addEventListener("click", (e) => this._click(e));
+      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
+      this._dlg.addEventListener("keydown", (e) => this._key(e));
+      this._ov.addEventListener("pointerdown", (e) => this._down(e));
+      // a tap beside the card lets go of the picked piece, as one on an empty spot of it does
+      r.querySelector(".stage").addEventListener("pointerdown", (e) => { if (e.target.classList?.contains("stage") && (this._sel != null || this._sheet)) this._pick(null); });
+      for (const t of r.querySelectorAll(".t")) t.addEventListener("pointerdown", (e) => this._palDown(e, t.dataset.kind));
+      this._ro = new ResizeObserver(() => this._boxes()); this._ro.observe(this._frame);
+      // pointing at a piece in the list shows which one it is on the card
+      r.querySelector(".rows").addEventListener("pointerover", (e) => this._hint(e.target.closest?.("[data-row]")?.dataset.row)); r.querySelector(".rows").addEventListener("pointerleave", () => this._hint());
+      this._devPick();
+      this._dlg.showModal();
+      this._sync(true);
+    }
+    // What is being edited (_c) is the card, or the pop-up of one of its pieces: _path holds the pieces that lead to it, so a
+    // piece in a pop-up can have a pop-up as well. Everything below works the same on either
+    get _c() { return this._path.reduce((c, i) => c.pieces[i].popup, this._all); }
+    set _c(v) { if (!this._path.length) { this._all = v; return; } this._parent().popup = v; }
+    _parent() { return this._path.length ? this._path.slice(0, -1).reduce((c, i) => c.pieces[i].popup, this._all).pieces[this._path.at(-1)] : null; }
+    _enter(i) { const p = this._c.pieces[i]; if (!isObj(p?.popup)) return; if (!Array.isArray(p.popup.pieces)) p.popup.pieces = []; this._path = [...this._path, i]; this._sel = null; this._whole = this._sheet = false; this._group = null; this._sync(); this._top(); }
+    _leave() { if (!this._path.length) return; const i = this._path.at(-1); this._path = this._path.slice(0, -1); this._sel = i; this._group = null; this._sync(); this._top(); }
+    _top() { const st = this.shadowRoot.querySelector(".stage"); if (st) st.scrollTop = 0; }
+    // ----- changes, with undo. Each step knows where it was made, so undoing one made in a pop-up shows that pop-up
+    _snap() { return JSON.stringify(this._c); }
+    _step(s = this._snap()) { return { path: this._path, s }; }
+    _back(from, to) { if (!from.length) return; const e = from.pop(); if (e.path.join() !== this._path.join()) this._sel = null; this._path = e.path; to.push(this._step()); this._c = JSON.parse(e.s); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
+    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
+    _edit(fn, { panel = true, group } = {}) {
+      const before = this._snap();
+      // typing in one field is one step to undo, not one per letter
+      if (!(group && this._group === group && Date.now() - this._groupT < 1500)) { this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); }
+      this._group = group; this._groupT = Date.now(); this._redo = [];
+      fn(this._c); this._sync(panel);
+    }
+    _undoIt() { this._back(this._undo, this._redo); }
+    _redoIt() { this._back(this._redo, this._undo); }
+    _sync(panel = true) {
+      const r = this.shadowRoot, phone = this._mode === "phone";
+      this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
+      this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
+      // on phones pieces stack by themselves until one is moved there
+      const own = this._c.pieces.some((p) => cvAt(p.phone)), lbl = r.querySelector(".lbl"), empty = this._c.pieces.every(cvBack); lbl.hidden = !phone || empty;
+      if (phone) lbl.innerHTML = own ? `This is your own phone layout. <button class="lnk" data-do="auto">Let pieces stack by themselves</button>` : "On phones the pieces stack by themselves. Move one to make your own phone layout.";
+      r.querySelector(".dirty").hidden = !this._dirty(); this._hello(empty);
+      // a pop-up is drawn as a pop-up, with its title, and the way back to the card above it
+      this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".addto").textContent = up ? "Add to the pop-up" : "Add to the card"; r.querySelector(".onit").textContent = up ? "On the pop-up" : "On the card"; r.querySelector(".whole span").textContent = up ? "Whole pop-up" : "Whole card";
+      if (up) { r.querySelector(".crumb .where").textContent = `Pop-up${title ? ` of ${title}` : ""}`; r.querySelector(".crumb .to").textContent = this._path.length > 1 ? "Back to the pop-up before" : "Back to the card";
+        r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
+      for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
+      r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
+      this._inks(); this._hold(); this._card.setConfig(this._c); if (this._h) this._card.hass = this._h;
+      requestAnimationFrame(() => this._boxes());
+      if (panel) this._panel(); else this._rows();
+    }
+    // what a piece is called in the list and above it
+    _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
+    // ----- everything on the card, top to bottom, with the pieces on a picture under it
+    _rows() {
+      const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
+      const order = (l) => l.sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0]), on = all.map((_, i) => cvOn(all, at, i)), out = [];
+      const row = (key, icon, name, cur, deep, lock) => `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="${cur}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`;
+      const put = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel, deep, p.locked)); order(all.map((_, k) => k).filter((k) => on[k] === i)).forEach((k) => put(k, true)); };
+      out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !(this._tabC === "pic" && all.some(cvBack)), false));
+      if (all.some(cvBack)) out.push(row("bg", "mdi:image-area", "Background picture", this._sel == null && this._tabC === "pic", false));
+      order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
+      box.innerHTML = out.join(""); if (kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
+    }
+    _hint(i) { (this._els || []).forEach((el, k) => el.classList.toggle("hint", String(k) === i)); }
+    // add a device with everything it has at once: its name, reading and controls
+    _devPick() { const w = this._entity("", null, (v) => { this._fill(v); this._devPick(); }, false, "Whole device", "mdi:creation-outline"); w.title = "A device's name, reading and controls at once"; this.shadowRoot.querySelector(".dev").replaceChildren(w); }
+    _fill(id, kind) {
+      const n = this._c.pieces.length; this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sel = null;
+      this._edit((c) => { const cols = cvCols(c), wide = cvWide(c.pieces, cols), top = wide.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), own = c.pieces.some((p) => cvAt(p.phone)), low = cvPhone(c.pieces, wide, cols).reduce((m, a) => Math.max(m, a[1] + a[3]), 0);
+        const list = kind === "camera" ? [{ type: "picture", entity: id, at: [0, top, cols, 5] }, { type: "name", entity: id, at: [0, top, cols, 1] }] : cvFromEntity(this._h, id, top, cols);
+        if (own) list.forEach((p) => { p.phone = [p.at[0], p.at[1] - top + low, p.at[2], p.at[3]]; });
+        c.pieces.push(...list); });
+      if (this._c.pieces.length > n) this._toast("Added. Move, change or remove anything.", true);
+    }
+    // an empty card offers a start: pick a device and change what comes
+    _hello(show) {
+      const h = this.shadowRoot.querySelector(".hello"); if (h.hidden === !show) return; h.hidden = !show; h.replaceChildren(); if (!show) return;
+      const has = (d) => Object.keys(this._h?.states || {}).some((id) => id.startsWith(d + "."));
+      h.innerHTML = `<h2>Start with a device</h2><p>Pick one and its name, reading and controls are added. Change anything you like after that.</p><div class="acts">${[["light", "A light", "mdi:lightbulb-outline"], ["climate", "A thermostat", "mdi:thermostat"], ["camera", "A camera", "mdi:cctv"], ["", "Any device", "mdi:magnify"]]
+        .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`;
+      for (const b of h.querySelectorAll("[data-with]")) b.onclick = () => { const d = b.dataset.with; h.querySelector(".pick")?.remove(); this.shadowRoot.querySelector(".toast")?.remove(); for (const x of h.querySelectorAll("[data-with]")) x.setAttribute("aria-pressed", String(x === b));
+        const w = this._entity("", d ? [d] : null, (v) => this._fill(v, d), false); h.append(w); w.querySelector(".cur").click(); };
+    }
+    // ----- the little bar above the picked piece
+    _tools(g, at) {
+      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = true; return; }
+      const all = this._c.pieces, a = at[i], hit = (b) => b[2] && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      // "to the front" and "to the back" only where pieces really overlap; a picture and what lies on it keep their order
+      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && (all[k].type === "picture") === (p.type === "picture"));
+      const t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const html = `<b>${esc(this._called(p))}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${p.tap_action?.action === "popup" ? t("popup", "mdi:pencil-ruler", "Design its pop-up") : ""}${over.some((k) => k > i) ? t("front", "mdi:arrange-bring-to-front", "To the front") : ""}${over.some((k) => k < i) ? t("back", "mdi:arrange-send-to-back", "To the back") : ""}
+        ${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", p.locked ? "mdi:lock" : "mdi:lock-open-variant-outline", p.locked ? "Unlock" : "Lock in place", "", `aria-pressed="${!!p.locked}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
+      if (this._barWas !== html) { bar.innerHTML = this._barWas = html; } bar.hidden = false;
+      const q = this._rect(g, a), max = this._frame.clientWidth - bar.offsetWidth; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 + "px" });
+    }
+    // on a phone the settings cover the lower half: the piece they are for moves up into view
+    _reveal() { if (!this._small || !this._sheet || this._sel == null) return; requestAnimationFrame(() => { const g = this._g, a = this._places()[this._sel]; if (!g || !a) return;
+      this.shadowRoot.querySelector(".stage").scrollTo({ top: Math.max(0, this._frame.offsetTop + g.y + this._rect(g, a).t - 76), behavior: "smooth" }); }); }
+    // ----- where things are: each piece's cells in the arrangement being edited
+    _places() { const all = this._c.pieces, cols = cvCols(this._c), wide = cvWide(all, cols); return this._mode === "phone" ? cvPhone(all, wide, cols) : wide; }
+    _geo() {
+      const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
+      const fr = this._frame.getBoundingClientRect(), b = cv.getBoundingClientRect(), cs = getComputedStyle(cv);
+      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), row = cvRow(this._c), gap = CV.gap;
+      // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
+      // were still holds then, and it is measured again on the next frame
+      if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); return this._g && { ...this._g, cols, row, sy: row + gap }; }
+      const w = b.width - pl * 2, cw = (w - (cols - 1) * gap) / cols;
+      return { x: b.left - fr.left + pl, y: b.top - fr.top + pt, w, cw, row, gap, cols, sx: cw + gap, sy: row + gap };
+    }
+    // white or black on the accent, whichever reads better: themes say what goes on a switched on tile, not on their accent
+    _inks() {
+      const ac = getComputedStyle(this._dlg).accentColor; if (!ac || ac === this._acWas) return; this._acWas = ac;
+      const x = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); if (!x) return; x.fillStyle = ac; x.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...x.getImageData(0, 0, 1, 1).data].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      this._dlg.style.setProperty("--ink", 1.05 / (l + 0.05) >= 4.5 ? "#fff" : "#10131c");
+    }
+    _hold() { const host = this.shadowRoot.querySelector(".host"); if (host.offsetHeight) host.style.minHeight = host.offsetHeight + "px"; cancelAnimationFrame(this._holdRaf);
+      let n = 0; const let1 = () => { if (++n < 3 || (n < 30 && !this._card.shadowRoot?.querySelector(".cv")?.offsetHeight)) { this._holdRaf = requestAnimationFrame(let1); return; } host.style.minHeight = ""; }; this._holdRaf = requestAnimationFrame(let1); }
+    _rect(g, [x, y, w, h]) { return { l: x * g.sx, t: y * g.sy, w: w * g.cw + (w - 1) * g.gap, h: h * g.row + (h - 1) * g.gap }; }
+    // The layer over the card: a box per piece (kept from one draw to the next, so a box under the pointer never goes away
+    // while it is dragged), the pink guide lines and the outline where a dragged piece will land
+    _boxes() {
+      const g = this._geo(); if (!g) return; this._g = g;
+      const ov = this._ov, at = this._places(), d = this._drag, own = cvRows(this._c, at), empty = this._c.pieces.every(cvBack), rows = (empty ? Math.max(3, own) : own) + (d?.moved || this._dropAt ? 2 : 0);
+      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: rows * g.sy - g.gap + "px" });
+      ov.style.setProperty("--cw", g.cw + "px"); ov.style.setProperty("--rh", g.row + "px"); ov.style.setProperty("--sx", g.sx + "px"); ov.style.setProperty("--sy", g.sy + "px");
+      // an empty card is three rows tall here, so there is something to drop on
+      const cv = this._card.shadowRoot.querySelector(".cv"); if (cv && empty && own < 3) { cv.style.gridTemplateRows = "repeat(3, var(--row))"; const no = cv.querySelector(".none"); if (no) no.style.gridRow = "1 / span 3"; }
+      this._els ||= [];
+      while (this._els.length > this._c.pieces.length) this._els.pop().remove();
+      this._c.pieces.forEach((p, i) => {
+        let el = this._els[i];
+        if (!el) { el = document.createElement("div"); el.innerHTML = `${["nw", "ne", "sw", "se"].map((c) => `<span class="h ${c}" data-h="${c}"></span>`).join("")}`; ov.append(el); this._els[i] = el; }
+        const k = CV_KIND[p.type] || { n: "Piece" }, who = p.entity && this._h?.states[p.entity] ? ` · ${this._h.states[p.entity].attributes.friendly_name || p.entity}` : "";
+        el.className = "box" + (i === this._sel ? " sel" : "") + (d?.i === i && d.moved ? " lift" : "") + (p.locked ? " locked" : ""); el.dataset.i = i; el.hidden = cvBack(p);
+        el.setAttribute("aria-label", k.n + who + (p.locked ? ", locked in place" : ""));
+        // the dragged box follows the pointer itself (see _move); every other box goes to its cells
+        if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
+        const r = this._rect(g, at[i]); Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+      });
+      ov.classList.toggle("lines", !!(d?.moved || this._dropAt || empty)); this._tools(g, at);
+      let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
+      if (fx.parentNode !== ov || ov.lastChild !== fx) ov.append(fx);
+      const land = d?.moved && d.now ? d.now : this._dropAt;
+      fx.replaceChildren(...(this._lines || []).map(([dir, v]) => { const el = document.createElement("div"); el.className = "guide " + dir;
+        Object.assign(el.style, dir === "v" ? { left: v + "px", top: "-12px", bottom: "-12px" } : { top: v + "px", left: "-12px", right: "-12px" }); return el; }),
+        ...(land ? [(() => { const r = this._rect(g, land), el = document.createElement("div"); el.className = "drop"; Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+          if (d?.h) el.innerHTML = `<b>${land[2]} wide × ${land[3]} tall</b>`; return el; })()] : []));
+    }
+
+    // a piece's place in the arrangement being edited; on phones the first change fixes every piece's phone place, as it shows now
+    _setAt(c, i, at) {
+      if (this._mode === "phone") { if (!c.pieces.some((p) => cvAt(p.phone))) { const now = this._places(); c.pieces.forEach((p, j) => { if (!cvBack(p)) p.phone = now[j]; }); } c.pieces[i].phone = at; }
+      else c.pieces[i].at = at;
+    }
+    // a piece put in a new place: pieces it now covers move down out of its way (and the ones they then cover, in turn),
+    // so pieces never sit on top of each other by accident. A picture takes the pieces lying on it along, as one group
+    _place(c, i, at, ride = this._riders(c, i)) {
+      const old = this._placesOf(c), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
+      this._setAt(c, i, at);
+      if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]]); });
+      else this._keepOn(c, at, ride);
+      const all = this._placesOf(c), group = new Set(ride), done = new Set([i, ...ride]);
+      const end = (k) => (group.has(k) ? Math.max(at[1] + at[3], all[k][1] + all[k][3]) : all[k][1] + all[k][3]); // out from under the whole group
+      const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      for (let n = 0; n < 400; n++) {
+        let moved = false;
+        for (const j of all.map((_, k) => k).sort((a, b) => all[a][1] - all[b][1])) {
+          if (j === i || group.has(j) || cvBack(c.pieces[j])) continue;
+          if (c.pieces[j].type === "picture") continue;
+          const over = [...done].filter((k) => k !== j && c.pieces[k].type !== "picture" && hit(all[j], all[k]));
+          if (!over.length) { done.add(j); continue; }
+          all[j] = [all[j][0], Math.max(...over.map(end)), all[j][2], all[j][3]]; this._setAt(c, j, all[j]); done.add(j); moved = true;
+        }
+        if (!moved) break;
+      }
+    }
+    // the pieces lying on a picture: above it, and wholly inside it
+    _riders(c, i) {
+      const p = c.pieces[i]; if (p?.type !== "picture" || cvBack(p)) return [];
+      const at = this._placesOf(c), [x, y, w, h] = at[i];
+      return at.flatMap((b, k) => (k > i && b[2] && b[0] >= x && b[1] >= y && b[0] + b[2] <= x + w && b[1] + b[3] <= y + h && (c.pieces[k].type !== "picture" || b[2] * b[3] < w * h) ? [k] : []));
+    }
+    // a picture made smaller keeps its pieces on it: the ones that would stick out come in, to a free spot if there is one
+    _keepOn(c, [x, y, w, h], ride) {
+      const all = this._placesOf(c), fit = (a) => { const aw = Math.min(a[2], w), ah = Math.min(a[3], h); return [Math.min(Math.max(a[0], x), x + w - aw), Math.min(Math.max(a[1], y), y + h - ah), aw, ah]; };
+      const out = ride.filter((k) => fit(all[k]).join() !== all[k].join()), solid = (k) => c.pieces[k].type !== "picture";
+      const taken = all.filter((a, k) => a[2] && solid(k) && !out.includes(k));
+      for (const k of out) {
+        const free = (a) => !taken.some((b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+        let a = fit(all[k]);
+        if (solid(k) && !free(a)) { const spots = []; for (let v = y; v + a[3] <= y + h; v++) for (let u = x; u + a[2] <= x + w; u++) if (free([u, v, a[2], a[3]])) spots.push([u, v, a[2], a[3]]);
+          const far = (q) => Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]); if (spots.length) a = spots.sort((p, q) => far(p) - far(q))[0]; }
+        this._setAt(c, k, a); if (solid(k)) taken.push(a);
+      }
+    }
+    // a piece dropped on a picture lies on it, and a picture dropped on pieces goes behind them (of two pictures, the smaller
+    // is on top). Returns the piece's new number
+    _layer(c, i) {
+      const me = c.pieces[i], ride = this._riders(c, i).map((k) => c.pieces[k]);
+      this._layer1(c, i); for (const p of ride.reverse()) this._layer1(c, c.pieces.indexOf(p)); // its own pieces stay above a picture
+      return c.pieces.indexOf(me);
+    }
+    _layer1(c, i) {
+      const at = this._placesOf(c), a = at[i], me = c.pieces[i].type === "picture", size = (b) => b[2] * b[3]; let lo = -1, hi = c.pieces.length;
+      at.forEach((b, k) => { if (k === i || !b[2] || !(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3])) return;
+        const pic = c.pieces[k].type === "picture"; if (!me && !pic) return;
+        if (!me || (pic && size(a) < size(b))) lo = Math.max(lo, k); else hi = Math.min(hi, k); });
+      const to = i < lo ? lo : i > hi ? hi : i; if (to !== i) c.pieces.splice(to, 0, ...c.pieces.splice(i, 1));
+    }
+    // rows with nothing in them, and closing them up
+    _gaps(c) { const at = this._placesOf(c), n = cvRows(c, at), out = []; if (c.pieces.every(cvBack)) return out; for (let y = 0; y < n; y++) if (!at.some((a) => a[1] <= y && y < a[1] + a[3])) out.push(y); return out; }
+    _tighten(c, gaps = this._gaps(c)) { const at = this._placesOf(c); delete c.min_rows; at.forEach((a, i) => { const up = gaps.filter((y) => y < a[1]).length; if (up && !cvBack(c.pieces[i])) this._setAt(c, i, [a[0], a[1] - up, a[2], a[3]]); }); }
+    // a picture made the background leaves its place: the rows only it was in close up, on big screens and on phones
+    _behind(c, i) {
+      const q = c.pieces[i], mode = this._mode, modes = c.pieces.some((x) => cvAt(x.phone)) ? ["wide", "phone"] : ["wide"], tall = c.min_rows;
+      const was = modes.map((m) => { this._mode = m; return this._placesOf(c)[i]; }); q.card_background = true; delete q.phone;
+      modes.forEach((m, k) => { this._mode = m; const [, y, , h] = was[k]; this._tighten(c, this._gaps(c).filter((g) => g >= y && g < y + h)); }); this._mode = mode; if (tall != null) c.min_rows = tall;
+    }
+    _placesOf(c) { const cols = cvCols(c), wide = cvWide(c.pieces, cols); return this._mode === "phone" ? cvPhone(c.pieces, wide, cols) : wide; }
+    // ----- dragging a piece, or a corner of it
+    _down(e) {
+      if (e.button > 0) return;
+      const box = e.target.closest?.(".box"); if (!box) { this._pick(null); return; }
+      e.preventDefault();
+      const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
+      if (this._c.pieces[i]?.locked) { this._pick(i); this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
+      const again = this._sel === i; this._sel = i; this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
+      this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false, again, ride: h ? [] : this._riders(this._c, i) }; this._ov.classList.add("busy");
+      this._was = this._rects(); this._drag.rects = this._was.map((r) => ({ ...r }));
+      this._ov.setPointerCapture(e.pointerId);
+      const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
+      this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
+    }
+    _move(e) {
+      const d = this._drag, g = this._g; if (!d || !g) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 4) return; if (!d.moved) { d.moved = true; this._sheet = false; this._open1(); this._boxes(); }
+      const cx = Math.round(dx / g.sx), cy = Math.round(dy / g.sy); let [x, y, w, h] = d.at;
+      if (!d.h) { x = Math.min(Math.max(0, x + cx), g.cols - w); y = Math.max(0, y + cy); }
+      else {
+        if (d.h.includes("e")) w = Math.min(Math.max(1, w + cx), g.cols - x);
+        if (d.h.includes("s")) h = Math.max(1, h + cy);
+        if (d.h.includes("w")) { const nx = Math.min(Math.max(0, x + cx), x + w - 1); w += x - nx; x = nx; }
+        if (d.h.includes("n")) { const ny = Math.min(Math.max(0, y + cy), y + h - 1); h += y - ny; y = ny; }
+      }
+      // the box follows the pointer smoothly, in pixels; the card itself changes only when the cells it would land on change
+      const r0 = this._rect(g, d.at), el = this._els?.[d.i];
+      if (el) { let l = r0.l, t = r0.t, wd = r0.w, ht = r0.h;
+        if (!d.h) { l += dx; t += dy; }
+        else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
+          if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
+        d.px = { l, t, w: wd, h: ht };
+        // the pieces on a picture go with it
+        for (const k of d.ride) { const r = d.rects[k], b = this._els[k]; d.rects[k].px = { l: r.l + dx, t: r.t + dy, w: r.w, h: r.h }; if (b) Object.assign(b.style, { left: r.l + dx + "px", top: r.t + dy + "px" }); }
+        el.classList.add("lift"); Object.assign(el.style, { left: l + "px", top: t + "px", width: wd + "px", height: ht + "px" }); }
+      const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) { this._follow(); return; } d.now = at;
+      // from where everything was when the drag began: this piece in its new place, and any piece it lands on pushed down
+      this._c = JSON.parse(d.before); this._place(this._c, d.i, at);
+      this._lines = this._guides(d.i, at);
+      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => { this._hold(); this._card.setConfig(this._c); this._boxes(); this._follow(); this._glide(); });
+    }
+    // the dragged piece itself goes with its box, and grows or shrinks with it
+    _follow() {
+      const d = this._drag; if (!d?.moved || !d.px || !d.now || !this._g) return;
+      const el = this._card.shadowRoot.querySelector(`.pc[data-i="${d.i}"]`), r = this._rect(this._g, d.now); if (!el) return;
+      Object.assign(el.style, { translate: `${d.px.l - r.l}px ${d.px.t - r.t}px`, zIndex: 3, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}) });
+      for (const k of d.ride) { const q = this._card.shadowRoot.querySelector(`.pc[data-i="${k}"]`); if (q) Object.assign(q.style, { translate: el.style.translate, zIndex: 4 }); }
+    }
+    // pieces slide from where they were to their new place instead of jumping there
+    _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
+    _glide() {
+      const was = this._was || [], now = this._was = this._rects(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      now.forEach((r, i) => {
+        const a = was[i], el = i !== this._drag?.i && !this._drag?.ride.includes(i) && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
+        const size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1; if (!size && Math.abs(a.l - r.l) < 1 && Math.abs(a.t - r.t) < 1) return;
+        const kf = (q) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
+        el.animate([kf(a), kf(r)], { duration: 140, easing: "ease-out" });
+      });
+    }
+    _up() {
+      const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy"); cancelAnimationFrame(this._raf);
+      // a tap, or a drag: either way the piece's settings show now
+      // (on a phone, the first tap picks it and the second opens its settings, so they don't cover what you are placing)
+      if (!d?.moved || !d.now) { this._sheet = !!d?.again && !d.h; this._boxes(); this._panel(); this._reveal(); return; }
+      if (d.px && this._was) { this._was[d.i] = d.px; for (const k of d.ride) this._was[k] = d.rects[k].px; }
+      const then = [...this._c.pieces]; this._layer(this._c, d.i);
+      const order = this._c.pieces.map((p) => then.indexOf(p)), sort = (l) => order.map((k) => l[k]);
+      if (order.some((k, n) => k !== n)) { this._els = sort(this._els); if (this._was) this._was = sort(this._was); this._els.forEach((el) => this._ov.insertBefore(el, this._fx)); this._sel = d.i = order.indexOf(d.i); }
+      // the box and its piece glide into the cells they landed on
+      if (this._snap() === d.before) this._sync(); else this._commit(d.before);
+      if (d.px && this._was) this._glide();
+    }
+    // pink lines where the piece's edges or middle line up with another piece's
+    _guides(i, at) {
+      const g = this._g, all = this._places(), r = this._rect(g, at), out = [];
+      const xs = (q) => [q.l, q.l + q.w, q.l + q.w / 2], ys = (q) => [q.t, q.t + q.h, q.t + q.h / 2];
+      for (const [j, a] of all.entries()) { if (j === i || !a[2] || this._drag?.ride.includes(j)) continue; const q = this._rect(g, a);
+        for (const v of xs(r)) if (xs(q).some((u) => Math.abs(u - v) < 1)) out.push(["v", v]);
+        for (const v of ys(r)) if (ys(q).some((u) => Math.abs(u - v) < 1)) out.push(["hz", v]); }
+      return out;
+    }
+    // ----- the pieces on the left: drag one onto the card, or tap it to add it where there is room
+    _palDown(e, kind) {
+      if (e.button > 0) return; e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, t = e.currentTarget; let ghost = null;
+      t.setPointerCapture(e.pointerId);
+      const cell = (ev) => { const g = this._g, o = this._ov.getBoundingClientRect(), st = this.shadowRoot.querySelector(".stage").getBoundingClientRect();
+        if (!g || ev.clientX < st.left || ev.clientX > st.right || ev.clientY < st.top || ev.clientY > st.bottom) return null;
+        const [w, h] = this._sizeOf(kind); return [Math.min(Math.max(0, Math.round((ev.clientX - o.left) / g.sx - w / 2)), g.cols - w), Math.max(0, Math.round((ev.clientY - o.top) / g.sy - h / 2)), w, h]; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        if (!ghost) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = `<ha-icon icon="${CV_KIND[kind].i}"></ha-icon>${esc(CV_KIND[kind].n)}`; this.shadowRoot.querySelector(".app").append(ghost); this.shadowRoot.querySelector(".pal").classList.remove("open"); }
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const at = cell(ev); if (String(at) !== String(this._dropAt)) { this._dropAt = at; this._boxes(); }
+      };
+      const up = (ev) => {
+        t.removeEventListener("pointermove", move); t.removeEventListener("pointerup", up); t.removeEventListener("pointercancel", up);
+        const at = ghost ? cell(ev) : undefined; ghost?.remove(); this._dropAt = null;
+        if (ev.type === "pointercancel" || (ghost && !at)) { this._boxes(); return; }
+        this._add(kind, at);
+      };
+      t.addEventListener("pointermove", move); t.addEventListener("pointerup", up); t.addEventListener("pointercancel", up);
+    }
+    _sizeOf(kind) { const [w, h] = CV_SIZEOF[kind] || [6, 2], cols = cvCols(this._c); return [Math.max(1, Math.round((w * cols) / 12)), h]; }
+    // a good first device for a new piece: the picked piece's, if it fits, else the first of a kind that fits
+    _firstFor(kind) {
+      const want = CV_FOR[kind]; if (want === undefined) return undefined;
+      const fits = (id) => id && this._h?.states[id] && (!want || want.includes(id.split(".")[0]));
+      const sel = this._c.pieces[this._sel]?.entity; if (fits(sel)) return sel;
+      const of = this._parent()?.entity; if (fits(of)) return of;
+      const used = this._c.pieces.map((p) => p.entity).find(fits); if (used) return used;
+      if (!want) return undefined;
+      const st = Object.values(this._h?.states || {});
+      for (const d of want) { const s = st.find((x) => x.entity_id.startsWith(d + ".") && x.state !== "unavailable" && (kind !== "graph" && kind !== "reading" || d !== "sensor" || Number.isFinite(parseFloat(x.state)))); if (s) return s.entity_id; }
+      return undefined;
+    }
+    _add(kind, at) {
+      const [w, h] = this._sizeOf(kind), p = { type: kind }, e = this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      if (e) p.entity = e;
+      if (kind === "text") p.text = "Your text";
+      if (kind === "part") p.part = this._firstPart(e);
+      if (kind === "name" && !e) p.text = "Name";
+      this._edit((c) => {
+        c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
+        if (at) { this._place(c, i, at); this._sel = this._layer(c, i); return; }
+        else { const spot = (list) => { const t = cvWide([...list.map((a) => ({ at: a })), { type: kind, at: null }], cols); const s = t.at(-1); return [s[0], s[1], w, h].map((v, j) => (j === 2 ? Math.min(w, cols) : v)); };
+          const wide = cvWide(c.pieces.slice(0, i), cols); p.at = spot(wide); this._fixFree(p, wide, cols);
+          if (c.pieces.slice(0, i).some((q) => cvAt(q.phone))) { const ph = cvPhone(c.pieces.slice(0, i), wide, cols); p.phone = [0, ph.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), cols, h]; } }
+        this._sel = i;
+      });
+      this._toast(`${CV_KIND[kind].n} added.`, true); this._els?.[this._sel]?.scrollIntoView({ block: "nearest" });
+      if (kind === "part") this._fit(this._sel);
+    }
+    // the parts a device's panel really has, by drawing each one out of sight; looked at again when the device's state changes.
+    // An alert only shows while it holds, so it stays
+    _partsOf(id) {
+      const s = this._h?.states[id], now = s?.state, had = (this._has ||= new Map()).get(id); if (had && had.now === now) return had.list;
+      const list = CV_PARTS.filter(([part]) => {
+        if (part === "alert") return true; if (!s) return false;
+        try { const k = document.createElement("halcyon-adaptive-card"); k.setConfig({ type: "custom:halcyon-adaptive-card", entity: id, sections: [part] }); k.hass = this._h; return !cvBlank(k); } catch { return false; }
+      });
+      this._has.set(id, { now, list }); return list;
+    }
+    _firstPart(id) {
+      const want = ({ climate: "target", water_heater: "target", humidifier: "target", media_player: "now", fan: "speed", vacuum: "actions", cover: "actions", valve: "actions", lock: "actions", remote: "remote", sensor: "tiles" })[(id || "").split(".")[0]];
+      return this._partsOf(id).some(([k]) => k === want) ? want : "head";
+    }
+    // a part of a device's panel gets the rows it needs, once it's drawn: no gap under it and nothing cut off. It belongs to the
+    // step before it, so one undo takes both back
+    async _fit(i) {
+      const p = this._c.pieces[i], key = p && `${p.entity}|${p.part}`, path = this._path;
+      await new Promise((ok) => setTimeout(ok, 400)); if (path.join() !== this._path.join()) return;
+      const q = this._c.pieces[i]; if (!this.isConnected || this._drag || !q || `${q.entity}|${q.part}` !== key) return;
+      const kid = this._card.shadowRoot?.querySelector(`.slot[data-slot="${i}"]`)?.firstElementChild, g = this._geo(); if (!g || cvBlank(kid)) return;
+      const at = this._places()[i], h = Math.max(1, Math.ceil((kid.offsetHeight + g.gap - 2) / g.sy)); if (h === at[3]) return;
+      // pieces that still stack by themselves on a phone keep doing so: the rows go to the piece's own place
+      if (this._mode === "phone" && !this._c.pieces.some((x) => cvAt(x.phone))) { const a = cvWide(this._c.pieces, cvCols(this._c))[i]; this._mode = "wide"; this._place(this._c, i, [a[0], a[1], a[2], h]); this._mode = "phone"; }
+      else this._place(this._c, i, [at[0], at[1], at[2], h]);
+      this._sync(false);
+    }
+    // the first spot where a piece of its own size fits
+    _fixFree(p, taken, cols) {
+      const [, , w, h] = p.at, free = (x, y) => !taken.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
+      for (let y = 0; y < 200; y++) for (let x = 0; x + w <= cols; x++) if (free(x, y)) { p.at = [x, y, w, h]; return; }
+    }
+    // ----- picking a piece shows its settings
+    _pick(i, panel = true) {
+      this._sel = i; this._whole = false; this._sheet = false; if (panel) this._panel(); this._boxes(); this._open1();
+    }
+    // the settings of a small screen are a sheet, open or not
+    _open1() { const on = !!this._sheet && (this._sel != null || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
+    _click(e) {
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row]"); if (!b) return;
+      if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else { this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
+      if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
+      this._do(b.dataset.do);
+    }
+    _do(d) {
+      if (d === "undo") this._undoIt(); else if (d === "redo") this._redoIt();
+      else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
+      else if (d === "keys") this._help(); else if (d === "edit") { this._sheet = true; this._panel(); this._reveal(); }
+      else if (d === "up") this._leave(); else if (d === "popup") this._enter(this._sel);
+      else if (d === "bg") { const e = this._firstFor("picture"); this._whole = true; this._tabC = "pic"; this._edit((c) => { c.pieces.unshift({ type: "picture", ...(e ? { entity: e } : {}), card_background: true }); }); }
+      else if (d === "bgdel") { this._edit((c) => { c.pieces = c.pieces.filter((p) => !cvBack(p)); }); this._toast("Removed.", true); }
+      else if (d === "bgout") this._edit((c) => { // back to a piece of its own, in the first free place
+        const i = c.pieces.findIndex(cvBack), q = c.pieces[i], cols = cvCols(c), [w, h] = this._sizeOf("picture"), a = cvAt(q.at); delete q.card_background; delete q.phone;
+        q.at = [0, 0, Math.min(cols, a ? a[2] : w), a ? a[3] : h]; this._fixFree(q, cvWide(c.pieces.filter((x) => x !== q), cols), cols); this._sel = i; });
+      else if (d === "tight") { this._edit((c) => this._tighten(c)); }
+      else if (d === "close") this._close();
+      else if (d === "pal") this.shadowRoot.querySelector(".pal").classList.toggle("open");
+      else if (d === "shut") { if (this._small) { this._sheet = this._whole = false; this._panel(); } else this._pick(null); } else if (d === "whole") { this._pick(null); this._whole = this._sheet = true; this._panel(); }
+      else if (d === "reset") { this._sel = null; this._whole = this._sheet = false; this._edit((c) => { c.pieces = []; }); this._toast("Everything is removed.", true); }
+      else if (d === "auto") this._edit((c) => { for (const p of c.pieces) delete p.phone; });
+      else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i]; delete p.phone;
+        p.at = [a[0], a[1] + a[3], a[2], a[3]]; c.pieces.splice(i + 1, 0, p); this._sel = i + 1; }); this._toast("Copied. The copy is just below.", true); }
+      else if (d === "remove" && this._sel != null) { const i = this._sel; this._sel = null; this._edit((c) => { c.pieces.splice(i, 1); }); this._pick(null); this._toast("Removed.", true); }
+      else if (d === "back" && this._sel != null) { const i = this._sel; this._edit((c) => { c.pieces.unshift(...c.pieces.splice(i, 1)); this._sel = 0; }); }
+      else if (d === "lock" && this._sel != null) { const i = this._sel; this._edit((c) => { if (c.pieces[i].locked) delete c.pieces[i].locked; else c.pieces[i].locked = true; }); }
+      else if (d === "front" && this._sel != null) { const i = this._sel; this._edit((c) => { c.pieces.push(...c.pieces.splice(i, 1)); this._sel = c.pieces.length - 1; }); }
+    }
+    _key(e) {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.composedPath()[0]?.tagName || "") || e.composedPath().some((n) => n.localName?.startsWith?.("ha-selector") || n.localName === "ha-textfield");
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); e.shiftKey ? this._redoIt() : this._undoIt(); return; }
+      if (mod && e.key.toLowerCase() === "y" && !typing) { e.preventDefault(); this._redoIt(); return; }
+      if (!typing && e.key === "?") { e.preventDefault(); this._help(); return; }
+      if (typing || this._sel == null || this.shadowRoot.querySelector(".ask")) return;
+      if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); this._do("copy"); return; }
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this._do("remove"); return; }
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!step || cvBack(this._c.pieces[this._sel])) return;
+      e.preventDefault();
+      const i = this._sel, cols = cvCols(this._c);
+      let [x, y, w, h] = this._places()[i];
+      if (e.shiftKey) { w = Math.min(Math.max(1, w + step[0]), cols - x); h = Math.max(1, h + step[1]); } else { x = Math.min(Math.max(0, x + step[0]), cols - w); y = Math.max(0, y + step[1]); }
+      const p = this._c.pieces[i], run = this._run; // a run of key presses takes along what lay on the picture at its start, not what it passes over
+      const ride = run?.p === p && this._group === "key" && Date.now() - run.t < 1500 ? run.ride : this._riders(this._c, i).map((k) => this._c.pieces[k]); this._run = { p, ride, t: Date.now() };
+      this._edit((c) => { this._place(c, i, [x, y, w, h], ride.map((q) => c.pieces.indexOf(q)).filter((k) => k >= 0)); this._sel = this._layer(c, i); }, { panel: false, group: "key" });
+    }
+    _toast(msg, undo) {
+      const app = this.shadowRoot.querySelector(".app"); app.querySelector(".toast")?.remove(); clearTimeout(this._tt);
+      const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-do="undo">Undo</button>` : ""}`;
+      app.append(t); this._tt = setTimeout(() => t.remove(), 4000);
+    }
+    _ask(msg, yes, then) {
+      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">Keep editing</button><button class="b red">${esc(yes)}</button></div></div>`;
+      const [no, ok] = a.querySelectorAll("button"); no.onclick = () => a.remove(); ok.onclick = () => { a.remove(); then(); };
+      this.shadowRoot.querySelector(".app").append(a); no.focus();
+    }
+    _help() {
+      if (this.shadowRoot.querySelector(".ask")) return; const a = document.createElement("div"); a.className = "ask";
+      a.innerHTML = `<div role="dialog" aria-label="Help"><h2>How it works</h2><p>Drag pieces where you want them and pull a round corner to resize. Drop a piece on a picture and it stays on it.</p><dl>${[["Arrows", "Move the picked piece"], ["Shift + arrows", "Make it bigger or smaller"], ["Delete", "Remove it"], ["Ctrl + D", "Make a copy"], ["Ctrl + Z", "Undo"], ["Esc", "Let go of it, then close"]]
+        .map(([k, v]) => `<dt><kbd>${/Mac/.test(navigator.platform) ? k.replace("Ctrl", "⌘") : k}</kbd></dt><dd>${v}</dd>`).join("")}</dl><div class="acts"><button class="b p">Got it</button></div></div>`;
+      const ok = a.querySelector("button"); ok.onclick = () => a.remove(); a.onclick = (e) => { if (e.target === a) a.remove(); }; this.shadowRoot.querySelector(".app").append(a); ok.focus();
+    }
+    _close() { if (!this._dirty()) this._finish(null); else this._ask("Close without keeping your changes?", "Close anyway", () => this._finish(null)); }
+    _finish(cfg) {
+      // empty settings go, and so does the pop-up of a piece that no longer opens one
+      const clean = (c) => ({ ...c, pieces: (c.pieces || []).map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k];
+        if (q.popup) { if (q.tap_action?.action === "popup") q.popup = clean(q.popup); else delete q.popup; } return q; }) });
+      if (cfg) cfg = clean(cfg);
+      this._ro?.disconnect(); this._dlg.close(); this.remove(); this._done?.(cfg);
+    }
+    // ----- the settings, in plain words
+    _panel() {
+      // drawn again after each change: the control in use keeps the focus, and a new piece starts at the top
+      const box = this.shadowRoot.querySelector(".props"), act = this.shadowRoot.activeElement, CTL = "button, input, select, textarea, summary", lab = (f) => f?.querySelector(".lab")?.textContent;
+      const f0 = act && box.contains(act) ? act.closest(".f, .tabs, .grp") : null, kept = f0 && { tabs: f0.classList.contains("tabs"), grp: f0.classList.contains("grp"), lab: lab(f0), n: [...f0.querySelectorAll(CTL)].indexOf(act) };
+      box.replaceChildren(); this._live = []; queueMicrotask(() => { if (!kept) return; const f1 = kept.tabs ? box.querySelector(".tabs") : kept.grp ? box.querySelector(".grp") : [...box.querySelectorAll(".pane:not([hidden]) .f")].find((x) => lab(x) === kept.lab); f1?.querySelectorAll(CTL)[kept.n]?.focus({ preventScroll: true }); });
+      // the background picture is part of the whole card: its settings are there
+      if (cvBack(this._c.pieces[this._sel])) { this._sel = null; this._whole = true; }
+      const p = this._c.pieces[this._sel], i = this._sel;
+      if (p) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
+      this._open1(); this._rows(); const key = `${this._path}|${this._sel}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
+      // a heading that stays in view, with the settings in tabs under it
+      const tabs = (icon, name, sub, list, key) => {
+        const now = list.some(([k]) => k === this[key]) ? this[key] : list[0][0], hd = document.createElement("div"), out = {}; hd.className = "hd";
+        hd.innerHTML = `<div class="who"><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><button class="b ic${p ? "" : " shut"}" data-do="shut" aria-label="Close" title="Close"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="tabs" role="tablist">${list.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === now}" tabindex="${k === now ? 0 : -1}">${esc(n)}</button>`).join("")}</div>`;
+        const go = (k) => { this[key] = k; box.scrollTop = 0; for (const b of hd.querySelectorAll("[data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === k)); b.tabIndex = b.dataset.tab === k ? 0 : -1; } for (const [q, el] of Object.entries(out)) el.hidden = q !== k; this._rows(); };
+        for (const b of hd.querySelectorAll("[data-tab]")) { b.onclick = () => go(b.dataset.tab);
+          b.onkeydown = (e) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!s) return; e.preventDefault(); e.stopPropagation(); const l = list.map(([k]) => k), k = l[(l.indexOf(b.dataset.tab) + s + l.length) % l.length]; go(k); hd.querySelector(`[data-tab="${k}"]`).focus(); }; }
+        box.append(hd); for (const [k, n] of list) { const d = out[k] = document.createElement("div"); d.className = "pane"; d.dataset.pane = k; d.setAttribute("role", "tabpanel"); d.setAttribute("aria-label", n); d.hidden = k !== now; box.append(d); }
+        return (k) => (...els) => out[k].append(...els.filter(Boolean)); };
+      const set = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[i], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[i][k]; }, opt);
+      // the rarely used ones fold away
+      const group = (title, icon, open, to) => { const d = document.createElement("details"); d.className = "grp"; d.open = this._open?.[title] ?? open;
+        d.innerHTML = `<summary><ha-icon icon="${icon}"></ha-icon>${esc(title)}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>`; d.ontoggle = () => { (this._open ||= {})[title] = d.open; }; to(d);
+        return (...els) => d.append(...els.filter(Boolean)); };
+      if (!p) {
+        const up = this._parent(), whole = (k, opt) => (v) => this._edit((c) => { if (v) c[k] = v; else delete c[k]; }, opt);
+        const pane = tabs(up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", "Tap a piece to change just that one", [["look", "Look"], ["pic", "Picture"], ["size", "Size"]], "_tabC"), add = pane("look"), pg = pane("pic"), size = pane("size");
+        if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
+          add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
+        const wc = this._c, bare = wc.background === "none";
+        add(this._field("Background", this._swatches(bare && !up ? "" : wc.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), !!up)));
+        // the picture behind everything: a picture piece with card_background, set here as it has no place of its own
+        { const bi = wc.pieces.findIndex(cvBack), b = wc.pieces[bi];
+          if (!b) pg(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="bg"><ha-icon icon="mdi:image-plus-outline"></ha-icon>Put a picture behind everything</button><small>A camera, or your own picture. Pieces go on top of it.</small>` }));
+          else { const setB = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[bi], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[bi][k]; }, opt);
+            pg(this._field("Camera, person or player", this._entity(b.entity, CV_FOR.picture, (v) => setB({ entity: v || undefined }))), this._picOwn(b, bi, setB), ...this._picLooks(b, bi, setB), this._showField(b, setB),
+              Object.assign(document.createElement("div"), { className: "acts f", innerHTML: `<button class="b" data-do="bgout"><ha-icon icon="mdi:image-move"></ha-icon>Make it a piece again</button><button class="b red" data-do="bgdel"><ha-icon icon="mdi:delete-outline"></ha-icon>Remove the background picture</button>` })); } }
+        // how the card sits on the page (a pop-up has a window of its own, so it has none of this)
+        if (!up) {
+          const kind = bare ? "none" : wc.glass ? "glass" : wc.see_through != null ? "clear" : "", def = kind === "glass" ? 40 : 50;
+          add(this._field("Blend with the page behind", this._seg([["", "Solid"], ["clear", "See-through"], ["glass", "Frosted glass"], ["none", "No card at all"]], kind, (v) => this._edit((c) => {
+            delete c.glass; if (c.background === "none") delete c.background;
+            if (v === "clear" || v === "glass") c.see_through ??= v === "glass" ? 40 : 50; else delete c.see_through;
+            if (v === "glass") c.glass = "light"; if (v === "none") c.background = "none"; }))));
+          if (kind === "clear" || kind === "glass") { const rg = this._range(wc.see_through ?? def, 0, 95, 5, "%", "", (v) => this._edit((c) => { c.see_through = v; }, { panel: false, group: "clear" }), () => this._edit((c) => { c.see_through = def; }));
+            rg.lastChild.hidden = (wc.see_through ?? def) === def; add(this._field("How much shows through", rg)); }
+          if (kind === "glass") add(this._field("Frost", this._seg([["light", "Light"], ["strong", "Strong"]], wc.glass === "strong" ? "strong" : "light", (v) => this._edit((c) => { c.glass = v; }))));
+          if (kind !== "none") add(this._field("Outline and shadow", this._seg([["", "Theme's"], ["off", "None"]], wc.outline === false ? "off" : "", (v) => this._edit((c) => { if (v) c.outline = false; else delete c.outline; }))));
+        }
+        add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
+        size(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
+        { const r = this._range(wc.min_rows ?? null, 1, 20, 1, " rows", "As needed", (v) => this._edit((c) => { c.min_rows = v; }, { panel: false, group: "tall" }), () => this._edit((c) => { delete c.min_rows; }));
+          if (wc.min_rows == null) r.firstChild.value = cvRows(wc, this._places()); size(this._field("At least this tall", r, this._gaps(wc).length ? this._tight() : null)); }
+        if (wc.pieces.length) size(this._field("Start over", Object.assign(document.createElement("div"), { innerHTML: `<button class="b red" data-do="reset"><ha-icon icon="mdi:delete-sweep-outline"></ha-icon>Remove everything</button>` })));
+        return;
+      }
+      const t = p.type, k = CV_KIND[t] || { n: "Piece", i: "mdi:shape" };
+      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part"].includes(t);
+      const pane = tabs(k.i, k.n, this._called(p) === k.n ? dev : this._called(p), [["what", "Content"], ["look", "Look"], ...(taps ? [["tap", "Tap"]] : []), ["show", "Visibility"]], "_tab");
+      const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
+      const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v ? (def ? undefined : true) : def ? false : undefined }));
+      const what = pane("what"), own = (el) => { if (dev) el.placeholder = dev; return el; }; // an empty name is the device's own
+      if (t === "name" || t === "text") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i }), t === "text"))));
+      if (CV_FOR[t] !== undefined || t === "picture") what(F(t === "name" ? "Name of" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
+        const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
+      if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
+      if (["reading", "button", "slider", "graph"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (t === "picture") {
+        what(this._picOwn(p, i, set));
+        what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
+      }
+      if (t === "reading") {
+        what(F("Name", S([["", "Under it"], ["top", "Above it"], ["no", "Hide"]], p.label === false ? "no" : p.label_on_top ? "top" : "", (v) => set({ label: v === "no" ? false : undefined, label_on_top: v === "top" ? true : undefined }))));
+        what(F("Unit (°C, %, kW)", yesNo("unit", true)));
+        what(F("Icon in front", yesNo("with_icon")));
+        what(F("Decimals", S([["", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"]], p.precision == null ? "" : String(p.precision), (v) => set({ precision: v === "" ? undefined : +v }))));
+      }
+      if (t === "graph") { what(F("Time it covers", S([["6", "6 h"], ["12", "12 h"], ["", "Day"], ["48", "2 days"], ["168", "Week"]], p.hours ? String(p.hours) : "", (v) => set({ hours: v ? +v : undefined }))));
+        what(F("Name and value on top", yesNo("label", true))); }
+      if (t === "button") { what(F("State under the name", yesNo("state", true))); what(F("Icon", yesNo("show_icon", true))); }
+      if (t === "icon" || t === "button" || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+      if (t === "slider") { what(F("Direction", S([["", "Across"], ["up", "Up and down"]], p.direction || "", (v) => set({ direction: v || undefined }))));
+        what(F("Name and value on it", yesNo("values", true))); }
+      if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
+        what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
+      const look = pane("look");
+      if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"]], p.look || "", (v) => set({ look: v || undefined }))));
+        look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
+      if (t === "icon") look(F("In a circle", yesNo("circle")));
+      if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
+      if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
+      if (t === "picture") look(...this._picLooks(p, i, set));
+      if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
+      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["button", "slider", "picture"].includes(t)) {
+        look(F("Background", S([["", "None"], ["tile", "Soft box"], ["colour", "A colour"]], p.background === "tile" ? "tile" : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
+        if (p.background && p.background !== "tile") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
+      }
+      const more = group("More looks", "mdi:tune-variant", false, look);
+      more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
+      more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
+      more(F("See-through", this._range(p.opacity == null ? null : 100 - p.opacity, 0, 90, 5, "%", "None", (v) => set({ opacity: 100 - v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined }))));
+      more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
+      if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
+      more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
+      if (!["picture", "part", "slider", "graph"].includes(t)) {
+        more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
+        more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined }))));
+        more(F("Italic", yesNo("italic")), F("All capitals", yesNo("caps")));
+      }
+      more(F("Turn", R("rotate", -45, 45, 1, "°", "Straight")));
+      if (taps) pane("tap")(this._tapField(p, set));
+      pane("show")(this._showField(p, set));
+    }
+    // a picture's own file or address, and how it looks; the background picture has more ways to mix with the card
+    _picOwn(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e);
+        const own = F("Or your own picture", this._upload((v) => set({ image: v })), this._text(p.image, (v) => set({ image: v || undefined }, { panel: false, group: "img" + i })),
+          Object.assign(document.createElement("small"), { textContent: "Upload one, or paste a web address of a picture." }));
+      return own;
+    }
+    _picLooks(p, i, set) {
+      const out = [], F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
+      const yesNo = (key) => this._switch(!!p[key], (v) => set({ [key]: v ? true : undefined }));
+        out.push(F("Fit", S([["", "Fill the space"], ["whole", "Show it whole"], ["stretch", "Stretch"], ["actual", "Actual size"]], p.fit || "", (v) => set({ fit: v || undefined }))));
+        out.push(F("Keep in view (focus point)", this._focus(p.focus || "center", (v) => set({ focus: v === "center" ? undefined : v }))));
+        out.push(F("Zoom", R("zoom", 100, 300, 5, "%", "None")));
+        out.push(F("Darken", R("dim", 0, 80, 5, "%", "None")));
+        out.push(F("Blur", R("blur", 0, 20, 1, "px", "None")));
+        out.push(F("Black and white", yesNo("gray")));
+        if (cvBack(p)) {
+          out.push(F("Fade into the card", S([["", "No"], ["bottom", "Downwards"], ["top", "Upwards"], ["right", "To the left"], ["left", "To the right"], ["edges", "At the edges"]], p.fade || "", (v) => set({ fade: v || undefined }))));
+          { const r = this._range(p.opacity ?? null, 10, 100, 5, "%", "Full", (v) => set({ opacity: v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined })); if (p.opacity == null) r.firstChild.value = 100; out.push(F("Strength of the picture", r)); }
+          out.push(F("Tint it with a colour", this._swatches(p.tint, (v) => set({ tint: v || undefined, blend: v ? p.blend || "multiply" : undefined }))));
+          if (p.tint) out.push(F("How the colour mixes in", S(CV_MIX, p.blend || "multiply", (v) => set({ blend: v }))));
+        }
+      return out;
+    }
+    _tight() { return Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button class="b" data-do="tight"><ha-icon icon="mdi:arrow-collapse-vertical"></ha-icon>Remove empty rows</button>` }); }
+    // a slider for a number, with its value beside it and a button back to the theme's own
+    _range(now, min, max, step, unit, auto, on, clear) {
+      const w = document.createElement("div"); w.className = "rng";
+      const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = now ?? (min < 0 ? 0 : min);
+      const v = document.createElement("span"); v.className = "rv"; const show = () => { v.textContent = now == null ? auto : r.value + unit; }; show();
+      r.oninput = () => { now = +r.value; show(); b.hidden = false; on(+r.value); };
+      const b = document.createElement("button"); b.type = "button"; b.className = "lnk"; b.textContent = "Reset"; b.hidden = now == null; b.onclick = clear;
+      w.append(r, v, b); return w;
+    }
+    // which part of a picture stays in view: nine spots, as on a phone's photo editor
+    _focus(now, on) {
+      const g = document.createElement("div"); g.className = "focus"; g.setAttribute("role", "group");
+      for (const f of CV_FOCUS) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", f); b.title = f[0].toUpperCase() + f.slice(1); b.setAttribute("aria-pressed", String(f === now)); b.onclick = () => on(f); g.append(b); }
+      return g;
+    }
+    // a picture from this computer or phone, kept by Home Assistant (its image upload, the one its own picture cards use)
+    _upload(on) {
+      const l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>Upload a picture</span>`;
+      const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.hidden = true; l.append(f);
+      f.onchange = async () => {
+        const file = f.files?.[0]; if (!file) return;
+        l.querySelector("span").textContent = "Uploading…";
+        try {
+          const fd = new FormData(); fd.append("file", file);
+          const res = await (this._h.fetchWithAuth ? this._h.fetchWithAuth("/api/image/upload", { method: "POST", body: fd })
+            : fetch("/api/image/upload", { method: "POST", body: fd, headers: { authorization: `Bearer ${this._h.auth?.data?.access_token}` } }));
+          if (!res.ok) throw new Error(String(res.status));
+          const j = await res.json(); on(`/api/image/serve/${j.id}/original`); this._toast("Picture added.");
+        } catch { l.querySelector("span").textContent = "Upload a picture"; this._toast("That picture couldn't be uploaded. Try a smaller JPG or PNG."); }
+      };
+      return l;
+    }
+    _field(label, ...els) { const f = document.createElement("div"); f.className = "f"; const l = document.createElement("span"); l.className = "lab"; l.textContent = label; els = els.filter(Boolean); f.append(l, ...els);
+      if (els[0]?.classList.contains("swt")) f.classList.add("line"); const c = els[0]?.matches("input, select, textarea, .swt, .seg") ? els[0] : els[0]?.matches(".rng, .row.icon") ? els[0].querySelector("input") : null; c?.setAttribute("aria-label", label); return f; }
+    _switch(now, on) { const b = document.createElement("button"); b.type = "button"; b.className = "swt"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!now)); b.onclick = () => on(!now); return b; }
+    _seg(opts, now, on) {
+      const s = document.createElement("div"); s.className = opts.length > 4 ? "seg many" : opts.length === 4 && opts.some(([, l]) => l.length > 10) ? "seg two" : "seg"; s.setAttribute("role", "group");
+      for (const [v, l] of opts) { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.setAttribute("aria-pressed", String(v === now)); b.onclick = () => on(v); s.append(b); }
+      return s;
+    }
+    _select(opts, now, on) { const s = document.createElement("select"); for (const [v, l] of opts) s.append(new Option(l, v, false, v === now)); s.onchange = () => on(s.value); return s; }
+    _text(now, on, long) { const t = document.createElement(long ? "textarea" : "input"); if (!long) t.type = "text"; t.value = now ?? ""; t.oninput = () => on(t.value); return t; }
+    // The studio's own pickers, plain enough for anyone and the same on every Home Assistant version
+    _entity(now, domains, on, none = true, ask = "Pick a device", icon = "mdi:magnify") {
+      const w = document.createElement("div"); w.className = "pick";
+      const name = (id) => this._h?.states[id]?.attributes.friendly_name || id;
+      const cur = document.createElement("button"); cur.type = "button"; cur.className = "cur";
+      const paint = () => { cur.innerHTML = now && this._h?.states[now] ? `<ha-state-icon></ha-state-icon><span><b>${esc(name(now))}</b><small>${esc(now)}</small></span><ha-icon icon="mdi:chevron-down"></ha-icon>`
+        : `<ha-icon icon="${icon}"></ha-icon><span><b>${now ? esc(now) : esc(ask)}</b>${now ? "<small>Not found</small>" : ""}</span><ha-icon icon="mdi:chevron-down"></ha-icon>`;
+        const ic = cur.querySelector("ha-state-icon"); if (ic) { ic.hass = this._h; ic.stateObj = this._h.states[now]; } };
+      paint(); w.append(cur);
+      cur.onclick = () => {
+        if (w.querySelector(".list")) { w.querySelector(".list").remove(); return; }
+        const box = document.createElement("div"); box.className = "list";
+        const q = document.createElement("input"); q.type = "search"; q.placeholder = "Search by name or room"; q.setAttribute("aria-label", "Search devices");
+        const ul = document.createElement("div"); ul.className = "opts"; ul.setAttribute("role", "listbox");
+        const area = (id) => { const e = this._h?.entities?.[id], dv = e?.device_id && this._h?.devices?.[e.device_id], a = e?.area_id || dv?.area_id; return (a && this._h?.areas?.[a]?.name) || ""; };
+        const all = Object.keys(this._h?.states || {}).filter((id) => !domains || domains.includes(id.split(".")[0])).map((id) => ({ id, n: name(id), a: area(id) })).sort((x, y) => x.n.localeCompare(y.n));
+        const fill = () => {
+          const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = all.filter((x) => words.every((wd) => (x.n + " " + x.id + " " + x.a).toLowerCase().includes(wd))).slice(0, 80);
+          ul.replaceChildren(...(none && now ? [Object.assign(document.createElement("button"), { type: "button", className: "o clear", innerHTML: `<ha-icon icon="mdi:close-circle-outline"></ha-icon><span><b>None</b></span>`, onclick: () => { box.remove(); on(""); } })] : []),
+            ...hits.map((x) => { const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(x.id === now));
+              b.innerHTML = `<ha-state-icon></ha-state-icon><span><b>${esc(x.n)}</b><small>${esc([x.a, x.id].filter(Boolean).join(" · "))}</small></span>`;
+              const ic = b.querySelector("ha-state-icon"); ic.hass = this._h; ic.stateObj = this._h.states[x.id];
+              b.onclick = () => { box.remove(); now = x.id; paint(); on(x.id); }; return b; }),
+            ...(hits.length ? [] : [Object.assign(document.createElement("p"), { className: "nil", textContent: "Nothing found. Try another word." })]));
+        };
+        q.oninput = fill; fill(); box.append(q, ul); w.append(box); q.focus();
+      };
+      return w;
+    }
+    // a searchable list for long lists of choices: items are { v, n, sub, more }
+    _finder(items, now, empty, hint, icon, on) {
+      const w = document.createElement("div"); w.className = "pick";
+      const cur = document.createElement("button"); cur.type = "button"; cur.className = "cur";
+      const paint = () => { const x = items.find((y) => y.v === now);
+        cur.innerHTML = `<ha-icon icon="${x ? icon : "mdi:magnify"}"></ha-icon><span><b>${esc(x ? x.n : now || empty)}</b>${x ? `<small>${esc(x.sub)}</small>` : ""}</span><ha-icon icon="mdi:chevron-down"></ha-icon>`; };
+      paint(); w.append(cur);
+      cur.onclick = () => {
+        if (w.querySelector(".list")) { w.querySelector(".list").remove(); return; }
+        const box = document.createElement("div"); box.className = "list";
+        const q = document.createElement("input"); q.type = "search"; q.placeholder = hint; q.setAttribute("aria-label", hint);
+        const ul = document.createElement("div"); ul.className = "opts"; ul.setAttribute("role", "listbox");
+        const fill = () => {
+          const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = items.filter((x) => words.every((wd) => `${x.n} ${x.sub} ${x.more || ""}`.toLowerCase().includes(wd)));
+          // a name with the very words typed comes before one that only mentions them
+          const said = words.join(" "), has = (x) => (x.n.toLowerCase().includes(said) ? 0 : 1); hits.sort((x, y) => has(x) - has(y)); hits.length = Math.min(hits.length, 120);
+          ul.replaceChildren(...hits.map((x) => { const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(x.v === now));
+            b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span><b>${esc(x.n)}</b><small>${esc(x.sub)}</small></span>`;
+            b.onclick = () => { box.remove(); now = x.v; paint(); on(x.v); }; return b; }),
+            ...(hits.length ? [] : [Object.assign(document.createElement("p"), { className: "nil", textContent: "Nothing found. Try another word." })]));
+        };
+        q.oninput = fill; fill(); box.append(q, ul); w.append(box); q.focus();
+      };
+      return w;
+    }
+    _icon(now, on) {
+      const w = document.createElement("div"); w.className = "row icon";
+      const prev = document.createElement("ha-icon"); prev.icon = now || "mdi:shape-outline"; prev.setAttribute("icon", now || "mdi:shape-outline");
+      const i = document.createElement("input"); i.type = "text"; i.value = (now || "").replace(/^mdi:/, ""); i.placeholder = "Automatic, or type: lamp";
+      const dl = document.createElement("datalist"); dl.id = "ic" + Math.random().toString(36).slice(2); i.setAttribute("list", dl.id);
+      for (const n of CV_ICONS) dl.append(new Option(n, n));
+      i.onchange = () => { const v = i.value.trim(); const id = v ? (v.includes(":") ? v : "mdi:" + v.toLowerCase().replace(/\s+/g, "-")) : ""; prev.setAttribute("icon", id || "mdi:shape-outline"); on(id); };
+      w.append(prev, i, dl); return w;
+    }
+    _swatches(now, on, none) {
+      const w = document.createElement("div"); w.className = "sws";
+      const opts = none ? ["", "none", ...CV_COLORS] : CV_SWATCH;
+      for (const v of opts) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "sw" + (v === "none" ? " none" : "");
+        b.style.setProperty("--c", v === "" ? "var(--ha-card-background, var(--card-background-color, #fff))" : v === "none" ? "transparent" : cvColor(v));
+        b.setAttribute("aria-label", v === "" ? "The theme's" : v === "none" ? "See-through" : v); b.title = v === "" ? "The theme's" : v === "none" ? "See-through" : v[0].toUpperCase() + v.slice(1);
+        if (v === "") b.innerHTML = `<ha-icon icon="mdi:palette-outline"></ha-icon>`;
+        b.setAttribute("aria-pressed", String((now || "") === v)); b.onclick = () => on(v); w.append(b);
+      }
+      const own = document.createElement("label"); own.className = "sw own"; own.title = "Any colour"; own.setAttribute("aria-pressed", String(!!now && !opts.includes(now)));
+      const ci = document.createElement("input"); ci.type = "color"; ci.setAttribute("aria-label", "Any colour"); if (/^#[0-9a-f]{6}$/i.test(now || "")) ci.value = now;
+      ci.onchange = () => on(ci.value); own.append(ci); w.append(own);
+      return w;
+    }
+    // a pop-up starts with what fits the piece's device (its name is the title already); one designed before is kept
+    _popupOn(p, set) { set({ tap_action: { action: "popup" }, popup: isObj(p.popup) ? p.popup : { pieces: p.entity ? cvFromEntity(this._h, p.entity, -1).slice(1) : [] } }); }
+    _tapField(p, set) {
+      const a = p.tap_action, now = a?.action || (p.entity ? CV_TAP[p.type] || "none" : "none"), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
+        (v) => v === "popup" ? this._popupOn(p, set) : set({ tap_action: v === (p.entity ? CV_TAP[p.type] || "none" : "none") ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
+      if (now === "popup") f.append(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b p" data-do="popup"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design the pop-up</button>` }),
+        Object.assign(document.createElement("small"), { textContent: "You arrange it here, the same way as the card." }));
+      if (now === "navigate") f.append(this._text(a?.navigation_path, (v) => set({ tap_action: { action: "navigate", navigation_path: v } }, { panel: false, group: "nav" })),
+        Object.assign(document.createElement("small"), { textContent: "The end of the page's address, such as /dashboard-home/lights" }));
+      if (now === "url") f.append(this._text(a?.url_path, (v) => set({ tap_action: { action: "url", url_path: v } }, { panel: false, group: "url" })));
+      if (now === "perform-action") {
+        // every action Home Assistant has, the device's own kind first; it works on the piece's device
+        const sv = this._h?.services || {}, d = String(p.entity || "").split(".")[0], cur = a?.perform_action || a?.service || "";
+        const items = Object.keys(sv).sort((x, y) => (y === d) - (x === d) || x.localeCompare(y))
+          .flatMap((dom) => Object.entries(sv[dom]).map(([k, v]) => ({ v: `${dom}.${k}`, n: v?.name || word(k), sub: word(dom), more: `${dom} ${k} ${v?.description || ""}` })));
+        const sel = this._finder(items, cur, "Pick what to do", "Search, such as turn on or temperature", "mdi:play-circle-outline",
+          (v) => set({ tap_action: { action: "perform-action", perform_action: v, ...(p.entity ? { target: { entity_id: p.entity } } : {}) } }));
+        f.append(sel, Object.assign(document.createElement("small"), { textContent: p.entity ? "It works on the device this piece shows." : "Pick a device for this piece first, if the action needs one." })); }
+      return f;
+    }
+    _showField(p, set) {
+      const s = cvShowOf(p.visibility), opts = [...CV_SHOW, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])];
+      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") set({ visibility: cvShowTo(v, s.e || p.entity, s.n ?? (v === "above" || v === "below" ? 20 : undefined)) }); }));
+      if (["on", "off", "above", "below"].includes(s.k)) {
+        f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
+        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }
+      }
+      if (s.k !== "always") f.append(Object.assign(document.createElement("small"), { textContent: "While it's hidden, the editor shows it faint." }));
+      return f;
+    }
+  }
+  if (!customElements.get("halcyon-canvas-studio")) customElements.define("halcyon-canvas-studio", CanvasStudio);
+
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
-  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON };
+  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS };
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
@@ -7791,6 +9956,7 @@
     ["halcyon-favorites-card", FavoritesCard, "Halcyon Favourites", "Pictures of your favourite playlists, stations and albums; a tap asks which speaker plays it."],
     ["halcyon-modes-card", ModesCard, "Halcyon Modes", "Big one-tap buttons for scenes, scripts and switches."],
     ["halcyon-energy-card", EnergyCard, "Halcyon Energy", "Today's and this week's energy use, with a bar for each day."],
+    ["halcyon-energy-tips-card", EnergyTipsCard, "Halcyon Energy tips", "Your energy use, and tips to use less or pay less, worked out from your own history by fixed rules."],
     ["halcyon-sensor-card", SensorCard, "Halcyon Sensor", "A value with a line of the last hours."],
     ["halcyon-page-card", PageCard, "Halcyon Page", "A whole page: any card large on the left under a header, and a panel of hints, tiles, buttons and bars on the right."],
     ["halcyon-people-card", PeopleCard, "Halcyon People", "Who is home and who is away."],
@@ -7802,6 +9968,7 @@
     ["halcyon-adaptive-card", AdaptiveCard, "Halcyon Adaptive", "Everything for one device, worked out from what it has: its controls, readings as colour tiles, settings as buttons and alerts while they hold. Change any of it."],
     ["halcyon-remote-card", RemoteCard, "Halcyon Remote", "A TV remote: arrows, OK, back, home, volume, power and app buttons, for Android TV, Apple TV, Roku, Samsung, Sony and LG."],
     ["halcyon-network-card", NetworkCard, "Halcyon Network", "Download and upload now with a line of the last hours, ping, speed test and data used. Make it a whole network page with detail: true."],
+    ["halcyon-canvas-card", CanvasCard, "Halcyon Canvas", "Build your own card: drag names, readings, buttons, sliders, graphs and parts of a device's panel wherever you want them, with no code."],
     ["halcyon-vacuum-card", VacuumCard, "Halcyon Vacuum", "A robot vacuum's status, battery and buttons."],
   ];
   // Style options a card has nothing to show with: left out of its editor

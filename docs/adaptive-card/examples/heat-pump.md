@@ -535,5 +535,5 @@ popups:
 ## Related
 
 - Next example: [Living room](living-room.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

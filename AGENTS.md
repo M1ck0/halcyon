@@ -40,5 +40,6 @@ python3 tests/check_languages.py
 python3 tests/test_texts.py
 node tests/test_languages.mjs
 node tests/test_cards.mjs
+node tests/test_energy_tips.mjs
 python3 tests/check_docs.py
 ```

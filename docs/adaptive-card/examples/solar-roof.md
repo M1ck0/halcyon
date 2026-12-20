@@ -389,5 +389,5 @@ css: |
 ## Related
 
 - Next example: [Heat pump](heat-pump.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

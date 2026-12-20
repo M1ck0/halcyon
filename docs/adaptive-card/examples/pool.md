@@ -232,5 +232,5 @@ css: |
 ## Related
 
 - Next example: [Sauna](sauna.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

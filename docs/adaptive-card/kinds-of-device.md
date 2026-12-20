@@ -62,6 +62,22 @@ An energy sensor becomes an energy panel: today and its share of the home, what 
 | `control_path` | a page's address | Or a button that opens a page |
 | `control_name`, `control_icon` | text, icon | What's on that button |
 
+## The grid's carbon
+
+With `carbon`, a sensor in g/kWh, such as from Electricity Maps, becomes the panel that the [Energy card](../cards/energy.md#how-clean-your-grid-power-is) opens: how clean the power is now and over time.
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: sensor.electricity_maps_co2_intensity
+carbon: { fossil: sensor.electricity_maps_grid_fossil_fuel_percentage }
+home: sensor.total_energy_kwh
+```
+
+| Option | Takes | What it does |
+| --- | --- | --- |
+| `carbon` | true, or `{ fossil, clean_below, dirty_above }` | Turns the panel on. The settings are the same as on the Energy card |
+| `home` | entity (sensor), or a list | The energy you take from the grid, for your home's CO₂ |
+
 ## Related
 
 - [All options](options.md)

@@ -23,9 +23,10 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `head_icon` | icon (`mdi:...`) | Its icon |
 | `head_icon_on` | icon (`mdi:...`) | Its icon while on |
 | `head_states` | YAML object | Per state: `{ <state>: { action..., icon, name } }`, ahead of the two above |
+| `head_actions` | YAML list | By condition: `{ entity, state, not_state, action..., icon, name }`. The first one that holds is used, ahead of all of the above. See [Another entity first](buttons-and-actions.md#another-entity-first) |
 | `head_name` | text | What a screen reader calls it |
-| `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device |
-| `buttons` | list | `{ name, icon, tap_action, when, when_entity }`; older `action` + `data` still work |
+| `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device. Or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor. A block can be `{ part: buttons, visibility: [...] }`, to show it only while [its conditions](../cards/shared-options.md#show-an-item-only-sometimes) hold |
+| `buttons` | list | `{ name, icon, tap_action, when, when_entity, visibility }`; older `action` + `data` still work |
 | `buttons_title`, `bars_title`, `links_title`, `groups_title`, `updates_title` | text | A heading over that block. `buttons_title: ""` and `links_title: ""` leave it out |
 | `bars` | list | `{ entity, name, min, max, warn_below, warn_above }`; min and max default to 0 and 100 |
 | `bars_sort` | `asc` or `desc` | `asc` puts the lowest first |
@@ -60,6 +61,7 @@ It also takes the [options every card shares](../cards/shared-options.md).
 | TVs and players | `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `commands`, `media`, `keyboard`, `touchpad`, `speakers` | [The TV pop-up](../popups/tv.md#all-options) |
 | A room's temperature | `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `humidity`, `humidity_off`, `locale` | [A room's temperature](kinds-of-device.md#a-rooms-temperature) |
 | An energy meter | `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale` | [An energy meter](kinds-of-device.md#an-energy-meter) |
+| The grid's carbon intensity | `carbon`, `home`, `locale` | [The grid's carbon](kinds-of-device.md#the-grids-carbon) |
 
 `humidity` also works for an air conditioner or a heater. `locale` is a language for days and times, such as `en-GB`; empty, it's your profile's language.
 

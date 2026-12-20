@@ -262,5 +262,5 @@ css: |
 ## Related
 
 - Next example: [3D printer](3d-printer.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)
