@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Modes card, `style: chips`:** `look.corners` and `look.roundness` now change the pills. Before, nothing in the card could show them: the pills were always fully round and there is no panel. `corners` is now each pill's radius in px and `roundness` scales it; a pill's ends are fully round at 19 px and above. See [A row of pills for a phone](docs/cards/modes.md#a-row-of-pills-for-a-phone).
+
 ### Changed
 
 - **Halcyon's header and theme menu now stay on Halcyon's dashboards.** The pill bar of views, the round header buttons and the theme menu button used to show on every dashboard, including your own plain ones. They now show only on dashboards with a `halcyon:` key, a Halcyon dashboard strategy or a Halcyon card; other dashboards keep Home Assistant's own header. To get the old behaviour on every dashboard, turn on the new **Style every dashboard** [option](docs/reference/integration-options.md#which-dashboards-get-halcyons-header). Two more options name dashboards by address: ones that always get Halcyon's header, and ones that never do. A dashboard you opened before the update is judged by its configuration, so the first load of a plain dashboard may show Halcyon's header for a moment.
