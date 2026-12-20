@@ -502,6 +502,9 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 :host { container-type: inline-size; }
 /* a narrow section (a phone, or the phone preview in the card editor): those two grow with what they show */
 @container (max-width: 600px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
+/* a phone (the width at which the card shows its "now" card): a welcome card with phone_now is as tall as that card, so a height set for
+   the greeting on a computer leaves no empty block under it */
+@media (max-width: 640px) { .card:has(> hui-card > halcyon-welcome-card[pnow]:not([np])) { grid-row: auto !important; height: auto !important; } }
 /* "Add card": a full-width button at the section's end with its name written out (from Home Assistant's own label, so it follows
    the language), instead of a lone "+" tile the size of a small card */
 .add { grid-column: 1 / -1 !important; min-height: 52px; height: 52px !important; display: flex !important; align-items: center; justify-content: center; gap: 8px; font: inherit; font-family: var(--halcyon-font, var(--ha-font-family-body)); font-size: 14.5px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
