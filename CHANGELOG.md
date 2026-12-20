@@ -17,6 +17,9 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Ready-made dashboards:** a label named `halcyon-hide` on an entity, a device or an area leaves it out. `rooms` sets which devices come first in a room and adds your own cards after it. Garage doors and gates now show on the Security card, and CO2 and radon beside temperature and humidity. See [Dashboard options](docs/dashboards/dashboard-options.md#change-one-room).
 - **Devices card:** `hide` leaves devices out of the list it finds by itself.
 
+- **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
+- **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
+
 ### Fixed
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.
@@ -25,6 +28,9 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 
 - **Ready-made dashboards:** devices under **Leave out** no longer show in the Devices block.
+
+- **Colour buttons** of a light each have their own name for screen readers, in place of "Colour" six times.
+- **Keyboard:** a card that redraws no longer loses the button you were on.
 - **Page card:** tapping a device in a card under `more:`, or in the main card or side panel, no longer throws "this._more is not a function" in the browser console. The page card also stops acting on taps that belong to the cards inside it, so a scene, script or button among them runs once instead of twice, and a link opens one tab.
 - **Adaptive card and vacuum pop-up:** the browser console no longer says the card doesn't know `picks` or the other vacuum options (`parts`, `water`, `mop`, `room`, `duration`, `suction_names`, `picks_title`, `picks_run`) and `auto`. They always worked; only the warning was wrong.
 - **Docs:** `picks_title` on the vacuum pop-up, and `secondary` for a line under one button on the Modes card, are now documented.
