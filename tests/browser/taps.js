@@ -42,6 +42,13 @@ const popup = async (id) => {
   return document.querySelector("halcyon-popup") || fail("no pop-up opened");
 };
 
+// runs fn with the clock at this time of today
+const at = (time, fn) => {
+  const Real = Date, t = new Real(); t.setHours(...time.split(":").map(Number), 0, 0);
+  window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [t.getTime()])); } static now() { return t.getTime(); } };
+  try { return fn(); } finally { window.Date = Real; }
+};
+
 const tests = {};
 const test = (name, run) => { if (tests[name]) fail(`two tests called ${name}`); tests[name] = run; };
 const on = (e, more) => ({ entity_id: e, ...more });
@@ -119,6 +126,24 @@ test("Media card: the volume", () => {
 });
 test("Modes card: a scene", () => { tap(card("modes", { entities: ["scene.movie"] }), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Modes card: a dropdown's option", () => { tap(card("modes", { entity: "input_select.mode" }), '[data-o="Night"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]); });
+for (const [what, item, shows] of [
+  ["without conditions", {}, true], ["in its state", { when: "Day", when_entity: "input_select.mode" }, true], ["in one of its states", { when: ["Night", "Day"], when_entity: "input_select.mode" }, true],
+  ["in another state", { when: "Night", when_entity: "input_select.mode" }, false], ["before a time", { before: "09:00" }, true], ["after a time", { after: "09:00" }, false],
+  ["from its time on", { after: "08:30" }, true], ["until its time", { before: "08:30" }, false], ["past midnight", { after: "22:00", before: "09:00" }, true], ["between two times", { after: "07:00", before: "08:00" }, false],
+  ["a time YAML read as minutes", { before: 600 }, true], ["the time but not the state", { before: "09:00", when: "Night", when_entity: "input_select.mode" }, false],
+]) test(`Modes card: a button ${what} ${shows ? "shows" : "is hidden"}`, () => at("08:30", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "scene.movie", ...item }] });
+  if (!!el.shadowRoot.querySelector('[data-e="scene.movie"]') !== shows) fail(shows ? "it is hidden" : "it shows");
+  if (el.hidden) fail("the card hid itself with a button left");
+}));
+test("Modes card: gone while no button is due, back in time", () => {
+  let el; const told = [];
+  at("09:00", () => { el = card("modes", { entities: [{ entity: "scene.movie", before: "09:00" }] }); el.addEventListener("card-visibility-changed", (ev) => told.push(ev.detail.value)); });
+  if (!el.hidden) fail("the card still shows");
+  el._far = true; at("08:59", () => el._paint());
+  if (el.hidden || !same(told, [true])) fail("the card didn't come back");
+  tap(el, "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]);
+});
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
 for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {

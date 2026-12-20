@@ -261,6 +261,7 @@
     "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
     "button.done": "{name}, done",
     "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
+    "modes.not_now": "No button fits its conditions right now",
     // People card
     "people.places": "People and places",
     "people.map": "Map",
@@ -683,8 +684,9 @@
       super();
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
+      // (a card that hides itself is never near the screen, so it doesn't wait: it has to see when to come back)
       const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
-      this._paint = () => { if (this._far && this._sig != null) this._late = true; else paint.call(this); };
+      this._paint = () => { if (this._far && this._sig != null && !this.hidden) this._late = true; else paint.call(this); };
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
       this.addEventListener("click", (ev) => this._editPick(ev), true);
@@ -881,6 +883,12 @@
         else if (now !== w.was) { w.was = now; out.push(`${this._name(id)}: ${now}`); }
       }
       if (out.length) this._say(out.join(". "));
+    }
+    // when: a state or a list of them (of when_entity, else its own entity, else the card's): a button shows only then
+    _when(b) {
+      const w = b?.when; if (w == null || w === "" || (Array.isArray(w) && !w.length)) return true;
+      const st = this._s(b.when_entity || b.entity || this._c.entity)?.state;
+      return [].concat(w).map(String).includes(String(st));
     }
     _turn(name, on) { return say(on ? "turn_off_name" : "turn_on_name", { name }); }
     // words with {{ }} or {% %} are a template: Home Assistant renders them and sends them again when they change
@@ -2476,7 +2484,26 @@
           subtitles: "One line per button, in order.", columns: "Empty: all in one row.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
-    _deps() { return [this._c.entity, ...ids(this._c.entities)]; }
+    _deps() { return [this._c.entity, ...ids(this._c.entities), ...(this._c.entities || []).map((x) => x?.when_entity)].filter(Boolean); }
+    // after, before: "HH:MM"; after later than before goes past midnight. YAML can read an unquoted 10:00 as 600, which is its minutes
+    _mins(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? "")); return typeof t === "number" ? t : m ? +m[1] * 60 + +m[2] : null; }
+    _timed() { return (this._c.entities || []).some((x) => this._mins(x?.after) != null || this._mins(x?.before) != null); }
+    _due(x) {
+      const a = this._mins(x.after), b = this._mins(x.before), d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+      return a != null && b != null && a > b ? n >= a || n < b : (a == null || n >= a) && (b == null || n < b);
+    }
+    _extra() { const d = new Date(); return this._timed() ? `${d.getHours()}:${d.getMinutes()}` : ""; }
+    connectedCallback() { clearInterval(this._t); this._t = setInterval(() => { if (this._c && this._timed()) this._paint(); }, 5000); }
+    disconnectedCallback() { this._untext(); clearInterval(this._t); }
+    // with every button hidden by its conditions the card steps aside, and Home Assistant closes the gap. It stays on the page to come back.
+    // While the dashboard is edited it always shows
+    connectedWhileHidden = true;
+    set preview(v) { if (v !== this._pv) { this._pv = v; if (this._h && this._c) this._redraw(); } }
+    get preview() { return this._pv; }
+    _away(v) {
+      if (this.hidden === v) return;
+      this.hidden = v; this._fire("card-visibility-changed", { value: !v });
+    }
     _act(act, el) { if (act === "opt") this._call(`${this._c.entity.split(".")[0]}.select_option`, { entity_id: this._c.entity, option: el.dataset.o }); }
     _html() {
       const subs = String(this._c.subtitles || "").split("\n").map((x) => x.trim());
@@ -2489,10 +2516,14 @@
       const buttons = sel && !this._c.entities?.length
         ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, `<ha-icon icon="${esc(opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium")}"></ha-icon>`, opt(o).name || o, subs[i]))
         : (this._c.entities || []).map(item).filter((x) => x.entity).map((x, i) => {
+          if (!this._when(x) || !this._due(x)) return "";
           const s = this._s(x.entity), name = this._name(x.entity, x.name);
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
-          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); });
+          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
+      const none = !buttons.length && ids(this._c.entities).length > 0;
+      this._away(none && !this._pv && !this._pk && !inPreview(this));
+      if (none) return `<div class="empty muted">${say("modes.not_now")}</div>`;
       if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
       const n = Math.max(1, Math.min(6, num(this._c.columns) || 2)), cols = this._c.columns ? ` cols c${n}" style="--cols:${n}` : "";
       if (this._c.style === "chips") return `<div class="row chips">${buttons.join("")}</div>`;
@@ -2500,6 +2531,7 @@
     }
   }
   ModesCard.css = `
+    :host([hidden]) { display:none !important; }
     ha-card { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; container-type:inline-size; }
     .h { font-size:18px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:0 2px; }
     /* many buttons in a narrow card: icon over a one-line name, so nothing spills out of its button */
@@ -4613,11 +4645,6 @@
         const what = b.tap_action?.perform_action || b.tap_action?.service || b.action || "";
         return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit, done: this._isDone(b),
           attrs: plain(b.tap_action) ? `data-act="hact" data-k="b${i}"` : this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
-    }
-    _when(b) {
-      const w = b?.when; if (w == null || w === "" || (Array.isArray(w) && !w.length)) return true;
-      const st = this._s(b.when_entity || b.entity || this._c.entity)?.state;
-      return [].concat(w).map(String).includes(String(st));
     }
     // a Home Assistant tap action, run here so it works in a pop-up too. An action with no target works on the card's entity;
     // confirmation: true (or { text }) asks first, as Home Assistant's own cards do
