@@ -3399,9 +3399,9 @@
     .arms { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:4px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .arm { height:40px; border-radius:calc(10px * var(--halcyon-round, 1)); text-align:center; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .arm.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
-    /* rows that don't fit wrap into a hidden second column, so a row is shown whole or not at all */
-    .list { flex:0 1 auto; display:flex; flex-direction:column; flex-wrap:wrap; align-content:flex-start; column-gap:40px; row-gap:4px; min-height:0; overflow:hidden; }
-    .list > * { flex:none; width:100%; }
+    /* rows that don't fit wrap into a hidden second column, so a row is shown whole or not at all; in a taller card the rows share the room that's left */
+    .list { flex:1 1 auto; display:flex; flex-direction:column; flex-wrap:wrap; align-content:flex-start; column-gap:40px; row-gap:4px; min-height:0; overflow:hidden; }
+    .list > * { flex:1 0 auto; max-height:84px; width:100%; }
     .r { display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:12px; min-height:40px; width:100%; font-size:15px; }
     .n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ic { width:30px; height:30px; border-radius:calc(10px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:17px;
