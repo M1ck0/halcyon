@@ -2,6 +2,12 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## Unreleased
+
+### Fixed
+
+- **Canvas card, and every slider that doesn't run from 0 to 100:** while you drag a slider, the coloured fill now follows the handle. Before, a slider such as a fasting goal of 12 to 72 hours, or a thermostat from 7 to 30 degrees, drew the fill at the raw number (31 hours showed 31 per cent), so it seemed to lag behind your pointer and jumped to the right place when you let go.
+
 ## 1.8.1 (2026-12-20)
 
 ### Added

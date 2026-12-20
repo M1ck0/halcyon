@@ -1044,7 +1044,7 @@
       this.shadowRoot.addEventListener("touchmove", (ev) => { if (this._drag?.on) ev.preventDefault(); }, { passive: false });
       this.shadowRoot.addEventListener("change", (ev) => this._change(ev));
       // range inputs keep their value in --p, so a theme can draw the filled part itself
-      this.shadowRoot.addEventListener("input", (ev) => { if (ev.target.type === "range") ev.target.style.setProperty("--p", ev.target.value + "%"); });
+      this.shadowRoot.addEventListener("input", (ev) => { const t = ev.target; if (t.type === "range") { const lo = num(t.min, 0), hi = num(t.max, 100); t.style.setProperty("--p", ((t.value - lo) / (hi - lo || 1)) * 100 + "%"); } });
     }
     setConfig(config) {
       if (!config) throw new Error("Invalid configuration");
@@ -9037,7 +9037,6 @@
     _paint() {
       super._paint();
       const r = this.shadowRoot; if (!r) return;
-      for (const el of r.querySelectorAll("input[data-slide]")) if (!el._cv) { el._cv = true; el.addEventListener("input", () => { const lo = num(el.min, 0), hi = num(el.max, 100); el.style.setProperty("--p", ((el.value - lo) / (hi - lo || 1)) * 100 + "%"); }); }
       this._mount();
     }
     // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
