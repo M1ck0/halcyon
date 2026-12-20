@@ -46,6 +46,23 @@ entities:
   - { entity: script.good_night, name: Good night, secondary: "All off, doors locked" }
 ```
 
+### A button only at some times, or in some states
+
+`before` and `after` show a button at some times of the day, and `when` while something is in a state:
+
+```yaml
+type: custom:halcyon-modes-card
+entities:
+  - { entity: script.open_all_shutters, name: Open all shutters, icon: mdi:window-shutter-open, before: "09:00" }
+  - { entity: scene.movie_night, name: Movie, after: "18:00", before: "01:00" }
+  - { entity: script.arm_alarm, name: Arm the alarm, when: disarmed, when_entity: alarm_control_panel.home }
+```
+
+- **`before: "09:00"`** shows it from midnight to 9:00. **`after` later than `before`** goes past midnight, so Movie shows from 18:00 to 1:00. The times are the ones on the device you look at.
+- **`when`** takes a state or a list, such as `[docked, idle]`, of `when_entity`. Without `when_entity` it looks at the button's own entity. A scene has no state to look at, so it needs `when_entity`.
+- **With more than one,** a button shows only while all of them hold.
+- **With every button hidden,** the whole card is gone until one is due. It shows while you edit the dashboard.
+
 ### A row of pills for a phone
 
 `style: chips` makes one sideways row of pills without a panel:
@@ -61,7 +78,7 @@ style: chips
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button |
+| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states) |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
 | `style` | one of `panel`, `chips` | `chips`: one row of pills without a panel. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row |
@@ -73,6 +90,7 @@ It also takes the [options every card shares](shared-options.md).
 ## When something doesn't work
 
 - **The names aren't the ones you want.** `options` gives each option of the dropdown your own words, such as `{ All Record: 24/7 }`.
+- **A button is missing, or the whole card.** Its `when`, `after` or `before` hides it now. Quote the states on and off: `when: "on"`.
 
 ## Related
 

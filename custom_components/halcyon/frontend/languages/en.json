@@ -218,6 +218,7 @@
   "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
   "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
   "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
+  "modes.not_now": "No button fits its conditions right now",
   "people.places": "People and places",
   "people.map": "Map",
   "people.zones": "Places",
