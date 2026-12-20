@@ -157,6 +157,8 @@
     ha-card { height:100%; box-sizing:border-box; position:relative; overflow:hidden; isolation:isolate; font-family:var(--halcyon-font, inherit); }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; border-radius:inherit; }
+    /* for screen readers only: what you changed */
+    .hx-say { position:absolute; top:0; left:0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
     /* waiting for a device to turn on or off: a veil and a spinner over its tile (or the whole card), which also takes the taps */
     .hx-busy { position:relative; }
     .hx-wait { position:absolute; inset:0; z-index:5; display:grid; place-items:center; border-radius:inherit; cursor:progress;
@@ -347,6 +349,7 @@
       this._realH = hass;
       this._h = this._hxState ? pretend(hass, this._hxState) : hass;
       if (WAIT.size || this._waiting) this._settle();
+      if (this._heard?.size) this._tell();
       this._paint();
       if (WAIT.size) this._marks(); // a device tapped in another card (its pop-up, say) waits here too
     }
@@ -443,7 +446,7 @@
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
       const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
-      const keep = [...r.children].filter((x) => x.hasAttribute("data-keep"));
+      const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
       if (!ADOPT) { r.innerHTML = `<style>${cardCss(this.constructor)}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
       else {
         // The card's styles are parsed once per kind of card and shared by every copy; only a card's own color and css get a sheet of their own
@@ -457,6 +460,8 @@
         if (keep.length) { const t = document.createElement("template"); t.innerHTML = `<ha-card>${html}</ha-card>`; const old = [...r.children].find((x) => x.localName === "ha-card"); if (old) old.replaceWith(t.content); else r.append(t.content); }
         else r.innerHTML = `<ha-card>${html}</ha-card>`;
       }
+      // a new ha-card shows its contents a moment later, and only what shows can take the focus
+      if (focus) { this._refocus = focus; Promise.resolve(this.shadowRoot.querySelector("ha-card")?.updateComplete).then(() => { if (this._refocus === focus) { this._refocus = null; focus(); } }); }
       this.shadowRoot.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
       if (WAIT.size) this._marks();
       // Sliders keep --n, the number of whole dots that fit across them (the Dot style draws them as dots), so the lit part
@@ -477,6 +482,39 @@
     // The message for an entity the card was given that Home Assistant doesn't have
     _missing(id) { return `<div class="empty muted">${esc(id || "No entity")} is not in Home Assistant. Check the ID, or pick it in the card editor.</div>`; }
     _redraw() { this._sig = null; this._paint(); }
+    // Redrawing replaces the buttons, so with a keyboard you'd lose your place: this remembers the focused control and returns
+    // a function that focuses the same one in the new drawing (the same data- attributes, or else the same spot)
+    _focused() {
+      const r = this.shadowRoot, el = r.activeElement, SEL = "button, [data-act], [tabindex], input[type=range]";
+      if (!el?.matches(SEL) || !el.matches(":focus-visible") || el.closest("[data-keep]")) return null;
+      const all = () => [...r.querySelectorAll(SEL)], key = (x) => `${x.localName} ${JSON.stringify(x.dataset)}`;
+      const was = all(), at = was.indexOf(el), k = key(el), nth = was.slice(0, at).filter((x) => key(x) === k).length;
+      return () => { const now = all(); (now.filter((x) => key(x) === k)[nth] || (now.length === was.length ? now[at] : null))?.focus({ preventScroll: true }); };
+    }
+    // What you change is said aloud by a screen reader: a device you act on is watched for 15 s, and its new state goes into a
+    // polite live region. The region is made by the first action, so it is on the page before it has something to say
+    _say(text) { const el = this.shadowRoot.querySelector(".hx-say"); if (el && text) el.textContent = text; }
+    _hear(list) {
+      const r = this.shadowRoot;
+      if (!r.querySelector(".hx-say")) { const el = document.createElement("span"); el.className = "hx-say"; el.setAttribute("data-keep", ""); el.setAttribute("aria-live", "polite"); r.append(el); }
+      this._heard ||= new Map();
+      for (const id of [].concat(list || [])) if (this._s(id)) this._heard.set(id, { was: this._spoken(id), until: Date.now() + 15000 });
+    }
+    // the state in words, with the temperature a thermostat is set to and a player's volume
+    _spoken(id) {
+      const s = this._s(id); if (!s) return "";
+      const a = s.attributes, d = id.split(".")[0], set = a.temperature ?? (a.target_temp_low != null ? `${a.target_temp_low} – ${a.target_temp_high}` : null);
+      return this._state(s) + (d === "climate" && s.state !== "off" && set != null ? `, ${set}°` : "") + (d === "media_player" && a.volume_level != null && this._isOn(s) ? `, ${Math.round(num(a.volume_level) * 100)}%` : "");
+    }
+    _tell() {
+      const out = [], t = Date.now();
+      for (const [id, w] of this._heard) {
+        const now = this._spoken(id);
+        if (t > w.until) this._heard.delete(id);
+        else if (now !== w.was) { w.was = now; out.push(`${this._name(id)}: ${now}`); }
+      }
+      if (out.length) this._say(out.join(". "));
+    }
     // words with {{ }} or {% %} are a template: Home Assistant renders them and sends them again when they change
     _text(t) {
       t = String(t ?? ""); if (!/\{[{%]/.test(t)) return t;
@@ -495,7 +533,9 @@
     _more(id) { if (!id) return; if (this._c?.more_info === "home-assistant") this._fire("hass-more-info", { entityId: id, halcyon: true }); else popup(id); }
     _nav(path) { if (!path) return; history.pushState(null, "", path); this._fire("location-changed", { replace: false }); window.dispatchEvent(new CustomEvent("location-changed")); }
     _call(service, data) {
-      const [d, s] = service.split("."), p = this._h.callService(d, s, data);
+      const [d, s] = service.split(".");
+      if (s !== "volume_set") this._hear(data?.entity_id); // a volume bar says its own value
+      const p = this._h.callService(d, s, data);
       // a call Home Assistant refused takes its spinner away at once (Home Assistant shows why)
       p?.catch?.(() => { if (WAIT.delete(data?.entity_id)) this._redraw(); });
       return p;
@@ -2753,17 +2793,33 @@
     _check(c) { if (!c.entity) throw new Error("Pick a light"); }
     getGridOptions() { return { columns: 6, rows: 3, min_columns: 6, min_rows: 2 }; }
     _deps() { return [this._c.entity]; }
-    _act(act, el) { if (act === "color") this._call("light.turn_on", { entity_id: this._c.entity, rgb_color: JSON.parse(el.dataset.rgb) }); }
+    _act(act, el) {
+      if (act !== "color") return;
+      const name = this._name(this._c.entity, this._c.name), colour = el.getAttribute("aria-label");
+      this._call("light.turn_on", { entity_id: this._c.entity, rgb_color: JSON.parse(el.dataset.rgb) })?.then?.(() => this._say(`${name}: ${colour}`), () => {});
+    }
     _paint() {
       super._paint();
       const bar = this.shadowRoot.querySelector(".slider");
       if (!bar || bar.__wired) return;
       bar.__wired = true;
+      const show = (p) => { bar.style.setProperty("--p", p + "%"); bar.querySelector("b").textContent = p + "%"; bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", p ? p + "%" : "Off"); };
+      const send = (p) => this._call(p ? "light.turn_on" : "light.turn_off", { entity_id: this._c.entity, ...(p ? { brightness_pct: p } : {}) });
       const set = (ev, done) => {
         const r = bar.getBoundingClientRect(), p = Math.round(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * 100);
-        bar.style.setProperty("--p", p + "%"); bar.querySelector("b").textContent = p + "%";
-        if (done) this._call(p ? "light.turn_on" : "light.turn_off", { entity_id: this._c.entity, ...(p ? { brightness_pct: p } : {}) });
+        show(p); if (done) send(p);
       };
+      // the keyboard: arrows move it 5%, Page Up and Page Down 20%, Home turns the light off and End makes it fully bright.
+      // The light follows once you stop pressing (_key holds the value until then, so a redraw doesn't undo it)
+      bar.addEventListener("keydown", (ev) => {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const now = num(bar.getAttribute("aria-valuenow"), 0), by = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20, Home: -100, End: 100 }[ev.key];
+        if (!by) return;
+        ev.preventDefault();
+        const p = Math.min(100, Math.max(0, now + by)); if (p === now) return;
+        this._key = p; show(p);
+        clearTimeout(this._keyT); this._keyT = setTimeout(() => { this._key = null; send(p); }, 300);
+      });
       bar.addEventListener("pointerdown", (ev) => { bar.setPointerCapture(ev.pointerId); bar.__drag = true; set(ev); });
       bar.addEventListener("pointermove", (ev) => { if (bar.__drag) set(ev); });
       bar.addEventListener("pointerup", (ev) => { if (bar.__drag) { bar.__drag = false; set(ev, true); } });
@@ -2772,7 +2828,7 @@
     _html() {
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
-      const on = s.state === "on", pct = on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0;
+      const on = s.state === "on", pct = this._key ?? (on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0);
       const rgb = s.attributes.rgb_color, col = on && rgb ? `rgb(${rgb.join(",")})` : "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
       // the label on the fill: dark on a light colour, light on a dark one; on the bare track, the normal text colour
       // relative luminance as WCAG measures it, so the label takes whichever of black or white reads better
@@ -2780,12 +2836,12 @@
       const ink = pct < 18 ? "inherit" : lum == null ? "var(--halcyon-on-ink, var(--halcyon-ink, #111))" : 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0556 ? "#fff" : "#111";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
-        ? [[255, 180, 107], [255, 228, 196], [255, 255, 255], [120, 170, 255], [190, 130, 255], [255, 110, 160]].map((c) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="Colour"></button>`).join("") : "";
+        ? [["Warm white", 255, 180, 107], ["Soft white", 255, 228, 196], ["White", 255, 255, 255], ["Blue", 120, 170, 255], ["Purple", 190, 130, 255], ["Pink", 255, 110, 160]].map(([n, ...c]) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${n}"></button>`).join("") : "";
       return `<div class="wrap ${on ? "on" : ""}" style="--lc:${col}">
         <div class="top"><button class="bubble" data-act="toggle" data-e="${esc(this._c.entity)}" aria-label="Turn ${esc(this._name(this._c.entity, this._c.name))} ${this._isOn(this._s(this._c.entity)) ? "off" : "on"}">${this._icon(this._c.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${on ? "On" : "Off"}</small></button></div>
-        <div class="slider" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--p:${pct}%;--ink:${ink}"><i></i><b class="${pct < 18 ? "" : "lit"}">${pct}%</b></div>
-        ${colors ? `<div class="sws">${colors}</div>` : ""}</div>`;
+        <div class="slider" role="slider" tabindex="0" aria-label="${esc(this._name(this._c.entity, this._c.name))}, brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct ? pct + "%" : "Off"}" style="--p:${pct}%;--ink:${ink}"><i></i><b class="${pct < 18 ? "" : "lit"}">${pct}%</b></div>
+        ${colors ? `<div class="sws" role="group" aria-label="Colour">${colors}</div>` : ""}</div>`;
     }
   }
   LightCard.css = `
@@ -2795,6 +2851,7 @@
     .tx { display:flex; flex-direction:column; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
     .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:none;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .slider:focus { outline:none; } .slider:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; }
     .slider i { position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--lc); }
     /* Monochrome turns colours grey, so the bulb's colour no longer predicts the label: use the theme's own pair */
     @container style(--halcyon-style: monochrome) { .slider i { background:var(--hx-g, none), var(--halcyon-on, var(--lc)); } .slider b.lit { color:var(--halcyon-on-ink, var(--ink)); } }
@@ -4158,6 +4215,7 @@
       if (a.action === "perform-action" || a.action === "call-service") {
         const svc = a.perform_action || a.service || "", [d, sv] = svc.split("."); if (!d || !sv) return;
         const data = { ...(a.data || a.service_data || {}) }, target = a.target || (data.entity_id || !e ? undefined : { entity_id: e });
+        this._hear(target?.entity_id ?? data.entity_id);
         return this._h.callService(d, sv, data, target).catch((err) => this._fire("hass-notification", { message: err?.message || String(err) }));
       }
       if (a.action === "toggle") return e && this._toggle(e);
@@ -5381,7 +5439,9 @@
         const h = ha.hass, st = h.states[entityId];
         const hi = this.shadowRoot.querySelector("ha-state-icon.hi"); if (hi) { hi.hass = h; hi.stateObj = st; }
         let txt = st ? st.state : ""; try { txt = h.formatEntityState(st); } catch {}
-        this.shadowRoot.querySelector(".st").textContent = typeof opts.subtitle === "string" ? opts.subtitle : txt;
+        const line = this.shadowRoot.querySelector(".st"), say = typeof opts.subtitle === "string" ? opts.subtitle : txt;
+        if (!this._card) line.setAttribute("aria-live", "polite"); // a pop-up with a card in it: the card says what you changed
+        if (line.textContent !== say) line.textContent = say;
         if (this._card) { this._card.hass = h; this._more?.forEach((c) => { c.hass = h; }); }
         else if (this._gen !== st?.last_updated) { this._gen = st?.last_updated; body.innerHTML = this._generic(h, st, domain, txt); body.querySelectorAll("ha-state-icon").forEach((e) => { e.hass = h; e.stateObj = st; }); this._markdown(body, st); }
       };
