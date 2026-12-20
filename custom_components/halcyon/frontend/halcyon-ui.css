@@ -1153,7 +1153,8 @@ input[type=color]:focus-visible { outline: 2px solid var(--halcyon-accent-text, 
 .input:focus-within::part(base) { border-color: var(--halcyon-accent, var(--primary-color)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent) !important; outline: none !important; }
 .input::part(hint) { font-size: 12.5px; padding-inline: 2px !important; margin-top: 6px; color: var(--halcyon-muted, var(--secondary-text-color)); }
 /*@ ha-picker-field */
-.field { background-color: var(--hx-field-bg, color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent)) !important;
+:host([compact]) .field { height: 56px; } /* the AM/PM tile of a time field: the same height as its neighbours, not 58 with the border */
+.field { box-sizing: border-box; background-color: var(--hx-field-bg, color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent)) !important;
   border: var(--halcyon-line-width, 1px) solid var(--hx-field-line, var(--halcyon-line, var(--divider-color))) !important; border-radius: var(--hx-field-round, calc(10px * var(--halcyon-round, 1))) !important; transition: border-color .15s, box-shadow .15s, background-color .15s; }
 .field:hover { border-color: var(--hx-field-line-hover, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 28%, transparent)) !important; background-color: var(--hx-field-bg-hover, var(--hx-field-bg, color-mix(in srgb, var(--halcyon-surface-2, var(--secondary-background-color)) 55%, transparent))) !important; }
 .field:focus-visible, :host(:focus-within) .field { border-color: var(--halcyon-accent, var(--primary-color)) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent) !important; outline: none !important; }
@@ -1260,3 +1261,32 @@ label { display: block; font-size: 14px; font-weight: calc(600 + var(--halcyon-w
   border: var(--halcyon-line-width, 1px) dashed color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 22%, transparent) !important; border-radius: calc(12px * var(--halcyon-round, 1)) !important; }
 .items-container > ha-button:hover::part(base) { color: var(--halcyon-text, var(--primary-text-color)) !important; border-color: var(--halcyon-accent, var(--primary-color)) !important;
   background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 7%, transparent) !important; }
+
+/* ===== Date and time fields (an input_datetime pop-up, any form with a time) =====
+   The date tile and the hh : mm AM/PM tiles are one row of tiles, all 56px tall. Home Assistant joins the time tiles with negative
+   margins, which overlapped them, left the colon on a grey box with an underline and clipped the AM/PM tile. */
+/*@ ha-date-input */
+ha-input { height: 56px; }
+/*@ ha-time-input */
+/* a phone: the time tiles take their own full-width row under the date */
+@media (max-width: 600px) { :host { display: block; flex: 1 1 100%; width: 100%; margin-top: 8px; } }
+/*@ ha-base-time-input */
+.time-input-wrap { gap: 6px !important; align-items: center !important; }
+.time-input-wrap ha-input { flex: 0 0 64px !important; width: 64px !important; min-width: 0 !important; }
+.time-input-wrap ha-select { margin: 0 !important; flex: 0 0 auto !important; min-width: 104px !important; align-self: center; }
+.time-separator { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; width: auto !important; height: auto !important; min-width: 0 !important;
+  font-size: 20px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-muted, var(--secondary-text-color)); }
+@media (max-width: 600px) {
+  :host { display: block; width: 100%; }
+  .time-input-wrap-wrap, .time-input-wrap { width: 100% !important; }
+  .time-input-wrap ha-input, .time-input-wrap ha-select { flex: 1 1 0 !important; width: auto !important; }
+}
+/*@ ha-input */
+/* the hh and mm boxes: as tall as the date tile (the 40px number box above is for a slider's value) */
+:host([type=number][without-spin-buttons][maxlength]) .input::part(base) { height: 56px !important; }
+/*@ wa-input */
+/* hh and mm: the small name and the number centred in the tile */
+:host([type=number][without-spin-buttons]) [part~=form-control-label] { display: flex !important; justify-content: center; inset-inline: 0 !important; width: 100% !important; padding-inline: 0 !important; }
+:host([type=number][without-spin-buttons]) [part~=base] { padding-inline: 4px !important; }
+:host([type=number][without-spin-buttons]) [part~=input] { width: 100% !important; min-width: 0 !important; padding-inline: 0 !important; text-align: center; }
+:host([type=number][without-spin-buttons].label-raised) [part~=input] { padding-top: 14px !important; }
