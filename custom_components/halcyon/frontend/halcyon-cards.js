@@ -8771,7 +8771,7 @@
       const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
       const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
       const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, mix, op: bgp.opacity }, bgs, "")}</div>` : "";
-      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if ((hide || (p?.type === "picture" && p.card_background)) && !studio) return "";
+      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if ((hide || (p?.type === "picture" && p.card_background)) && !studio) return "";
           try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">This piece could not be drawn: ${esc(err?.message || err)}</span></div>`; } }).join("")}
         ${!all.length ? `<div class="none muted">${studio ? "Drag something here from the left" : "Open the editor to add pieces"}</div>` : ""}</div>`;
     }
@@ -8925,6 +8925,8 @@
     .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
     /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
     .cv.hasbg .pc:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .38); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
+    /* where the picture fades into a light card, white text needs a darker edge to stay readable */
+    .cv.hasbg.faint .pc:not(.k-part, .k-card) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
     .k-picture { overflow:hidden; } .bgtag { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:6px; text-align:center; font-size:12px; font-weight:700; border-radius:inherit; border:2px dashed rgb(255 255 255 / .7); background:rgb(0 0 0 / .35); color:#fff; --mdc-icon-size:18px; overflow:hidden; }
     .pic { flex-direction:column; gap:4px; } .pic small { font-size:12px; }
     .pc[style*="--w:"] :is(.tx, .rd .v, .ck .v, .bt b) { font-weight:var(--w) !important; }
@@ -9082,6 +9084,7 @@
     .grp > .f, .grp > .f:last-child { margin-bottom:14px; }
     .props .seg { display:grid; grid-template-columns:repeat(auto-fit, minmax(66px, 1fr)); width:100%; box-sizing:border-box; border-radius:12px; padding:4px; gap:4px; }
     .props .seg button { border-radius:9px; justify-content:center; text-align:center; min-height:36px; padding:4px 8px; font-size:13px; line-height:1.2; white-space:normal; }
+    .props .seg.many { grid-template-columns:repeat(auto-fit, minmax(78px, 1fr)); }
     .rng { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:10px; min-height:36px; }
     .rng input { width:100%; margin:0; accent-color:var(--halcyon-accent, var(--primary-color)); } .rv { min-width:48px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .lnk { border:0; background:none; padding:6px 4px; font-size:13px; font-weight:600; color:var(--halcyon-accent, var(--primary-color)); cursor:pointer; } .lnk[hidden] { display:block; visibility:hidden; }
@@ -9115,6 +9118,7 @@
       .props { position:absolute; left:0; right:0; bottom:0; max-height:52%; z-index:7; border-radius:22px 22px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .2); border:0; }
       .props:not(.open) { display:none; }
       .add { display:inline-flex; position:absolute; right:16px; bottom:18px; z-index:6; box-shadow:0 8px 20px rgb(0 0 0 / .25); min-height:48px; padding:0 20px; font-size:15px; }
+      .add.whole { right:auto; left:16px; background:var(--ha-card-background, var(--card-background-color, #fff)); }
       .shut { display:inline-flex; position:sticky; float:right; top:0; }
       .kinds { grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); }
     }
@@ -9148,7 +9152,7 @@
           <div class="pal"><button class="b shut" data-do="pal" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button><h3>Add to the card</h3><div class="kinds">${CV_KINDS.map(([k, n, i]) => `<button class="t" data-kind="${k}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("")}</div>
             <p class="hint"><b>Drag</b> a piece onto the card, or tap it to add it. <b>Drag</b> pieces to move them, pull a round corner to make them bigger or smaller. Tap a piece to change it.</p></div>
           <div class="stage"><div class="frame"><span class="lbl"></span><div class="ph"></div><div class="host"></div><div class="ov grid"></div></div>
-            <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button></div>
+            <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button><button class="b add whole" data-do="whole"><ha-icon icon="mdi:palette-outline"></ha-icon><span></span></button></div>
           <div class="props"></div>
         </div></div></dialog>`;
       this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame");
@@ -9193,7 +9197,7 @@
       this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
       r.querySelector(".lbl").textContent = phone ? "How it looks on a phone" : "How it looks on a computer or tablet";
       // a pop-up is drawn as a pop-up, with its title, and the way back to the card above it
-      this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".pal h3").textContent = up ? "Add to the pop-up" : "Add to the card";
+      this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".pal h3").textContent = up ? "Add to the pop-up" : "Add to the card"; r.querySelector(".whole span").textContent = up ? "Whole pop-up" : "Whole card";
       if (up) { r.querySelector(".crumb .where").textContent = `Pop-up${title ? ` of ${title}` : ""}`; r.querySelector(".crumb .to").textContent = this._path.length > 1 ? "Back to the pop-up before" : "Back to the card";
         r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
       for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
@@ -9428,7 +9432,7 @@
     }
     // ----- picking a piece shows its settings
     _pick(i, panel = true) {
-      this._sel = i; if (panel) this._panel(); this._boxes();
+      this._sel = i; this._whole = false; if (panel) this._panel(); this._boxes();
       this.shadowRoot.querySelector(".props").classList.toggle("open", i != null);
     }
     _click(e) {
@@ -9441,7 +9445,7 @@
       else if (d === "up") this._leave(); else if (d === "popup") this._enter(this._sel);
       else if (d === "close") this._close();
       else if (d === "pal") this.shadowRoot.querySelector(".pal").classList.toggle("open");
-      else if (d === "shut") this._pick(null);
+      else if (d === "shut") this._pick(null); else if (d === "whole") { this._pick(null); this._whole = true; this._panel(); }
       else if (d === "reset") this._ask(`Remove every piece and start with an empty ${this._path.length ? "pop-up" : "card"}? You can still undo it.`, "Start over", () => { this._sel = null; this._edit((c) => { c.pieces = []; }); });
       else if (d === "auto") this._edit((c) => { for (const p of c.pieces) delete p.phone; });
       else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i]; delete p.phone;
@@ -9488,11 +9492,13 @@
     _panel() {
       const box = this.shadowRoot.querySelector(".props"); box.replaceChildren(); this._live = [];
       const p = this._c.pieces[this._sel], i = this._sel;
-      box.classList.toggle("open", p != null);
+      if (p) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
+      box.classList.toggle("open", p != null || !!this._whole);
       const add = (...els) => box.append(...els);
       const set = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[i], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[i][k]; }, opt);
       if (!p) {
         const up = this._parent(), whole = (k, opt) => (v) => this._edit((c) => { if (v) c[k] = v; else delete c[k]; }, opt);
+        add(Object.assign(document.createElement("div"), { innerHTML: `<button class="b shut" data-do="shut" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` }).firstChild);
         add(up ? this._h3("mdi:card-text-outline", "The whole pop-up") : this._h3("mdi:card-outline", "The whole card"));
         if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
           add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
@@ -9636,7 +9642,7 @@
     _h3(icon, text) { const h = document.createElement("h3"); h.innerHTML = `<ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(text)}</span>`; return h; }
     _field(label, ...els) { const f = document.createElement("div"); f.className = "f"; const l = document.createElement("span"); l.className = "lab"; l.textContent = label; f.append(l, ...els.filter(Boolean)); return f; }
     _seg(opts, now, on) {
-      const s = document.createElement("div"); s.className = "seg"; s.setAttribute("role", "group");
+      const s = document.createElement("div"); s.className = opts.length > 4 ? "seg many" : "seg"; s.setAttribute("role", "group");
       for (const [v, l] of opts) { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.setAttribute("aria-pressed", String(v === now)); b.onclick = () => on(v); s.append(b); }
       return s;
     }
