@@ -823,11 +823,14 @@
         for (const el of this.shadowRoot.querySelectorAll("[data-e]")) if (want.has(el.dataset.e) && !items.has(el.dataset.e)) items.set(el.dataset.e, [this._dragItem(el)]); }
       const els = items.get(d.id), el = els?.[0];
       if (!el || items.size < 2) { this._dragEnd(false); return; }
-      // how far one pixel of the pointer moves the device: the preview is scaled to fit
-      const home = el.getBoundingClientRect(); el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - home.left) / 100 || 1; el.style.translate = "";
-      Object.assign(d, { on: true, items, els, home: this._dragBox(els), k, card: this.shadowRoot.querySelector("ha-card") || el });
+      const home = this._dragBox(els);
       // a part with no background of its own takes the card's while it moves, so what is under it doesn't show through
       for (const x of els) { const cs = getComputedStyle(x); x.toggleAttribute("hx-bare", !!d.parts && cs.backgroundImage === "none" && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)); x.setAttribute("hx-dragging", ""); }
+      // how far one pixel of the pointer moves the device: the preview is scaled to fit. Both ends are measured
+      // once hx-dragging has turned the tile's transition off: with it on, the tile hasn't moved yet, and would then trail
+      // behind the pointer
+      const left = el.getBoundingClientRect().left; el.style.translate = "100px 0"; const k = (el.getBoundingClientRect().left - left) / 100 || 1; el.style.translate = "";
+      Object.assign(d, { on: true, items, els, home, k, card: this.shadowRoot.querySelector("ha-card") || el });
       this.setAttribute("hx-drag", ""); getSelection()?.removeAllRanges(); // (a mouse may have started selecting text)
       this._fire("haptic", "selection");
     }
