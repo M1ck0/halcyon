@@ -102,7 +102,7 @@ entities:
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes) |
+| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes). [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
 | `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row, or as many as fit with `compact` |

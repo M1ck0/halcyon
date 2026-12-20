@@ -15,7 +15,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 ## What you get
 
 - **[Ten themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
-- **[Twenty cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included.
+- **[Twenty cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.

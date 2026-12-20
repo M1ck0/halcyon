@@ -17,6 +17,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |
 | Change a card's colours or corners | [Style one card](themes/card-style.md) |
+| Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |

@@ -39,7 +39,7 @@ The name at the top is the device's, unless you give one with `name`. A card wit
 | Move, rename or hide something, or find out why it's there | [What it shows](entities.md) |
 | Put your own photo or floor plan on it, with live readings | [Your own picture](picture.md) |
 | Add buttons, or change what the round top button does | [Buttons and actions](buttons-and-actions.md) |
-| Choose the blocks and their order, or build a panel from nothing | [Blocks](blocks.md) |
+| Choose the blocks and their order, or build a panel from nothing | [Blocks](blocks.md), or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor |
 | See what it does for a ventilation unit, a vacuum, a TV, a room's temperature or an energy meter | [Kinds of device it knows](kinds-of-device.md) |
 | Look up an option | [All options](options.md) |
 | Copy a finished card | [Twelve examples](examples/README.md) |

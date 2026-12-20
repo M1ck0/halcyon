@@ -5281,7 +5281,9 @@
       const PLACE_OF = { options: "row", alert: "alert", status: "status", profile: "profile", picture: "pin" };
       const block = (k, f) => { const b = new Set(this._seen), out = f(); for (const id of this._seen) if (!b.has(id) && !this._land.has(id)) this._land.set(id, PLACE_OF[k] || "kind"); return out; };
       // More lists what no other block showed, so it is drawn last wherever it stands
-      this._order = want;
+      // the order as the config has it, for a drag in the editor: with each block's own conditions, and only while none is left out
+      const all = this._given?.sections ?? this._c.sections;
+      this._order = !given ? want : Array.isArray(all) && all.length === want.length ? all : null;
       const html = want.map((k, i) => `<!--hx:${i}-->` + (/^#\s*/.test(k) ? `<h3 class="sh">${esc(k.replace(/^#\s*/, ""))}</h3>` : k === "more" ? "\u0000more\u0000" : k === "options" ? block(k, () => this._optionRows()) : own[k] ? block(k, own[k]) : parts[k] ?? "")).join("");
       const bg = this._picLook().style === "background" && this._c.picture && want.includes("picture");
       const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;

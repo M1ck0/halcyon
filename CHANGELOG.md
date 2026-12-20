@@ -47,7 +47,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
-- **Drag and drop in the visual editor:** a dragged device stays under the pointer. In 1.8.0 beta 1 it moved slower than the mouse wherever the preview was scaled down to fit.
+- **Drag and drop in the visual editor:** a dragged device stays under the pointer. In 1.8.0 beta 1 it moved slower than the mouse wherever the preview was scaled down to fit. Dragging the Adaptive card's parts also keeps a block's own `visibility` conditions.
 
 - **Security card:** in a card taller than its list, such as in the Home layout, the doors and locks now share the height. They sat at the top with an empty block under them.
 

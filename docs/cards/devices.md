@@ -181,7 +181,7 @@ The card grows with its tiles. Beside the thermostat in the Home layout, both ar
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities | The devices. Empty: every light, switch, fan, cover, lock and player |
+| `entities` | list of entities | The devices. Empty: every light, switch, fan, cover, lock and player. [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `hide` | list of entities | Leaves these out of the list it finds by itself |
 | `style` | `compact` or `large` | `large`: tiles with a switch at the top right, readings, the name and a line under it. `compact` (the default): small tiles with a round button |
 | `columns` | number, 2 to 6 | Tiles per row |

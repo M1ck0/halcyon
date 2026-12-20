@@ -11,7 +11,7 @@ Start from a ready-made dashboard, copy an example, or build your own card by ca
 | [Build the Home layout](home-layout.md) | How do I make the dashboard from the readme, step by step, without YAML? |
 | [Dashboard options](dashboard-options.md) | What can I set on a ready-made dashboard, in the form and in YAML? |
 | [Example layouts](example-layouts.md) | Is there a whole dashboard I can copy? Tablets, phones, a column per room, energy and cameras |
-| [The visual editor](visual-editor.md) | How do I change a card without YAML? |
+| [The visual editor](visual-editor.md) | How do I change a card without YAML, or drag its devices and parts into order? |
 | [Phones](phones.md) | How do I get tabs at the bottom and an app-like layout? |
 | [Wall tablets](wall-tablets.md) | How do I hide the sidebar and give a tablet its own look? |
 | [Simple mode](simple-mode.md) | How do I hide editing and settings for family and guests? |

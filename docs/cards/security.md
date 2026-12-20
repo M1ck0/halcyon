@@ -34,7 +34,7 @@ The card is as tall as its list, so every device shows. With a fixed height, suc
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `alarm` | entity (alarm_control_panel) | The alarm, with its arm buttons |
-| `entities` | list of entities | Locks, doors, windows, cameras or servers to watch |
+| `entities` | list of entities | Locks, doors, windows, cameras or servers to watch. [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `message` | text | Your own line of text |
 | `action` | entity (switch, input_boolean, light, script, scene, button, input_button, lock, camera) | The card's one button: what it switches or runs |
 

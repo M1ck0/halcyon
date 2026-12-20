@@ -438,6 +438,13 @@ test("Editor preview: an Adaptive card with the usual blocks sends the whole ord
   const want = [...before]; want.splice(to, 0, ...want.splice(from, 1));
   if (!same(got[0]?.order, want) || !before.includes("more")) fail(`moves ${show(got)}`);
 });
+test("Editor preview: a block of the Adaptive card keeps its visibility when the blocks are dragged", () => {
+  const when = { part: "modes", visibility: [{ condition: "state", entity: "climate.living_room", state: "heat" }] };
+  const el = card("adaptive", { ...BLOCKS, sections: ["head", "target", when] }); el.setAttribute("hx-pick", "");
+  const [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves();
+  pointer(modes, "pointerdown", centre(modes)); pointer(window, "pointermove", centre(head)); pointer(window, "pointerup", centre(head)); stop();
+  if (!same(got[0]?.order, [when, "head", "target"])) fail(`moves ${show(got)}`);
+});
 test("Editor preview: Escape, or a drop on its own place, leaves the Adaptive card's parts alone", () => {
   const el = card("adaptive", BLOCKS); el.setAttribute("hx-pick", "");
   const [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves();
