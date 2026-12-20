@@ -171,7 +171,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-network-card` | [Network card](../cards/network.md#all-options) |
 | `halcyon-vacuum-card` | [Vacuum card](../cards/vacuum.md#all-options) |
 | `halcyon-adaptive-card` | [All Adaptive card options](../adaptive-card/options.md) |
-| Any card: `color`, `look`, `css`, `popups`, `more_info`, lists of entities | [Options every card shares](../cards/shared-options.md) |
+| Any card: `color`, `look`, `css`, `popups`, `more_info`, lists of entities, `visibility` on an item | [Options every card shares](../cards/shared-options.md) |
 | `look`, key by key | [Style one card](../themes/card-style.md#all-options) |
 | How a value reads: `format`, `precision`, `unit`, `states` | [Readings](../cards/readings.md) |
 | Default sizes in a sections view | [Card sizes](../cards/shared-options.md#card-sizes) |
@@ -280,6 +280,7 @@ These are easy to get wrong. Each was checked against the code of 1.7.0.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.
+- **To show an item only sometimes, use `visibility:` on the item,** with Home Assistant's own conditions, not a conditional card around a copy of the card. The Devices card's `when` on a reading (`data`) is something else: it means on or off. See [Show an item only sometimes](../cards/shared-options.md#show-an-item-only-sometimes).
 - **An Adaptive alert with one `entity` needs a rule.** Without `state`, `above` or `below` it never shows.
 - **`halcyon-control-card` is the Adaptive card's old name.** It still works, but write `halcyon-adaptive-card` in anything new.
 - **The themes only style things while a Halcyon theme is selected.** With another theme, Home Assistant looks stock and the cards still work, in a plainer look. If a screenshot looks wrong, check which theme the person has picked.

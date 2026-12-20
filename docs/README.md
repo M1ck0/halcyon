@@ -22,6 +22,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
 | Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
+| Show a button or a device only sometimes, such as Group only while a speaker plays alone | [Show an item only sometimes](cards/shared-options.md#show-an-item-only-sometimes) |
 | Do something else when I hold a tile | [Hold a tile](cards/devices.md#hold-a-tile) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |

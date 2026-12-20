@@ -14,7 +14,7 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 
 - [All docs](docs/README.md): every section, and where to go for what
 - [Cards](docs/cards/README.md): all 20 cards. Each has its own page, `docs/cards/<name>.md` for `custom:halcyon-<name>-card`, with an example and every option
-- [Options every card shares](docs/cards/shared-options.md): colours, look, css, pop-ups, lists of entities and default sizes
+- [Options every card shares](docs/cards/shared-options.md): colours, look, css, pop-ups, lists of entities, items shown only sometimes (visibility) and default sizes
 - [The Adaptive card](docs/adaptive-card/README.md): a panel for any device, [why each entity lands where it does](docs/adaptive-card/entities.md), [blocks](docs/adaptive-card/blocks.md) and [every option](docs/adaptive-card/options.md)
 - [Adaptive card examples](docs/adaptive-card/examples/README.md): twelve finished cards with their YAML
 - [Example layouts](docs/dashboards/example-layouts.md): four complete dashboards to copy, with what each needs

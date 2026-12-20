@@ -48,6 +48,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
+| Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
 | Fix something | [Help](docs/help/README.md) |
 | Build a dashboard with an AI agent | [For AI agents](docs/ai-agents/README.md) |
 
