@@ -1452,7 +1452,8 @@
       if (!(t in this._ts) && this._h?.connection) {
         this._ts[t] = this._h.connection.subscribeMessage((r) => {
           if (r?.result === undefined) return;
-          const was = this._tv[t] ?? TPL.get(t) ?? "", now = this._tv[t] = String(r.result).trim(); TPL.set(t, now);
+          // a template that answers with objects (a list of rows, say) is kept as JSON, not "[object Object]"
+          const was = this._tv[t] ?? TPL.get(t) ?? "", v = r.result, now = this._tv[t] = (v && typeof v === "object" && (!Array.isArray(v) || v.some((x) => x && typeof x === "object")) ? JSON.stringify(v) : String(v)).trim(); TPL.set(t, now);
           if (now !== was) this._redrawSoon();
         }, { type: "render_template", template: t });
         this._ts[t].catch(() => {});
@@ -8498,12 +8499,14 @@
       const p = (this._c.pieces || [])[i], el = this.shadowRoot.querySelector(`[data-field="${i}"]`); if (!p || !el || this._studio) return;
       const d = String(p.entity || "").split(".")[0], s = this._s(p.entity); if (!s || !CV_FIELD.includes(d)) return;
       const raw = el.value; delete this._draft?.[i];
-      if (d === "input_text" || d === "text") this._call(`${d}.set_value`, { entity_id: p.entity, value: raw });
+      let done;
+      if (d === "input_text" || d === "text") done = this._call(`${d}.set_value`, { entity_id: p.entity, value: raw });
       else { if (raw.trim() === "" || !Number.isFinite(Number(raw))) { this._paint(); return; }
         const a = s.attributes || {}, x = Math.min(num(a.max, Infinity), Math.max(num(a.min, -Infinity), Number(raw)));
-        this._call(`${d}.set_value`, { entity_id: p.entity, value: x }); }
+        done = this._call(`${d}.set_value`, { entity_id: p.entity, value: x }); }
       if (p.clear) el.value = "";
-      if (isObj(p.enter_action)) this._hassAction({ ...p.enter_action, entity: p.enter_action.entity || p.entity });
+      // the action runs once the value is set, so a script it starts reads the new value
+      if (isObj(p.enter_action)) Promise.resolve(done).then(() => this._hassAction({ ...p.enter_action, entity: p.enter_action.entity || p.entity }), () => {});
     }
     // a list: rows from items, a template (a line each), or an entity's attribute that holds a list
     _listBox(p) {
@@ -8690,7 +8693,9 @@
       const a = this.shadowRoot?.activeElement, f = a?.dataset?.field, at = f != null ? [a.selectionStart, a.selectionEnd] : null;
       super._paint();
       const r = this.shadowRoot; if (!r) return;
-      if (f != null) { const el = r.querySelector(`[data-field="${f}"]`); if (el && r.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...at); } catch { /* a number box has no caret to set */ } } }
+      // (a new ha-card shows its contents a moment later, and only what shows can take the focus)
+      if (f != null) { const back = () => { const el = r.querySelector(`[data-field="${f}"]`); if (el && r.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...at); } catch { /* a number box has no caret to set */ } } };
+        back(); Promise.resolve(r.querySelector("ha-card")?.updateComplete).then(back); }
       this._mount();
     }
     // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
