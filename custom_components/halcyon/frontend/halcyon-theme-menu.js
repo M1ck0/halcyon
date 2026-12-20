@@ -238,6 +238,8 @@ customElements.whenDefined("hui-root").then(() => {
     // so the menu steps aside when another menu is there to change yours
     // (in simple mode it stays, since only this menu can turn that off)
     if (other && simple() === "off" && (!theme.startsWith("Halcyon ") || window.__halcyonOwnTheme?.())) { m?.remove(); return; }
+    // Only Halcyon's own dashboards get the button (halcyon-ui.js decides; with it off, every dashboard does)
+    if (window.__halcyonOwn?.(this) === false) { m?.remove(); return; }
     if (!m) { m = document.createElement("halcyon-theme-menu"); box.prepend(m); }
     m.hass = this.hass;
     // While editing, the header holds Done and the edit tools: always show those

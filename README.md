@@ -21,7 +21,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.
 - **[Home Assistant's own pages](docs/themes/home-assistant-pages.md)** in the same style: the sidebar, Settings, History, dialogs and menus.
-- **A theme menu** in every dashboard's header. Each person picks their own style, and it follows them to every device.
+- **A theme menu** in the header of Halcyon's own dashboards (every dashboard, if you turn on **Style every dashboard**). Each person picks their own style, and it follows them to every device.
 - **[Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)**: tabs at the bottom, an app-like layout, and kiosk mode.
 
 There's nothing else to install. You don't need card-mod or other custom cards, and you don't edit `configuration.yaml`. The themes and the restyled pages apply only while a Halcyon theme is selected. With any other theme, Home Assistant looks stock, and the cards still work.

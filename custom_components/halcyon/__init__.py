@@ -31,7 +31,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
 from .pihole import async_register as _pihole_ws
-from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
 from .slim import SLIM, slim_css, slim_js
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
@@ -73,6 +73,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
     looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
     ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
+    ui += "&scope=all" if entry.options.get(CONF_ALL_DASHBOARDS) else ""
+    for key, conf in (("yes", CONF_HALCYON_DASHBOARDS), ("no", CONF_PLAIN_DASHBOARDS)):
+        names = _dashboard_names(entry.options.get(conf, ""))
+        ui += f"&{key}=" + quote(",".join(names), safe="") if names else ""
     extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
     urls = [
         f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
@@ -114,6 +118,16 @@ async def _ws_texts(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     """The person's own texts for the cards, read from the config folder each time a page asks."""
     folder = Path(hass.config.path(*FOLDER))
     connection.send_result(msg["id"], await hass.async_add_executor_job(read_texts, folder, msg["language"]))
+
+
+def _dashboard_names(text: str) -> list[str]:
+    """Dashboard addresses from "wall, /energy/0, halcyon-home" -> ["wall", "energy", "halcyon-home"]."""
+    out: list[str] = []
+    for part in str(text or "").replace("\n", ",").split(","):
+        name = part.strip().strip("/").split("/")[0]
+        if name and all(c.isalnum() or c in "-_" for c in name) and name not in out:
+            out.append(name)
+    return out
 
 
 def _dashboard_themes(text: str) -> dict[str, str]:

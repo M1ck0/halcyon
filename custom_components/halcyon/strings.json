@@ -18,12 +18,18 @@
         "data": {
           "popups_everywhere": "Use Halcyon pop-ups everywhere",
           "dashboard_themes": "Dashboards with a theme of their own",
-          "restyle_pages": "Style Home Assistant's own pages"
+          "restyle_pages": "Style Home Assistant's own pages",
+          "style_all_dashboards": "Style every dashboard",
+          "halcyon_dashboards": "Dashboards that always get Halcyon's header",
+          "plain_dashboards": "Dashboards that never get Halcyon's header"
         },
         "data_description": {
           "popups_everywhere": "Every card opens the Halcyon pop-up instead of Home Assistant's. Home Assistant's own pop-up stays one tap away, under All settings at the end of each pop-up.",
           "dashboard_themes": "Each as address=theme, separated by commas, such as halcyon-home=Halcyon Glass. That dashboard always shows in that theme, in light or dark as the person chose, while every other page keeps the person's own theme. Use match (halcyon-home=match) to follow each person's style instead: their Halcyon theme, or the Halcyon theme with the same style name as a theme from another set.",
-          "restyle_pages": "Turn off if a Home Assistant update makes a page look broken. It is off for everyone, until you turn it on again. The themes and cards stay, but the bottom bar on phones, kiosk mode, dashboards with a theme of their own and some of each style's details stop too."
+          "restyle_pages": "Turn off if a Home Assistant update makes a page look broken. It is off for everyone, until you turn it on again. The themes and cards stay, but the bottom bar on phones, kiosk mode, dashboards with a theme of their own and some of each style's details stop too.",
+          "style_all_dashboards": "Off (the default): Halcyon's header, with its pill bar of views and round buttons, and its theme menu button show only on Halcyon's own dashboards, meaning those with a halcyon: key, a Halcyon dashboard strategy or a Halcyon card in their configuration. Any other dashboard keeps Home Assistant's own header. Turn on to give every dashboard Halcyon's header and theme menu.",
+          "halcyon_dashboards": "Dashboard addresses separated by commas, such as wall, energy-tablet. The address is the part after the first / when the dashboard is open. These always get Halcyon's header and theme menu, whatever their configuration holds.",
+          "plain_dashboards": "Dashboard addresses separated by commas. These never get Halcyon's header and theme menu, even if they hold Halcyon cards or Style every dashboard is on."
         }
       }
     }
