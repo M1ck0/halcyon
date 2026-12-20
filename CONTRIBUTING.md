@@ -47,6 +47,7 @@ Outside it:
 
 - `tests/check_files.py` checks the theme file and the style sheet, `tests/test_themes.py` tests short themes, and `tests/install_test.py` installs Halcyon into a real Home Assistant.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
+- `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
 
@@ -95,13 +96,19 @@ Short themes:
 python3 tests/test_themes.py
 ```
 
+What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to install; set `CHROME` to the browser's path if it isn't found). A word after it runs only the tests with that word in their name, such as `remote`:
+
+```bash
+node tests/test_cards.mjs
+```
+
 The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the **All options** table on [the card's page](docs/cards/README.md) (for the Adaptive card, [its options page](docs/adaptive-card/options.md)):
 
 ```bash
 python3 tests/check_docs.py
 ```
 
-The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable and beta for every pull request, so running it yourself is optional. A failure on beta shows as a warning on a pull request and doesn't block it; the weekly run on Monday fails instead. The steps are in the `install` job of `.github/workflows/validate.yml`.
+The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable, beta and 2026.6 (the oldest release Halcyon supports) for every pull request, so running it yourself is optional. A failure on beta shows as a warning on a pull request and doesn't block it; the weekly run on Monday fails instead. The steps are in the `install` job of `.github/workflows/validate.yml`.
 
 ## House rules
 
@@ -127,7 +134,8 @@ All in `frontend/halcyon-cards.js`:
 5. If a tap on a kind of device should open it in the pop-up, an entry in `POPUP_CARD`.
 6. A page in `docs/cards`, named after the tag (`weather.md` for `halcyon-weather-card`), from the [card page template](#how-the-docs-are-organised), and a picture of it in `docs/screenshots/card-<name>.webp`. The card's **documentation** link in Home Assistant goes to that page by itself.
 7. A row in the table in [Cards](docs/cards/README.md), a row in [Card sizes](docs/cards/shared-options.md#card-sizes), and a link in the README. The card count is in the README, `docs/cards/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
-8. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen.
+8. Its taps in `tests/browser/taps.js`: a test for each thing a tap should do, and a line in `SWEEP`, which taps every button on the card.
+9. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen.
 
 ### An Adaptive card block, or a new kind of device
 
@@ -208,7 +216,7 @@ If a page has to move, leave a short page at the old address that says where eve
 `main` is protected: nobody pushes to it directly, and nobody force-pushes it.
 
 1. Fork the repository, or make a branch if you have access, and keep one change per pull request.
-2. Run the checks above.
+2. Run the checks above. If you fix what a tap does, add a test that fails without your fix.
 3. Open the pull request against `main`. Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
 4. All five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`.
 

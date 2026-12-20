@@ -36,7 +36,7 @@ These are the barriers we know about. If one of them stops you, open an issue an
 
 ## Where it should work
 
-Halcyon runs inside Home Assistant 2026.12 or newer. It's meant to work in:
+Halcyon runs inside Home Assistant 2026.6 or newer. It's meant to work in:
 
 - **Browsers:** current versions of Chrome, Edge, Firefox and Safari, on a computer, tablet or phone.
 - **The Home Assistant apps** for iOS and Android.
