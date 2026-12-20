@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Energy card in your own language.** The range buttons, the change since last week, the cost line and the notices for a meter without history come from the language table now, so a file in `halcyon/translations` can change them.
+
 ### Fixed
 
 - **Date and time fields in pop-ups and forms** (such as an `input_datetime`, "Fasting started"): the hour, minute and AM/PM tiles overlapped, a stray underline showed under the colon and the AM/PM tile was cut off. The date and the time are now one even row of tiles, 56 px tall, in every theme, light and dark. On a phone the time takes its own full-width row under the date.

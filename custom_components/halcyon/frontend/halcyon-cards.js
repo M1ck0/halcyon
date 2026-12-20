@@ -305,6 +305,19 @@
     "alarm.arming": "Arming",
     "alarm.pending": "Pending",
     "alarm.triggered": "Triggered",
+    // Energy card: the range buttons, the change since last week, the cost and the notices
+    "energy.day": "Day",
+    "energy.week": "Week",
+    "energy.today": "Today",
+    "energy.last_7": "Last 7 days",
+    "energy.vs_last_week": "{p}% vs last week",
+    "energy.since": "Since {day}",
+    "energy.now": "now",
+    "energy.cost_today": "{a} today · {b} this month",
+    "energy.cost_week": "{a} this week · {b} this month",
+    "energy.no_use": "No use recorded yet. Home Assistant adds up the meter once an hour, so the first bar shows after the next full hour.",
+    "energy.no_history": "Home Assistant keeps no history for {name}. Pick a meter in kWh that only counts up, such as one from your energy settings.",
+    "energy.these_devices": "these devices",
     // Energy card: how clean the grid's power is, on the card and in its pop-up. {v} is a weight with its unit, such as 640 g
     "carbon.title": "Grid carbon",
     "carbon.about": "CO₂ for each kWh from the grid",
@@ -3348,24 +3361,24 @@
       const empty = st && !Number.isFinite(first);
       if (empty) {
         const meter = (id) => ["total", "total_increasing"].includes(this._s(id)?.attributes.state_class);
-        const label = main ? this._s(main)?.attributes.friendly_name || main : "these devices";
-        bars = `<div class="nodata muted">${ids1.every(meter) ? "No use recorded yet. Home Assistant adds up the meter once an hour, so the first bar shows after the next full hour."
-          : `Home Assistant keeps no history for ${esc(label)}. Pick a meter in kWh that only counts up, such as one from your energy settings.`}</div>`;
+        const label = main ? this._s(main)?.attributes.friendly_name || main : say("energy.these_devices");
+        bars = `<div class="nodata muted">${ids1.every(meter) ? esc(say("energy.no_use")) : esc(say("energy.no_history", { name: label }))}</div>`;
       }
       const p = this._s(this._c.power), w = num(p?.state);
       const delta = range !== "day" && prev > 0.05 ? Math.round(((total - prev) / prev) * 100) : null;
-      const chip = range === "day" ? "Today" : delta != null ? `${delta > 0 ? "+" : ""}${delta}% vs last week`
-        : Number.isFinite(first) && first > since ? `Since ${new Date(first).toLocaleDateString(lang, { weekday: "short" })}` : "Last 7 days";
-      const chips = [chip, p && Number.isFinite(w) ? `<i></i>${w >= 1000 ? fmt(w / 1000, 2) + " kW" : fmt(w, 0) + " W"} now` : ""].filter(Boolean);
+      const chip = range === "day" ? esc(say("energy.today")) : delta != null ? esc(say("energy.vs_last_week", { p: `${delta > 0 ? "+" : ""}${delta}` }))
+        : Number.isFinite(first) && first > since ? esc(say("energy.since", { day: new Date(first).toLocaleDateString(lang, { weekday: "short" }) })) : esc(say("energy.last_7"));
+      const chips = [chip, p && Number.isFinite(w) ? `<i></i>${w >= 1000 ? fmt(w / 1000, 2) + " kW" : fmt(w, 0) + " W"} ${esc(say("energy.now"))}` : ""].filter(Boolean);
       // cost: your cost sensors (cost: { today, week, month }) when given, else the kWh times one price
       let cost = "";
       const C = this._c.cost || {}, money = this._money(lang), cv = (id) => num(this._s(id)?.state);
+      const dayRange = range === "day";
       if (C.today || C.week || C.month) {
-        const a = range === "day" ? cv(C.today) : cv(C.week), b = cv(C.month);
-        cost = `<div class="cost muted">${esc(money(a))} ${range === "day" ? "today" : "this week"} · ${esc(money(b))} this month</div>`;
+        const a = dayRange ? cv(C.today) : cv(C.week), b = cv(C.month);
+        cost = `<div class="cost muted">${esc(say(dayRange ? "energy.cost_today" : "energy.cost_week", { a: money(a), b: money(b) }))}</div>`;
       } else if (num(this._c.price) > 0) {
         const pr = num(this._c.price);
-        cost = `<div class="cost muted">${esc(money(total * pr))} ${range === "day" ? "today" : "this week"} · ${esc(money(this._kwh("day", month.getTime()) * pr))} this month</div>`;
+        cost = `<div class="cost muted">${esc(say(dayRange ? "energy.cost_today" : "energy.cost_week", { a: money(total * pr), b: money(this._kwh("day", month.getTime()) * pr) }))}</div>`;
       }
       // the biggest users (top, 4 when not given); a device with list: false counts in the total but is not listed (standby)
       const all = this._devs().map((d) => ({ ...d, v: range === "day" ? this._kwh("hour", since, Infinity, d.id) : this._kwh("day", since, Infinity, d.id) }));
@@ -3373,7 +3386,7 @@
       const uSum = Math.max(total, devs.reduce((a, d) => a + d.v, 0), 0.0001);
       const users = devs.length ? `<div class="eu">${devs.map((x, i) => `<button class="u" data-act="more" data-e="${esc(x.id)}"><i style="background:${E_COLORS[i % E_COLORS.length]}"></i><span>${esc(x.name)}</span><b>${fmt(x.v, x.v < 10 ? 2 : 1)} kWh</b><em>${fmt(Math.min(100, x.v / uSum * 100), 0)}%</em></button>`).join("")}</div>` : "";
       return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || "Energy")}</button>
-          <div class="seg">${[["day", "Day"], ["week", "Week"]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${l}</button>`).join("")}</div></div>
+          <div class="seg">${[["day", say("energy.day")], ["week", say("energy.week")]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${esc(l)}</button>`).join("")}</div></div>
         <div class="kwh"><b class="disp">${st && !empty ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
         ${cost}${this._co2Row()}${bars}${users}</div>`;
     }
