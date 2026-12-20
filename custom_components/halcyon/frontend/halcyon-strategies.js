@@ -17,7 +17,7 @@
     window.addEventListener("halcyon-strategies", on);
   });
   const standIn = (type) => class extends HTMLElement {
-    static getConfigElement() { return document.createElement("halcyon-strategy-editor"); }
+    static async getConfigElement() { return (await real(type)).getConfigElement(); }
     static async generate(config, hass) { return (await real(type)).generate(config, hass); }
   };
   for (const type of ["halcyon", "halcyon-home"]) {

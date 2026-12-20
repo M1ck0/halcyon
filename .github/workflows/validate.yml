@@ -45,6 +45,12 @@ jobs:
           python3 tests/check_files.py
       - name: Short themes
         run: python3 tests/test_themes.py
+      - name: The smaller copies browsers get
+        run: |
+          python3 tests/test_slim.py "${RUNNER_TEMP}/slim"
+          for f in "${RUNNER_TEMP}"/slim/*.js; do
+            cp "$f" "${f%.js}.mjs" && node --check "${f%.js}.mjs" && echo "ok $f"
+          done
       - name: Words and languages
         run: |
           python3 tests/check_languages.py
@@ -52,7 +58,10 @@ jobs:
           node tests/test_languages.mjs
       - name: Taps on the cards call the right services
         # draws the cards in the runner's own Chrome, in a made-up home
-        run: node tests/test_cards.mjs
+        # once from the files here and once from the smaller copies browsers get
+        run: |
+          node tests/test_cards.mjs
+          HALCYON_FRONTEND="${RUNNER_TEMP}/slim" node tests/test_cards.mjs
       - name: What a camera says when it fails
         run: node tests/camera_states.mjs
       - name: Energy tips rules

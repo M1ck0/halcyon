@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 import gzip
 import hashlib
+import io
 import logging
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,8 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
 from .pihole import async_register as _pihole_ws
-from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .slim import SLIM, slim_css, slim_js
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
 from .themes import EXTENDS, extend as _extend
@@ -71,6 +73,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     popups = "&popups=all" if entry.options.get(CONF_POPUPS) else ""
     looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
     ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
+    ui += "&scope=all" if entry.options.get(CONF_ALL_DASHBOARDS) else ""
+    for key, conf in (("yes", CONF_HALCYON_DASHBOARDS), ("no", CONF_PLAIN_DASHBOARDS)):
+        names = _dashboard_names(entry.options.get(conf, ""))
+        ui += f"&{key}=" + quote(",".join(names), safe="") if names else ""
     extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
     urls = [
         f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
@@ -114,6 +120,16 @@ async def _ws_texts(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], await hass.async_add_executor_job(read_texts, folder, msg["language"]))
 
 
+def _dashboard_names(text: str) -> list[str]:
+    """Dashboard addresses from "wall, /energy/0, halcyon-home" -> ["wall", "energy", "halcyon-home"]."""
+    out: list[str] = []
+    for part in str(text or "").replace("\n", ",").split(","):
+        name = part.strip().strip("/").split("/")[0]
+        if name and all(c.isalnum() or c in "-_" for c in name) and name not in out:
+            out.append(name)
+    return out
+
+
 def _dashboard_themes(text: str) -> dict[str, str]:
     """Dashboards with a theme of their own: "halcyon-home=Halcyon Glass, /wall/0 = Halcyon Night" gives
     {"halcyon-home": "Halcyon Glass", "wall": "Halcyon Night"}. Commas and = can't be in a theme name here."""
@@ -127,30 +143,47 @@ def _dashboard_themes(text: str) -> dict[str, str]:
 
 
 def _compress(folder: Path) -> dict[str, str]:
-    """Keep a gzip copy next to each script, and return a short hash of each script's contents by file name.
+    """Keep a small gzip copy next to each script and the style sheet, and return a short hash of each file by name.
 
-    Home Assistant sends the gzip copy to browsers that accept gzip; the cards file goes from about 235 KB to 63 KB.
-    Contents are compared, not dates (an update can unpack files with old dates), and a copy is written only when it
-    differs. If the folder cannot be written, the files are sent as they are. The style sheet is left out: it can be
-    edited without a reload, and a stale copy would hide the edit.
+    Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comment lines and
+    indentation (slim.py), so the cards file goes from about 910 KB to 225 KB on its way to the browser.
+    Each copy carries a mark with the hash of the file it was made from, and is made again only when that differs:
+    contents are compared, not dates, as an update can unpack files with old dates. If the folder cannot be written,
+    the files are sent as they are.
     """
     hashes: dict[str, str] = {}
-    for src in folder.glob("*.js"):
+    for src in sorted([*folder.glob("*.js"), *folder.glob("*.css")]):
         if src.name.startswith("."):  # hidden files, such as the ._ copies macOS leaves next to files
             continue
         dst = src.with_name(src.name + ".gz")
         try:
             raw = src.read_bytes()
-            hashes[src.name] = hashlib.sha256(raw).hexdigest()[:8]
-            data = gzip.compress(raw, 9, mtime=0)
-            if dst.exists() and dst.read_bytes() == data:
+            full = hashlib.sha256(raw).hexdigest()
+            hashes[src.name] = full[:8]
+            mark = f"halcyon-{SLIM}-{full}"
+            if dst.exists() and _mark(dst) == mark:
                 continue
+            slim = (slim_css if src.suffix == ".css" else slim_js)(raw.decode("utf-8")).encode("utf-8")
+            data = io.BytesIO()
+            with gzip.GzipFile(filename=mark, mode="wb", compresslevel=9, fileobj=data, mtime=0) as file:
+                file.write(slim)
             tmp = dst.with_name(dst.name + ".tmp")
-            tmp.write_bytes(data)
+            tmp.write_bytes(data.getvalue())
             tmp.replace(dst)
         except OSError:
             _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
+    # the cards load the editor at their own ?v=, so a change to either gives both a new address
+    if "halcyon-cards.js" in hashes and "halcyon-editor.js" in hashes:
+        both = hashes["halcyon-cards.js"] + hashes["halcyon-editor.js"]
+        hashes["halcyon-cards.js"] = hashlib.sha256(both.encode()).hexdigest()[:8]
     return hashes
+
+
+def _mark(path: Path) -> str:
+    """The mark in a gzip copy: the name field of its header."""
+    with path.open("rb") as file:
+        head = file.read(200)
+    return head[10:].split(b"\0", 1)[0].decode("latin-1") if head[:2] == b"\x1f\x8b" and len(head) > 10 and head[3] & 8 else ""
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

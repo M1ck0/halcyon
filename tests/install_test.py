@@ -62,10 +62,14 @@ async def main():
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "fonts/figtree/figtree-latin.woff2"):
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
+                kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
+                if kind:
+                    check(f"sends the small copy of {path}", r.headers.get("Content-Encoding") == "gzip" and kind in r.content_type
+                          and len(body) < (Path(CFG) / "custom_components/halcyon/frontend" / path).stat().st_size, str(dict(r.headers)))
         async with s.get(f"http://127.0.0.1:{PORT}/", allow_redirects=False) as r:
             html = await r.text()
             check("start page patched", "halcyon_start" in html and "halcyon-start-bg" in html)
@@ -137,13 +141,13 @@ async def main():
     before = card_url()
     check("addresses carry the version and a hash", f"?v={VERSION}-" in before, before)
     src = Path(CFG) / "custom_components/halcyon/frontend/halcyon-theme-menu.js"
-    src.write_text(src.read_text() + "\n// edited by the install test\n")
+    src.write_text(src.read_text() + "\nwindow.__halcyonInstallTest = 1;\n")
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     after = card_url()
     check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
-    check("an edit refreshes the gzip copy after a reload", gz.endswith("// edited by the install test\n"))
+    check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
 
     await hass.async_stop()
     failed = [k for k, v in results.items() if not v]
