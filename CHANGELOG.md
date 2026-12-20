@@ -2,7 +2,7 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.8.0 (2026-12-20)
 
 ### Added
 
@@ -56,8 +56,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Welcome card on a phone:** `phone_media: true` shows a row for each player that plays, instead of the large player or nothing. It works with `phone_now` too. See [A short list of what's playing on a phone](docs/cards/welcome.md#a-short-list-of-whats-playing-on-a-phone).
 
 ### Fixed
-
-- **Drag and drop in the visual editor:** a dragged device stays under the pointer. In 1.8.0 beta 1 it moved slower than the mouse wherever the preview was scaled down to fit. Dragging the Adaptive card's parts also keeps a block's own `visibility` conditions.
 
 - **Security card:** in a card taller than its list, such as in the Home layout, the doors and locks now share the height. They sat at the top with an empty block under them.
 
