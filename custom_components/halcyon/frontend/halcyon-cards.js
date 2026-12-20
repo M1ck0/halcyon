@@ -8659,6 +8659,8 @@
   const CV_FONTS = { rounded: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif", serif: "ui-serif, Georgia, 'Times New Roman', serif", mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
     narrow: "'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif", hand: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" };
   const CV_FOCUS = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"];
+  // how a colour mixes into a background picture (CSS blend modes), with plain names
+  const CV_MIX = [["multiply", "Darker"], ["screen", "Lighter"], ["overlay", "Rich"], ["soft-light", "Soft"], ["luminosity", "Coloured"]];
   const CV_SIZE = { s: 0.72, m: 0.86, l: 1, xl: 1.3 };
   // what a slider moves, by the kind of device: [value now, min, max, step, service, data for a value]
   const cvSlide = (s) => {
@@ -8755,12 +8757,21 @@
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
       const css = `.cv { --cols:${cols}; --row:${row}px; } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph} }`}`;
       const off = (p) => !this._ok(p);
-      const bg = cvColor(c.background), acc = cvColor(c.accent);
-      const style = (bg ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};` : "");
+      const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
+      // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
+      const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
+      const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
+        : (mixed ? `ha-card { background:color-mix(in srgb, ${bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))"} ${100 - clear}%, transparent); -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
+          + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
+      const style = (bg && !mixed ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};` : "");
       // a picture set as the card's background lies under everything, across the whole card
       const bgp = all.find((p) => p?.type === "picture" && p.card_background && this._ok(p)), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
-      const back = bgs ? `<div class="cbg">${this._img(bgp, bgs, "")}</div>` : "";
-      return `<style>${css}</style><div class="cv${c.background === "none" ? " bare" : ""}${back ? " hasbg" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if ((hide || (p?.type === "picture" && p.card_background)) && !studio) return "";
+      // it can fade into the card, be fainter, and take a colour that mixes with it
+      const to = ({ bottom: "to bottom", top: "to top", left: "to left", right: "to right" })[bgp?.fade], tint = bgp && cvColor(bgp.tint);
+      const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
+      const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
+      const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, mix, op: bgp.opacity }, bgs, "")}</div>` : "";
+      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if ((hide || (p?.type === "picture" && p.card_background)) && !studio) return "";
           try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">This piece could not be drawn: ${esc(err?.message || err)}</span></div>`; } }).join("")}
         ${!all.length ? `<div class="none muted">${studio ? "Drag something here from the left" : "Open the editor to add pieces"}</div>` : ""}</div>`;
     }
@@ -8771,7 +8782,7 @@
       const st = [`--k:${k}`, col ? (["button", "slider"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}` : `color:${col}`) : "",
         bgc ? `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
-        rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
+        rad != null ? `border-radius:${rad}px` : "", op != null && !(t === "picture" && p.card_background) ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
         bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
@@ -8808,7 +8819,7 @@
       }
       else if (t === "picture") {
         const src = p.image || s?.attributes?.entity_picture || "";
-        body = src ? (p.card_background && !this._studio ? "" : `${this._img(p, src, name)}${p.card_background ? `<span class="bgtag">Card background</span>` : ""}`) : `<span class="muted pic"><ha-icon icon="mdi:image-outline"></ha-icon><small>Pick a picture on the right</small></span>`;
+        body = src ? (p.card_background ? (this._studio ? `<span class="bgtag"><ha-icon icon="mdi:image-area"></ha-icon>Card background</span>` : "") : this._img(p, src, name)) : `<span class="muted pic"><ha-icon icon="mdi:image-outline"></ha-icon><small>Pick a picture on the right</small></span>`;
       }
       else if (t === "clock") {
         const d = new Date(), time = d.toLocaleTimeString(this._h?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit", ...(p.hours24 != null ? { hour12: !p.hours24 } : {}) }), date = d.toLocaleDateString(this._h?.locale?.language || undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -8822,7 +8833,7 @@
     _img(p, src, alt) {
       const z = Math.min(400, Math.max(100, num(p.zoom, 100))), f = [p.blur ? `blur(${Math.min(30, num(p.blur, 0))}px)` : "", p.gray ? "grayscale(1)" : "", p.dim ? `brightness(${1 - Math.min(90, num(p.dim, 0)) / 100})` : ""].filter(Boolean).join(" ");
       const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || "cover", pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
-      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}">`;
+      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}">`;
     }
     _act(act, el) {
       if (act !== "piece" || this._studio) return;
@@ -8914,7 +8925,7 @@
     .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
     /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
     .cv.hasbg .pc:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .38); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
-    .k-picture { overflow:hidden; } .bgtag { position:absolute; left:8px; top:8px; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; background:rgb(0 0 0 / .55); color:#fff; }
+    .k-picture { overflow:hidden; } .bgtag { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:6px; text-align:center; font-size:12px; font-weight:700; border-radius:inherit; border:2px dashed rgb(255 255 255 / .7); background:rgb(0 0 0 / .35); color:#fff; --mdc-icon-size:18px; overflow:hidden; }
     .pic { flex-direction:column; gap:4px; } .pic small { font-size:12px; }
     .pc[style*="--w:"] :is(.tx, .rd .v, .ck .v, .bt b) { font-weight:var(--w) !important; }
     .rd .v .ri { display:inline-grid; vertical-align:middle; margin-right:.15em; --mdc-icon-size:.7em; opacity:.85; } .rd .v .ri ha-state-icon { --mdc-icon-size:.7em; }
@@ -9069,9 +9080,17 @@
     .grp { border-top:1px solid var(--halcyon-line, var(--divider-color, #e2e6ec)); padding:4px 0 2px; } .grp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; padding:12px 2px; --mdc-icon-size:18px; }
     .grp > summary::-webkit-details-marker { display:none; } .grp > summary::after { content:"›"; margin-left:auto; font-size:20px; transition:transform .15s; color:var(--halcyon-muted, var(--secondary-text-color)); } .grp[open] > summary::after { transform:rotate(90deg); }
     .grp > .f, .grp > .f:last-child { margin-bottom:14px; }
-    .rng { display:flex; align-items:center; gap:10px; } .rng input { flex:1; accent-color:var(--halcyon-accent, var(--primary-color)); } .rv { min-width:54px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; } .b.sm { min-height:32px; padding:0 10px; font-size:12.5px; }
-    .focus { display:grid; grid-template-columns:repeat(3, 34px); gap:4px; } .focus button { width:34px; height:28px; border-radius:6px; border:1px solid var(--halcyon-line, var(--divider-color, #d7dce4)); background:none; cursor:pointer; }
-    .focus button[aria-pressed="true"] { background:var(--halcyon-accent, var(--primary-color)); border-color:transparent; }
+    .props .seg { display:grid; grid-template-columns:repeat(auto-fit, minmax(66px, 1fr)); width:100%; box-sizing:border-box; border-radius:12px; padding:4px; gap:4px; }
+    .props .seg button { border-radius:9px; justify-content:center; text-align:center; min-height:36px; padding:4px 8px; font-size:13px; line-height:1.2; white-space:normal; }
+    .rng { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:10px; min-height:36px; }
+    .rng input { width:100%; margin:0; accent-color:var(--halcyon-accent, var(--primary-color)); } .rv { min-width:48px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .lnk { border:0; background:none; padding:6px 4px; font-size:13px; font-weight:600; color:var(--halcyon-accent, var(--primary-color)); cursor:pointer; } .lnk[hidden] { display:block; visibility:hidden; }
+    .focus { position:relative; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); width:132px; height:88px; border-radius:12px; overflow:hidden;
+      background:linear-gradient(160deg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 35%, transparent), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 8%, transparent));
+      box-shadow:inset 0 0 0 1px var(--halcyon-line, var(--divider-color, #d7dce4)); }
+    .focus button { border:0; background:none; cursor:pointer; display:grid; place-items:center; padding:0; }
+    .focus button::after { content:""; width:9px; height:9px; border-radius:50%; background:color-mix(in srgb, currentColor 35%, transparent); transition:transform .12s; }
+    .focus button:hover::after { transform:scale(1.4); } .focus button[aria-pressed="true"]::after { width:16px; height:16px; background:var(--halcyon-accent, var(--primary-color)); box-shadow:0 0 0 3px var(--ha-card-background, #fff); }
     .f > .b.up { display:flex; justify-content:center; box-sizing:border-box; font-size:14px; cursor:pointer; margin-bottom:8px; } .f > .row + .row, .f > input + small { margin-top:6px; }
     .pick { position:relative; } .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px;
       border:1px solid var(--halcyon-line, var(--divider-color, #d7dce4)); border-radius:10px; background:var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -9477,7 +9496,20 @@
         add(up ? this._h3("mdi:card-text-outline", "The whole pop-up") : this._h3("mdi:card-outline", "The whole card"));
         if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
           add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
-        add(this._field("Background", this._swatches(this._c.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), true)));
+        const wc = this._c, bare = wc.background === "none";
+        add(this._field("Background", this._swatches(bare && !up ? "" : wc.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), !!up)));
+        // how the card sits on the page (a pop-up has a window of its own, so it has none of this)
+        if (!up) {
+          const kind = bare ? "none" : wc.glass ? "glass" : wc.see_through != null ? "clear" : "", def = kind === "glass" ? 40 : 50;
+          add(this._field("Blend with the page behind", this._seg([["", "Solid"], ["clear", "See-through"], ["glass", "Frosted glass"], ["none", "No card at all"]], kind, (v) => this._edit((c) => {
+            delete c.glass; if (c.background === "none") delete c.background;
+            if (v === "clear" || v === "glass") c.see_through ??= v === "glass" ? 40 : 50; else delete c.see_through;
+            if (v === "glass") c.glass = "light"; if (v === "none") c.background = "none"; }))));
+          if (kind === "clear" || kind === "glass") { const rg = this._range(wc.see_through ?? def, 0, 95, 5, "%", "", (v) => this._edit((c) => { c.see_through = v; }, { panel: false, group: "clear" }), () => this._edit((c) => { c.see_through = def; }));
+            rg.lastChild.hidden = (wc.see_through ?? def) === def; add(this._field("How much shows through", rg)); }
+          if (kind === "glass") add(this._field("Frost", this._seg([["light", "Light"], ["strong", "Strong"]], wc.glass === "strong" ? "strong" : "light", (v) => this._edit((c) => { c.glass = v; }))));
+          if (kind !== "none") add(this._field("Outline and shadow", this._seg([["", "Theme's"], ["off", "None"]], wc.outline === false ? "off" : "", (v) => this._edit((c) => { if (v) c.outline = false; else delete c.outline; }))));
+        }
         add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
         add(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
         if (this._mode === "phone") add(this._field("Phone layout", Object.assign(document.createElement("div"), { innerHTML: `<button class="b" data-do="auto"><ha-icon icon="mdi:auto-fix"></ha-icon>Let the pieces stack by themselves</button>` })));
@@ -9535,6 +9567,12 @@
         look(F("Darken", R("dim", 0, 80, 5, "%", "None")));
         look(F("Blur", R("blur", 0, 20, 1, "px", "None")));
         look(F("Black and white", yesNo("gray", "Yes", "No")));
+        if (p.card_background) {
+          look(F("Fade into the card", S([["", "No"], ["bottom", "Downwards"], ["top", "Upwards"], ["right", "To the left"], ["left", "To the right"], ["edges", "At the edges"]], p.fade || "", (v) => set({ fade: v || undefined }))));
+          { const r = this._range(p.opacity ?? null, 10, 100, 5, "%", "Full", (v) => set({ opacity: v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined })); if (p.opacity == null) r.firstChild.value = 100; look(F("Strength of the picture", r)); }
+          look(F("Tint it with a colour", this._swatches(p.tint, (v) => set({ tint: v || undefined, blend: v ? p.blend || "multiply" : undefined }))));
+          if (p.tint) look(F("How the colour mixes in", S(CV_MIX, p.blend || "multiply", (v) => set({ blend: v }))));
+        }
       }
       if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
       if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
@@ -9546,7 +9584,7 @@
       const more = group("More looks", "mdi:tune-variant", false);
       more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
       more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
-      more(F("See-through", this._range(p.opacity == null ? null : 100 - p.opacity, 0, 90, 5, "%", "None", (v) => set({ opacity: 100 - v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined }))));
+      if (!(t === "picture" && p.card_background)) more(F("See-through", this._range(p.opacity == null ? null : 100 - p.opacity, 0, 90, 5, "%", "None", (v) => set({ opacity: 100 - v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined }))));
       more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
       if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
       more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
@@ -9565,11 +9603,11 @@
     }
     // a slider for a number, with its value beside it and a button back to the theme's own
     _range(now, min, max, step, unit, auto, on, clear) {
-      const w = document.createElement("div"); w.className = "row rng";
+      const w = document.createElement("div"); w.className = "rng";
       const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = now ?? (min < 0 ? 0 : min);
       const v = document.createElement("span"); v.className = "rv"; const show = () => { v.textContent = now == null ? auto : r.value + unit; }; show();
-      r.oninput = () => { now = +r.value; show(); on(+r.value); };
-      const b = document.createElement("button"); b.type = "button"; b.className = "b sm"; b.textContent = "Reset"; b.disabled = now == null; b.onclick = clear;
+      r.oninput = () => { now = +r.value; show(); b.hidden = false; on(+r.value); };
+      const b = document.createElement("button"); b.type = "button"; b.className = "lnk"; b.textContent = "Reset"; b.hidden = now == null; b.onclick = clear;
       w.append(r, v, b); return w;
     }
     // which part of a picture stays in view: nine spots, as on a phone's photo editor
@@ -9633,6 +9671,31 @@
       };
       return w;
     }
+    // a searchable list for long lists of choices: items are { v, n, sub, more }
+    _finder(items, now, empty, hint, icon, on) {
+      const w = document.createElement("div"); w.className = "pick";
+      const cur = document.createElement("button"); cur.type = "button"; cur.className = "cur";
+      const paint = () => { const x = items.find((y) => y.v === now);
+        cur.innerHTML = `<ha-icon icon="${x ? icon : "mdi:magnify"}"></ha-icon><span><b>${esc(x ? x.n : now || empty)}</b>${x ? `<small>${esc(x.sub)}</small>` : ""}</span><ha-icon icon="mdi:chevron-down"></ha-icon>`; };
+      paint(); w.append(cur);
+      cur.onclick = () => {
+        if (w.querySelector(".list")) { w.querySelector(".list").remove(); return; }
+        const box = document.createElement("div"); box.className = "list";
+        const q = document.createElement("input"); q.type = "search"; q.placeholder = hint; q.setAttribute("aria-label", hint);
+        const ul = document.createElement("div"); ul.className = "opts"; ul.setAttribute("role", "listbox");
+        const fill = () => {
+          const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = items.filter((x) => words.every((wd) => `${x.n} ${x.sub} ${x.more || ""}`.toLowerCase().includes(wd)));
+          // a name with the very words typed comes before one that only mentions them
+          const said = words.join(" "), has = (x) => (x.n.toLowerCase().includes(said) ? 0 : 1); hits.sort((x, y) => has(x) - has(y)); hits.length = Math.min(hits.length, 120);
+          ul.replaceChildren(...hits.map((x) => { const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(x.v === now));
+            b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span><b>${esc(x.n)}</b><small>${esc(x.sub)}</small></span>`;
+            b.onclick = () => { box.remove(); now = x.v; paint(); on(x.v); }; return b; }),
+            ...(hits.length ? [] : [Object.assign(document.createElement("p"), { className: "nil", textContent: "Nothing found. Try another word." })]));
+        };
+        q.oninput = fill; fill(); box.append(q, ul); w.append(box); q.focus();
+      };
+      return w;
+    }
     _icon(now, on) {
       const w = document.createElement("div"); w.className = "row icon";
       const prev = document.createElement("ha-icon"); prev.icon = now || "mdi:shape-outline"; prev.setAttribute("icon", now || "mdi:shape-outline");
@@ -9670,10 +9733,10 @@
       if (now === "perform-action") {
         // every action Home Assistant has, the device's own kind first; it works on the piece's device
         const sv = this._h?.services || {}, d = String(p.entity || "").split(".")[0], cur = a?.perform_action || a?.service || "";
-        const sel = document.createElement("select"); sel.append(new Option("Pick what to do", "", false, !cur));
-        for (const dom of Object.keys(sv).sort((x, y) => (y === d) - (x === d) || x.localeCompare(y))) { const g = document.createElement("optgroup"); g.label = word(dom);
-          for (const [k, v] of Object.entries(sv[dom])) g.append(new Option(v?.name || word(k), `${dom}.${k}`, false, `${dom}.${k}` === cur)); sel.append(g); }
-        sel.onchange = () => set({ tap_action: { action: "perform-action", perform_action: sel.value, ...(p.entity ? { target: { entity_id: p.entity } } : {}) } });
+        const items = Object.keys(sv).sort((x, y) => (y === d) - (x === d) || x.localeCompare(y))
+          .flatMap((dom) => Object.entries(sv[dom]).map(([k, v]) => ({ v: `${dom}.${k}`, n: v?.name || word(k), sub: word(dom), more: `${dom} ${k} ${v?.description || ""}` })));
+        const sel = this._finder(items, cur, "Pick what to do", "Search, such as turn on or temperature", "mdi:play-circle-outline",
+          (v) => set({ tap_action: { action: "perform-action", perform_action: v, ...(p.entity ? { target: { entity_id: p.entity } } : {}) } }));
         f.append(sel, Object.assign(document.createElement("small"), { textContent: p.entity ? "It works on the device this piece shows." : "Pick a device for this piece first, if the action needs one." })); }
       return f;
     }
