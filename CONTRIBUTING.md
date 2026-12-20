@@ -120,7 +120,7 @@ The docs (needs PyYAML and Node). If you changed a card's options, first run `no
 python3 tests/check_docs.py
 ```
 
-The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable and beta for every pull request, so running it yourself is optional. A failure on beta shows as a warning on a pull request and doesn't block it; the weekly run on Monday fails instead. The steps are in the `install` job of `.github/workflows/validate.yml`.
+The install test, in a fresh Home Assistant (needs Docker). It is slower; CI runs it on stable, beta and 2026.6 (the oldest release Halcyon supports) for every pull request, so running it yourself is optional. A failure on beta shows as a warning on a pull request and doesn't block it; the weekly run on Monday fails instead. The steps are in the `install` job of `.github/workflows/validate.yml`.
 
 ## House rules
 

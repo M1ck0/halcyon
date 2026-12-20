@@ -58,14 +58,14 @@ jobs:
         run: python3 tests/check_docs.py
 
   install:
-    # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page.
+    # Installs Halcyon into a fresh Home Assistant (stable, beta and the oldest release Halcyon supports) and checks themes, files and the start page.
     # Beta (the newest one, or the stable release when no beta is out) can break for reasons a pull request didn't cause,
     # so there a failure is only a warning. The weekly run and a run by hand do fail on it.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        tag: [stable, beta]
+        tag: [stable, beta, "2026.6"]
     steps:
       - uses: actions/checkout@v7
       - name: Run the install test
