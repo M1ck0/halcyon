@@ -13,6 +13,21 @@ type: custom:halcyon-media-card
 entity: media_player.living_room_tv     # a media player
 ```
 
+## Group speakers
+
+With `group: true` the card lists the speakers that can play in step with this one, such as your other Sonos speakers. The ones in its group have a check. Tap a speaker to add it, tap it again to take it out.
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.kitchen
+group: true
+speakers: [media_player.living_room, media_player.bathroom]   # optional: only these
+```
+
+- Without `speakers` it lists every speaker of the same integration that can be grouped. Speakers of different integrations usually can't play together, so the card lists one only if you name it.
+- When no other speaker can join, the list isn't there.
+- The list is also in the player's [pop-up](../popups/tv.md#group-speakers), without any setting.
+
 ## A whole media page
 
 With `detail: true` and a sensor in `recent`, the card shows what you watched last, with filters by kind, Continue watching and Watched. Put it in a view of its own.
@@ -52,6 +67,8 @@ actions:
 | --- | --- | --- |
 | `entity` | entity (media_player) | The player. Not needed on a whole page with `recent` |
 | `name` | text | Your own name for the card. Empty: the device's |
+| `group` | true/false | Lists the speakers that can play in step with this one. See [Group speakers](#group-speakers) |
+| `speakers` | list of entities (media_player) | Only these speakers in that list. Also turns it on |
 | `detail` | true/false | A whole media page: what you watched last, filters by kind, and Continue watching and Watched |
 | `recent` | entity (sensor) | A sensor that lists what you watched lately. See [A whole media page](#a-whole-media-page) |
 | `attribute` | text | The sensor's attribute that holds the list. Empty: `recent`, or `items` |

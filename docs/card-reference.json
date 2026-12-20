@@ -217,6 +217,7 @@
       "now",
       "apps",
       "remote",
+      "speakers",
       "buttons",
       "bars",
       "links",
@@ -685,6 +686,17 @@
     "name": {
      "label": "Name",
      "kind": "text"
+    },
+    "group": {
+     "label": "Group speakers",
+     "help": "A button under the player for each speaker that can play in step with it.",
+     "kind": "boolean"
+    },
+    "speakers": {
+     "label": "Speakers to group with",
+     "help": "Empty: every speaker of the same integration.",
+     "kind": "entity",
+     "multiple": true
     }
    },
    "more_settings": [
