@@ -58,4 +58,4 @@ The **All settings** line at the end opens Home Assistant's own pop-up. To alway
 ## Related
 
 - [The Adaptive card](../adaptive-card/README.md)
-- [Twelve examples](../adaptive-card/examples/README.md), each with pop-ups in its own look
+- [Thirteen examples](../adaptive-card/examples/README.md), each with pop-ups in its own look

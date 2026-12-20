@@ -2,7 +2,7 @@
 
 # Adaptive card examples
 
-Twelve Adaptive cards from the Halcyon demo home, each with its own look. They use only the Adaptive card and the YAML inside it: no other cards and no card-mod. Pick one, copy its YAML and change the entity IDs to your own.
+Thirteen Adaptive cards, twelve from the Halcyon demo home and one for a Bambu Lab printer, each with its own look. They use only the Adaptive card and the YAML inside it: no other cards and no card-mod. Pick one, copy its YAML and change the entity IDs to your own.
 
 <table>
 <tr>
@@ -23,6 +23,9 @@ Twelve Adaptive cards from the Halcyon demo home, each with its own look. They u
 <td width="25%" valign="top"><a href="garden.md"><img src="../../screenshots/showcase-garden.webp" width="200" alt="Garden"></a><br><b>Garden</b></td>
 <td width="25%" valign="top"><a href="garage-and-gate.md"><img src="../../screenshots/showcase-garage.webp" width="200" alt="Garage & gate"></a><br><b>Garage & gate</b></td>
 </tr>
+<tr>
+<td width="25%" valign="top"><a href="bambu-lab-printer.md"><img src="../../screenshots/showcase-bambu-printer.webp" width="200" alt="Bambu Lab printer"></a><br><b>Bambu Lab printer</b></td>
+</tr>
 </table>
 
 ## Pages in this section
@@ -37,6 +40,7 @@ Twelve Adaptive cards from the Halcyon demo home, each with its own look. They u
 | [Cave à vin](wine-cellar.md) | A wine cellar cooler |
 | [Laundry](laundry.md) | A washer, dryer and dishwasher on one card |
 | [3D printer](3d-printer.md) | A 3D printer |
+| [Bambu Lab printer](bambu-lab-printer.md) | A Bambu Lab printer with its camera and AMS, from ha-bambulab |
 | [Pool](pool.md) | A pool heater and its water |
 | [Sauna](sauna.md) | A sauna heater |
 | [Garden](garden.md) | Watering zones and a robot mower |

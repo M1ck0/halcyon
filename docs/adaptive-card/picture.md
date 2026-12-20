@@ -99,5 +99,5 @@ Each pin:
 
 ## Related
 
-- [Twelve examples](examples/README.md), most of them with a photo
+- [Thirteen examples](examples/README.md), most of them with a photo
 - [Kinds of device it knows](kinds-of-device.md): the built-in picture for a ventilation unit

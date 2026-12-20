@@ -106,7 +106,7 @@ Pick a device and the Adaptive card builds its panel by itself. The main control
 
 Then it's yours to change, in the visual editor or in YAML: move or hide anything, put your own photo or floor plan on it with live readings, and add buttons that run any action.
 
-**[The Adaptive card](docs/adaptive-card/README.md)** · **[Twelve examples to copy](docs/adaptive-card/examples/README.md)** · **[Pop-ups](docs/popups/README.md)**
+**[The Adaptive card](docs/adaptive-card/README.md)** · **[Thirteen examples to copy](docs/adaptive-card/examples/README.md)** · **[Pop-ups](docs/popups/README.md)**
 
 ## Favourites
 

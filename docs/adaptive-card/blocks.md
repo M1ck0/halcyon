@@ -123,4 +123,4 @@ The blocks are under **Blocks**. Buttons, bars, alerts, links, ranked lists and 
 
 - [Buttons and actions](buttons-and-actions.md)
 - [Ready-made setups](../cards/ready-made-setups.md): Server and Ad blocking, filled in for you
-- [Twelve examples](examples/README.md)
+- [Thirteen examples](examples/README.md)

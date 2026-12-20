@@ -42,7 +42,7 @@ The name at the top is the device's, unless you give one with `name`. A card wit
 | Choose the blocks and their order, or build a panel from nothing | [Blocks](blocks.md) |
 | See what it does for a ventilation unit, a vacuum, a TV, a room's temperature or an energy meter | [Kinds of device it knows](kinds-of-device.md) |
 | Look up an option | [All options](options.md) |
-| Copy a finished card | [Twelve examples](examples/README.md) |
+| Copy a finished card | [Thirteen examples](examples/README.md) |
 | Change its colours and corners | [Style one card](../themes/card-style.md) |
 
 ## In the visual editor
