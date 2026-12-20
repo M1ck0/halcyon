@@ -2940,6 +2940,39 @@
     .gen .row { display:flex; gap:10px; }
     .pill { padding:10px 18px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); display:flex; align-items:center; gap:8px; --mdc-icon-size:20px; }
     .pill.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    a.pill { color:inherit; text-decoration:none; }
+    .pill[disabled] { opacity:.5; cursor:default; }
+    /* an update: the two versions, its progress, its notes, Back up first, Install and Skip */
+    .upd { display:flex; flex-direction:column; gap:14px; padding:12px 8px 16px; }
+    .upd .top { display:flex; align-items:center; gap:14px; }
+    .upd .big { width:56px; height:56px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; overflow:hidden; --mdc-icon-size:28px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .upd .big.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .upd .big img { width:100%; height:100%; object-fit:contain; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .upd .top .tx { min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .upd .top b { font-size:18px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-font-display, inherit); }
+    .upd small, .upd .muted { color:var(--halcyon-muted, var(--secondary-text-color)); font-size:13px; }
+    .upd .ver { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:14px 16px; border-radius:calc(18px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .upd .ver > span { min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .upd .ver > span:last-child { text-align:right; }
+    .upd .ver b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); overflow-wrap:anywhere; }
+    .upd .ver ha-icon { --mdc-icon-size:20px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .upd .bar { height:8px; border-radius:4px; overflow:hidden; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .upd .bar i { display:block; height:100%; border-radius:inherit; background:var(--halcyon-on, var(--primary-color)); transition:width .3s; }
+    .upd .bar.wait i { width:35%; }
+    @media (prefers-reduced-motion: no-preference) { .upd .bar.wait i { animation:hx-wait 1.4s ease-in-out infinite; } }
+    @keyframes hx-wait { from { transform:translateX(-100%); } to { transform:translateX(290%); } }
+    .upd .md { font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+    .upd .md.txt { white-space:pre-wrap; }
+    .upd .notes { max-height:320px; overflow-y:auto; padding:12px 14px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .upd .opt { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); text-align:left; }
+    .upd .opt .tx { flex:1; display:flex; flex-direction:column; gap:2px; }
+    .upd .sw { width:40px; height:24px; flex:none; border-radius:12px; position:relative; background:color-mix(in srgb, currentColor 22%, transparent); transition:background .2s; }
+    .upd .sw::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:var(--halcyon-surface, var(--card-background-color, #fff)); transition:transform .2s; }
+    .upd .opt[aria-checked="true"] .sw { background:var(--halcyon-on, var(--primary-color)); }
+    .upd .opt[aria-checked="true"] .sw::after { transform:translateX(16px); }
+    .upd .row { display:flex; flex-wrap:wrap; gap:10px; }
+    .upd .row .main { flex:1; justify-content:center; }
+    .upd .err { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); font-size:14px; }
     footer, .body > footer { display:flex; padding:0 10px 10px; }
     footer .more { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); color:var(--halcyon-muted, var(--secondary-text-color)); font-size:14px; --mdc-icon-size:18px; }
     @media (hover:hover) { footer .more:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; } }
@@ -5339,6 +5372,7 @@
         else if (el.dataset.act === "ha") { d.close(); ha.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); }
         else if (el.dataset.act === "toggle") HalcyonCard.prototype._toggle.call({ _h: ha.hass, _s: (i) => ha.hass.states[i], _call: (sv, data) => { const [a, b] = sv.split("."); return ha.hass.callService(a, b, data); }, _more: () => {} }, entityId);
         else if (el.dataset.act === "svc") { const [a, b] = el.dataset.svc.split("."); ha.hass.callService(a, b, { entity_id: entityId }); }
+        else if (["install", "backup", "notes"].includes(el.dataset.act)) this._updateAct(el.dataset.act, ha.hass, entityId);
       });
       d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });  // Escape, or back on Android
       d.addEventListener("close", () => { clearInterval(this._t); clearTimeout(d.__t); this.remove(); });
@@ -5349,13 +5383,15 @@
         let txt = st ? st.state : ""; try { txt = h.formatEntityState(st); } catch {}
         this.shadowRoot.querySelector(".st").textContent = typeof opts.subtitle === "string" ? opts.subtitle : txt;
         if (this._card) { this._card.hass = h; this._more?.forEach((c) => { c.hass = h; }); }
-        else if (this._gen !== st?.last_updated) { this._gen = st?.last_updated; body.innerHTML = this._generic(h, st, domain, txt); body.querySelectorAll("ha-state-icon").forEach((e) => { e.hass = h; e.stateObj = st; }); }
+        else if (this._gen !== st?.last_updated) { this._gen = st?.last_updated; body.innerHTML = this._generic(h, st, domain, txt); body.querySelectorAll("ha-state-icon").forEach((e) => { e.hass = h; e.stateObj = st; }); this._markdown(body, st); }
       };
+      this._tick = () => { this._gen = null; tick(); };
       tick(); this._t = setInterval(tick, 400);
       d.showModal();
     }
     _generic(h, s, domain, txt) {
       if (!s) return `<div class="gen">Not found</div>`;
+      if (domain === "update") return this._update(s, txt);
       const on = ["on", "open", "unlocked", "playing", "home"].includes(s.state);
       const btn = (svc, icon, label, cls = "") => `<button class="pill ${cls}" data-act="svc" data-svc="${svc}"><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
       let row = "";
@@ -5366,6 +5402,72 @@
       else if (["button", "input_button"].includes(domain)) row = btn(`${domain}.press`, "mdi:gesture-tap", "Press", "main");
       else if (domain === "lawn_mower") row = btn("lawn_mower.start_mowing", "mdi:play", "Mow", "main") + btn("lawn_mower.dock", "mdi:home-import-outline", "Dock");
       return `<div class="gen"><span class="big ${on ? "on" : ""}"><ha-state-icon></ha-state-icon></span><span class="st">${esc(txt)}</span>${row ? `<div class="row">${row}</div>` : ""}</div>`;
+    }
+    // An update: the version you have and the new one, what changed, and Install (with a backup first, where it can) or Skip.
+    // Supported features: 1 install, 4 progress, 8 backup, 16 release notes.
+    _update(s, txt) {
+      const a = s.attributes, f = +a.supported_features || 0, avail = !["unavailable", "unknown"].includes(s.state);
+      const pct = a.update_percentage != null && Number.isFinite(+a.update_percentage) ? +a.update_percentage : typeof a.in_progress === "number" ? a.in_progress : null;
+      const busy = a.in_progress === true || typeof a.in_progress === "number" || this._sent === s.last_updated;
+      const on = s.state === "on", skipped = !on && !!a.skipped_version && a.skipped_version === a.latest_version;
+      const status = !avail ? txt : busy ? `Installing${pct != null ? ` · ${Math.round(pct)}%` : ""}` : on ? "Update available" : skipped ? `Skipped ${a.skipped_version}` : "Up to date";
+      const pic = a.entity_picture;
+      const btn = (act, icon, label, cls = "", svc = "") => `<button class="pill ${cls}" data-act="${act}"${svc ? ` data-svc="${svc}"` : ""}${busy ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
+      // the notes are kept per version, so a newer one fetches them again
+      const notes = this._notes?.v === a.latest_version ? this._notes : null;
+      const link = a.release_url ? `<a class="pill" href="${esc(a.release_url)}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${f & 16 ? "Read more" : "Release notes"}</a>` : "";
+      const row = [
+        on && f & 1 ? btn("install", busy ? "mdi:progress-download" : "mdi:download", busy ? "Installing" : "Install", "main") : "",
+        on ? btn("svc", "mdi:debug-step-over", "Skip", "", "update.skip") : "",
+        skipped ? btn("svc", "mdi:undo-variant", "Show again", "", "update.clear_skipped") : ""].join("");
+      return `<div class="upd">
+        <div class="top"><span class="big ${on || busy ? "on" : ""}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-state-icon></ha-state-icon>`}</span>
+          <span class="tx"><b>${esc(a.title || a.friendly_name || s.entity_id)}</b><small aria-live="polite">${esc(status)}</small></span></div>
+        ${a.installed_version || a.latest_version ? `<div class="ver"><span><small>Installed</small><b>${esc(a.installed_version || "Unknown")}</b></span><ha-icon icon="mdi:arrow-right"></ha-icon>
+          <span><small>${on ? "New" : "Latest"}</small><b>${esc(a.latest_version || "Unknown")}</b></span></div>` : ""}
+        ${busy ? `<div class="bar${pct == null ? " wait" : ""}" role="progressbar" aria-label="Installing"${pct != null ? ` aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"` : ""}><i${pct != null ? ` style="width:${Math.max(2, Math.min(100, pct))}%"` : ""}></i></div>` : ""}
+        ${a.release_summary ? `<div class="md" data-md="sum"></div>` : ""}
+        ${f & 16 && avail ? `<div class="row"><button class="pill" data-act="notes" aria-expanded="${this._notesOpen ? "true" : "false"}"><ha-icon icon="mdi:text-box-outline"></ha-icon>${this._notesOpen ? "Hide release notes" : "Release notes"}</button>${link}</div>
+          ${this._notesOpen ? `<div class="md notes" data-md="notes">${notes ? "" : `<span class="muted">Loading…</span>`}</div>` : ""}` : link ? `<div class="row">${link}</div>` : ""}
+        ${on && f & 1 && f & 8 && !busy ? `<button class="opt" role="switch" data-act="backup" aria-checked="${this._bk !== false}"><span class="tx"><b>Back up first</b><small>A backup is made before it installs</small></span><span class="sw"></span></button>` : ""}
+        ${this._err ? `<div class="err" role="alert">${esc(this._err)}</div>` : ""}
+        ${row ? `<div class="row">${row}</div>` : ""}
+      </div>`;
+    }
+    // release notes and summaries are Markdown: Home Assistant's own element draws them, or plain text where it isn't loaded
+    _markdown(body, s) {
+      body.querySelectorAll("[data-md]").forEach((el) => {
+        const md = el.dataset.md === "sum" ? s?.attributes.release_summary : this._notes?.v === s?.attributes.latest_version ? this._notes.text : null;
+        if (md == null) return;
+        if (customElements.get("ha-markdown")) { const m = document.createElement("ha-markdown"); m.breaks = true; m.content = md; el.replaceChildren(m); }
+        else { el.classList.add("txt"); el.textContent = md; }
+      });
+      // a page with no Markdown card hasn't loaded the element yet: a Markdown card brings it, and the notes redraw with it
+      if (body.querySelector(".md.txt") && !this._mdWait) {
+        this._mdWait = true;
+        window.loadCardHelpers?.().then((x) => x.createCardElement({ type: "markdown", content: "" })).catch(() => {});
+        customElements.whenDefined("ha-markdown").then(() => this._tick?.());
+      }
+    }
+    _updateAct(act, hass, entityId) {
+      const s = hass.states[entityId]; if (!s) return;
+      if (act === "backup") this._bk = this._bk === false;
+      else if (act === "notes") {
+        this._notesOpen = !this._notesOpen;
+        const v = s.attributes.latest_version;
+        if (this._notesOpen && this._notes?.v !== v) {
+          this._notes = null;
+          hass.callWS({ type: "update/release_notes", entity_id: entityId })
+            .then((text) => { this._notes = { v, text: text || "No release notes for this version." }; }, (e) => { this._notes = { v, text: `Couldn't load the release notes: ${e?.message || e}` }; })
+            .then(() => this._tick?.());
+        }
+      } else if (act === "install") {
+        const data = { entity_id: entityId };
+        if (s.attributes.supported_features & 8) data.backup = this._bk !== false;
+        this._err = ""; this._sent = s.last_updated;
+        hass.callService("update", "install", data).catch((e) => { this._sent = null; this._err = `Couldn't install: ${e?.message || e}`; this._tick?.(); });
+      }
+      this._tick?.();
     }
   }
   if (!customElements.get("halcyon-popup")) customElements.define("halcyon-popup", HalcyonPopup);

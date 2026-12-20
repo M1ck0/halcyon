@@ -41,6 +41,7 @@ tap_action:
 | An alarm | Its arm buttons |
 | The weather | The full forecast |
 | A calendar | Upcoming events |
+| An update | The version you have and the new one, the release notes, **Install** (with **Back up first** where it can) and **Skip** |
 | A device on the Energy card | Its [energy panel](../cards/energy.md#a-devices-own-pop-up) |
 | A person, place or tracker | Home Assistant's own dialog, with the map and history, unless you give it options under `popups` |
 
