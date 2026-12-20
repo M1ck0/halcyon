@@ -9256,7 +9256,7 @@
         el.className = "box" + (i === this._sel ? " sel" : "") + (d?.i === i && d.moved ? " lift" : "") + (p.locked ? " locked" : ""); el.dataset.i = i; el.hidden = cvBack(p);
         const tag = (p.locked ? "🔒 " : "") + k.n + who; if (el.firstChild.textContent !== tag) { el.firstChild.textContent = tag; el.setAttribute("aria-label", tag); }
         // the dragged box follows the pointer itself (see _move); every other box goes to its cells
-        if (d?.i === i && d.moved) return;
+        if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
         const r = this._rect(g, at[i]); Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
       });
       let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
@@ -9274,32 +9274,59 @@
       else c.pieces[i].at = at;
     }
     // a piece put in a new place: pieces it now covers move down out of its way (and the ones they then cover, in turn),
-    // so pieces never sit on top of each other by accident
-    _place(c, i, at) {
+    // so pieces never sit on top of each other by accident. A picture takes the pieces lying on it along, as one group
+    _place(c, i, at, ride = this._riders(c, i)) {
+      const old = this._placesOf(c), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
       this._setAt(c, i, at);
-      const all = this._placesOf(c), done = new Set([i]);
+      if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]]); });
+      else this._keepOn(c, at, ride);
+      const all = this._placesOf(c), group = new Set(ride), done = new Set([i, ...ride]);
+      const end = (k) => (group.has(k) ? Math.max(at[1] + at[3], all[k][1] + all[k][3]) : all[k][1] + all[k][3]); // out from under the whole group
       const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       for (let n = 0; n < 400; n++) {
         let moved = false;
         for (const j of all.map((_, k) => k).sort((a, b) => all[a][1] - all[b][1])) {
-          if (j === i || cvBack(c.pieces[j])) continue;
+          if (j === i || group.has(j) || cvBack(c.pieces[j])) continue;
           if (c.pieces[j].type === "picture") continue;
           const over = [...done].filter((k) => k !== j && c.pieces[k].type !== "picture" && hit(all[j], all[k]));
           if (!over.length) { done.add(j); continue; }
-          all[j] = [all[j][0], Math.max(...over.map((k) => all[k][1] + all[k][3])), all[j][2], all[j][3]]; this._setAt(c, j, all[j]); done.add(j); moved = true;
+          all[j] = [all[j][0], Math.max(...over.map(end)), all[j][2], all[j][3]]; this._setAt(c, j, all[j]); done.add(j); moved = true;
         }
         if (!moved) break;
+      }
+    }
+    // the pieces lying on a picture: above it, and wholly inside it
+    _riders(c, i) {
+      const p = c.pieces[i]; if (p?.type !== "picture" || cvBack(p)) return [];
+      const at = this._placesOf(c), [x, y, w, h] = at[i];
+      return at.flatMap((b, k) => (k > i && b[2] && b[0] >= x && b[1] >= y && b[0] + b[2] <= x + w && b[1] + b[3] <= y + h && (c.pieces[k].type !== "picture" || b[2] * b[3] < w * h) ? [k] : []));
+    }
+    // a picture made smaller keeps its pieces on it: the ones that would stick out come in, to a free spot if there is one
+    _keepOn(c, [x, y, w, h], ride) {
+      const all = this._placesOf(c), fit = (a) => { const aw = Math.min(a[2], w), ah = Math.min(a[3], h); return [Math.min(Math.max(a[0], x), x + w - aw), Math.min(Math.max(a[1], y), y + h - ah), aw, ah]; };
+      const out = ride.filter((k) => fit(all[k]).join() !== all[k].join()), solid = (k) => c.pieces[k].type !== "picture";
+      const taken = all.filter((a, k) => a[2] && solid(k) && !out.includes(k));
+      for (const k of out) {
+        const free = (a) => !taken.some((b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+        let a = fit(all[k]);
+        if (solid(k) && !free(a)) { const spots = []; for (let v = y; v + a[3] <= y + h; v++) for (let u = x; u + a[2] <= x + w; u++) if (free([u, v, a[2], a[3]])) spots.push([u, v, a[2], a[3]]);
+          const far = (q) => Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]); if (spots.length) a = spots.sort((p, q) => far(p) - far(q))[0]; }
+        this._setAt(c, k, a); if (solid(k)) taken.push(a);
       }
     }
     // a piece dropped on a picture lies on it, and a picture dropped on pieces goes behind them (of two pictures, the smaller
     // is on top). Returns the piece's new number
     _layer(c, i) {
+      const me = c.pieces[i], ride = this._riders(c, i).map((k) => c.pieces[k]);
+      this._layer1(c, i); for (const p of ride.reverse()) this._layer1(c, c.pieces.indexOf(p)); // its own pieces stay above a picture
+      return c.pieces.indexOf(me);
+    }
+    _layer1(c, i) {
       const at = this._placesOf(c), a = at[i], me = c.pieces[i].type === "picture", size = (b) => b[2] * b[3]; let lo = -1, hi = c.pieces.length;
       at.forEach((b, k) => { if (k === i || !b[2] || !(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3])) return;
         const pic = c.pieces[k].type === "picture"; if (!me && !pic) return;
         if (!me || (pic && size(a) < size(b))) lo = Math.max(lo, k); else hi = Math.min(hi, k); });
       const to = i < lo ? lo : i > hi ? hi : i; if (to !== i) c.pieces.splice(to, 0, ...c.pieces.splice(i, 1));
-      return to;
     }
     // rows with nothing in them, and closing them up
     _gaps(c) { const at = this._placesOf(c), n = cvRows(c, at), out = []; if (c.pieces.every(cvBack)) return out; for (let y = 0; y < n; y++) if (!at.some((a) => a[1] <= y && y < a[1] + a[3])) out.push(y); return out; }
@@ -9319,8 +9346,8 @@
       const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
       if (this._c.pieces[i]?.locked) { this._pick(i); this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
       this._sel = i; this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
-      this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false }; this._ov.classList.add("busy");
-      this._was = this._rects();
+      this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false, ride: h ? [] : this._riders(this._c, i) }; this._ov.classList.add("busy");
+      this._was = this._rects(); this._drag.rects = this._was.map((r) => ({ ...r }));
       this._ov.setPointerCapture(e.pointerId);
       const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
       this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
@@ -9344,6 +9371,8 @@
         else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
           if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
         d.px = { l, t, w: wd, h: ht };
+        // the pieces on a picture go with it
+        for (const k of d.ride) { const r = d.rects[k], b = this._els[k]; d.rects[k].px = { l: r.l + dx, t: r.t + dy, w: r.w, h: r.h }; if (b) Object.assign(b.style, { left: r.l + dx + "px", top: r.t + dy + "px" }); }
         el.classList.add("lift"); Object.assign(el.style, { left: l + "px", top: t + "px", width: wd + "px", height: ht + "px" }); }
       const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) { this._follow(); return; } d.now = at;
       // from where everything was when the drag began: this piece in its new place, and any piece it lands on pushed down
@@ -9356,13 +9385,14 @@
       const d = this._drag; if (!d?.moved || !d.px || !d.now || !this._g) return;
       const el = this._card.shadowRoot.querySelector(`.pc[data-i="${d.i}"]`), r = this._rect(this._g, d.now); if (!el) return;
       Object.assign(el.style, { translate: `${d.px.l - r.l}px ${d.px.t - r.t}px`, zIndex: 3, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}) });
+      for (const k of d.ride) { const q = this._card.shadowRoot.querySelector(`.pc[data-i="${k}"]`); if (q) Object.assign(q.style, { translate: el.style.translate, zIndex: 4 }); }
     }
     // pieces slide from where they were to their new place instead of jumping there
     _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
     _glide() {
       const was = this._was || [], now = this._was = this._rects(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       now.forEach((r, i) => {
-        const a = was[i], el = i !== this._drag?.i && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
+        const a = was[i], el = i !== this._drag?.i && !this._drag?.ride.includes(i) && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
         const size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1; if (!size && Math.abs(a.l - r.l) < 1 && Math.abs(a.t - r.t) < 1) return;
         const kf = (q) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
         el.animate([kf(a), kf(r)], { duration: 140, easing: "ease-out" });
@@ -9372,17 +9402,19 @@
       const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy"); cancelAnimationFrame(this._raf);
       // a tap, or a drag: either way the piece's settings show now
       if (!d?.moved || !d.now) { this._boxes(); this._panel(); return; }
-      const to = this._layer(this._c, d.i), move = (l) => l.splice(to, 0, ...l.splice(d.i, 1));
-      if (to !== d.i) { move(this._els); if (this._was) move(this._was); this._ov.insertBefore(this._els[to], this._els[to + 1] || this._fx); this._sel = d.i = to; }
+      if (d.px && this._was) { this._was[d.i] = d.px; for (const k of d.ride) this._was[k] = d.rects[k].px; }
+      const then = [...this._c.pieces]; this._layer(this._c, d.i);
+      const order = this._c.pieces.map((p) => then.indexOf(p)), sort = (l) => order.map((k) => l[k]);
+      if (order.some((k, n) => k !== n)) { this._els = sort(this._els); if (this._was) this._was = sort(this._was); this._els.forEach((el) => this._ov.insertBefore(el, this._fx)); this._sel = d.i = order.indexOf(d.i); }
       // the box and its piece glide into the cells they landed on
       if (this._snap() === d.before) this._sync(); else this._commit(d.before);
-      if (d.px && this._was) { this._was[d.i] = d.px; this._glide(); }
+      if (d.px && this._was) this._glide();
     }
     // pink lines where the piece's edges or middle line up with another piece's
     _guides(i, at) {
       const g = this._g, all = this._places(), r = this._rect(g, at), out = [];
       const xs = (q) => [q.l, q.l + q.w, q.l + q.w / 2], ys = (q) => [q.t, q.t + q.h, q.t + q.h / 2];
-      for (const [j, a] of all.entries()) { if (j === i || !a[2]) continue; const q = this._rect(g, a);
+      for (const [j, a] of all.entries()) { if (j === i || !a[2] || this._drag?.ride.includes(j)) continue; const q = this._rect(g, a);
         for (const v of xs(r)) if (xs(q).some((u) => Math.abs(u - v) < 1)) out.push(["v", v]);
         for (const v of ys(r)) if (ys(q).some((u) => Math.abs(u - v) < 1)) out.push(["hz", v]); }
       return out;
@@ -9515,7 +9547,9 @@
       const i = this._sel, cols = cvCols(this._c);
       let [x, y, w, h] = this._places()[i];
       if (e.shiftKey) { w = Math.min(Math.max(1, w + step[0]), cols - x); h = Math.max(1, h + step[1]); } else { x = Math.min(Math.max(0, x + step[0]), cols - w); y = Math.max(0, y + step[1]); }
-      this._edit((c) => { this._place(c, i, [x, y, w, h]); this._sel = this._layer(c, i); }, { panel: false, group: "key" });
+      const p = this._c.pieces[i], run = this._run; // a run of key presses takes along what lay on the picture at its start, not what it passes over
+      const ride = run?.p === p && this._group === "key" && Date.now() - run.t < 1500 ? run.ride : this._riders(this._c, i).map((k) => this._c.pieces[k]); this._run = { p, ride, t: Date.now() };
+      this._edit((c) => { this._place(c, i, [x, y, w, h], ride.map((q) => c.pieces.indexOf(q)).filter((k) => k >= 0)); this._sel = this._layer(c, i); }, { panel: false, group: "key" });
     }
     _toast(msg, undo) {
       const app = this.shadowRoot.querySelector(".app"); app.querySelector(".toast")?.remove(); clearTimeout(this._tt);
