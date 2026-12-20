@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.8.0 (2026-12-20)
+
 ### Added
 
 - **New card: Canvas. Build your own card by dragging.** Put names, readings, buttons, sliders, graphs, text, pictures, clocks and parts of a device's panel where you want them, in a full-screen editor with undo, and pull a corner to resize. Each piece has its own look, what a tap does and when it shows. A picture or a camera can fill the card, with the pieces on top, and pieces dropped on a picture move with it. The card can be see-through, frosted glass or no card at all. A tap can open a pop-up you design in the same editor, or run any action, found by searching. Phones can have their own layout, and you can edit on the phone too. See [Canvas card](docs/cards/canvas.md).
@@ -56,8 +58,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Welcome card on a phone:** `phone_media: true` shows a row for each player that plays, instead of the large player or nothing. It works with `phone_now` too. See [A short list of what's playing on a phone](docs/cards/welcome.md#a-short-list-of-whats-playing-on-a-phone).
 
 ### Fixed
-
-- **Drag and drop in the visual editor:** a dragged device stays under the pointer. In 1.8.0 beta 1 it moved slower than the mouse wherever the preview was scaled down to fit. Dragging the Adaptive card's parts also keeps a block's own `visibility` conditions.
 
 - **Security card:** in a card taller than its list, such as in the Home layout, the doors and locks now share the height. They sat at the top with an empty block under them.
 
