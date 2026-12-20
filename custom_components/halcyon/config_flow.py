@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 
-from .const import CONF_ALL_DASHBOARDS, CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN
+from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -44,4 +44,6 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
             vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,
             vol.Optional(CONF_ALL_DASHBOARDS, default=opts.get(CONF_ALL_DASHBOARDS, False)): bool,
+            vol.Optional(CONF_HALCYON_DASHBOARDS, default=opts.get(CONF_HALCYON_DASHBOARDS, "")): str,
+            vol.Optional(CONF_PLAIN_DASHBOARDS, default=opts.get(CONF_PLAIN_DASHBOARDS, "")): str,
         }))

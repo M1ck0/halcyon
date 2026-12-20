@@ -20,14 +20,20 @@
   // Another dashboard keeps Home Assistant's own header. Option "Style every dashboard" (scope=all in this address) turns that off.
   // Home Assistant's own Energy page, kiosk mode and Halcyon's other pages are not affected.
   let scopeAll = false;
-  try { scopeAll = new URL(import.meta.url).searchParams.get("scope") === "all"; } catch {}
+  let yes = [], no = []; // dashboards the person named: always Halcyon's, never Halcyon's (options "yes" and "no" in this address)
+  try {
+    const q = new URL(import.meta.url).searchParams;
+    scopeAll = q.get("scope") === "all"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
+  } catch {}
   const OWN = "halcyon-own:", ownSeen = new WeakMap();
   // true / false once the dashboard's configuration is there, undefined before; the answer is kept in this browser per dashboard
   // so the next load decides at once (a dashboard never seen before counts as Halcyon's until its configuration arrives)
   window.__halcyonOwn = (root) => {
-    if (scopeAll || !root) return true;
+    if (!root) return true;
     const page = location.pathname.split("/")[1] || "", cached = localStorage.getItem(OWN + page);
-    if (root.getRootNode()?.host?.localName === "ha-panel-energy" || new URLSearchParams(location.search).has("kiosk")) return true;
+    if (root.getRootNode()?.host?.localName === "ha-panel-energy") return true;
+    if (no.includes(page)) return false;
+    if (scopeAll || yes.includes(page) || new URLSearchParams(location.search).has("kiosk")) return true;
     const l = root.lovelace, cfg = l && (l.rawConfig || l.config);
     if (!cfg || (l.urlPath || "lovelace") !== page) return cached === null ? true : cached === "1";
     let v = ownSeen.get(cfg);
