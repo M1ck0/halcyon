@@ -109,6 +109,8 @@ A ring that counts time shows hours and minutes, with seconds, and how long is l
 
 A fast that starts when a switch turns on, with a goal you set with a number helper, and what happens in the body as it goes. A start button and the goal's slider go next to it.
 
+<img src="../screenshots/canvas-ring-stages.webp" width="820" alt="A Canvas card with a ring counting a fast, 13:36 with 2 h 24 min to go and two marks on it, next to the stage it is in, Fat burning starts, over a bar of four stages, with a Fast button and a Goal slider">
+
 ```yaml
 type: custom:halcyon-canvas-card
 pieces:
