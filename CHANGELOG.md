@@ -10,6 +10,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.
 
+- **Turn off the restyled pages for everyone.** If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** in the [integration's options](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone). The themes and cards stay.
+
 - **Ready-made dashboards:** a label named `halcyon-hide` on an entity, a device or an area leaves it out. `rooms` sets which devices come first in a room and adds your own cards after it. Garage doors and gates now show on the Security card, and CO2 and radon beside temperature and humidity. See [Dashboard options](docs/dashboards/dashboard-options.md#change-one-room).
 - **Devices card:** `hide` leaves devices out of the list it finds by itself.
 
