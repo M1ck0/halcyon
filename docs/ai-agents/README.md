@@ -31,7 +31,7 @@ Written for Halcyon 1.7.0 and Home Assistant 2026.12. Each card's options are in
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds three things you work with:
 
-- **Twenty cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-one cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
@@ -75,6 +75,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
 | Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
+| Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
@@ -159,6 +160,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-favorites-card` | [Favourites card](../cards/favorites.md#all-options) |
 | `halcyon-modes-card` | [Modes card](../cards/modes.md#all-options) |
 | `halcyon-energy-card` | [Energy card](../cards/energy.md#all-options) |
+| `halcyon-energy-tips-card` | [Energy tips card](../cards/energy-tips.md#all-options) |
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |

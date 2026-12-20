@@ -484,6 +484,7 @@ const SWEEP = {
   modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }],
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
+  "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -559,6 +560,50 @@ test("Energy card: a tap on the grid's carbon opens its panel", async () => {
   reads(panel, ".co2h", "300", "73% low-carbon, 27% fossil fuels"); reads(panel, ".bento", "Your home today", "300");
   for (const r of ["week", "month", "day"]) { tap(panel, `[data-act=edrange][data-r=${r}]`); if (!panel.shadowRoot.querySelector(`[data-r=${r}].on`)) fail(`${r} isn't chosen`); }
 });
+
+// ---------- Energy tips card: tips from the home's own history, and the rest behind a button
+async function tips(config, hourly = 0.5) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  hass.states[METER] = { ...hass.states["sensor.temperature"], entity_id: METER, state: "50", attributes: { friendly_name: "Home", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" } };
+  const rows = (n, step, change) => Array.from({ length: n }, (_, i) => ({ start: d0.getTime() - (n - i) * step, change })).concat(step > 864e5 - 1 ? [] : [{ start: d0.getTime(), change }]).filter((r) => r.start + step <= now || step > 864e5 - 1);
+  hass.callWS = async (q) => (q.type === "energy/get_prefs" ? Promise.reject(new Error("No prefs")) : q.type !== "recorder/statistics_during_period" ? {} : { [METER]: q.period === "hour" ? rows(14 * 24, 36e5, hourly) : rows(40, 864e5, 24 * hourly) });
+  const el = document.createElement("halcyon-energy-tips-card");
+  el.setConfig({ type: "custom:halcyon-energy-tips-card", entity: METER, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); return el;
+}
+const tipIds = (el) => [...el.shadowRoot.querySelectorAll(".tp")].map((x) => x.dataset.tip);
+test("Energy tips card: the month, the cheap rate and the always-on use, from the history", async () => {
+  const el = await tips({ tariff: { day_price: 0.25, night_price: 0.12 } }), ids = tipIds(el);
+  if (ids[0] !== "forecast" || !same(ids.slice(1).sort(), ["cheap_rate", "standby"])) fail(`shows ${show(ids)}`);
+  reads(el, ".sts", "Today", "Last 7 days", "This month"); reads(el, "[data-tip=standby]", "500 W");
+});
+test("Energy tips card: max shows that many, and the button the rest", async () => {
+  const el = await tips({ tariff: { day_price: 0.25, night_price: 0.12 }, max: 1 });
+  if (tipIds(el).length !== 1) fail(`shows ${show(tipIds(el))}`);
+  reads(el, "[data-act=all]", "2 more tips"); tap(el, "[data-act=all]");
+  if (tipIds(el).length !== 3) fail(`after the tap it shows ${show(tipIds(el))}`); reads(el, "[data-act=all]", "Fewer tips");
+});
+test("Energy tips card: hide leaves a tip out, and no tariff means no money", async () => {
+  const el = await tips({ hide: ["standby"] });
+  if (!same(tipIds(el), ["forecast"])) fail(`shows ${show(tipIds(el))}`);
+  if (/€/.test(el.shadowRoot.textContent)) fail("it shows money without a price");
+});
+test("Energy tips card: the visual editor has the tariff, the tips to leave out, and saves a change", async () => {
+  card("light", { entity: "light.hall" }).remove();
+  const ed = document.createElement("halcyon-card-editor"), config = { type: "custom:halcyon-energy-tips-card", entity: METER, tariff: { day_price: 0.25 }, hide: ["peak"] };
+  ed.card = customElements.get("halcyon-energy-tips-card"); ed.hass = ha.hass;
+  localStorage.setItem("halcyon-editor-all", "1"); // All settings: every part, set or not
+  ed.setConfig(config); document.body.append(ed); await wait(30);
+  const form = ed.querySelector("ha-form") || (localStorage.removeItem("halcyon-editor-all"), fail("no form")), flat = (list) => list.flatMap((x) => [x, ...flat(x.schema || [])]), fields = flat(form.schema);
+  for (const want of ["entity", "devices", "max", "outdoor", "hvac", "hide", "export_price"]) if (!fields.some((f) => f.name === want)) fail(`the form has no ${want}`);
+  if (!fields.some((f) => f.type === "expandable" && f.name === "tariff")) fail("the form has no Tariff");
+  const more = fields.find((f) => f.title === "More settings"); if (more && flat(more.schema).some((f) => f.name === "tariff")) fail("the tariff is under More settings too");
+  let saved = null; ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+  form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, max: 2 } } })); ed.remove(); localStorage.removeItem("halcyon-editor-all");
+  if (saved?.max !== 2 || !same(saved.hide, ["peak"]) || saved.tariff?.day_price !== 0.25) fail(`saved ${show(saved)}`);
+});
+test("Energy tips card: with no history yet it says how long tips take", async () => reads(await tips({}, 0), ".msg", "Tips need about a week"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
 const LOCKS = Array.from({ length: 8 }, (_, i) => `lock.door_${i + 1}`), GARAGE = { "cover.garage": "garage", "cover.gate": "gate" };

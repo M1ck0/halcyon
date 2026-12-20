@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-one cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -27,6 +27,7 @@ Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set
 | A TV remote | [Remote](remote.md) | Arrows, back, home, volume and your apps |
 | **Keeping an eye on things** | | |
 | Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, which devices used the most, and how clean the grid's power is |
+| How to use less energy, or pay less | [Energy tips](energy-tips.md) | Your use today, this week and this month, and tips from your own history: the cheap rate, always-on use, a device using more than usual |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
