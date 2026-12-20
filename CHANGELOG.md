@@ -6,6 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Energy card: how clean your grid power is.** With Home Assistant's Electricity Maps integration, the card shows the CO₂ for each kWh, the low-carbon share, and about how much CO₂ your home's use adds up to today, with green, amber and red levels you can change. A tap opens its history over 24 hours, 7 days or 30 days and the time of day that is usually cleanest. A whole page (`detail: true`) shows it by itself; `carbon: true` adds it to the small card and `carbon: false` hides it. See [How clean your grid power is](docs/cards/energy.md#how-clean-your-grid-power-is).
+
 - **Show any item only sometimes.** A button, a mode, a device in a list, a tile or a row can take `visibility:` with Home Assistant's own conditions (state, numeric_state, time, screen, user, location, template, and, or, not), the same ones a whole card takes. It hides while they fail, such as a **Group** button that shows only while a speaker plays alone and an **Ungroup** button only while it is in a group. A whole block of the Adaptive card can take them too. See [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes).
 
 - **Adaptive card example: [Bambu Lab printer](docs/adaptive-card/examples/bambu-lab-printer.md).** A card for a printer from the ha-bambulab integration, with the live camera and the progress over it, the nozzle and bed temperatures, the AMS spools, pause and resume, the speed modes and the chamber light. Paste it and change the entity IDs to your printer's.

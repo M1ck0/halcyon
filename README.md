@@ -91,6 +91,8 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and N
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Network](docs/cards/network.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md) |
 | The house as a whole | [Modes](docs/cards/modes.md), [Page](docs/cards/page.md) |
 
+The Energy card also shows [how clean your grid power is](docs/cards/energy.md#how-clean-your-grid-power-is), with Electricity Maps.
+
 ## The Adaptive card
 
 <table>

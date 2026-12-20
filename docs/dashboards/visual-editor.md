@@ -165,7 +165,7 @@ Every card has **Style** and **More settings**. This is what else you'll find, w
 | Devices, All devices | Title, devices, look, tabs, search | |
 | Light, Climate, Media, Vacuum | The device and its name (the dial for Climate, the battery for Vacuum) | Media's More settings has the list of what you watched and how a tap plays |
 | Modes | Title, modes, look, columns | Text on the buttons |
-| Energy | Name, devices | More settings has the tariff and the day and night prices |
+| Energy | Name, devices | Grid carbon. More settings has the tariff and the day and night prices |
 | Sensor | The sensor, hours of history | How the value reads |
 | People | People | More settings has zones and how far back the map goes |
 | Security | Alarm, sensors, message, its button's action | |

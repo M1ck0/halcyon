@@ -26,7 +26,7 @@ Halcyon has twenty cards. Add one from **Add card** by typing "Halcyon", and set
 | Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
 | A TV remote | [Remote](remote.md) | Arrows, back, home, volume and your apps |
 | **Keeping an eye on things** | | |
-| Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, and which devices used the most |
+| Energy and what it costs | [Energy](energy.md) | Today or this week, the cost, which devices used the most, and how clean the grid's power is |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |

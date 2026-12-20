@@ -60,6 +60,7 @@ It also takes the [options every card shares](../cards/shared-options.md).
 | TVs and players | `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `commands`, `media`, `keyboard`, `touchpad`, `speakers` | [The TV pop-up](../popups/tv.md#all-options) |
 | A room's temperature | `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `humidity`, `humidity_off`, `locale` | [A room's temperature](kinds-of-device.md#a-rooms-temperature) |
 | An energy meter | `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale` | [An energy meter](kinds-of-device.md#an-energy-meter) |
+| The grid's carbon intensity | `carbon`, `home`, `locale` | [The grid's carbon](kinds-of-device.md#the-grids-carbon) |
 
 `humidity` also works for an air conditioner or a heater. `locale` is a language for days and times, such as `en-GB`; empty, it's your profile's language.
 

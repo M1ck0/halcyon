@@ -74,7 +74,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A TV remote | `halcyon-remote-card` | Android TV, Google TV, Apple TV, Roku, Samsung, Sony, LG; `commands` for others. |
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
-| Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. |
+| Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |

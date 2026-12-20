@@ -608,6 +608,36 @@
      "label": "Whole energy page",
      "help": "Tiles, tariff, Today, Week and Month, and where it went.",
      "kind": "boolean"
+    },
+    "carbon": {
+     "label": "Grid carbon",
+     "kind": "group",
+     "fields": {
+      "entity": {
+       "label": "Carbon intensity",
+       "help": "In g/kWh, such as from Electricity Maps. On a whole page, empty: the one Electricity Maps gives you.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      },
+      "fossil": {
+       "label": "Share of fossil fuels",
+       "help": "In %. Empty: the one from the same device.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      },
+      "energy": {
+       "label": "Energy from the grid",
+       "help": "In kWh, for a home with solar panels. Empty: the energy meter above.",
+       "kind": "entity",
+       "domains": [
+        "sensor"
+       ]
+      }
+     }
     }
    },
    "more_settings": [
