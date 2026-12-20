@@ -54,11 +54,11 @@ Want to help others with the same language? Post your file in [Discussions](http
 
 ## What you can translate
 
-- The Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards.
+- The Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices, Remote and Energy cards.
 - The pop-up's own buttons, and its page for updates.
 - The glance screen on wall tablets.
 
-These are still in English, and a file can't change them yet: the Adaptive card's device panels (most pop-ups for a single device use them), the Energy and Network cards, a few setup messages, the theme menu and the card editors.
+These are still in English, and a file can't change them yet: the Adaptive card's device panels (most pop-ups for a single device use them), the Energy page, the Network card, a few setup messages, the theme menu and the card editors.
 
 Names of devices and states such as "Locked" come from Home Assistant, which translates them itself. Words you write in a card's options stay as you wrote them.
 
