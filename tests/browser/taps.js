@@ -181,6 +181,55 @@ test("Editor: a device dropped in the preview moves in its list and keeps its ow
   if (!same(saved?.entities, ["lock.front_door", "cover.blinds", { entity: "light.desk", name: "Lamp" }])) fail(`saved ${show(saved)}`);
 });
 
+// The Adaptive card's own parts
+const THERMO = { entity: "climate.living_room" }, BLOCKS = { entity: "climate.living_room", sections: ["head", "target", "modes"] };
+test("Editor preview: a part of the Adaptive card dragged onto another takes its place, and switches nothing", () => {
+  const el = card("adaptive", BLOCKS); el.setAttribute("hx-pick", "");
+  const parts = [...el._dragParts().values()].map((x) => x[0]); if (parts.length !== 3) fail(`${parts.length} parts`);
+  const [head, , modes] = parts, [got, stop] = moves(), button = modes.querySelector("button") || modes;
+  pointer(button, "pointerdown", centre(button)); pointer(window, "pointermove", { clientX: centre(button).clientX, clientY: centre(button).clientY - 20 });
+  if (!el.hasAttribute("hx-drag")) { stop(); fail("the drag didn't start"); }
+  pointer(window, "pointermove", centre(head)); pointer(window, "pointerup", centre(head)); button.click(); stop();
+  if (!same(got.map((x) => [x.type, x.key, x.order]), [["custom:halcyon-adaptive-card", "sections", ["modes", "head", "target"]]])) fail(`moves ${show(got)}`);
+  if (el.hasAttribute("hx-drag") || el.shadowRoot.querySelector("[hx-dragging], [hx-drop]")) fail("the drag left its marks behind");
+  called();
+});
+test("Editor preview: an Adaptive card with the usual blocks sends the whole order", () => {
+  const el = card("adaptive", THERMO); el.setAttribute("hx-pick", "");
+  const before = [...el._order], parts = [...el._dragParts()], [from, [a]] = parts[0], [to, [b]] = parts.at(-1), [got, stop] = moves();
+  pointer(a, "pointerdown", centre(a)); pointer(window, "pointermove", centre(b)); pointer(window, "pointerup", centre(b)); stop();
+  const want = [...before]; want.splice(to, 0, ...want.splice(from, 1));
+  if (!same(got[0]?.order, want) || !before.includes("more")) fail(`moves ${show(got)}`);
+});
+test("Editor preview: Escape, or a drop on its own place, leaves the Adaptive card's parts alone", () => {
+  const el = card("adaptive", BLOCKS); el.setAttribute("hx-pick", "");
+  const [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves();
+  pointer(modes, "pointerdown", centre(modes)); pointer(window, "pointermove", centre(head)); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); pointer(window, "pointerup", centre(head));
+  pointer(modes, "pointerdown", centre(modes)); pointer(window, "pointermove", { clientX: centre(modes).clientX + 8, clientY: centre(modes).clientY }); pointer(window, "pointerup", centre(modes));
+  stop(); if (got.length) fail(`moves ${show(got)}`);
+});
+test("Editor preview: a part moves after a hold of the finger, and on the dashboard not at all", async () => {
+  const el = card("adaptive", BLOCKS), [head, , modes] = [...el._dragParts().values()].map((x) => x[0]), [got, stop] = moves(), touch = { pointerType: "touch" };
+  pointer(modes, "pointerdown", centre(modes)); pointer(window, "pointermove", centre(head)); pointer(window, "pointerup", centre(head));
+  if (got.length) { stop(); fail("moved on the dashboard"); }
+  el.setAttribute("hx-pick", ""); pointer(modes, "pointerdown", centre(modes), touch); await wait(420);
+  pointer(window, "pointermove", centre(head), touch); pointer(window, "pointerup", centre(head), touch); stop();
+  if (got.length !== 1) fail(`moves ${show(got)}`);
+});
+test("Editor preview: a card says what can be dragged on it, for the tip", () => {
+  const says = (name, config) => card(name, config).hxDrags;
+  const got = [says("room", ROOM3), says("adaptive", BLOCKS), says("adaptive", { ...BLOCKS, tiles: ["sensor.temperature", "lock.front_door"], sections: ["head", "tiles"] }), says("adaptive", { ...BLOCKS, sections: ["head"] }), says("light", { entity: "light.desk" })];
+  if (!same(got, ["device", "part", "both", "", ""])) fail(show(got));
+});
+test("Editor: parts moved in the preview are saved as sections, only for the card being edited", () => {
+  const ed = document.createElement("halcyon-card-editor"), config = { type: "custom:halcyon-adaptive-card", ...THERMO }; ed.card = customElements.get("halcyon-adaptive-card");
+  ed.setConfig(config); document.body.append(ed);
+  const saved = []; ed.addEventListener("config-changed", (e) => saved.push(e.detail.config));
+  const send = (c) => dispatchEvent(new CustomEvent("halcyon-edit-move", { detail: { type: config.type, key: "sections", order: ["target", "head"], card: show(c) } }));
+  send({ ...config, entity: "climate.bedroom" }); send(config); ed.remove();
+  if (!same(saved, [{ ...config, sections: ["target", "head"] }])) fail(`saved ${show(saved)}`);
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],

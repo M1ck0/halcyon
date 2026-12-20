@@ -337,7 +337,9 @@
     const colW = Math.min(maxW, (W - pad - (cols - 1) * gap) / cols), s = Math.min(span || 1, cols);
     return Math.round(s * colW + (s - 1) * gap);
   };
-  const TIP = `<ha-icon icon="mdi:cursor-default-click-outline"></ha-icon><span><b>Tip:</b> click a device or any part of the card below to go straight to its setting. Drag a device onto another to change their order.</span>`;
+  const TIP = `<ha-icon icon="mdi:cursor-default-click-outline"></ha-icon><span><b>Tip:</b> click a device or any part of the card below to go straight to its setting.</span>`;
+  // and what can be dragged on this card, if anything (the card says: hxDrags)
+  const DRAG_TIP = { device: "Drag a device onto another to change their order.", part: "Drag a part up or down to move it.", both: "Drag a device or a part of the card onto another to change their order." };
   addEventListener("halcyon-preview-part", (e) => fit(e.detail));
   const fit = (dlg) => {
     const root = dlg.shadowRoot, pv = root?.querySelector(".element-preview");
@@ -432,11 +434,11 @@
     for (const el of cards) if (el.localName?.startsWith("halcyon-")) { if (part) el.setAttribute("hx-part", dlg._hxPart); else el.removeAttribute("hx-part"); }
     const can = cards.some((el) => el.constructor?.hasStates) || !!part?.states, state = can ? dlg._hxState || "" : "", sb = bar.querySelector(".hx-states");
     if (tip) {
-      const key = part?.states ? dlg._hxPart + "|" + state + "|" + part.states.length : "";
-      if (tip._key !== key) {
-        tip._key = key;
+      const key = part?.states ? dlg._hxPart + "|" + state + "|" + part.states.length : "", drag = (!key && DRAG_TIP[own?.hxDrags]) || "";
+      if (tip._key !== key + drag) {
+        tip._key = key + drag;
         tip.classList.toggle("part", !!key);
-        tip.innerHTML = !key ? TIP : `<ha-icon icon="mdi:eye-outline"></ha-icon><span><b>${dlg._hxPart}</b> is outlined below. See it as</span>
+        tip.innerHTML = !key ? TIP.replace("</span>", drag && ` ${drag}</span>`) : `<ha-icon icon="mdi:eye-outline"></ha-icon><span><b>${dlg._hxPart}</b> is outlined below. See it as</span>
           <span class="hx-pst" role="group" aria-label="Preview ${dlg._hxPart} as">${part.states.map(([id, label]) => `<button type="button" data-st="${id}" aria-pressed="${id === state}">${label}</button>`).join("")}</span>`;
         for (const b of tip.querySelectorAll("button[data-st]")) b.addEventListener("click", () => { dlg._hxState = b.dataset.st; fit(dlg); });
       }

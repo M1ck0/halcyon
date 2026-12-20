@@ -99,9 +99,13 @@ The choice stays put while you change settings, so you can drag a colour and wat
 
 Where a card shows a list of devices, such as the Room, Devices, Modes, Security and People cards, drag a device in the preview onto another one. It takes that one's place, and the form and the YAML follow. Anything you set for the device, such as its name or colour, moves with it.
 
-- **With a mouse:** press a device and move it. The place it will go is outlined.
-- **On a phone or tablet:** hold the device for a moment, then drag. A quick swipe still scrolls.
+- **With a mouse:** press a device or a part and move it. The place it will go is outlined.
+- **On a phone or tablet:** hold it for a moment, then drag. A quick swipe still scrolls.
 - **To stop:** press Escape, or let go outside the card. Nothing moves.
+
+On the **Adaptive card**, drag whole parts up or down too: the head, the target, the tiles, the modes and so on. The new order is saved in **Blocks, in order** (`sections`). From then on the card shows exactly the blocks listed there, so if you later add buttons or a picture, add their block to the list as well. Clear the list to go back to the usual order. Sliders and the touchpad keep their own drag, so take hold of a part beside them.
+
+The tip above the preview says what you can drag on the card you are editing. If it doesn't mention dragging, the card has nothing to reorder.
 
 Only the order changes: dragging never switches a device on or off, and the click that ends a drag doesn't open its setting.
 
