@@ -76,6 +76,17 @@ entity: input_select.house_mode
 style: chips
 ```
 
+There is no panel, so the pills are the whole card. [`look`](../themes/card-style.md#all-options) shapes them: `corners` is the radius of each pill in px, and `roundness` scales it, against the theme's. A pill is 38 px tall, so its ends are fully round at 19 px and above, and a value above that changes nothing. Lower values square the pills off:
+
+```yaml
+type: custom:halcyon-modes-card
+entity: input_select.house_mode
+style: chips
+look:
+  corners: 8        # px; 19 or more is a full pill, 0 is square
+  roundness: 100    # scales the corners; 50 halves them
+```
+
 ### Slim buttons for a phone
 
 `style: compact` keeps the panel and the title and makes the buttons slim, with the icon beside the name:
@@ -104,7 +115,7 @@ entities:
 | `title` | text | The heading |
 | `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes). [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
-| `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel. Empty: buttons in a panel |
+| `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel, whose [shape](#a-row-of-pills-for-a-phone) `look.corners` and `look.roundness` set. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row, or as many as fit with `compact` |
 | `subtitles` | text, one line per button | A line under each button: one line per button, in order. An item's `secondary` wins over its line here |
 | `options` | words by option | Your own words for a dropdown's options, such as `{ All Record: 24/7 }` |

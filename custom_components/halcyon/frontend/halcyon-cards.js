@@ -631,7 +631,7 @@
       offKinds += ` ${sel("")} { background:${oc}; color:${inkFor(oc)}; } ${sel(" .muted")} { color:color-mix(in srgb, currentColor 75%, transparent); } ${sel(" .bubble")} { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
     }
     if (k.border_width != null && Number.isFinite(+k.border_width)) { const w = Math.min(8, Math.max(0, +k.border_width)); set(["--halcyon-line-width", "--ha-card-border-width"], `${w}px`); card.push(`border:${w}px solid var(--ha-card-border-color, var(--halcyon-line))`); }
-    if (k.corners != null && Number.isFinite(+k.corners)) { const r = Math.min(64, Math.max(0, +k.corners)); set(["--ha-card-border-radius"], `${r}px`); card.push(`border-radius:${r}px`); }
+    if (k.corners != null && Number.isFinite(+k.corners)) { const r = Math.min(64, Math.max(0, +k.corners)); set(["--ha-card-border-radius", "--halcyon-corners"], `${r}px`); card.push(`border-radius:${r}px`); }
     set(["--halcyon-round"], pct(k.roundness, 0, 300));
     set(["--halcyon-pad"], pct(k.padding, 25, 300));
     set(["--halcyon-gap"], pct(k.spacing, 0, 300));
@@ -3122,7 +3122,8 @@
     .row.chips { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; padding:12px 8px 22px; margin:-12px -8px -22px; scroll-padding-inline:8px; }
     .row.chips::-webkit-scrollbar { display:none; }
     .chips .m { flex:none; flex-direction:row; align-items:center; justify-content:flex-start; min-height:0; height:38px; gap:7px; padding:0 calc(14px * var(--halcyon-pad, 1)) 0 calc(11px * var(--halcyon-pad, 1));
-      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color)); border:var(--halcyon-line-width, 1px) solid var(--halcyon-line, rgba(127,127,127,.18)); font-size:14px; --mdc-icon-size:17px; }
+      /* a pill's ends are half its height (19px): roundness and corners square them off, and above that they stay round. There is no panel here, so look.corners shapes the pills */
+      border-radius:calc(var(--halcyon-corners, min(var(--halcyon-pill, 999px), 19px)) * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color)); border:var(--halcyon-line-width, 1px) solid var(--halcyon-line, rgba(127,127,127,.18)); font-size:14px; --mdc-icon-size:17px; }
     .chips .m.on { border-color:transparent; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); } .chips .bubble { width:auto; height:auto; background:none !important; color:inherit; }
     .chips .mt small { display:none; } .chips .mt b { font-size:14px; }
   `;

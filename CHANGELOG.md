@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Modes card, `style: chips`:** `look.corners` and `look.roundness` now change the pills. Before, nothing in the card could show them: the pills were always fully round and there is no panel. `corners` is now each pill's radius in px and `roundness` scales it; a pill's ends are fully round at 19 px and above. See [A row of pills for a phone](docs/cards/modes.md#a-row-of-pills-for-a-phone).
+
 ## 1.8.1 (2026-12-20)
 
 ### Added
