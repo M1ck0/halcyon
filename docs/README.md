@@ -41,6 +41,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
+| See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |
 | Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |
 
@@ -56,7 +57,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Themes and styling](themes/README.md) | The ten themes, styling one card, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
-| [Reference](reference/README.md) | Integration options, JavaScript, and building your own card |
+| [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |
 | [For AI agents](ai-agents/README.md) | One page with what an AI agent needs to build a dashboard |
 
 ## The project

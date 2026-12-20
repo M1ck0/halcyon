@@ -61,6 +61,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first) |
+| See how fast it is on an old tablet | [Performance](docs/reference/performance.md) |
 | Fix something | [Help](docs/help/README.md) |
 | Build a dashboard with an AI agent | [For AI agents](docs/ai-agents/README.md) |
 
@@ -132,6 +133,18 @@ Your playlists, stations and albums as pictures. A tap asks which speaker plays 
 ## Ready-made dashboards
 
 Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** you'll find **Halcyon Home** and **Halcyon**, with a Room card for each area. Both fill themselves in from your areas and devices, so put your devices in areas first. **[Build the Home layout](docs/dashboards/home-layout.md)** goes through it step by step.
+
+## Fast on slow devices
+
+Chrome slowed down to match a low-end phone (Moto G Power 2022) and a tablet just as slow, opening a demo home:
+
+| | Low-end phone, slow 4G | Low-end tablet, weak Wi-Fi |
+| --- | --- | --- |
+| A page with 24 cards, first visit | 4.4 s | 2.9 s |
+| The same page, after that | 4.2 s | 2.8 s |
+| Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.4 ms |
+
+The times include Home Assistant's own start. Halcyon is about 260 KB to download, once. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
 
 ## Requirements
 

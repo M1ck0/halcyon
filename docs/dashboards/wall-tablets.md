@@ -74,6 +74,7 @@ halcyon_glance:
 
 ## Related
 
+- [Performance](../reference/performance.md): how fast it is on a low-end tablet, and what helps
 - [Simple mode](simple-mode.md): hide editing and settings
 - [Example layouts](example-layouts.md)
 - [Themes](../themes/README.md)
