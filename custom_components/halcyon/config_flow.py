@@ -1,4 +1,4 @@
-"""Config flow for Halcyon: one click to add, and one option."""
+"""Config flow for Halcyon: one click to add, and a few options."""
 from __future__ import annotations
 
 from typing import Any
@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 
-from .const import CONF_POPUPS, CONF_THEMES, DOMAIN
+from .const import CONF_PAGES, CONF_POPUPS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -42,4 +42,5 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
+            vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,
         }))

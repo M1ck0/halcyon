@@ -10,6 +10,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.
 
+- **Turn off the restyled pages for everyone.** If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** in the [integration's options](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone). The themes and cards stay.
+
 - **Cards in your language:** the cards and the pop-up now follow the language in your Home Assistant profile, with German as the first one besides English. This covers the Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards, and the pop-up with its update page. The Adaptive card's device panels, the Energy and Network cards and the editors are still in English. [Languages](docs/reference/languages.md) has the details.
 - **Your own texts on the cards:** change any of these texts, or add a language, with a file in your config folder, such as `halcyon/translations/en.json`. It needs no new release and no restart, and updates leave it alone. `Halcyon.strings()` in the browser console lists every text with its key.
 

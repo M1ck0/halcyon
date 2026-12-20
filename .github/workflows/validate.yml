@@ -55,7 +55,9 @@ jobs:
         run: python3 tests/check_docs.py
 
   install:
-    # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page
+    # Installs Halcyon into a fresh Home Assistant (stable and beta) and checks themes, files and the start page.
+    # Beta (the newest one, or the stable release when no beta is out) can break for reasons a pull request didn't cause,
+    # so there a failure is only a warning. The weekly run and a run by hand do fail on it.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -64,6 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run the install test
+        id: test
+        continue-on-error: ${{ matrix.tag == 'beta' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
         run: |
           mkdir -p cfg/.storage cfg/custom_components
           cp -r custom_components/halcyon cfg/custom_components/
@@ -73,3 +77,6 @@ jobs:
           img=ghcr.io/home-assistant/home-assistant:${{ matrix.tag }}
           docker run --rm -v "$PWD/cfg:/cfg" -w /cfg --entrypoint python3 $img /cfg/install_test.py
           docker run --rm -v "$PWD/cfg:/cfg" -w /cfg --entrypoint python3 $img /cfg/install_test.py restart
+      - name: Say that the beta failed
+        if: steps.test.outcome == 'failure'
+        run: echo "::warning title=Home Assistant beta::Halcyon's install test failed on the Home Assistant beta. See the step above."

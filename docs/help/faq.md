@@ -54,7 +54,7 @@ Yes. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type *
 
 ## How do I turn it off?
 
-For everyone, remove the integration under **Settings > Devices & services**. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
+To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
 
 ## Related
 
