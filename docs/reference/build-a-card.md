@@ -25,7 +25,7 @@ customElements.define("my-card", MyCard);
 
 ## Change Halcyon itself
 
-Edit the files in `custom_components/halcyon/frontend`, then reload Halcyon (Settings > Devices & services > Halcyon > ⋮ > Reload) and refresh the page. Each script's address changes with its contents, so there's no restart and no hard refresh. Edits to `halcyon-ui.css` show after a refresh alone. If a card can't draw, it says why in its place instead of staying blank, and the browser console warns about option names that are one or two letters off.
+Edit the files in `custom_components/halcyon/frontend`, then reload Halcyon (Settings > Devices & services > Halcyon > ⋮ > Reload) and refresh the page. Each script's address changes with its contents, so there's no restart and no hard refresh. The same goes for `halcyon-ui.css`. If a card can't draw, it says why in its place instead of staying blank, and the browser console warns about option names that are one or two letters off.
 
 [Contributing](../../CONTRIBUTING.md) has the house rules, the checks to run and what a pull request needs.
 

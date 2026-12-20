@@ -34,10 +34,12 @@ Everything that ships is in `custom_components/halcyon`:
 | `const.py` | The version, the static path and the option names |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
 | `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
+| `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. Your files stay as they are |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All ten themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
 | `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
@@ -51,6 +53,7 @@ Outside it:
 - `tests/check_languages.py` checks the English texts against the code, and that `en.json` is the same.
 - `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of the English ones.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
+- `tests/test_slim.py` tests how the smaller copies are made, and that only comment lines and indentation are left out of each file.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
@@ -73,7 +76,7 @@ If symlinks don't work on your system, copy the folder in instead and copy it ag
 ## The edit loop
 
 - **A script** (`frontend/*.js`): reload Halcyon (**Settings > Devices & services > Halcyon > ⋮ > Reload**), then refresh the page. Each script's address changes with its contents, so you need no restart and no hard refresh.
-- **The style sheet** (`halcyon-ui.css`): refresh the page.
+- **The style sheet** (`halcyon-ui.css`): the same.
 - **The themes** (`halcyon.yaml`): run **Reload themes** under Developer tools > YAML.
 - **Python** (`*.py`): restart Home Assistant.
 
@@ -99,6 +102,13 @@ Short themes:
 
 ```bash
 python3 tests/test_themes.py
+```
+
+The smaller copies browsers get. The second line taps the cards as browsers get them:
+
+```bash
+python3 tests/test_slim.py /tmp/halcyon-slim
+HALCYON_FRONTEND=/tmp/halcyon-slim node tests/test_cards.mjs
 ```
 
 The words on the cards, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:

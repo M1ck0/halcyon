@@ -1,6 +1,7 @@
 // Taps the cards in a headless browser and checks which service each tap calls. The tests are in tests/browser/taps.js.
 //   node tests/test_cards.mjs            all of them
 //   node tests/test_cards.mjs remote     only tests with "remote" in their name
+// HALCYON_FRONTEND=folder takes the scripts from there, such as the smaller copies browsers get (see test_slim.py).
 // Needs Node and Chrome, Chromium or Edge, and nothing else. Set CHROME to the browser's path if it isn't found.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -9,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), FRONTEND = path.join(HERE, "..", "custom_components", "halcyon", "frontend");
+const HERE = path.dirname(fileURLToPath(import.meta.url)), FRONTEND = path.resolve(process.env.HALCYON_FRONTEND || path.join(HERE, "..", "custom_components", "halcyon", "frontend"));
 const TYPES = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
 const LIMIT = 90; // seconds
 const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"); // one pixel

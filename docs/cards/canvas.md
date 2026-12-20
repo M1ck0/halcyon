@@ -73,6 +73,9 @@ On a Mac, use ⌘ for Ctrl.
 | **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
+| **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
+| **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
+| **Days** | `days` | A bar a day of how long something was on, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
 
 In YAML there is one more, `card`, which holds a whole card of any kind. See [Another card as a piece](#another-card-as-a-piece).
@@ -92,6 +95,98 @@ pieces:
   - { type: button, entity: light.floor_lamp, size: m, at: [6, 3, 6, 2], phone: [6, 3, 6, 2] }
   - { type: slider, entity: light.chandelier, name: Brightness, at: [0, 5, 12, 1], phone: [0, 5, 12, 1] }
   - { type: graph, entity: sensor.living_room_temperature, name: Last 24 hours, at: [0, 6, 12, 3], phone: [0, 6, 12, 3] }
+```
+
+## Rings and stages
+
+A **Ring** fills toward a goal. A **Stages** piece shows what the stage you are in says, under a bar of all the stages that fills as you go. Tap a stage on the bar to read it, and **Back to now** to return. Both count one of two things:
+
+- **A number**, such as a battery, a tank or a counter. Pick it as the piece's device. The ring is full at the goal, or at the device's highest value with no goal.
+- **The time since something started.** Pick the start under **Started at**: a date and time helper, a timestamp sensor, or anything that turns on, such as a switch, which counts from when it last changed. Under **Only while this is on** you can pick a switch that says whether it is running. The goal is in hours.
+
+A ring that counts time shows hours and minutes, with seconds, and how long is left. Choose **Down to the goal** to count down instead. Once it reaches the goal it turns green (**Colour once it reaches the goal** in the **Look** tab) and says how far past the goal it is. **Marks on the ring** are small dots at the hours or values you give, filled once they are passed.
+
+### A fasting timer
+
+A fast that starts when a switch turns on, with a goal you set with a number helper, and what happens in the body as it goes. A start button and the goal's slider go next to it.
+
+<img src="../screenshots/canvas-ring-stages.webp" width="820" alt="A Canvas card with a ring counting a fast, 13:36 with 2 h 24 min to go and two marks on it, next to the stage it is in, Fat burning starts, over a bar of four stages, with a Fast button and a Goal slider">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: ring
+    name: Fasting
+    since: input_datetime.fast_started   # when it started
+    running: input_boolean.fasting       # counts only while this is on
+    goal: input_number.fasting_goal      # hours, a number or a helper
+    marks: [{ at: 12, icon: mdi:fire }, { at: 4, icon: mdi:battery-arrow-down }]
+    at: [0, 0, 5, 6]
+  - type: stages
+    since: input_datetime.fast_started
+    running: input_boolean.fasting
+    note: Typical times, not medical advice.
+    at: [5, 0, 7, 5]
+    stages:
+      - { from: 0, name: Digesting your last meal, icon: mdi:silverware-fork-knife, text: Your body runs on the food you just ate. }
+      - { from: 4, name: Using stored sugar, icon: mdi:battery-arrow-down, text: Insulin falls and the liver releases stored sugar. }
+      - { from: 12, name: Fat burning starts, icon: mdi:fire, text: Your body turns more to fat for energy., url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5783752/" }
+      - { from: 16, name: Ketosis, icon: mdi:lightning-bolt, text: Ketones become a bigger share of your energy. }
+  - { type: button, entity: input_boolean.fasting, name: Fast, at: [5, 5, 7, 1] }
+  - { type: slider, entity: input_number.fasting_goal, name: Goal, at: [0, 6, 12, 1] }
+```
+
+### A battery
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: ring, entity: sensor.phone_battery, name: Phone, at: [0, 0, 4, 4] }
+  - type: stages
+    entity: sensor.phone_battery
+    at: [4, 0, 8, 4]
+    stages:
+      - { from: 0, name: Empty, icon: mdi:battery-alert, text: Charge it now. }
+      - { from: 20, name: Low, icon: mdi:battery-20, text: Charge it soon. }
+      - { from: 50, name: Fine, icon: mdi:battery-60, text: Enough for the day. }
+```
+
+### Beside a ring, and the days before
+
+A Stages piece with `view: now` shows only the stage you are in and when the next one starts, such as "Next, from about 4 h: using stored sugar." A reading with `format: time` says a moment the way you would, such as "9:00 PM" or "Tomorrow 1:00 PM", from a date and time helper or from a template in `value`. A button with `confirm: twice` asks "Tap again to be sure" on the first tap and only acts on the second.
+
+A **Days** piece draws a bar for each of the last 7 days (or `days: 14` or `30`) of how long something was on, from its history: the longest stretch that ended that day, so a fast over midnight counts for the day it ended, or with `per_day: total` all the time it was on that day. With a `goal` in hours, it draws a line at the goal, fills the bars that reach it and counts a streak; under the bars are the average and the longest. Today's bar is striped while it is still on.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: ring
+    name: Fasting
+    name_done: Goal reached
+    since: input_datetime.fast_started
+    running: input_boolean.fasting
+    goal: input_number.fasting_goal
+    at: [0, 0, 6, 8]
+  - type: stages
+    view: now
+    since: input_datetime.fast_started
+    running: input_boolean.fasting
+    at: [6, 2, 6, 2]
+    stages:
+      - { from: 0, name: Digesting }
+      - { from: 4, name: Using stored sugar }
+      - { from: 12, name: Fat burning starts }
+  - { type: reading, entity: input_datetime.fast_started, name: Started, format: time, label_on_top: true, background: tile, size: s, at: [6, 4, 3, 2] }
+  - type: reading
+    name: Goal at
+    format: time
+    value: "{{ as_timestamp(states('input_datetime.fast_started')) + states('input_number.fasting_goal') | float(16) * 3600 }}"
+    label_on_top: true
+    background: tile
+    size: s
+    at: [9, 4, 3, 2]
+  - { type: button, entity: input_boolean.fasting, name: End fast, icon: mdi:stop, state: false, confirm: twice, at: [6, 6, 6, 1] }
+  - { type: days, entity: input_boolean.fasting, goal: input_number.fasting_goal, at: [0, 8, 12, 4] }
 ```
 
 ## Pictures
@@ -249,9 +344,10 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `popup` | options and `pieces` | The pop-up for `tap_action: { action: popup }` |
 | `visibility` | conditions | When it shows. See [Show a piece only sometimes](#show-a-piece-only-sometimes) |
 | `locked` | true/false | The editor won't move it |
+| `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
-| `color` | a colour | The text's colour, or a button's and a slider's when on |
+| `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
 | `background` | `tile`, or a colour | A soft box, or a colour behind it |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
@@ -273,6 +369,9 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Reading | `unit` | `false` hides the unit; a text replaces it |
 | Reading | `label`, `label_on_top` | `label: false` hides the name; `label_on_top: true` puts it above |
 | Reading | `with_icon` | An icon in front |
+| Reading | `value` | A template to show instead of the device's state |
+| Reading | `format` | `time` says a date and time as "9:00 PM", "Tomorrow 1:00 PM" or the weekday |
+| Reading | `label_icon` | A small icon after the name, such as `mdi:pencil-outline` to say a tap edits it |
 | Button, icon, reading | `icon` | Your own icon, such as `mdi:lamp` |
 | Button | `look` | `filled`, `outline`, `plain` or `round` |
 | Button | `layout` | `stack` puts the icon above the name |
@@ -285,6 +384,27 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Graph | `line` | `s`, `m` or `l`: how thick the line is |
 | Clock | `show` | `time` or `date`. Empty: both |
 | Clock | `hours24` | `true` for 24 hours, `false` for 12. Empty: as your system |
+| Ring, stages | `since` | Counts the hours since this entity's time: a date and time helper, a timestamp sensor, or when anything else last changed. Instead of `entity` |
+| Ring, stages | `running` | With `since`: counts only while this entity is on |
+| Ring | `goal` | Where the ring is full: a number, or a number entity such as `input_number.goal`. Hours with `since`. Empty: the device's highest, or 16 hours |
+| Ring | `min` | With a number: where the ring starts. Empty: the device's lowest, or 0 |
+| Ring | `count` | With `since`: `down` counts down to the goal |
+| Ring | `seconds` | `false` hides the seconds |
+| Ring | `text` | The line under the number, in place of how long is left. A template works |
+| Ring | `marks` | Dots on the ring, such as `[12, 16]`, or `{ at: 12, icon: mdi:fire, name: Fat burning }` |
+| Ring | `color_done` | Its colour once it reaches the goal. Empty: green |
+| Ring | `name_done`, `name_idle` | The name once it reaches the goal, and while it isn't running. A template works |
+| Ring | `idle_text` | The line under the number while it isn't running |
+| Ring | `gradient` | `false` draws the line in one colour instead of two |
+| Ring | `precision` | With a number: decimals |
+| Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only) and `source` (the link's name) |
+| Stages | `note` | A line under the bar, such as where the facts come from |
+| Stages | `view` | `now` shows only the stage it is in and when the next one starts |
+| Days | `entity` | What was on: a switch, a helper, a binary sensor |
+| Days | `days` | How many days, 3 to 31. Empty: 7 |
+| Days | `per_day` | `total` adds up all the time on in a day. Empty: the longest stretch that ended that day |
+| Days | `goal` | Hours: a number or a number entity. Draws a line, fills the bars that reach it and counts a streak |
+| Days | `stats` | `false` hides the streak, average and longest |
 | Device panel | `part` | The block: `head`, `target`, `tiles`, `modes`, `presets`, `speed`, `actions`, `now`, `remote`, `apps`, `speakers`, `chart`, `options`, `alert`, `status` or `hint`. See [Blocks](../adaptive-card/blocks.md#all-blocks) |
 | Card | `card` | The whole card's configuration |
 | Picture | `image` | The address of your own picture, instead of `entity` |

@@ -21,7 +21,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.
 - **[Home Assistant's own pages](docs/themes/home-assistant-pages.md)** in the same style: the sidebar, Settings, History, dialogs and menus.
-- **A theme menu** in every dashboard's header. Each person picks their own style, and it follows them to every device.
+- **A theme menu** in the header of Halcyon's own dashboards (every dashboard, if you turn on **Style every dashboard**). Each person picks their own style, and it follows them to every device.
 - **[Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)**: tabs at the bottom, an app-like layout, and kiosk mode.
 
 There's nothing else to install. You don't need card-mod or other custom cards, and you don't edit `configuration.yaml`. The themes and the restyled pages apply only while a Halcyon theme is selected. With any other theme, Home Assistant looks stock, and the cards still work.
@@ -30,7 +30,7 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 <a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
 
-Drag names, readings, buttons, sliders, graphs and pictures where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
+Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
 **[The Canvas card](docs/cards/canvas.md)**
 
@@ -53,6 +53,8 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
+| Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
+| Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
@@ -61,6 +63,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first) |
+| See how fast it is on an old tablet | [Performance](docs/reference/performance.md) |
 | Fix something | [Help](docs/help/README.md) |
 | Build a dashboard with an AI agent | [For AI agents](docs/ai-agents/README.md) |
 
@@ -132,6 +135,18 @@ Your playlists, stations and albums as pictures. A tap asks which speaker plays 
 ## Ready-made dashboards
 
 Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** you'll find **Halcyon Home** and **Halcyon**, with a Room card for each area. Both fill themselves in from your areas and devices, so put your devices in areas first. **[Build the Home layout](docs/dashboards/home-layout.md)** goes through it step by step.
+
+## Fast on slow devices
+
+Chrome slowed down to match a low-end phone (Moto G Power 2022) and a tablet just as slow, opening a demo home:
+
+| | Low-end phone, slow 4G | Low-end tablet, weak Wi-Fi |
+| --- | --- | --- |
+| A page with 24 cards, first visit | 4.4 s | 2.9 s |
+| The same page, after that | 4.2 s | 2.8 s |
+| Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.4 ms |
+
+The times include Home Assistant's own start. Halcyon is about 260 KB to download, once. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
 
 ## Requirements
 

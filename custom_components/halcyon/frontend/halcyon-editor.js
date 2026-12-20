@@ -1,0 +1,1740 @@
+// The editors of Halcyon's cards and dashboards: the form in "Edit card", its colour field, the dashboard's settings and the
+// Canvas card's studio. halcyon-cards.js loads this file the first time an editor opens (loadEditor there), so a page that
+// only shows cards never reads it. What it uses of that file is on window.__halcyonShared.
+(() => {
+  if (window.__halcyonEditor) return;
+  window.__halcyonEditor = true;
+  const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvRows, cvWide, cvPhone,
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity } = window.__halcyonShared;
+
+  // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
+  // form can't draw. Chips and tiles with their own options ({entity, name, icon}) show by their device and keep those
+  // options when you add, remove or reorder; a value richer than its field (a background for each part of the day) gets a
+  // YAML box instead of "[object Object]"; a message with a template gets a code box. Empty fields leave the YAML.
+  const isTpl = (v) => typeof v === "string" && /\{[{%]/.test(v);
+  const fitsAll = (fields, o) => Object.entries(fields).every(([k, f]) => o[k] == null || fits(f.selector, o[k]));
+  const fits = (sel, v) => {
+    // rows of a list (a plain ID stands for { entity: ID }) and a group of fields: each value has to fit its own field
+    if (sel.object?.fields) return sel.object.multiple ? Array.isArray(v) && v.every((x) => (typeof x === "string" && "entity" in sel.object.fields) || (plain(x) && fitsAll(sel.object.fields, x)))
+      : plain(v) && fitsAll(sel.object.fields, v);
+    if (sel.object || sel.template) return true;
+    if (sel.ui_action) return plain(v);
+    if (sel.media) return typeof v === "string" || (plain(v) && typeof v.media_content_id === "string");
+    if (sel.entity) return sel.entity.multiple ? Array.isArray(v) && v.every((x) => typeof idOf(x) === "string") : typeof v === "string";
+    if (sel.text?.multiple || sel.select?.multiple) return Array.isArray(v) && v.every((x) => typeof x === "string");
+    if (sel.boolean) return typeof v === "boolean";
+    if (sel.number) return typeof v === "number" || (typeof v === "string" && v !== "" && !isNaN(v));
+    return typeof v === "string" || typeof v === "number";
+  };
+  const KEY_NAMES = { up: "Up", down: "Down", left: "Left", right: "Right", ok: "OK", back: "Back", home: "Home", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", play_pause: "Play and pause" };
+  const OPT = {
+    color: ["Colour", TXT, "Any colour, for example #7cc4ff. Empty: the theme's accent."],
+    color_ink: ["Text on that colour", TXT, "The colour of text and icons on it. Empty: picked to stay readable."],
+    css: ["Your own styles (CSS)", { text: { multiline: true } }, "Styles added inside this card, for example ha-card { min-height: 240px; }"],
+    popups: ["Pop-ups", OBJ, "Per entity, what its pop-up shows: popups: { light.desk: { name: Desk lamp } }."],
+    more_info: ["Pop-up", OBJ, "This card's own pop-up options."],
+    locale: ["Language", TXT, "For days and times, for example en-GB. Empty: your profile's language."],
+    play: ["Play action", GROUP("mdi:play-circle-outline", [["action", "Action", TXT, "Such as script.play_title. Its data can use {title}, {season} and {episode}."], ["data", "Data", OBJ],
+      ["busy", "Words while it starts", TXT], ["busy_seconds", "For how many seconds", NUM]])],
+    favorites: ["Favourites", LIST([["name", "Name", TXT], ["media_content_id", "Link or ID", TXT], ["media_content_type", "What the link is", { select: { mode: "dropdown", custom_value: true, options: FAV_TYPES } }],
+      ["image", "Picture", TXT, "A link to a picture."], ["icon", "Icon when there's no picture", IC], ["target", "Always play on", PLAYERS]], "name"), "What to play with one tap, on this player unless you pick another."],
+    favorites_title: ["Favourites heading", TXT, "Empty: Favourites."],
+    now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Link to its logo", TXT], ["color", "Colour", TXT]], "name", "id"), "A name and a logo for each app on the TV."],
+    phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
+    bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],
+    phone_media: ["Short list of what plays on a phone", BOOL, "On a phone, a row for each player that plays, instead of the large player. A tap opens that player."],
+    phone_now: ["Phone summary", GROUP("mdi:cellphone-text", [["inside", "Inside temperature", ENT("sensor")], ["humidity", "Inside humidity", ENT("sensor")],
+      ["inside_name", "Room name", TXT, "Shown when there is no humidity."],
+      ["running", "Devices that count as running", LIST([["entity", "Device", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC]], "name", "entity")],
+      ["alerts", "A row when a value is low", LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["below", "Below", NUM], ["unit", "Unit", TXT]], "name", "entity")],
+      ["offline", "A row when off or offline", LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
+      ["comfort", "Colder or warmer than you like", { object: { fields: { climate: { label: "Thermostat", selector: ENT("climate") }, margin: { label: "By at least", selector: NUM } } } }]])],
+    colors: ["A colour for each kind", BOOL, "On: a tile that is on takes its kind's colour. Off: every tile takes the theme's accent.", true],
+    speakers: ["Speakers to group with", { entity: { multiple: true, filter: { domain: "media_player" } } }, "Empty: every speaker of the same integration that can play in step."],
+    area: ["Room name", TXT, "Shown with the reading. Empty: the device's room."],
+    humidity: ["Humidity", { entity: { domain: "sensor" } }],
+    top: ["Devices listed", { number: { min: 1, max: 12, mode: "box" } }, "How many of the biggest users are listed. Empty: 4."],
+    tariff: ["Tariff", GROUP("mdi:cash-clock", [["day_price", "Day price", TXT, "A price, such as 0.25, or a reading that holds the price."], ["night_price", "Night price", TXT, "Empty: one price all day."],
+      ["night_from", "Night from", TXT, "Such as 23:00."], ["night_to", "Night until", TXT, "Such as 07:00."], ["cheap_sunday", "Cheap Sunday", ENT(), "A switch that is on on cheap Sundays."]])],
+    cost: ["What it costs", GROUP("mdi:cash", [["today", "Today", ENT("sensor")], ["week", "This week", ENT("sensor")], ["month", "This month", ENT("sensor")]])],
+    button: ["Header button", GROUP("mdi:gesture-tap-button", [["entity", "Device to switch", ENT()], ["name", "Name", TXT], ["name_on", "Name while on", TXT], ["icon", "Icon", IC],
+      ["action", "Action", TXT, "Instead of a device: a script to run, such as script.tv_on."], ["data", "Data", OBJ], ["path", "Page to open", TXT]])],
+    aspect: ["Shape", { select: { mode: "dropdown", custom_value: true, options: ["16/9", "21/9", "4/3", "3/2", "1/1", "3/4"] } }, "Width / height of the main card. Type your own, such as 5/4."],
+    height: ["Height", TXT, "The main card's height, for example 420px or 60vh."],
+    flat: ["No frame", BOOL, "The main card sits on the page without its own background."],
+    more: ["More cards", OBJ, "Cards under the main one."],
+    joined: ["Joined", BOOL, "The main card and the side panel as one."],
+    long: ["Long side panel", BOOL, "The side panel scrolls with the page instead of inside itself."],
+    detail: ["Full view", BOOL, "Everything this card can show, as in its pop-up."],
+    recent: ["Recently played", { entity: {} }],
+    now: ["Now playing", { entity: {} }],
+    now_app: ["Only for this app", TXT, "An app id: Now playing shows only while it runs."],
+    lookup: ["Look up titles", BOOL, "Finds a film's or a series' poster and details by its title."],
+    title: ["Title", TXT], subtitle: ["Subtitle", TXT],
+    status_on: ["Status when on", TXT], status_off: ["Status when off", TXT], play_where: ["Plays on", TXT, "Shown under the play buttons, for example on TV."],
+    actions: ["Buttons", LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["action", "Action", TXT, true], ["data", "Data", OBJ], ["toast", "Message after", TXT]], "name", "action"), "More buttons beside Play."],
+    commands: ["Keys", GROUP("mdi:remote", Object.entries(KEY_NAMES).map(([k, l]) => [k, l, TXT])), "The command each key sends. Empty: the TV's own."],
+    apps: ["Apps", { text: { multiple: true } }, "Names from the TV's list of apps."],
+    videos: ["Own videos", GROUP("mdi:video-outline", [["sun", "Sun"], ["pcloud", "Some clouds"], ["cloud", "Cloudy"], ["cloudnight", "Cloudy night"], ["night", "Clear night"], ["rain", "Rain"],
+      ["snow", "Snow"], ["fog", "Fog"], ["wind", "Wind"]].map(([k, l]) => [k, l, TXT, "A link to a video."])), "A video for each kind of sky, in place of Halcyon's."],
+    style: ["Look", SEL(["totals", "Totals"], ["cards", "Cards (whole page)"]), "Empty: the usual one."], lead: ["Starts with", SEL(["speedtest", "The speed test"]), "Empty: the speed now."],
+    statistic: ["Statistic", TXT, "A statistic id, for energy kept as a statistic, not a sensor."], device: ["Device", TXT, "Sent with each key, for remotes with several devices (Harmony, Broadlink)."],
+    icon: ["Icon", IC], status: ["Status line", { text: { multiline: true } }, "Your own words."], camera: ["Camera", ENT("camera")], apps_style: ["Apps as", SEL(["chips", "Small buttons"])],
+    test_every: ["Tests run", TXT, "Shown as text, for example every 6 hours."],
+    traffic_title: ["Traffic title", TXT], traffic_note: ["Traffic note", TXT], entities_title: ["List title", TXT], entities_path: ["List opens", TXT, "A page address."],
+    hours_to_show: ["Hours of history", { number: { min: 1, max: 168, mode: "box" } }], hours: ["Hours", { number: { min: 1, max: 168, mode: "box" } }],
+    rows_title: ["Rows heading", TXT, "Empty: Options."], status_title: ["Status heading", TXT, "Empty: Status."],
+    entities: ["Devices and readings", { entity: { multiple: true } }], card: ["Main card", OBJ, "Any card, in YAML."], side: ["Side panel", OBJ, "A device panel's settings, in YAML."],
+    zones: ["Zones", { entity: { multiple: true, domain: "zone" } }, "Empty: every zone."],
+    kinds: ["Names of kinds", GROUP("mdi:shape-outline", [["series", "Series", TXT], ["movie", "Films", TXT]])],
+  };
+  const HIDDEN = new Set(["type", "grid_options", "view_layout", "layout_options", "visibility", "card_mod", "close", "color", "color_ink", "look"]);
+  // The Style section of every card's editor: names, kinds and what a value means; left as the theme's, nothing is saved
+  const COL = { halcyon_colour: {} }, PCT = (min, max) => ({ number: { min, max, step: 5, mode: "slider", unit_of_measurement: "%" } });
+  // A colour field for the editors: a swatch that opens the colour picker, the hex code to type or paste, a row of colours one tap
+  // away (the theme's own first), and the way back to the theme's colour. Home Assistant's form shows it for { halcyon_colour: {} };
+  // selector.halcyon_colour.theme is the theme's colour (shown when the value is empty), .palette the theme's colours.
+  const VIVID = ["#f97316", "#ef4444", "#ec4899", "#a855f7", "#3b82f6", "#06b6d4", "#22c55e", "#eab308"];
+  if (!customElements.get("ha-selector-halcyon_colour")) customElements.define("ha-selector-halcyon_colour", class extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: "open" });
+      r.innerHTML = `<style>
+        :host { display: block; }
+        .lab { font-size: 13.5px; font-weight: calc(550 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text, var(--primary-text-color)); margin: 0 0 8px 2px; display: flex; align-items: center; gap: 8px; }
+        .lab b { font: inherit; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .row { display: flex; gap: 8px; align-items: center; }
+        .sw { position: relative; flex: 0 0 auto; inline-size: 38px; block-size: 38px; border-radius: calc(10px * var(--halcyon-round, 1)); background: var(--c, transparent); cursor: pointer;
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent); }
+        .sw:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 22%, transparent), 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 35%, transparent); }
+        .pick { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+        .hex { flex: 1; min-inline-size: 0; block-size: 38px; box-sizing: border-box; padding: 0 12px; border-radius: calc(10px * var(--halcyon-round, 1));
+          border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); background: color-mix(in srgb, var(--halcyon-surface-2, transparent) 55%, transparent);
+          color: var(--halcyon-text, var(--primary-text-color)); font: 500 14px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .02em; text-transform: uppercase; outline: none;
+          transition: border-color .15s, box-shadow .15s; }
+        .hex:hover { border-color: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 28%, transparent); }
+        .hex:focus { border-color: var(--halcyon-accent, var(--primary-color)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 24%, transparent); }
+        .hex[aria-invalid=true] { border-color: var(--error-color, #e5484d); }
+        .tag { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; border: 0; font-family: inherit;
+          color: var(--halcyon-muted, var(--secondary-text-color)); background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, transparent); }
+        button.tag { cursor: pointer; color: var(--halcyon-accent-text, var(--primary-color)); background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, transparent); }
+        button.tag:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 22%, transparent); }
+        button.tag:focus-visible, .dot:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+        .dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+        .dot { inline-size: 18px; block-size: 18px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--c);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 25%, transparent); }
+        .dot[aria-pressed=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-text, #888) 25%, transparent), 0 0 0 2px var(--halcyon-surface, var(--card-background-color)), 0 0 0 4px var(--halcyon-accent, var(--primary-color)); }
+        .gap { inline-size: 1px; align-self: stretch; margin: 2px 2px; background: var(--halcyon-line, var(--divider-color)); }
+        .help { font-size: 12.5px; color: var(--halcyon-muted, var(--secondary-text-color)); margin: 8px 2px 0; }
+        .help:empty { display: none; }
+      </style><div class="lab"><b></b><span class="tag" hidden>Theme</span><button type="button" class="tag back" hidden>Use theme</button></div>
+      <div class="row"><label class="sw"><input class="pick" type="color" tabindex="-1" aria-hidden="true"></label><input class="hex" spellcheck="false" autocomplete="off" maxlength="7"></div>
+      <div class="dots" role="group"></div><div class="help"></div>`;
+      const $ = (q) => r.querySelector(q);
+      this._e = { lab: $(".lab b"), tag: $("span.tag"), back: $(".back"), sw: $(".sw"), pick: $(".pick"), hex: $(".hex"), dots: $(".dots"), help: $(".help") };
+      this._e.pick.addEventListener("input", () => { this._picking = true; this._set(this._e.pick.value); });
+      this._e.pick.addEventListener("change", () => { this._picking = false; this._set(this._e.pick.value); });
+      this._e.pick.addEventListener("blur", () => { this._picking = false; });
+      this._e.hex.addEventListener("input", () => { const h = hex6(this._e.hex.value); this._e.hex.setAttribute("aria-invalid", String(!h && this._e.hex.value !== "")); if (h) this._set(h, true); });
+      this._e.hex.addEventListener("blur", () => { this._e.hex.removeAttribute("aria-invalid"); this._draw(); });
+      this._e.hex.addEventListener("keydown", (e) => { if (e.key === "Enter") this._e.hex.blur(); });
+      this._e.sw.addEventListener("click", () => this._e.pick.click());
+      this._e.back.addEventListener("click", () => this._set(""));
+      this._e.dots.addEventListener("click", (e) => { const d = e.target.closest(".dot"); if (d) this._set(d.dataset.c); });
+    }
+    set hass(h) {} set required(v) {} set disabled(v) { this._e.hex.disabled = this._e.pick.disabled = !!v; }
+    set label(v) { this._e.lab.textContent = v ?? ""; this._e.hex.setAttribute("aria-label", `${v ?? ""}, hex code`); this._e.dots.setAttribute("aria-label", `${v ?? ""}: quick colours`); }
+    set helper(v) { this._e.help.textContent = v ?? ""; }
+    set selector(v) { this._sel = v?.halcyon_colour || {}; this._draw(); }
+    set value(v) { this._v = v; this._draw(); }
+    get value() { return this._v; }
+    _now() { return hex6(this._v) || hex6(this._sel?.theme) || "#000000"; }
+    _draw() {
+      const e = this._e; if (!e) return;
+      const now = this._now(), theme = hex6(this._sel?.theme), isTheme = !hex6(this._v) || (theme && now === theme);
+      e.sw.style.setProperty("--c", now); if (!this._picking && e.pick.value.toLowerCase() !== now.toLowerCase()) e.pick.value = now;
+      if (this.shadowRoot.activeElement !== e.hex) e.hex.value = now.toUpperCase();
+      e.tag.hidden = !isTheme || !theme; e.back.hidden = isTheme || !theme;
+      // one row of eight: up to four of the theme's colours (near-twins dropped, such as two dark greys), then vivid ones
+      const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => rgb(a).reduce((n, v, i) => n + Math.abs(v - rgb(b)[i]), 0) > 60;
+      const pal = []; for (const c of (this._sel?.palette || []).map(hex6).filter(Boolean)) if (pal.length < 4 && pal.every((p) => far(p, c))) pal.push(c);
+      const viv = VIVID.filter((c) => pal.every((p) => far(p, c))).slice(0, 8 - pal.length);
+      const key = pal.join() + "|" + viv.join();
+      if (e.dots._key !== key) {
+        e.dots._key = key;
+        const dot = (c, t) => `<button type="button" class="dot" data-c="${c}" style="--c:${c}" aria-label="${t} ${c}" title="${c.toUpperCase()}"></button>`;
+        e.dots.innerHTML = pal.map((c) => dot(c, "Theme colour")).join("") + (pal.length ? '<i class="gap"></i>' : "") + viv.map((c) => dot(c, "Colour")).join("");
+      }
+      for (const d of e.dots.querySelectorAll(".dot")) d.setAttribute("aria-pressed", String(d.dataset.c === now));
+    }
+    _set(v, typing) {
+      this._v = v; if (!typing) this._draw(); else { const now = this._now(); this._e.sw.style.setProperty("--c", now); if (!this._picking) this._e.pick.value = now; }
+      this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: v }, bubbles: true, composed: true }));
+    }
+  });
+  const LOOK = [
+    ["Colours", "mdi:palette-outline", [
+      ["accent", "Accent", COL, "Buttons, bars, and tiles that are on"],
+      ["accent_ink", "Text on the accent", COL, "Readable on the accent unless you pick one"],
+      ["background", "Card background", COL],
+      ["tiles", "Tiles and fields", COL, "The boxes inside the card"],
+      ["tiles_ink", "Text on tiles", COL, "Text and icons on those boxes"],
+      ["text", "Text", COL],
+      ["secondary", "Secondary text", COL, "Labels, hints and states"],
+      ["border", "Border", COL],
+      ["gradients", "Gradients", { select: { mode: "dropdown", options: [{ value: "theme", label: "As in the theme menu" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] } }, "A soft shine on buttons and tiles in colour"],
+      // Room and Devices: a colour for each kind of device while it is on (heating, fans, ...)
+      ...KINDS.map(([name, label, , help]) => [name, label, COL, help]), ...KINDS.map(([name, label, , help]) => [`${name}_off`, label, COL, help]),
+    ]],
+    ["Shape and spacing", "mdi:shape-outline", [
+      ["corners", "Card corners", { number: { min: 0, max: 48, step: 1, mode: "slider", unit_of_measurement: "px" } }],
+      ["roundness", "Inner corners", PCT(0, 200), "Tiles, buttons and fields. 100% is the theme's own"],
+      ["padding", "Padding", PCT(25, 200), "Space inside the card. 100% is the theme's own"],
+      ["spacing", "Spacing", PCT(0, 200), "Space between tiles and rows"],
+      ["border_width", "Border width", { number: { min: 0, max: 6, step: 0.5, mode: "slider", unit_of_measurement: "px" } }],
+      ["shadow", "Shadow", { select: { mode: "dropdown", options: [{ value: "theme", label: "The theme's" }, { value: "none", label: "None" }, { value: "soft", label: "Soft" }, { value: "lifted", label: "Lifted" }] } }],
+    ]],
+    ["Text", "mdi:format-font", [
+      ["font", "Font", { select: { mode: "dropdown", options: [{ value: "theme", label: "The theme's" }, { value: "system", label: "System" }, { value: "rounded", label: "Rounded (Nunito)" }, { value: "geometric", label: "Geometric (Figtree)" }, { value: "mono", label: "Monospace (JetBrains Mono)" }, { value: "dot", label: "Dot matrix (Doto)" }] } }],
+      ["weight", "Weight", { select: { mode: "dropdown", options: [{ value: "-200", label: "Light" }, { value: "-100", label: "Lighter" }, { value: "0", label: "The theme's" }, { value: "100", label: "Bolder" }, { value: "200", label: "Bold" }] } }],
+      ["scale", "Size", PCT(60, 160), "The whole card, text and all"],
+    ]],
+  ];
+  const LOOK_DEF = { gradients: "theme", roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
+  // Starting points for Style: each sets a few of its fields, which can be changed again after
+  const PRESETS = {
+    compact: ["Compact", { padding: 75, spacing: 70, roundness: 80 }],
+    airy: ["Airy", { padding: 140, spacing: 135 }],
+    flat: ["Flat", { shadow: "none", border_width: 0, roundness: 60, corners: 12 }],
+    outlined: ["Outlined", { shadow: "none", border_width: 1.5 }],
+    soft: ["Soft and round", { shadow: "soft", corners: 30, roundness: 150 }],
+    bold: ["Bold", { weight: "100", scale: 105 }],
+  };
+  const GROUP_RESET = { Colours: "reset_colours", "Shape and spacing": "reset_shape", Text: "reset_text" };
+  const optLabel = (k) => OPT[k]?.[0] || k.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
+  const guess = (v) => (typeof v === "boolean" ? BOOL : typeof v === "number" ? { number: { mode: "box" } } : isTpl(v) ? { template: {} } : typeof v === "string" ? TXT : OBJ);
+  class HalcyonCardEditor extends HTMLElement {
+    setConfig(config) { this._c = config; this._render(); }
+    // the Adaptive card's preview says where each entity went: "What it shows" follows it
+    connectedCallback() { if (this._onLand) return; this._onLand = (e) => { if (this._c && e.detail === landKey(this._c) && this.card?.optionsFor) this._render(); };
+      window.addEventListener("halcyon-landed", this._onLand);
+      this._onPick = (e) => this._reveal(e.detail); window.addEventListener("halcyon-edit-field", this._onPick);
+      this._onMove = (e) => this._move(e.detail); window.addEventListener("halcyon-edit-move", this._onMove); }
+    disconnectedCallback() { this._part(null); window.removeEventListener("halcyon-landed", this._onLand); window.removeEventListener("halcyon-edit-field", this._onPick);
+      window.removeEventListener("halcyon-edit-move", this._onMove); this._onLand = this._onPick = this._onMove = null; }
+    // A device dragged onto another in the preview: it takes that one's place in the list, with all its own options
+    _move(d) {
+      // parts of the Adaptive card: their new order, from the preview of this very card (a stack can hold two)
+      if (d?.order) {
+        if (!this._c || d.card !== landKey(this._c)) return;
+        // a block given as { part, visibility } keeps them
+        const was = Array.isArray(this._c[d.key]) ? this._c[d.key] : [];
+        this._c = { ...this._c, [d.key]: d.order.map((n) => was.find((x) => isObj(x) && x.part === n) || n) };
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+        this._render(); return;
+      }
+      const list = this._c?.[d?.key];
+      if (!Array.isArray(list) || this._c.type !== d.type) return;
+      const from = list.findIndex((x) => idOf(x) === d.id), to = list.findIndex((x) => idOf(x) === d.to);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
+      this._c = { ...this._c, [d.key]: next };
+      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+      this._render();
+    }
+    // A click on the preview: open the setting it belongs to (from Simple, showing all settings for it if needed), bring it up and mark it
+    _reveal(d) {
+      if (!this._f || !this.isConnected) return;
+      // an entity the config doesn't name: the card may know its own field for it (the Adaptive card's row for each entity)
+      const own = d.id && !d.key ? this.card.editField?.(this._c, this._h, d.id) : null;
+      const key = own || [...(Array.isArray(d.key) ? d.key : [d.key]), ...(d.id || !d.key ? ["entity", "device", "entities", "favorites", "media", "alarm"] : [])].find((k) => k && this._fields?.[k]);
+      if (!key) return;
+      d.handled = true;
+      if (!this._shown?.has(key)) { this._all = true; this._render(); }
+      const find = (root) => { for (const el of root.querySelectorAll("*")) {
+        if (el.schema?.name === key && /^ha-(selector|form-)/.test(el.localName)) return el;
+        const f = el.shadowRoot && find(el.shadowRoot); if (f) return f; } return null; };
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = find(this._f.shadowRoot); if (!el) return;
+        for (let n = el, i = 0; n && i < 60; i++) { if (n.localName === "ha-expansion-panel") n.expanded = true; n = n.parentNode || n.host; }
+        setTimeout(() => {
+          el.style.scrollMarginTop = "64px"; el.scrollIntoView({ block: "center" });
+          clearTimeout(this._markT); this._marked?.style.removeProperty("outline");
+          el.style.outline = "2px solid var(--halcyon-accent, var(--primary-color))"; el.style.outlineOffset = "6px"; el.style.borderRadius = "12px"; this._marked = el;
+          this._markT = setTimeout(() => { el.style.removeProperty("outline"); }, 2500);
+          el.querySelector?.("input, textarea") ?? el.focus?.({ preventScroll: true });
+        }, 60);
+      }));
+    }
+    set hass(h) {
+      // a theme changed while editing (or still settling when the editor opened): Style's fields show the new theme's colours
+      const theme = h && JSON.stringify([h.selectedTheme, h.themes?.darkMode, h.themes?.theme]), turned = this._theme !== undefined && theme !== this._theme;
+      this._theme = theme; this._h = h;
+      if (turned) {
+        // Home Assistant lays the new theme on a little later: redraw once its colours have actually changed (looking for up to 3 s)
+        if (this._f) this._f.hass = h;
+        const paint = () => { const cs = getComputedStyle(this.isConnected ? this : document.documentElement); return ["--halcyon-bg", "--halcyon-accent", "--ha-card-background", "--primary-text-color"].map((n) => cs.getPropertyValue(n)).join(); };
+        const was = paint(); let n = 0; clearInterval(this._themeT);
+        this._themeT = setInterval(() => { if (paint() !== was || ++n > 15) { clearInterval(this._themeT); this._render(); } }, 200);
+      }
+      else if (this._f) {
+        this._f.hass = h;
+        // an integration added or ADB switched on meanwhile: check again what's missing (every 2 s at most)
+        if (this._needFor && h && Date.now() - this._needFor[0] > 2000) this._needs(this._needFor[1]);
+      } else this._render();
+    }
+    _render() {
+      if (!this._h || !this._c || !this.card) return;
+      const form = this.card.getConfigForm(this._c, this._h), c = this._c, data = { ...c, ...(this.card.editorData?.(this._c, this._h) || {}) };
+      this._keep = {}; this._fields = {};
+      this._groups = new Set();
+      const adapt = (schema) => schema.map((f) => {
+        // a group of fields saved as one object (tariff: {...}): shown as fields while every value fits, else as YAML
+        if (f.schema && f.name && f.type === "expandable") {
+          const v = c[f.name]; this._fields[f.name] = f;
+          if (v != null && !(plain(v) && f.schema.every((x) => v[x.name] == null || fits(x.selector || {}, v[x.name])))) return { name: f.name, selector: OBJ, yaml: true };
+          this._groups.add(f.name); return f;
+        }
+        if (f.schema) return { ...f, schema: adapt(f.schema) };
+        // a list of devices shows a handle on each row to drag it up or down
+        if (f.selector?.entity?.multiple) f = { ...f, selector: { ...f.selector, entity: { reorder: true, ...f.selector.entity } } };
+        this._fields[f.name] = f;
+        // editorSees: fields the card's editorData rewrites (the Favourites card's YAML shorthand), checked as rewritten
+        const v = (this.card.editorSees || []).includes(f.name) ? data[f.name] : c[f.name], sel = f.selector || {};
+        // a choice that stands for another value (tabs: "never" is false), and a switch that is on when left out
+        if (f.values) { data[f.name] = Object.keys(f.values).find((k) => f.values[k] === v) ?? (v == null ? Object.keys(f.values)[0] : undefined); return f; }
+        if (v == null && f.default !== undefined) { data[f.name] = f.default; return f; }
+        if (v == null || v === "") return f;
+        if (!fits(sel, v)) return { name: f.name, selector: { object: {} }, yaml: true };
+        if (sel.entity?.multiple && v.some((x) => typeof x !== "string")) { this._keep[f.name] = v; data[f.name] = v.map(idOf); }
+        if (sel.object?.multiple && sel.object.fields) { this._groups.add(f.name); data[f.name] = v.map((x) => (typeof x === "string" ? { entity: x } : x)); }
+        if (sel.text && !sel.text.multiple && isTpl(v)) return { ...f, selector: { template: {} } };
+        return f;
+      });
+      const schema = adapt(form.schema);
+      // Style: what the card looks like, shown as it is now (the theme's colours where nothing is set)
+      const now = this._lookNow(), look = { ...LOOK_DEF, ...now };
+      const pal = ["accent", "background", "tiles", "text", "secondary", "border"].map((k) => now[k]).filter(Boolean);
+      for (const [k, v] of Object.entries(c.look || {})) look[k] = k === "weight" ? String(v) : v;
+      if (c.color) look.accent = hex6(c.color) || hexOf(c.color) || look.accent;
+      if (c.color_ink) look.accent_ink = hex6(c.color_ink) || hexOf(c.color_ink) || look.accent_ink;
+      // Devices: each device's own colour (its tile while on, and while it shows a status), as the first colour of what is set
+      this._devs = [];
+      if (this.card.deviceColors) (Array.isArray(c.entities) ? c.entities : []).forEach((x, i) => {
+        const id = idOf(x); if (!id) return;
+        const own = typeof x === "object" ? (x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[id.split(".")[0]] ? x.busy_color : null) || x.color : null, first = own && (hex6(own) || (/#[0-9a-f]{6}/i.exec(String(own)) || [])[0]);
+        const kind = KINDS.find((k) => k[4].includes(id.split(".")[0]));
+        // the field's "theme" is what the tile shows without a colour of its own, so Use theme takes that colour off again
+        const name = `dev_${i}`, def = kind && c.colors !== false ? look[kind[0]] : look.accent, shown = first ? first.toLowerCase() : def;
+        const label = (typeof x === "object" && x.name) || this._h?.states[id]?.attributes.friendly_name || id;
+        look[name] = shown; this._devs.push({ name, id, label, theme: def });
+        // and while off: its off_color, else its kind's off colour, else the tiles'
+        const offOwn = typeof x === "object" && x.off_color && (hex6(x.off_color) || (/#[0-9a-f]{6}/i.exec(String(x.off_color)) || [])[0]);
+        const offName = `doff_${i}`, offDef = (kind && look[`${kind[0]}_off`]) || look.tiles, offShown = offOwn ? offOwn.toLowerCase() : offDef;
+        look[offName] = offShown; this._devs.push({ name: offName, id, label, theme: offDef, off: true });
+      });
+      this._lookBase = { ...look };
+      data.look = look;
+      // Style options this card has no part for are left out (unless one is already set, so it can be cleared)
+      const noLook = (typeof this.card.noLook === "function" ? this.card.noLook(c) : this.card.noLook) || [];
+      schema.push({ type: "expandable", name: "look", title: "Style", icon: "mdi:brush-variant", schema: [
+        // colours two to a row (Home Assistant's grid wraps them to one on a narrow screen)
+        { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Keep as it is" }, ...Object.entries(PRESETS).map(([value, [label]]) => ({ value, label }))] } } },
+        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent" && c.color) || (name === "accent_ink" && c.color_ink))])
+          .filter(([, , fields]) => fields.length).map(([title, icon, fields]) => { const f = fields.map(([name, , selector]) => ({ name, selector: selector === COL ? { halcyon_colour: { theme: now[name], palette: pal } } : selector }));
+          const grid = (x) => ({ type: "grid", name: "", column_min_width: "196px", schema: x }), reset = { name: GROUP_RESET[title], selector: { boolean: {} } };
+          // a card with parts that turn on and off: its colours as the card's own, then on, then off, each pair side by side
+          if (title === "Colours" && this.card.hasStates) {
+            const pick = (names, labels = {}) => f.filter((x) => names.includes(x.name)).map((x) => ({ ...x, ...(labels[x.name] ? { label: labels[x.name][0], helper: labels[x.name][1] } : {}) }));
+            const own = pick(["background", "text", "secondary", "border"]);
+            const on = pick(["accent", "accent_ink", "gradients"], { accent: ["Background", this.card.kindColors && c.colors !== false
+              ? "Tiles that are on. Heating, fans, vacuums, TVs and locks have their own colour under Each kind"
+              : "Tiles, buttons and bars that are on"], accent_ink: ["Text and icons", "Readable on it unless you pick one"] });
+            const off = pick(["tiles", "tiles_ink"], { tiles: ["Background", "Tiles and buttons that are off, and fields"], tiles_ink: ["Text and icons", "Empty: the card's text colour"] });
+            const kinds = f.filter((x) => x.name.startsWith("kind_") && !x.name.endsWith("_off")), kindsOff = f.filter((x) => x.name.startsWith("kind_") && x.name.endsWith("_off"));
+            const devField = (d) => ({ name: d.name, label: d.label, helper: d.off ? "Its tile while off" : "Its tile while on", selector: { halcyon_colour: { theme: d.theme, palette: pal } } });
+            const devs = (this._devs || []).filter((d) => !d.off).map(devField), devsOff = (this._devs || []).filter((d) => d.off).map(devField);
+            if (off[0] && (kindsOff.length || devsOff.length)) off[0] = { ...off[0], helper: "Tiles and buttons that are off, and fields. Each kind and Each device below can differ" };
+            return [{ type: "expandable", name: "", title, icon, schema: [grid(own)] },
+              ...(on.length ? [{ type: "expandable", name: "", title: "When on", icon: "mdi:toggle-switch", schema: [grid(on),
+                ...(kinds.length ? [{ type: "expandable", name: "", title: "Each kind", icon: "mdi:shape-outline", schema: [grid(kinds)] }] : []),
+                ...(devs.length ? [{ type: "expandable", name: "", title: "Each device", icon: "mdi:devices", schema: [grid(devs)] }] : [])] }] : []),
+              { type: "expandable", name: "", title: off.length ? "When off" : "Colours", icon: "mdi:toggle-switch-off-outline", schema: [...(off.length ? [grid(off)] : []),
+                ...(kindsOff.length ? [{ type: "expandable", name: "", title: "Each kind", icon: "mdi:shape-outline", schema: [grid(kindsOff)] }] : []),
+                ...(devsOff.length ? [{ type: "expandable", name: "", title: "Each device", icon: "mdi:devices", schema: [grid(devsOff)] }] : []),
+                { ...reset, helper: "Puts back every colour" }] }];
+          }
+          // each group can go back to the theme's on its own
+          return [{ type: "expandable", name: "", title, icon, schema: [...(title === "Colours" ? [grid(f)] : f), reset] }]; }).flat(),
+        { name: "reset", selector: { boolean: {} } },
+      ] });
+      // every other option the card reads, set or not, so nothing needs the code editor
+      const extra = [...new Set([...(this.card.optionsFor?.(c, this._h) || this.card.options || []), ...Object.keys(c), "color", "css", "popups"])]
+        .filter((k) => !HIDDEN.has(k) && !this._fields[k] && !(this.card.editorKeys || []).includes(k) && (k !== "detail" || k in c) && (k !== "more_info" || k in c));
+      if (extra.length) schema.push({ type: "expandable", name: "", title: "More settings", icon: "mdi:tune-variant", schema: adapt(extra.map((k) => {
+        const o = OPT[k], v = c[k];
+        if (o?.[1]?.group) return { ...groupOf(k, o[0], o[1]), ...(o[2] ? { helper: o[2] } : {}) };
+        let sel = o?.[1] || guess(v);
+        if (v != null && !fits(sel, v)) sel = OBJ;
+        return { name: k, selector: sel, ...(o?.[3] !== undefined ? { default: o[3] } : {}) };
+      })) });
+      if (!this._f) {
+        this._f = document.createElement("ha-form");
+        this._f.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
+        // which part is open: the last one opened, until it is closed again
+        this._f.addEventListener("expanded-changed", (ev) => {
+          const pn = ev.composedPath()[0], t = String(pn?.getRootNode?.().host?.schema?.title || pn?.header || "").replace(/ · \d+ set$/, "");
+          if (t) this._part(ev.detail?.expanded ? t : this._partT === t ? null : this._partT);
+        });
+        this.append(this._f);
+      }
+      const lk = (n) => LOOK.flatMap((x) => x[2]).find((x) => x[0] === n);
+      const SPECIAL = { reset: ["Back to the theme's look", "Clears everything in Style"], reset_colours: ["The theme's colours", "Puts back the colours above"],
+        reset_shape: ["The theme's shape and spacing", "Puts back the settings above"], reset_text: ["The theme's text", "Puts back the settings above"],
+        preset: ["Start from", "Sets a few of the settings below; change any of them after"] };
+      // a closed group says how many of its settings are set, so you know where to look ("Now playing · 3 set")
+      const lookSrc = { ...(c.look || {}), accent: c.color, accent_ink: c.color_ink };
+      const setIn = (sch, src) => sch.reduce((n, f) => n + (f.schema ? setIn(f.schema, f.name === "look" ? lookSrc : f.name ? src?.[f.name] : src)
+        : SPECIAL[f.name] ? 0 : f.name && src?.[f.name] != null && src[f.name] !== "" ? 1 : 0), 0);
+      const label = (s) => s.label ?? (SPECIAL[s.name]?.[0] ?? lk(s.name)?.[1]) ?? form.computeLabel?.(s) ?? s.title ?? optLabel(s.name);
+      this._f.computeLabel = label;
+      // (Home Assistant shows a group's title as it is, so the count goes into the title)
+      const titled = (sch, src) => sch.map((f) => {
+        if (!f.schema) return f;
+        const inner = { ...f, schema: titled(f.schema, f.name === "look" ? lookSrc : f.name ? src?.[f.name] : src) };
+        if (f.type !== "expandable") return inner;
+        const n = f.count ?? setIn([f], src), t = f.title ?? label(f);
+        return { ...inner, title: n ? `${t} · ${n} set` : t };
+      });
+      schema.splice(0, schema.length, ...titled(schema, c));
+      // Simple: the card's main settings and Style, plus any part where something is already set; All settings: every part
+      if (this._all === undefined) this._all = localStorage.getItem("halcyon-editor-all") === "1";
+      const leaves = (sch) => sch.reduce((n, f) => n + (f.schema ? leaves(f.schema) : f.name ? 1 : 0), 0);
+      this._hidden = 0;
+      if (!this._all) {
+        const keep = schema.filter((f) => f.type !== "expandable" || f.name === "look" || / · \d+ set$/.test(f.title || ""));
+        this._hidden = leaves(schema) - leaves(keep);
+        schema.splice(0, schema.length, ...keep);
+      }
+      const names = (sch, out = new Set()) => { for (const f of sch) { if (f.name) out.add(f.name); if (f.schema) names(f.schema, out); } return out; };
+      this._shown = names(schema);
+      this._f.computeHelper = (s) => (s.yaml ? "Set in the code editor, since it holds more than these fields can show." : s.helper ? s.helper : SPECIAL[s.name] ? SPECIAL[s.name][1] : lk(s.name) ? lk(s.name)[3] : form.computeHelper?.(s) ?? OPT[s.name]?.[2]);
+      this._f.hass = this._h;
+      this._f.schema = schema;
+      this._f.data = data;
+      this._bar(schema);
+      this._notes();
+      this._needs(form.schema);
+    }
+    // A bar of the form's parts at its top, staying in view while the form scrolls: a tap opens that group and brings it up,
+    // so a long form needs no hunting. A number says how many settings a group holds.
+    _bar(schema) {
+      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      const groups = schema.filter((f) => f.type === "expandable" && f.title).map((f) => ({ t: f.title.replace(/ · \d+ set$/, ""), n: / · (\d+) set$/.exec(f.title)?.[1] }));
+      if (!this._jump) {
+        const st = document.createElement("style");
+        st.textContent = `
+          /* The parts bar: a rounded tray in a solid colour that stays at the top while the form scrolls. The tray's corner is the
+             buttons' corner plus its padding, so the two curves sit evenly inside each other. */
+          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+            padding: 5px; margin: 0 0 10px; box-sizing: border-box;
+            border-radius: calc(20px * var(--halcyon-round, 1)); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color));
+            background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 6%, var(--halcyon-bg, var(--card-background-color, #1c1c1c)));
+            box-shadow: 0 8px 20px -12px rgb(0 0 0 / .5); }
+          .hx-jump::-webkit-scrollbar { display: none; }
+          .hx-jump[hidden] { display: none; }
+          .hx-jump button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; block-size: 32px; padding: 0 12px; cursor: pointer; font: inherit; font-size: 13px;
+            font-weight: calc(550 + var(--halcyon-weight-shift, 0)); color: var(--halcyon-text-2, var(--halcyon-muted, var(--secondary-text-color))); background: transparent;
+            border: 0; border-radius: calc(15px * var(--halcyon-round, 1)); }
+          .hx-jump button:hover { color: var(--halcyon-text, var(--primary-text-color)); background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, transparent); }
+          .hx-jump button:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+          /* Simple | All settings: a switch of its own at the start, set off from the parts by a thin line */
+          .hx-mode { flex: 0 0 auto; display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(15px * var(--halcyon-round, 1));
+            background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 7%, transparent); margin-inline-end: 6px; position: relative; }
+          .hx-mode::after { content: ""; position: absolute; inset-inline-end: -6px; inset-block: 7px; inline-size: var(--halcyon-line-width, 1px); background: var(--halcyon-line, var(--divider-color)); }
+          .hx-jump .hx-mode button { block-size: 26px; border-radius: calc(12px * var(--halcyon-round, 1)); }
+          .hx-jump .hx-mode button[aria-pressed=true] { background: var(--halcyon-nav-on, var(--primary-color)); color: var(--halcyon-nav-on-ink, var(--text-primary-color, #fff)); }
+          .hx-more { display: block; inline-size: 100%; margin: 16px 0 4px; block-size: 44px; cursor: pointer; font: inherit; font-size: 14px; font-weight: calc(600 + var(--halcyon-weight-shift, 0));
+            color: var(--halcyon-accent-text, var(--primary-color)); background: transparent; border: var(--halcyon-line-width, 1px) dashed var(--halcyon-line, var(--divider-color));
+            border-radius: calc(14px * var(--halcyon-round, 1)); }
+          .hx-more:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 8%, transparent); }
+          .hx-more:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+          .hx-more[hidden] { display: none; }
+          .hx-jump span { min-inline-size: 18px; block-size: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700;
+            color: var(--halcyon-accent-text, var(--primary-color)); background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }`;
+        this.style.display = "block"; // (an inline box gives the bar nothing to stick in)
+        this._jump = document.createElement("nav");
+        this._jump.className = "hx-jump";
+        this._jump.setAttribute("aria-label", "Parts of these settings");
+        this._jump.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.mode) this._mode(b.dataset.mode === "all"); else this._go(b.dataset.t); });
+        this.prepend(st, this._jump);
+      }
+      this._jump.hidden = false;
+      const mode = `<div class="hx-mode" role="group" aria-label="How many settings to show"><button type="button" data-mode="simple" aria-pressed="${!this._all}">Simple</button><button type="button" data-mode="all" aria-pressed="${!!this._all}">All settings</button></div>`;
+      const html = mode + (groups.length < 2 ? "" : `<button type="button" data-t="">Basics</button>` + groups.map((g) => `<button type="button" data-t="${esc(g.t)}">${esc(g.t)}${g.n ? `<span aria-label="${g.n} set">${g.n}</span>` : ""}</button>`).join("")) + "";
+      if (this._jump._html !== html) this._jump.innerHTML = this._jump._html = html;
+      // under the form: the way to the rest, while Simple hides some
+      if (!this._moreBtn) {
+        this._moreBtn = document.createElement("button"); this._moreBtn.type = "button"; this._moreBtn.className = "hx-more";
+        this._moreBtn.addEventListener("click", () => this._mode(true)); this._f.after(this._moreBtn);
+      }
+      this._moreBtn.hidden = !this._hidden;
+      this._moreBtn.textContent = `Show all settings (${this._hidden} more)`;
+    }
+    // a part opened in the form: the preview outlines it and, for one that changes with the devices, offers its states
+    _part(t) {
+      this._partT = t;
+      let dlg = this; for (let i = 0; dlg && i < 60 && dlg.localName !== "hui-dialog-edit-card"; i++) dlg = dlg.parentNode || dlg.host;
+      if (!dlg) return;
+      const p = t && this.card?.previewParts?.[t] ? t : null;
+      if (dlg._hxPart === p) return;
+      if (!p && dlg._hxPart && !this.card?.hasStates) dlg._hxState = ""; // back to how things are, when the card has no states switch of its own
+      dlg._hxPart = p;
+      window.dispatchEvent(new CustomEvent("halcyon-preview-part", { detail: dlg }));
+    }
+    _mode(all) { this._all = all; localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); this._render(); }
+    // a card can warn about what its settings need (ADB, a player that can't do it) above the form
+    _notes() {
+      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      let n = []; try { n = this.card?.editorNotes?.(this._c, this._h) || []; } catch {}
+      if (!this._note) { if (!n.length) return; this._note = document.createElement("div"); this._note.className = "hx-notes"; this._note.style.cssText = "display:grid;gap:8px"; this._f.before(this._note); }
+      const html = n.map((x) => `<ha-alert alert-type="${x.type === "warning" ? "warning" : "info"}"${x.title ? ` title="${esc(x.title)}"` : ""}>${esc(x.text)}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</ha-alert>`).join("");
+      if (this._note._html !== html) { this._note.innerHTML = this._note._html = html; this._note.style.marginBottom = n.length ? "16px" : "0"; }
+    }
+    // What this card needs to work (an integration, a setting on the TV, a permission on the phone), checked against this home.
+    // Open while something is missing; once you open or close it, it stays that way until you close the editor.
+    _needs(schema) {
+      const h = this._h, esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      this._needFor = [Date.now(), schema];
+      let n = []; try { n = this.card?.editorNeeds?.(this._c, h) || []; } catch {}
+      // any card: the kind of device its first choice asks for, when this home has none
+      const req = (schema || []).find((f) => f.required && f.selector?.entity?.domain), doms = req ? [].concat(req.selector.entity.domain) : [];
+      if (doms.length && !this._c[req.name] && !Object.keys(h.states).some((id) => doms.includes(id.split(".")[0])))
+        n = [{ ok: false, name: "A device", text: `This card shows a ${doms.map((d) => d.replace(/_/g, " ")).join(" or ")}, and Home Assistant has none yet. Add its integration first.` }, ...n];
+      if (!n.length) { this._need?.remove(); this._need = null; return; }
+      if (!this._need) {
+        this._need = document.createElement("details"); this._need.className = "hx-need";
+        this._need.addEventListener("click", (e) => { if (e.target.closest?.("summary")) this._needSet = true; });
+      }
+      if (this._need.nextElementSibling !== this._f) this._f.before(this._need);
+      const miss = n.filter((x) => x.ok === false).length, ask = n.filter((x) => x.ok == null && !x.fyi).length, admin = h.user?.is_admin;
+      const ICON = { true: ["mdi:check-circle", "Ready"], false: ["mdi:alert-circle-outline", "Missing"], null: ["mdi:information-outline", "Check"] };
+      const html = `<style>
+        .hx-need { margin: 0 0 16px; border-radius: calc(14px * var(--halcyon-round, 1)); font-size: 13px; line-height: 1.4; color: var(--halcyon-text, var(--primary-text-color)); --mdc-icon-size: 20px;
+          background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 5%, transparent); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color)); }
+        .hx-need summary { display: flex; align-items: center; gap: 10px; min-block-size: 44px; box-sizing: border-box; padding: 8px 14px; cursor: pointer; list-style: none; border-radius: inherit; }
+        .hx-need summary::-webkit-details-marker { display: none; }
+        .hx-need summary:focus-visible, .hx-need a:focus-visible { outline: 2px solid var(--halcyon-accent-text, var(--primary-color)); outline-offset: 2px; }
+        .hx-need summary b { flex: 1; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+        .hx-need summary small, .hx-need li span { color: var(--halcyon-text-2, var(--secondary-text-color)); font-size: inherit; }
+        .hx-need[open] .hx-nc { transform: rotate(180deg); }
+        .hx-need ul { list-style: none; margin: 0; padding: 0 14px 12px; display: grid; gap: 12px; }
+        .hx-need li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+        .hx-need li b { display: block; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+        .hx-need li > ha-icon { color: var(--halcyon-text-2, var(--secondary-text-color)); }
+        .hx-need li.ok > ha-icon { color: color-mix(in srgb, var(--halcyon-green, var(--success-color, #2e9e5b)) 70%, var(--halcyon-text, var(--primary-text-color))); }
+        .hx-need li.no > ha-icon { color: var(--halcyon-warn-text, var(--warning-color, #c77700)); }
+        .hx-need a { display: inline-block; margin-block-start: 4px; margin-inline-end: 14px; color: var(--halcyon-accent-text, var(--primary-color)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+      </style><summary><ha-icon icon="mdi:clipboard-check-outline"></ha-icon><b>What this card needs</b><small>${miss ? `${miss} missing` : ask ? `${ask} to check` : "All set"}</small><ha-icon class="hx-nc" icon="mdi:chevron-down"></ha-icon></summary>
+      <ul>${n.map((x) => { const [icon, say] = x.fyi ? [ICON.null[0], "Good to know"] : ICON[x.ok ?? null]; return `<li class="${x.ok ? "ok" : x.ok === false ? "no" : ""}"><ha-icon icon="${icon}" role="img" aria-label="${say}"></ha-icon><div><b>${esc(x.name)}</b><span>${esc(x.text)}</span>${
+        (x.add && admin) || x.link ? `<div>${x.add && admin ? `<a href="/_my_redirect/config_flow_start?domain=${esc(x.add)}" target="_blank" rel="noreferrer">Add the integration</a>` : ""}${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</div>` : ""}</div></li>`; }).join("")}</ul>`;
+      if (this._need._html !== html) { this._need.innerHTML = this._need._html = html; }
+      if (!this._needSet) this._need.open = miss > 0;
+    }
+    _go(title) {
+      if (!title) { this.scrollIntoView({ block: "start" }); return; }
+      const x = [...(this._f?.shadowRoot?.querySelectorAll("ha-form-expandable") || [])].find((el) => el.schema?.title?.replace(/ · \d+ set$/, "") === title);
+      if (!x) return;
+      const p = x.shadowRoot?.querySelector("ha-expansion-panel");
+      if (p) p.expanded = true;
+      this._part(title);
+      x.style.scrollMarginTop = "56px";
+      requestAnimationFrame(() => x.scrollIntoView({ block: "start" }));
+    }
+    // the colours this card has now, from the theme (the editor shows them in its colour fields)
+    _lookNow() {
+      const cs = getComputedStyle(this.isConnected ? this : document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
+      // each colour as it shows: see-through ones laid over the card (the card over the page)
+      const page = hexOf(v("--halcyon-bg")) || hexOf(v("--primary-background-color")) || "#ffffff";
+      const background = hexOf(v("--ha-card-background"), page) || hexOf(v("--card-background-color"), page) || page, g = (n) => hexOf(v(n), background);
+      const accent = g("--halcyon-accent") || g("--primary-color");
+      const text = g("--halcyon-text") || g("--primary-text-color");
+      return { ...Object.fromEntries(KINDS.map(([name, , def]) => [name, def])), ...Object.fromEntries(KINDS.map(([name]) => [`${name}_off`, g("--halcyon-surface-2")])), accent, accent_ink: g("--halcyon-on-ink") || inkFor(accent), background, tiles: g("--halcyon-surface-2"), tiles_ink: text,
+        text, secondary: g("--halcyon-muted") || g("--secondary-text-color"), border: g("--halcyon-line") || g("--divider-color"),
+        // the sliders start where the theme is, not at 0
+        ...this._measure() };
+    }
+    // a card's corners and border as the theme draws them (its values may be calc() sums, so the browser works them out)
+    _measure() {
+      if (this._measured) return this._measured;
+      // best: a card of this kind on the page, as the theme and Halcyon's styles draw it
+      const tag = String(this._c?.type || "").replace(/^custom:/, ""), find = (root) => {
+        for (const el of root.querySelectorAll("*")) {
+          if (el.localName === tag && el.shadowRoot?.querySelector("ha-card") && !el._c?.look) return el.shadowRoot.querySelector("ha-card");
+          const f = el.shadowRoot && find(el.shadowRoot); if (f) return f;
+        }
+        return null;
+      };
+      const real = tag && find(document.body);
+      if (real) { const cs = getComputedStyle(real); return (this._measured = { corners: px(cs.borderTopLeftRadius, 12), border_width: px(cs.borderTopWidth, 0) }); }
+      const p = document.createElement("div");
+      p.style.cssText = "position:absolute;visibility:hidden;width:0;height:0;border-style:solid;border-radius:var(--ha-card-border-radius, 12px);border-width:var(--ha-card-border-width, 1px)";
+      (this.isConnected ? this : document.body).append(p);
+      const cs = getComputedStyle(p), out = { corners: px(cs.borderTopLeftRadius, 12), border_width: px(cs.borderTopWidth, 1) };
+      p.remove(); return out;
+    }
+    _changed(value) {
+      const config = { ...value }, devPick = {};
+      this.card.editorSave?.(config, this._c, this._h); // a card's own fields that save into another option (the Adaptive card's "What it shows")
+      // Style: keep only what differs from how the card looked when the editor opened (the theme's, or what was set)
+      if (config.look) {
+        const l = { ...config.look }, base = this._lookBase || {}, was = { ...(this._c.look || {}) };
+        delete config.look;
+        for (const d of this._devs || []) { const v = l[d.name]; delete l[d.name]; if (v != null && v !== base[d.name]) (devPick[d.id] ||= {})[d.off ? "off" : "on"] = v; }
+        if (l.preset && PRESETS[l.preset]) Object.assign(l, PRESETS[l.preset][1]);
+        delete l.preset;
+        // a group put back: its settings return to the theme's (dropped from what was set, and from what the fields hold)
+        for (const [title, key] of Object.entries(GROUP_RESET)) {
+          if (!l[key]) continue;
+          for (const [name] of LOOK.find((x) => x[0] === title)[2]) { l[name] = base[name]; delete was[name]; if (name === "accent") delete config.color; if (name === "accent_ink") delete config.color_ink; }
+        }
+        if (l.accent === "") delete config.color;
+        if (l.accent_ink === "") delete config.color_ink;
+        if (l.reset) { delete config.color; delete config.color_ink; }
+        else {
+          const keep = {};
+          for (const [k, v] of Object.entries(l)) {
+            if (k === "reset" || k.startsWith("reset_") || v == null || v === "") continue;
+            const changed = v !== base[k], before = k === "accent" ? config.color : k === "accent_ink" ? config.color_ink : was[k];
+            if (!changed && before == null) continue; // still the theme's
+            if (LOOK_DEF[k] !== undefined && String(v) === String(LOOK_DEF[k])) continue;
+            if (k === "accent") config.color = changed ? v : config.color;
+            else if (k === "accent_ink") config.color_ink = changed ? v : config.color_ink;
+            else keep[k] = k === "weight" ? Number(v) : changed ? v : was[k];
+          }
+          if (Object.keys(keep).length) config.look = keep;
+        }
+      }
+      for (const [k, was] of Object.entries(this._keep)) {
+        if (Array.isArray(config[k])) config[k] = config[k].map((id) => was.find((x) => idOf(x) === id) ?? id);
+      }
+      if (Object.keys(devPick).length && Array.isArray(config.entities)) config.entities = config.entities.map((x) => {
+        const id = idOf(x), v = devPick[id]; if (!v) return x;
+        const o = { ...(typeof x === "object" ? x : { entity: id }) };
+        // an empty value (Use theme) takes the device's own colour off
+        if (v.on === "") { delete o.color; delete o.busy_color; delete o.color_ink; } else if (v.on) Object.assign(o, { color: v.on, busy_color: v.on, color_ink: inkFor(v.on) });
+        if (v.off === "") { delete o.off_color; delete o.off_color_ink; } else if (v.off) Object.assign(o, { off_color: v.off, off_color_ink: inkFor(v.off) });
+        return Object.keys(o).length === 1 ? id : o;
+      });
+      for (const [k, f] of Object.entries(this._fields)) {
+        if (f.values && k in config) config[k] = f.values[config[k]];
+        if (f.default !== undefined && config[k] === f.default) delete config[k]; // left out means the same
+      }
+      const bare = (o) => Object.fromEntries(Object.entries(o).filter(([, x]) => !(x === "" || x == null || (Array.isArray(x) && !x.length))));
+      for (const k of this._groups || []) {
+        if (plain(config[k])) { config[k] = bare(config[k]); if (!Object.keys(config[k]).length) delete config[k]; }
+        else if (Array.isArray(config[k])) config[k] = config[k].map((x) => (plain(x) ? bare(x) : x));
+      }
+      for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)
+        || (config[k] && typeof config[k] === "object" && !Array.isArray(config[k]) && !Object.keys(config[k]).length && !(k in this._c))) delete config[k];
+      this._c = config;
+      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    }
+  }
+  if (!customElements.get("halcyon-card-editor")) customElements.define("halcyon-card-editor", HalcyonCardEditor);
+
+  // ---------- The layout's own settings in Edit dashboard: no YAML needed
+  class HalcyonStrategyEditor extends HTMLElement {
+    setConfig(config) { this._c = { ...config }; this._render(); }
+    set hass(h) { this._h = h; this._render(); }
+    _render() {
+      if (!this._h || !this._c) return;
+      if (!this._form) {
+        this._form = document.createElement("ha-form");
+        this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
+          hide: "Leave out", name: "Name in the greeting" })[s.name];
+        this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
+          areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
+          name: "Empty: the person who is signed in." })[s.name];
+        this._form.addEventListener("value-changed", (ev) => {
+          const config = { ...this._c, ...ev.detail.value };
+          for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)) delete config[k];
+          if (config.name) config.cards = { ...(config.cards || {}), welcome: { ...(config.cards?.welcome || {}), name: config.name } };
+          else if (config.cards?.welcome) { const { name, ...rest } = config.cards.welcome; config.cards = { ...config.cards, welcome: rest }; }
+          delete config.name;
+          this._c = config;
+          this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+        });
+        this.append(this._form);
+      }
+      const home = this._c.type === "custom:halcyon-home";
+      this._form.hass = this._h;
+      this._form.schema = [
+        { name: "title", selector: { text: {} } },
+        ...(home ? [] : [{ name: "layout", selector: { select: { mode: "list", options: [{ value: "rooms", label: "Rooms" }, { value: "home", label: "Home" }] } } }]),
+        { name: "columns", selector: { number: { min: 2, max: 4, mode: "slider" } } },
+        { name: "name", selector: { text: {} } },
+        { name: "areas", selector: { area: { multiple: true, reorder: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+      ];
+      this._form.data = { layout: "rooms", columns: 3, ...this._c, name: this._c.cards?.welcome?.name || "" };
+    }
+  }
+  if (!customElements.get("halcyon-strategy-editor")) customElements.define("halcyon-strategy-editor", HalcyonStrategyEditor);
+
+  // ---------- The Canvas card's editor in Home Assistant's dialog: one big button that opens the studio
+  class CanvasEditor extends HTMLElement {
+    setConfig(c) { this._c = c; this._draw(); }
+    set hass(h) { this._h = h; if (this._st) this._st.hass = h; if (!this._drawn) this._draw(); }
+    connectedCallback() { this._onOpen = (e) => this._open(e.detail?.piece); window.addEventListener("halcyon-canvas-open", this._onOpen); }
+    disconnectedCallback() { window.removeEventListener("halcyon-canvas-open", this._onOpen); }
+    _draw() {
+      if (!this._c) return; this._drawn = !!this._h;
+      if (!this.shadowRoot) {
+        this.attachShadow({ mode: "open" }).innerHTML = `<style>
+          :host { display:block; } .wrap { display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 8px; text-align:center; }
+          button { font:inherit; font-size:16px; font-weight:600; border:0; border-radius:999px; padding:14px 26px; cursor:pointer; display:inline-flex; gap:10px; align-items:center;
+            background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, var(--text-primary-color, #fff)); --mdc-icon-size:22px; }
+          button:focus-visible { outline:3px solid color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 40%, transparent); outline-offset:3px; }
+          p { margin:0; color:var(--secondary-text-color); font-size:14px; line-height:1.5; max-width:420px; }
+        </style><div class="wrap"><button type="button"><ha-icon icon="mdi:gesture-tap-hold"></ha-icon><span>Arrange the card</span></button><p class="n"></p>
+        <p>Drag pieces where you want them, change what each one shows and how it looks. Then press <b>Save</b>.</p></div>`;
+        this.shadowRoot.querySelector("button").addEventListener("click", () => this._open(null));
+      }
+      const n = (this._c.pieces || []).length;
+      this.shadowRoot.querySelector(".n").textContent = n ? `This card has ${n} piece${n === 1 ? "" : "s"}. You can also tap a piece in the preview.` : "This card is empty.";
+    }
+    _open(piece) {
+      if (!this.isConnected || !this._c || this._st) return;
+      const st = document.createElement("halcyon-canvas-studio"); this._st = st;
+      st.hass = this._h;
+      st.open(this._c, piece, (cfg) => {
+        this._st = null;
+        if (!cfg) return;
+        this._c = cfg; this._draw();
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
+      });
+    }
+  }
+  if (!customElements.get("halcyon-canvas-editor")) customElements.define("halcyon-canvas-editor", CanvasEditor);
+
+  // ---------- The studio: the Canvas card's full screen editor. The card itself is drawn in the middle with live data, and a
+  // layer over it takes the drags: move a piece, pull a corner to resize, snap to the grid, pink lines where edges line up.
+  // Settings for the picked piece are plain choices on the right (a sheet from the bottom on a phone). Undo and redo keep
+  // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
+  const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
+    ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+  const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
+  const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on", part: "A ready-made block for a device, such as a thermostat dial" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], part: [12, 5] };
+  // what a ring or stages piece can count: a number, or the time since something started
+  const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
+  const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
+    { from: 100, name: "Done", icon: "mdi:flag-checkered", text: "What happens once it is done." }];
+  // which devices fit each kind of piece, for its picker and for a good first pick
+  const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
+    slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
+    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], name: null };
+  const CV_SWATCH = ["", ...CV_COLORS];
+  const CV_ICONS = ["lightbulb", "lamp", "ceiling-light", "floor-lamp", "led-strip", "fan", "air-conditioner", "radiator", "thermometer", "water-percent", "snowflake", "fire", "sofa", "bed",
+    "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
+    "washing-machine", "dishwasher", "stove", "coffee", "kettle", "fridge", "flower", "leaf", "sprinkler", "pool", "car", "ev-station", "solar-power", "flash", "battery", "weather-sunny",
+    "weather-night", "weather-rainy", "clock-outline", "calendar", "account", "account-group", "heart", "star", "alert", "information-outline", "check-circle", "cog", "gamepad-variant"];
+  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["perform-action", "Do something else…"]];
+  const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
+    ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
+  const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
+  const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
+  // "Show it" from Home Assistant's conditions, when they are one of the simple kinds the studio offers
+  const cvShowOf = (v) => {
+    if (v == null || (Array.isArray(v) && !v.length)) return { k: "always" };
+    const c = Array.isArray(v) && v.length === 1 ? v[0] : null; if (!isObj(c)) return { k: "custom" };
+    if (c.condition === "screen") return { k: c.media_query === CV_PHONE_Q ? "phone" : c.media_query === CV_BIG_Q ? "big" : "custom" };
+    if ((c.condition === "state" || c.condition == null) && (c.state === "on" || String(c.state_not) === String(CV_OFF))) return { k: "on", e: c.entity };
+    if ((c.condition === "state" || c.condition == null) && c.state === "off") return { k: "off", e: c.entity };
+    if (c.condition === "numeric_state" && c.above != null && c.below == null) return { k: "above", e: c.entity, n: c.above };
+    if (c.condition === "numeric_state" && c.below != null && c.above == null) return { k: "below", e: c.entity, n: c.below };
+    return { k: "custom" };
+  };
+  const cvShowTo = (k, e, n) => k === "always" ? undefined : k === "phone" ? [{ condition: "screen", media_query: CV_PHONE_Q }] : k === "big" ? [{ condition: "screen", media_query: CV_BIG_Q }]
+    : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF] }] : k === "off" ? [{ condition: "state", entity: e || "", state: "off" }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
+  const CV_STUDIO_CSS = `
+    :host { all:initial; } dialog { --ac:var(--halcyon-accent, var(--primary-color)); --rd:color-mix(in srgb, var(--halcyon-red, var(--error-color, #d33)) 84%, var(--tx)); --cd:var(--ha-card-background, var(--card-background-color, #fff)); --ln:var(--halcyon-line, var(--divider-color, #e2e6ec));
+      --mu:var(--halcyon-muted, var(--secondary-text-color)); --s2:var(--halcyon-surface-2, rgba(127,127,127,.12)); --tx:var(--halcyon-text, var(--primary-text-color, #1c2430)); --bg:var(--halcyon-bg, var(--primary-background-color, #f2f4f7));
+      position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; overflow:clip; background:var(--bg); color:var(--tx); accent-color:var(--ac); caret-color:var(--ac);
+      font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, system-ui, sans-serif)); font-size:14px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+    dialog::backdrop { background:rgb(0 0 0 / .4); } [hidden] { display:none !important; }
+    button, input, select, textarea { font:inherit; color:inherit; } h1, h2, p { margin:0; }
+    :is(button, summary, select, input, textarea, label):focus-visible { outline:2px solid var(--ac); outline-offset:2px; } [tabindex="-1"]:focus { outline:none; }
+    .app { position:relative; display:grid; grid-template-rows:auto auto minmax(0, 1fr); height:100%; }
+    /* the bar on top: leave on the left, the screen size in the middle, undo and Done on the right */
+    .top { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:8px 16px; background:var(--cd); border-bottom:1px solid var(--ln); }
+    .top > div { display:flex; align-items:center; gap:8px; min-width:0; } .top > div:last-child { justify-content:flex-end; }
+    h1 { font-size:16px; font-weight:650; white-space:nowrap; } .dirty { font-size:13px; color:var(--mu); white-space:nowrap; display:flex; align-items:center; gap:6px; margin-left:8px; } .dirty::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ac); }
+    .b { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--ln); background:transparent; cursor:pointer; --mdc-icon-size:18px; white-space:nowrap; box-sizing:border-box; transition:background .15s; }
+    .b:hover { background:color-mix(in srgb, currentColor 8%, transparent); } .b:active { background:color-mix(in srgb, currentColor 14%, transparent); } .b:disabled { opacity:.35; cursor:default; background:none; }
+    .b.ic { width:40px; padding:0; border-color:transparent; --mdc-icon-size:20px; flex:none; }
+    .b.p { background:var(--ac); border-color:transparent; color:var(--ink, #fff); font-weight:600; } .b.p:hover { background:color-mix(in srgb, var(--ac) 88%, var(--tx)); } .b.red { color:var(--rd); }
+    .seg { display:inline-flex; background:var(--s2); border-radius:999px; padding:3px; gap:2px; }
+    .seg button { border:0; background:none; border-radius:999px; min-height:34px; padding:0 14px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; justify-content:center; --mdc-icon-size:18px; transition:background .15s; }
+    .seg button:hover { background:color-mix(in srgb, currentColor 7%, transparent); }
+    .seg button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 24%, var(--cd)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent); font-weight:600; }
+    .crumb { display:flex; align-items:center; gap:12px; padding:8px 16px; background:color-mix(in srgb, var(--ac) 12%, var(--cd)); border-bottom:1px solid var(--ln); } .crumb .b { flex:none; background:var(--cd); } .where { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .main { grid-row:3; display:grid; grid-template-columns:232px minmax(0, 1fr) 344px; min-height:0; }
+    .pal, .props { background:var(--cd); overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tx) 25%, transparent) transparent; } .pal { border-right:1px solid var(--ln); padding:16px; } .props { border-left:1px solid var(--ln); }
+    /* the left side: what can be added, and what is on the card */
+    .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
+    .kinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .t { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 10px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
+    .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
+    .rows { display:flex; flex-direction:column; gap:2px; margin:0 -8px; }
+    .r { display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 8px; border:0; border-radius:10px; background:none; text-align:left; cursor:pointer; --mdc-icon-size:18px; min-width:0; transition:background .15s; }
+    .r.in { margin-left:20px; } .r ha-icon { flex:none; color:var(--mu); } .r span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r ha-icon.lk { --mdc-icon-size:15px; }
+    .r:hover { background:var(--s2); } .r[aria-current="true"] { background:color-mix(in srgb, var(--ac) 20%, transparent); font-weight:600; } .r[aria-current="true"] ha-icon { color:inherit; }
+    /* the middle: the card as it will look; lines and outlines only show when they help */
+    .stage { position:relative; overflow:auto; padding:72px 24px 96px; display:flex; justify-content:center; align-items:flex-start; background-image:radial-gradient(circle, color-mix(in srgb, var(--tx) 11%, transparent) 1px, transparent 1.5px); background-size:20px 20px; }
+    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; }
+    .ph { display:none; } .frame.pop { border-radius:28px; box-shadow:0 16px 50px rgb(0 0 0 / .22); background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff)))); }
+    .pop .host { padding:4px 8px; } .pop .ph { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; min-height:40px; font-size:18px; } .ph b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .px { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--s2); --mdc-icon-size:20px; opacity:.6; }
+    .lbl { padding:12px 4px 0; font-size:13px; color:var(--mu); text-align:center; text-wrap:balance; }
+    .hello { margin-top:24px; text-align:center; } .hello h2 { font-size:18px; font-weight:650; } .hello p { margin:4px auto 16px; max-width:40ch; color:var(--mu); text-wrap:pretty; }
+    .hello .acts { justify-content:center; margin:0; } .hello .b { background:var(--cd); } .hello .b[aria-pressed="true"] { border-color:var(--ac); background:color-mix(in srgb, var(--ac) 20%, var(--cd)); } .hello .pick { max-width:360px; margin:16px auto 0; text-align:left; }
+    .ov { position:absolute; isolation:isolate; touch-action:pan-y; }
+    .ov.grid::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:4px; opacity:0; transition:opacity .15s;
+      background-image:linear-gradient(to right, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--cw), transparent var(--cw)), linear-gradient(to bottom, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--rh), transparent var(--rh)); background-size:var(--sx) var(--sy); }
+    .ov.lines::before { opacity:1; }
+    .box { position:absolute; border-radius:12px; cursor:grab; transition:left .14s ease-out, top .14s ease-out, width .14s ease-out, height .14s ease-out; will-change:left, top; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
+    .box:hover, .box.hint { outline-color:color-mix(in srgb, var(--ac) 65%, transparent); } .lines .box { outline:1px dashed color-mix(in srgb, var(--ac) 40%, transparent); }
+    .box.sel, .lines .box.sel { outline:2px solid var(--ac); } .box .h { z-index:6; } .box.locked { cursor:default; }
+    .box.lift { transition:none; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
+    .box .h { position:absolute; width:28px; height:28px; display:none; touch-action:none; } .box.sel:not(.locked) .h { display:block; }
+    .box .h::after { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--cd); border:2px solid var(--ac); box-sizing:border-box; transition:inset .12s; } .box .h:hover::after { inset:5px; }
+    .h.nw { left:-14px; top:-14px; cursor:nwse-resize; } .h.ne { right:-14px; top:-14px; cursor:nesw-resize; } .h.sw { left:-14px; bottom:-14px; cursor:nesw-resize; } .h.se { right:-14px; bottom:-14px; cursor:nwse-resize; }
+    .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
+    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; transition:left .1s, top .1s, width .1s, height .1s; }
+    .drop b { align-self:end; margin-bottom:6px; font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); }
+    /* what can be done with the picked piece, right above it */
+    .bar { position:absolute; z-index:7; display:flex; align-items:center; gap:2px; padding:4px; border-radius:14px; background:color-mix(in srgb, var(--tx) 7%, var(--cd)); box-shadow:0 6px 22px rgb(0 0 0 / .28); --mdc-icon-size:19px; max-width:100%; box-sizing:border-box; }
+    .bar b { font-size:13px; font-weight:600; padding:0 8px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bar button { width:36px; height:36px; border:0; border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; flex:none; transition:background .15s; }
+    .bar button:hover { background:var(--s2); } .bar button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 22%, transparent); } .bar .red { color:var(--rd); } .bar .ed { display:none; }
+    .ghost { position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
+    /* the right side: the settings, in tabs */
+    .hd { position:sticky; top:0; z-index:3; background:var(--cd); padding:12px 16px 0; border-bottom:1px solid var(--ln); } .who { display:flex; align-items:center; gap:12px; min-height:44px; --mdc-icon-size:22px; } .who > ha-icon { color:var(--mu); flex:none; }
+    .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tabs { display:flex; gap:4px; margin:4px -8px 0; } .tabs button { flex:1; border:0; background:none; min-height:40px; padding:0 6px; cursor:pointer; color:var(--mu); border-radius:8px 8px 0 0; box-shadow:inset 0 0 0 var(--ac); transition:color .15s, box-shadow .15s; }
+    .tabs button:hover { color:inherit; } .tabs button[aria-selected="true"] { color:inherit; font-weight:650; box-shadow:inset 0 -2px 0 var(--ac); }
+    .stg { margin:0 0 16px; padding:14px 14px 0; border:1px solid var(--ln); border-radius:14px; } .stg textarea { min-height:72px; }
+    .pane { padding:16px 16px 24px; } .f { margin:0 0 16px; } .f > .lab { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+    .f.line { display:flex; align-items:center; gap:12px; min-height:36px; margin-bottom:8px; } .f.line > .lab { flex:1; margin:0; } .f.line + .f:not(.line) { margin-top:16px; }
+    .swt { position:relative; width:44px; height:26px; flex:none; border:0; padding:0; border-radius:999px; background:color-mix(in srgb, var(--tx) 24%, transparent); cursor:pointer; transition:background .15s; } .swt::before { content:""; position:absolute; inset:-9px 0; }
+    .swt::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgb(0 0 0 / .35); transition:transform .15s; } .swt[aria-checked="true"] { background:var(--ac); } .swt[aria-checked="true"]::after { transform:translateX(18px); }
+    .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { width:100%; box-sizing:border-box; min-height:42px; padding:8px 12px; border-radius:10px; border:1px solid var(--ln); background:var(--cd); } ::placeholder { color:var(--mu); opacity:1; }
+    .f textarea { min-height:70px; resize:vertical; } .f small { display:block; color:var(--mu); margin-top:6px; font-size:12.5px; }
+    .sws { display:grid; grid-template-columns:repeat(auto-fill, minmax(28px, 1fr)); gap:8px 0; align-items:center; }
+    .sw { width:24px; height:24px; border-radius:50%; border:0; cursor:pointer; background:var(--c); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tx) 22%, transparent); padding:0; display:grid; place-items:center; --mdc-icon-size:14px; transition:transform .12s; } .sw:hover { transform:scale(1.12); }
+    .sw[aria-pressed="true"] { outline:2px solid var(--ac); outline-offset:2px; }
+    .sw.none { background:repeating-linear-gradient(45deg, transparent 0 5px, rgb(127 127 127 / .25) 5px 7px); }
+    .sw.own { position:relative; overflow:hidden; background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red); } .sw.own input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .grp { border-top:1px solid var(--ln); } .grp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; font-weight:600; min-height:48px; --mdc-icon-size:18px; border-radius:8px; }
+    .grp > summary::-webkit-details-marker { display:none; } .grp > summary ha-icon:last-child { margin-left:auto; color:var(--mu); transition:transform .15s; } .grp[open] > summary ha-icon:last-child { transform:rotate(180deg); }
+    .props .seg { display:grid; grid-template-columns:repeat(auto-fit, minmax(66px, 1fr)); width:100%; box-sizing:border-box; border-radius:12px; padding:4px; gap:4px; }
+    .props .seg button { border-radius:9px; text-align:center; min-height:36px; padding:4px 6px; font-size:13px; line-height:1.2; } .props .seg.two { grid-template-columns:1fr 1fr; } .props .seg.many { grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); }
+    .rng { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:10px; min-height:36px; }
+    .rng input { width:100%; margin:0; } .rv { min-width:48px; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; color:var(--mu); }
+    .lnk { border:0; background:none; padding:6px 4px; font-size:13px; font-weight:600; color:var(--ac); cursor:pointer; border-radius:6px; } .lnk:hover { text-decoration:underline; text-underline-offset:3px; } .rng .lnk[hidden] { display:block !important; visibility:hidden; }
+    .focus { position:relative; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); width:144px; height:96px; border-radius:12px; overflow:hidden; background:color-mix(in srgb, var(--ac) 16%, transparent); box-shadow:inset 0 0 0 1px var(--ln); }
+    .focus button { border:0; background:none; cursor:pointer; display:grid; place-items:center; padding:0; } .focus button:focus-visible { outline-offset:-3px; border-radius:10px; }
+    .focus button::after { content:""; width:9px; height:9px; border-radius:50%; background:color-mix(in srgb, currentColor 35%, transparent); transition:transform .12s; }
+    .focus button:hover::after { transform:scale(1.4); } .focus button[aria-pressed="true"]::after { width:16px; height:16px; background:var(--ac); box-shadow:0 0 0 3px var(--cd); }
+    .f > .b.up { display:flex; margin-bottom:8px; } .pick { position:relative; }
+    .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px; border:1px solid var(--ln); border-radius:10px; background:var(--cd); transition:background .15s; } .cur:hover { background:var(--s2); }
+    .cur > span, .o > span { flex:1; min-width:0; display:flex; flex-direction:column; } .cur b, .o b { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cur small, .o small { font-size:12px; margin:0; color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .list { margin-top:6px; border:1px solid var(--ln); border-radius:12px; padding:8px; background:var(--cd); } .list input { margin-bottom:6px; }
+    .opts { max-height:260px; overflow:auto; display:flex; flex-direction:column; gap:2px; } .o { border:0; min-height:44px; flex:none; } .o:hover, .o[aria-selected="true"] { background:color-mix(in srgb, var(--ac) 14%, transparent); } .o:focus-visible { outline-offset:-2px; }
+    .nil { margin:8px; color:var(--mu); } .row.icon { display:flex; gap:10px; align-items:center; } .row.icon > ha-icon { flex:none; --mdc-icon-size:26px; } .row.icon > input { flex:1; min-width:0; }
+    .toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:var(--tx); color:var(--bg); border-radius:12px; padding:8px 8px 8px 16px; min-height:28px; display:flex; gap:8px; align-items:center; z-index:20; box-shadow:0 8px 24px rgb(0 0 0 / .3); }
+    .toast span { padding-right:8px; } .toast button { background:color-mix(in srgb, currentColor 14%, transparent); border:0; border-radius:8px; font-weight:650; cursor:pointer; min-height:32px; padding:0 12px; }
+    .ask { position:absolute; inset:0; background:rgb(0 0 0 / .45); display:grid; place-items:center; z-index:30; }
+    .ask > div { background:var(--cd); border-radius:16px; padding:24px; max-width:380px; margin:16px; box-shadow:0 20px 50px rgb(0 0 0 / .3); } .ask h2 { font-size:17px; font-weight:650; margin-bottom:12px; }
+    .ask p { margin:0 0 20px; font-size:16px; } .ask .acts { justify-content:flex-end; } .ask dl { display:grid; grid-template-columns:auto 1fr; gap:10px 16px; margin:0 0 20px; align-items:center; } .ask dd { margin:0; } kbd { font:inherit; font-size:13px; font-weight:600; padding:3px 8px; border-radius:7px; background:var(--s2); white-space:nowrap; }
+    .add, .shut { display:none; }
+    @media (max-width:900px) {
+      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .seg { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help { display:none; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
+      .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
+      .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
+      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; } .props:not(.open) { display:none; }
+      .add { display:inline-flex; position:absolute; right:16px; bottom:20px; z-index:6; box-shadow:0 8px 20px rgb(0 0 0 / .25); min-height:48px; padding:0 20px; font-size:15px; } .add.whole { right:auto; left:16px; background:var(--cd); } .sheet .add { display:none; }
+      .main::after { content:""; position:absolute; left:0; right:0; bottom:0; height:96px; z-index:5; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--bg) 35%); }
+      .shut { display:inline-flex; } .pal .shut { position:absolute; right:8px; top:6px; } .pal h2 { margin-bottom:12px; } .kinds { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); } .t { min-height:48px; }
+      .bar button { width:44px; height:44px; } .bar b { display:none; } .bar .ed { display:flex; align-items:center; gap:6px; width:auto; padding:0 12px; font-weight:600; }
+      .r, .props .seg button, .tabs button, .f.line { min-height:44px; } .sws { grid-template-columns:repeat(auto-fill, 36px); gap:8px; justify-content:start; } .sw { width:36px; height:36px; --mdc-icon-size:18px; } .box .h { width:40px; height:40px; } .box .h::after, .box .h:hover::after { inset:12px; }
+      .h.nw, .h.sw { left:-20px; } .h.ne, .h.se { right:-20px; } .h.nw, .h.ne { top:-20px; } .h.sw, .h.se { bottom:-20px; } .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { font-size:16px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  `;
+  // a device panel with nothing in it
+  const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
+  class CanvasStudio extends HTMLElement {
+    set hass(h) {
+      this._h = h; for (const el of this._live || []) el.hass = h;
+      if (!this._card) return; const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
+      // drawn again with new readings: the same room below the last piece, and a piece being dragged stays under the pointer
+      if (this._g && this._card.shadowRoot?.querySelector(".cv") !== cv) { this._boxes(); this._follow(); }
+    }
+    get hass() { return this._h; }
+    // the page going away (or loading again) with changes not kept: the browser asks first
+    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); }
+    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); }
+    _dirty() { return !!this._all && JSON.stringify(this._all) !== this._start; }
+    get _small() { return window.matchMedia("(max-width:900px)").matches; }
+    open(cfg, piece, done) {
+      this._path = []; this._all = JSON.parse(JSON.stringify(cfg)); this._all.pieces ||= [];
+      this._start = JSON.stringify(this._all); this._done = done; this._undo = []; this._redo = [];
+      this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = window.innerWidth < 700 ? "phone" : "wide"; // on a phone, start with the phone layout
+      const r = this.attachShadow({ mode: "open" });
+      const ib = (d, icon, label, cls = "", tip = label) => `<button class="b ic ${cls}" data-do="${d}" aria-label="${label}" title="${tip}"><ha-icon icon="${icon}"></ha-icon></button>`;
+      r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Edit card"><div class="app">
+        <div class="top"><div>${ib("close", "mdi:close", "Close")}<h1>Edit card</h1><span class="dirty" hidden>Unsaved changes</span></div>
+          <span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span>
+          <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b p" data-do="done">Done</button></div></div>
+        <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
+        <div class="main">
+          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="kinds">${CV_KINDS.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[k])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("")}</div><div class="dev"></div></section>
+            <section><h2 class="onit">On the card</h2><div class="rows"></div></section></div>
+          <div class="stage" tabindex="-1" autofocus><div class="frame"><div class="ph"></div><div class="host"></div><div class="ov grid"></div><div class="bar" role="toolbar" aria-label="The picked piece" hidden></div><div class="lbl" hidden></div><div class="hello" hidden></div></div></div>
+          <div class="props"></div>
+          <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button><button class="b add whole" data-do="whole"><ha-icon icon="mdi:palette-outline"></ha-icon><span></span></button>
+        </div></div></dialog>`;
+      this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame");
+      this._card = document.createElement("halcyon-canvas-card"); this._card._studio = true;
+      r.querySelector(".host").append(this._card);
+      // inside Home Assistant's own page, so its pickers find its translations; on the page itself where it isn't there
+      popupHost().append(this);
+      r.addEventListener("click", (e) => this._click(e));
+      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
+      this._dlg.addEventListener("keydown", (e) => this._key(e));
+      this._ov.addEventListener("pointerdown", (e) => this._down(e));
+      // a tap beside the card lets go of the picked piece, as one on an empty spot of it does
+      r.querySelector(".stage").addEventListener("pointerdown", (e) => { if (e.target.classList?.contains("stage") && (this._sel != null || this._sheet)) this._pick(null); });
+      for (const t of r.querySelectorAll(".t")) t.addEventListener("pointerdown", (e) => this._palDown(e, t.dataset.kind));
+      this._ro = new ResizeObserver(() => this._boxes()); this._ro.observe(this._frame);
+      // pointing at a piece in the list shows which one it is on the card
+      r.querySelector(".rows").addEventListener("pointerover", (e) => this._hint(e.target.closest?.("[data-row]")?.dataset.row)); r.querySelector(".rows").addEventListener("pointerleave", () => this._hint());
+      this._devPick();
+      this._dlg.showModal();
+      this._sync(true);
+    }
+    // What is being edited (_c) is the card, or the pop-up of one of its pieces: _path holds the pieces that lead to it, so a
+    // piece in a pop-up can have a pop-up as well. Everything below works the same on either
+    get _c() { return this._path.reduce((c, i) => c.pieces[i].popup, this._all); }
+    set _c(v) { if (!this._path.length) { this._all = v; return; } this._parent().popup = v; }
+    _parent() { return this._path.length ? this._path.slice(0, -1).reduce((c, i) => c.pieces[i].popup, this._all).pieces[this._path.at(-1)] : null; }
+    _enter(i) { const p = this._c.pieces[i]; if (!isObj(p?.popup)) return; if (!Array.isArray(p.popup.pieces)) p.popup.pieces = []; this._path = [...this._path, i]; this._sel = null; this._whole = this._sheet = false; this._group = null; this._sync(); this._top(); }
+    _leave() { if (!this._path.length) return; const i = this._path.at(-1); this._path = this._path.slice(0, -1); this._sel = i; this._group = null; this._sync(); this._top(); }
+    _top() { const st = this.shadowRoot.querySelector(".stage"); if (st) st.scrollTop = 0; }
+    // ----- changes, with undo. Each step knows where it was made, so undoing one made in a pop-up shows that pop-up
+    _snap() { return JSON.stringify(this._c); }
+    _step(s = this._snap()) { return { path: this._path, s }; }
+    _back(from, to) { if (!from.length) return; const e = from.pop(); if (e.path.join() !== this._path.join()) this._sel = null; this._path = e.path; to.push(this._step()); this._c = JSON.parse(e.s); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
+    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
+    _edit(fn, { panel = true, group } = {}) {
+      const before = this._snap();
+      // typing in one field is one step to undo, not one per letter
+      if (!(group && this._group === group && Date.now() - this._groupT < 1500)) { this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); }
+      this._group = group; this._groupT = Date.now(); this._redo = [];
+      fn(this._c); this._sync(panel);
+    }
+    _undoIt() { this._back(this._undo, this._redo); }
+    _redoIt() { this._back(this._redo, this._undo); }
+    _sync(panel = true) {
+      const r = this.shadowRoot, phone = this._mode === "phone";
+      this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
+      this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
+      // on phones pieces stack by themselves until one is moved there
+      const own = this._c.pieces.some((p) => cvAt(p.phone)), lbl = r.querySelector(".lbl"), empty = this._c.pieces.every(cvBack); lbl.hidden = !phone || empty;
+      if (phone) lbl.innerHTML = own ? `This is your own phone layout. <button class="lnk" data-do="auto">Let pieces stack by themselves</button>` : "On phones the pieces stack by themselves. Move one to make your own phone layout.";
+      r.querySelector(".dirty").hidden = !this._dirty(); this._hello(empty);
+      // a pop-up is drawn as a pop-up, with its title, and the way back to the card above it
+      this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".addto").textContent = up ? "Add to the pop-up" : "Add to the card"; r.querySelector(".onit").textContent = up ? "On the pop-up" : "On the card"; r.querySelector(".whole span").textContent = up ? "Whole pop-up" : "Whole card";
+      if (up) { r.querySelector(".crumb .where").textContent = `Pop-up${title ? ` of ${title}` : ""}`; r.querySelector(".crumb .to").textContent = this._path.length > 1 ? "Back to the pop-up before" : "Back to the card";
+        r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
+      for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
+      r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
+      this._inks(); this._hold(); this._card.setConfig(this._c); if (this._h) this._card.hass = this._h;
+      requestAnimationFrame(() => this._boxes());
+      if (panel) this._panel(); else this._rows();
+    }
+    // what a piece is called in the list and above it
+    _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
+    // ----- everything on the card, top to bottom, with the pieces on a picture under it
+    _rows() {
+      const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
+      const order = (l) => l.sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0]), on = all.map((_, i) => cvOn(all, at, i)), out = [];
+      const row = (key, icon, name, cur, deep, lock) => `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="${cur}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`;
+      const put = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel, deep, p.locked)); order(all.map((_, k) => k).filter((k) => on[k] === i)).forEach((k) => put(k, true)); };
+      out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !(this._tabC === "pic" && all.some(cvBack)), false));
+      if (all.some(cvBack)) out.push(row("bg", "mdi:image-area", "Background picture", this._sel == null && this._tabC === "pic", false));
+      order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
+      box.innerHTML = out.join(""); if (kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
+    }
+    _hint(i) { (this._els || []).forEach((el, k) => el.classList.toggle("hint", String(k) === i)); }
+    // add a device with everything it has at once: its name, reading and controls
+    _devPick() { const w = this._entity("", null, (v) => { this._fill(v); this._devPick(); }, false, "Whole device", "mdi:creation-outline"); w.title = "A device's name, reading and controls at once"; this.shadowRoot.querySelector(".dev").replaceChildren(w); }
+    _fill(id, kind) {
+      const n = this._c.pieces.length; this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sel = null;
+      this._edit((c) => { const cols = cvCols(c), wide = cvWide(c.pieces, cols), top = wide.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), own = c.pieces.some((p) => cvAt(p.phone)), low = cvPhone(c.pieces, wide, cols).reduce((m, a) => Math.max(m, a[1] + a[3]), 0);
+        const list = kind === "camera" ? [{ type: "picture", entity: id, at: [0, top, cols, 5] }, { type: "name", entity: id, at: [0, top, cols, 1] }] : cvFromEntity(this._h, id, top, cols);
+        if (own) list.forEach((p) => { p.phone = [p.at[0], p.at[1] - top + low, p.at[2], p.at[3]]; });
+        c.pieces.push(...list); });
+      if (this._c.pieces.length > n) this._toast("Added. Move, change or remove anything.", true);
+    }
+    // an empty card offers a start: pick a device and change what comes
+    _hello(show) {
+      const h = this.shadowRoot.querySelector(".hello"); if (h.hidden === !show) return; h.hidden = !show; h.replaceChildren(); if (!show) return;
+      const has = (d) => Object.keys(this._h?.states || {}).some((id) => id.startsWith(d + "."));
+      h.innerHTML = `<h2>Start with a device</h2><p>Pick one and its name, reading and controls are added. Change anything you like after that.</p><div class="acts">${[["light", "A light", "mdi:lightbulb-outline"], ["climate", "A thermostat", "mdi:thermostat"], ["camera", "A camera", "mdi:cctv"], ["", "Any device", "mdi:magnify"]]
+        .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`;
+      for (const b of h.querySelectorAll("[data-with]")) b.onclick = () => { const d = b.dataset.with; h.querySelector(".pick")?.remove(); this.shadowRoot.querySelector(".toast")?.remove(); for (const x of h.querySelectorAll("[data-with]")) x.setAttribute("aria-pressed", String(x === b));
+        const w = this._entity("", d ? [d] : null, (v) => this._fill(v, d), false); h.append(w); w.querySelector(".cur").click(); };
+    }
+    // ----- the little bar above the picked piece
+    _tools(g, at) {
+      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = true; return; }
+      const all = this._c.pieces, a = at[i], hit = (b) => b[2] && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      // "to the front" and "to the back" only where pieces really overlap; a picture and what lies on it keep their order
+      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && (all[k].type === "picture") === (p.type === "picture"));
+      const t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const html = `<b>${esc(this._called(p))}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${p.tap_action?.action === "popup" ? t("popup", "mdi:pencil-ruler", "Design its pop-up") : ""}${over.some((k) => k > i) ? t("front", "mdi:arrange-bring-to-front", "To the front") : ""}${over.some((k) => k < i) ? t("back", "mdi:arrange-send-to-back", "To the back") : ""}
+        ${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", p.locked ? "mdi:lock" : "mdi:lock-open-variant-outline", p.locked ? "Unlock" : "Lock in place", "", `aria-pressed="${!!p.locked}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
+      if (this._barWas !== html) { bar.innerHTML = this._barWas = html; } bar.hidden = false;
+      const q = this._rect(g, a), max = this._frame.clientWidth - bar.offsetWidth; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 + "px" });
+    }
+    // on a phone the settings cover the lower half: the piece they are for moves up into view
+    _reveal() { if (!this._small || !this._sheet || this._sel == null) return; requestAnimationFrame(() => { const g = this._g, a = this._places()[this._sel]; if (!g || !a) return;
+      this.shadowRoot.querySelector(".stage").scrollTo({ top: Math.max(0, this._frame.offsetTop + g.y + this._rect(g, a).t - 76), behavior: "smooth" }); }); }
+    // ----- where things are: each piece's cells in the arrangement being edited
+    _places() { const all = this._c.pieces, cols = cvCols(this._c), wide = cvWide(all, cols); return this._mode === "phone" ? cvPhone(all, wide, cols) : wide; }
+    _geo() {
+      const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
+      const fr = this._frame.getBoundingClientRect(), b = cv.getBoundingClientRect(), cs = getComputedStyle(cv);
+      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), row = cvRow(this._c), gap = CV.gap;
+      // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
+      // were still holds then, and it is measured again on the next frame
+      if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); return this._g && { ...this._g, cols, row, sy: row + gap }; }
+      const w = b.width - pl * 2, cw = (w - (cols - 1) * gap) / cols;
+      return { x: b.left - fr.left + pl, y: b.top - fr.top + pt, w, cw, row, gap, cols, sx: cw + gap, sy: row + gap };
+    }
+    // white or black on the accent, whichever reads better: themes say what goes on a switched on tile, not on their accent
+    _inks() {
+      const ac = getComputedStyle(this._dlg).accentColor; if (!ac || ac === this._acWas) return; this._acWas = ac;
+      const x = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); if (!x) return; x.fillStyle = ac; x.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...x.getImageData(0, 0, 1, 1).data].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      this._dlg.style.setProperty("--ink", 1.05 / (l + 0.05) >= 4.5 ? "#fff" : "#10131c");
+    }
+    _hold() { const host = this.shadowRoot.querySelector(".host"); if (host.offsetHeight) host.style.minHeight = host.offsetHeight + "px"; cancelAnimationFrame(this._holdRaf);
+      let n = 0; const let1 = () => { if (++n < 3 || (n < 30 && !this._card.shadowRoot?.querySelector(".cv")?.offsetHeight)) { this._holdRaf = requestAnimationFrame(let1); return; } host.style.minHeight = ""; }; this._holdRaf = requestAnimationFrame(let1); }
+    _rect(g, [x, y, w, h]) { return { l: x * g.sx, t: y * g.sy, w: w * g.cw + (w - 1) * g.gap, h: h * g.row + (h - 1) * g.gap }; }
+    // The layer over the card: a box per piece (kept from one draw to the next, so a box under the pointer never goes away
+    // while it is dragged), the pink guide lines and the outline where a dragged piece will land
+    _boxes() {
+      const g = this._geo(); if (!g) return; this._g = g;
+      const ov = this._ov, at = this._places(), d = this._drag, own = cvRows(this._c, at), empty = this._c.pieces.every(cvBack), rows = (empty ? Math.max(3, own) : own) + (d?.moved || this._dropAt ? 2 : 0);
+      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: rows * g.sy - g.gap + "px" });
+      ov.style.setProperty("--cw", g.cw + "px"); ov.style.setProperty("--rh", g.row + "px"); ov.style.setProperty("--sx", g.sx + "px"); ov.style.setProperty("--sy", g.sy + "px");
+      // an empty card is three rows tall here, so there is something to drop on
+      const cv = this._card.shadowRoot.querySelector(".cv"); if (cv && empty && own < 3) { cv.style.gridTemplateRows = "repeat(3, var(--row))"; const no = cv.querySelector(".none"); if (no) no.style.gridRow = "1 / span 3"; }
+      this._els ||= [];
+      while (this._els.length > this._c.pieces.length) this._els.pop().remove();
+      this._c.pieces.forEach((p, i) => {
+        let el = this._els[i];
+        if (!el) { el = document.createElement("div"); el.innerHTML = `${["nw", "ne", "sw", "se"].map((c) => `<span class="h ${c}" data-h="${c}"></span>`).join("")}`; ov.append(el); this._els[i] = el; }
+        const k = CV_KIND[p.type] || { n: "Piece" }, who = p.entity && this._h?.states[p.entity] ? ` · ${this._h.states[p.entity].attributes.friendly_name || p.entity}` : "";
+        el.className = "box" + (i === this._sel ? " sel" : "") + (d?.i === i && d.moved ? " lift" : "") + (p.locked ? " locked" : ""); el.dataset.i = i; el.hidden = cvBack(p);
+        el.setAttribute("aria-label", k.n + who + (p.locked ? ", locked in place" : ""));
+        // the dragged box follows the pointer itself (see _move); every other box goes to its cells
+        if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
+        const r = this._rect(g, at[i]); Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+      });
+      ov.classList.toggle("lines", !!(d?.moved || this._dropAt || empty)); this._tools(g, at);
+      let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
+      if (fx.parentNode !== ov || ov.lastChild !== fx) ov.append(fx);
+      const land = d?.moved && d.now ? d.now : this._dropAt;
+      fx.replaceChildren(...(this._lines || []).map(([dir, v]) => { const el = document.createElement("div"); el.className = "guide " + dir;
+        Object.assign(el.style, dir === "v" ? { left: v + "px", top: "-12px", bottom: "-12px" } : { top: v + "px", left: "-12px", right: "-12px" }); return el; }),
+        ...(land ? [(() => { const r = this._rect(g, land), el = document.createElement("div"); el.className = "drop"; Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+          if (d?.h) el.innerHTML = `<b>${land[2]} wide × ${land[3]} tall</b>`; return el; })()] : []));
+    }
+
+    // a piece's place in the arrangement being edited; on phones the first change fixes every piece's phone place, as it shows now
+    _setAt(c, i, at) {
+      if (this._mode === "phone") { if (!c.pieces.some((p) => cvAt(p.phone))) { const now = this._places(); c.pieces.forEach((p, j) => { if (!cvBack(p)) p.phone = now[j]; }); } c.pieces[i].phone = at; }
+      else c.pieces[i].at = at;
+    }
+    // a piece put in a new place: pieces it now covers move down out of its way (and the ones they then cover, in turn),
+    // so pieces never sit on top of each other by accident. A picture takes the pieces lying on it along, as one group
+    _place(c, i, at, ride = this._riders(c, i)) {
+      const old = this._placesOf(c), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
+      this._setAt(c, i, at);
+      if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]]); });
+      else this._keepOn(c, at, ride);
+      const all = this._placesOf(c), group = new Set(ride), done = new Set([i, ...ride]);
+      const end = (k) => (group.has(k) ? Math.max(at[1] + at[3], all[k][1] + all[k][3]) : all[k][1] + all[k][3]); // out from under the whole group
+      const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      for (let n = 0; n < 400; n++) {
+        let moved = false;
+        for (const j of all.map((_, k) => k).sort((a, b) => all[a][1] - all[b][1])) {
+          if (j === i || group.has(j) || cvBack(c.pieces[j])) continue;
+          if (c.pieces[j].type === "picture") continue;
+          const over = [...done].filter((k) => k !== j && c.pieces[k].type !== "picture" && hit(all[j], all[k]));
+          if (!over.length) { done.add(j); continue; }
+          all[j] = [all[j][0], Math.max(...over.map(end)), all[j][2], all[j][3]]; this._setAt(c, j, all[j]); done.add(j); moved = true;
+        }
+        if (!moved) break;
+      }
+    }
+    // the pieces lying on a picture: above it, and wholly inside it
+    _riders(c, i) {
+      const p = c.pieces[i]; if (p?.type !== "picture" || cvBack(p)) return [];
+      const at = this._placesOf(c), [x, y, w, h] = at[i];
+      return at.flatMap((b, k) => (k > i && b[2] && b[0] >= x && b[1] >= y && b[0] + b[2] <= x + w && b[1] + b[3] <= y + h && (c.pieces[k].type !== "picture" || b[2] * b[3] < w * h) ? [k] : []));
+    }
+    // a picture made smaller keeps its pieces on it: the ones that would stick out come in, to a free spot if there is one
+    _keepOn(c, [x, y, w, h], ride) {
+      const all = this._placesOf(c), fit = (a) => { const aw = Math.min(a[2], w), ah = Math.min(a[3], h); return [Math.min(Math.max(a[0], x), x + w - aw), Math.min(Math.max(a[1], y), y + h - ah), aw, ah]; };
+      const out = ride.filter((k) => fit(all[k]).join() !== all[k].join()), solid = (k) => c.pieces[k].type !== "picture";
+      const taken = all.filter((a, k) => a[2] && solid(k) && !out.includes(k));
+      for (const k of out) {
+        const free = (a) => !taken.some((b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+        let a = fit(all[k]);
+        if (solid(k) && !free(a)) { const spots = []; for (let v = y; v + a[3] <= y + h; v++) for (let u = x; u + a[2] <= x + w; u++) if (free([u, v, a[2], a[3]])) spots.push([u, v, a[2], a[3]]);
+          const far = (q) => Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]); if (spots.length) a = spots.sort((p, q) => far(p) - far(q))[0]; }
+        this._setAt(c, k, a); if (solid(k)) taken.push(a);
+      }
+    }
+    // a piece dropped on a picture lies on it, and a picture dropped on pieces goes behind them (of two pictures, the smaller
+    // is on top). Returns the piece's new number
+    _layer(c, i) {
+      const me = c.pieces[i], ride = this._riders(c, i).map((k) => c.pieces[k]);
+      this._layer1(c, i); for (const p of ride.reverse()) this._layer1(c, c.pieces.indexOf(p)); // its own pieces stay above a picture
+      return c.pieces.indexOf(me);
+    }
+    _layer1(c, i) {
+      const at = this._placesOf(c), a = at[i], me = c.pieces[i].type === "picture", size = (b) => b[2] * b[3]; let lo = -1, hi = c.pieces.length;
+      at.forEach((b, k) => { if (k === i || !b[2] || !(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3])) return;
+        const pic = c.pieces[k].type === "picture"; if (!me && !pic) return;
+        if (!me || (pic && size(a) < size(b))) lo = Math.max(lo, k); else hi = Math.min(hi, k); });
+      const to = i < lo ? lo : i > hi ? hi : i; if (to !== i) c.pieces.splice(to, 0, ...c.pieces.splice(i, 1));
+    }
+    // rows with nothing in them, and closing them up
+    _gaps(c) { const at = this._placesOf(c), n = cvRows(c, at), out = []; if (c.pieces.every(cvBack)) return out; for (let y = 0; y < n; y++) if (!at.some((a) => a[1] <= y && y < a[1] + a[3])) out.push(y); return out; }
+    _tighten(c, gaps = this._gaps(c)) { const at = this._placesOf(c); delete c.min_rows; at.forEach((a, i) => { const up = gaps.filter((y) => y < a[1]).length; if (up && !cvBack(c.pieces[i])) this._setAt(c, i, [a[0], a[1] - up, a[2], a[3]]); }); }
+    // a picture made the background leaves its place: the rows only it was in close up, on big screens and on phones
+    _behind(c, i) {
+      const q = c.pieces[i], mode = this._mode, modes = c.pieces.some((x) => cvAt(x.phone)) ? ["wide", "phone"] : ["wide"], tall = c.min_rows;
+      const was = modes.map((m) => { this._mode = m; return this._placesOf(c)[i]; }); q.card_background = true; delete q.phone;
+      modes.forEach((m, k) => { this._mode = m; const [, y, , h] = was[k]; this._tighten(c, this._gaps(c).filter((g) => g >= y && g < y + h)); }); this._mode = mode; if (tall != null) c.min_rows = tall;
+    }
+    _placesOf(c) { const cols = cvCols(c), wide = cvWide(c.pieces, cols); return this._mode === "phone" ? cvPhone(c.pieces, wide, cols) : wide; }
+    // ----- dragging a piece, or a corner of it
+    _down(e) {
+      if (e.button > 0) return;
+      const box = e.target.closest?.(".box"); if (!box) { this._pick(null); return; }
+      e.preventDefault();
+      const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
+      if (this._c.pieces[i]?.locked) { this._pick(i); this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
+      const again = this._sel === i; this._sel = i; this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
+      this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false, again, ride: h ? [] : this._riders(this._c, i) }; this._ov.classList.add("busy");
+      this._was = this._rects(); this._drag.rects = this._was.map((r) => ({ ...r }));
+      this._ov.setPointerCapture(e.pointerId);
+      const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
+      this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
+    }
+    _move(e) {
+      const d = this._drag, g = this._g; if (!d || !g) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 4) return; if (!d.moved) { d.moved = true; this._sheet = false; this._open1(); this._boxes(); }
+      const cx = Math.round(dx / g.sx), cy = Math.round(dy / g.sy); let [x, y, w, h] = d.at;
+      if (!d.h) { x = Math.min(Math.max(0, x + cx), g.cols - w); y = Math.max(0, y + cy); }
+      else {
+        if (d.h.includes("e")) w = Math.min(Math.max(1, w + cx), g.cols - x);
+        if (d.h.includes("s")) h = Math.max(1, h + cy);
+        if (d.h.includes("w")) { const nx = Math.min(Math.max(0, x + cx), x + w - 1); w += x - nx; x = nx; }
+        if (d.h.includes("n")) { const ny = Math.min(Math.max(0, y + cy), y + h - 1); h += y - ny; y = ny; }
+      }
+      // the box follows the pointer smoothly, in pixels; the card itself changes only when the cells it would land on change
+      const r0 = this._rect(g, d.at), el = this._els?.[d.i];
+      if (el) { let l = r0.l, t = r0.t, wd = r0.w, ht = r0.h;
+        if (!d.h) { l += dx; t += dy; }
+        else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
+          if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
+        d.px = { l, t, w: wd, h: ht };
+        // the pieces on a picture go with it
+        for (const k of d.ride) { const r = d.rects[k], b = this._els[k]; d.rects[k].px = { l: r.l + dx, t: r.t + dy, w: r.w, h: r.h }; if (b) Object.assign(b.style, { left: r.l + dx + "px", top: r.t + dy + "px" }); }
+        el.classList.add("lift"); Object.assign(el.style, { left: l + "px", top: t + "px", width: wd + "px", height: ht + "px" }); }
+      const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) { this._follow(); return; } d.now = at;
+      // from where everything was when the drag began: this piece in its new place, and any piece it lands on pushed down
+      this._c = JSON.parse(d.before); this._place(this._c, d.i, at);
+      this._lines = this._guides(d.i, at);
+      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => { this._hold(); this._card.setConfig(this._c); this._boxes(); this._follow(); this._glide(); });
+    }
+    // the dragged piece itself goes with its box, and grows or shrinks with it
+    _follow() {
+      const d = this._drag; if (!d?.moved || !d.px || !d.now || !this._g) return;
+      const el = this._card.shadowRoot.querySelector(`.pc[data-i="${d.i}"]`), r = this._rect(this._g, d.now); if (!el) return;
+      Object.assign(el.style, { translate: `${d.px.l - r.l}px ${d.px.t - r.t}px`, zIndex: 3, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}) });
+      for (const k of d.ride) { const q = this._card.shadowRoot.querySelector(`.pc[data-i="${k}"]`); if (q) Object.assign(q.style, { translate: el.style.translate, zIndex: 4 }); }
+    }
+    // pieces slide from where they were to their new place instead of jumping there
+    _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
+    _glide() {
+      const was = this._was || [], now = this._was = this._rects(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      now.forEach((r, i) => {
+        const a = was[i], el = i !== this._drag?.i && !this._drag?.ride.includes(i) && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
+        const size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1; if (!size && Math.abs(a.l - r.l) < 1 && Math.abs(a.t - r.t) < 1) return;
+        const kf = (q) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
+        el.animate([kf(a), kf(r)], { duration: 140, easing: "ease-out" });
+      });
+    }
+    _up() {
+      const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy"); cancelAnimationFrame(this._raf);
+      // a tap, or a drag: either way the piece's settings show now
+      // (on a phone, the first tap picks it and the second opens its settings, so they don't cover what you are placing)
+      if (!d?.moved || !d.now) { this._sheet = !!d?.again && !d.h; this._boxes(); this._panel(); this._reveal(); return; }
+      if (d.px && this._was) { this._was[d.i] = d.px; for (const k of d.ride) this._was[k] = d.rects[k].px; }
+      const then = [...this._c.pieces]; this._layer(this._c, d.i);
+      const order = this._c.pieces.map((p) => then.indexOf(p)), sort = (l) => order.map((k) => l[k]);
+      if (order.some((k, n) => k !== n)) { this._els = sort(this._els); if (this._was) this._was = sort(this._was); this._els.forEach((el) => this._ov.insertBefore(el, this._fx)); this._sel = d.i = order.indexOf(d.i); }
+      // the box and its piece glide into the cells they landed on
+      if (this._snap() === d.before) this._sync(); else this._commit(d.before);
+      if (d.px && this._was) this._glide();
+    }
+    // pink lines where the piece's edges or middle line up with another piece's
+    _guides(i, at) {
+      const g = this._g, all = this._places(), r = this._rect(g, at), out = [];
+      const xs = (q) => [q.l, q.l + q.w, q.l + q.w / 2], ys = (q) => [q.t, q.t + q.h, q.t + q.h / 2];
+      for (const [j, a] of all.entries()) { if (j === i || !a[2] || this._drag?.ride.includes(j)) continue; const q = this._rect(g, a);
+        for (const v of xs(r)) if (xs(q).some((u) => Math.abs(u - v) < 1)) out.push(["v", v]);
+        for (const v of ys(r)) if (ys(q).some((u) => Math.abs(u - v) < 1)) out.push(["hz", v]); }
+      return out;
+    }
+    // ----- the pieces on the left: drag one onto the card, or tap it to add it where there is room
+    _palDown(e, kind) {
+      if (e.button > 0) return; e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, t = e.currentTarget; let ghost = null;
+      t.setPointerCapture(e.pointerId);
+      const cell = (ev) => { const g = this._g, o = this._ov.getBoundingClientRect(), st = this.shadowRoot.querySelector(".stage").getBoundingClientRect();
+        if (!g || ev.clientX < st.left || ev.clientX > st.right || ev.clientY < st.top || ev.clientY > st.bottom) return null;
+        const [w, h] = this._sizeOf(kind); return [Math.min(Math.max(0, Math.round((ev.clientX - o.left) / g.sx - w / 2)), g.cols - w), Math.max(0, Math.round((ev.clientY - o.top) / g.sy - h / 2)), w, h]; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        if (!ghost) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = `<ha-icon icon="${CV_KIND[kind].i}"></ha-icon>${esc(CV_KIND[kind].n)}`; this.shadowRoot.querySelector(".app").append(ghost); this.shadowRoot.querySelector(".pal").classList.remove("open"); }
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const at = cell(ev); if (String(at) !== String(this._dropAt)) { this._dropAt = at; this._boxes(); }
+      };
+      const up = (ev) => {
+        t.removeEventListener("pointermove", move); t.removeEventListener("pointerup", up); t.removeEventListener("pointercancel", up);
+        const at = ghost ? cell(ev) : undefined; ghost?.remove(); this._dropAt = null;
+        if (ev.type === "pointercancel" || (ghost && !at)) { this._boxes(); return; }
+        this._add(kind, at);
+      };
+      t.addEventListener("pointermove", move); t.addEventListener("pointerup", up); t.addEventListener("pointercancel", up);
+    }
+    _sizeOf(kind) { const [w, h] = CV_SIZEOF[kind] || [6, 2], cols = cvCols(this._c); return [Math.max(1, Math.round((w * cols) / 12)), h]; }
+    // a good first device for a new piece: the picked piece's, if it fits, else the first of a kind that fits
+    _firstFor(kind) {
+      const want = CV_FOR[kind]; if (want === undefined) return undefined;
+      const fits = (id) => id && this._h?.states[id] && (!want || want.includes(id.split(".")[0]));
+      const sel = this._c.pieces[this._sel]?.entity; if (fits(sel)) return sel;
+      const of = this._parent()?.entity; if (fits(of)) return of;
+      const used = this._c.pieces.map((p) => p.entity).find(fits); if (used) return used;
+      if (!want) return undefined;
+      const st = Object.values(this._h?.states || {});
+      for (const d of want) { const s = st.find((x) => x.entity_id.startsWith(d + ".") && x.state !== "unavailable" && (kind !== "graph" && kind !== "reading" || d !== "sensor" || Number.isFinite(parseFloat(x.state)))); if (s) return s.entity_id; }
+      return undefined;
+    }
+    _add(kind, at) {
+      const [w, h] = this._sizeOf(kind), p = { type: kind }, e = this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      if (e) p.entity = e;
+      if (kind === "text") p.text = "Your text";
+      if (kind === "part") p.part = this._firstPart(e);
+      if (kind === "name" && !e) p.text = "Name";
+      if (kind === "stages") p.stages = CV_STAGES.map((x) => ({ ...x }));
+      if (kind === "days") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
+      this._edit((c) => {
+        c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
+        if (at) { this._place(c, i, at); this._sel = this._layer(c, i); return; }
+        else { const spot = (list) => { const t = cvWide([...list.map((a) => ({ at: a })), { type: kind, at: null }], cols); const s = t.at(-1); return [s[0], s[1], w, h].map((v, j) => (j === 2 ? Math.min(w, cols) : v)); };
+          const wide = cvWide(c.pieces.slice(0, i), cols); p.at = spot(wide); this._fixFree(p, wide, cols);
+          if (c.pieces.slice(0, i).some((q) => cvAt(q.phone))) { const ph = cvPhone(c.pieces.slice(0, i), wide, cols); p.phone = [0, ph.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), cols, h]; } }
+        this._sel = i;
+      });
+      this._toast(`${CV_KIND[kind].n} added.`, true); this._els?.[this._sel]?.scrollIntoView({ block: "nearest" });
+      if (kind === "part") this._fit(this._sel);
+    }
+    // the parts a device's panel really has, by drawing each one out of sight; looked at again when the device's state changes.
+    // An alert only shows while it holds, so it stays
+    _partsOf(id) {
+      const s = this._h?.states[id], now = s?.state, had = (this._has ||= new Map()).get(id); if (had && had.now === now) return had.list;
+      const list = CV_PARTS.filter(([part]) => {
+        if (part === "alert") return true; if (!s) return false;
+        try { const k = document.createElement("halcyon-adaptive-card"); k.setConfig({ type: "custom:halcyon-adaptive-card", entity: id, sections: [part] }); k.hass = this._h; return !cvBlank(k); } catch { return false; }
+      });
+      this._has.set(id, { now, list }); return list;
+    }
+    _firstPart(id) {
+      const want = ({ climate: "target", water_heater: "target", humidifier: "target", media_player: "now", fan: "speed", vacuum: "actions", cover: "actions", valve: "actions", lock: "actions", remote: "remote", sensor: "tiles" })[(id || "").split(".")[0]];
+      return this._partsOf(id).some(([k]) => k === want) ? want : "head";
+    }
+    // a part of a device's panel gets the rows it needs, once it's drawn: no gap under it and nothing cut off. It belongs to the
+    // step before it, so one undo takes both back
+    async _fit(i) {
+      const p = this._c.pieces[i], key = p && `${p.entity}|${p.part}`, path = this._path;
+      await new Promise((ok) => setTimeout(ok, 400)); if (path.join() !== this._path.join()) return;
+      const q = this._c.pieces[i]; if (!this.isConnected || this._drag || !q || `${q.entity}|${q.part}` !== key) return;
+      const kid = this._card.shadowRoot?.querySelector(`.slot[data-slot="${i}"]`)?.firstElementChild, g = this._geo(); if (!g || cvBlank(kid)) return;
+      const at = this._places()[i], h = Math.max(1, Math.ceil((kid.offsetHeight + g.gap - 2) / g.sy)); if (h === at[3]) return;
+      // pieces that still stack by themselves on a phone keep doing so: the rows go to the piece's own place
+      if (this._mode === "phone" && !this._c.pieces.some((x) => cvAt(x.phone))) { const a = cvWide(this._c.pieces, cvCols(this._c))[i]; this._mode = "wide"; this._place(this._c, i, [a[0], a[1], a[2], h]); this._mode = "phone"; }
+      else this._place(this._c, i, [at[0], at[1], at[2], h]);
+      this._sync(false);
+    }
+    // the first spot where a piece of its own size fits
+    _fixFree(p, taken, cols) {
+      const [, , w, h] = p.at, free = (x, y) => !taken.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
+      for (let y = 0; y < 200; y++) for (let x = 0; x + w <= cols; x++) if (free(x, y)) { p.at = [x, y, w, h]; return; }
+    }
+    // ----- picking a piece shows its settings
+    _pick(i, panel = true) {
+      this._sel = i; this._whole = false; this._sheet = false; if (panel) this._panel(); this._boxes(); this._open1();
+    }
+    // the settings of a small screen are a sheet, open or not
+    _open1() { const on = !!this._sheet && (this._sel != null || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
+    _click(e) {
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row]"); if (!b) return;
+      if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else { this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
+      if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
+      this._do(b.dataset.do);
+    }
+    _do(d) {
+      if (d === "undo") this._undoIt(); else if (d === "redo") this._redoIt();
+      else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
+      else if (d === "keys") this._help(); else if (d === "edit") { this._sheet = true; this._panel(); this._reveal(); }
+      else if (d === "up") this._leave(); else if (d === "popup") this._enter(this._sel);
+      else if (d === "bg") { const e = this._firstFor("picture"); this._whole = true; this._tabC = "pic"; this._edit((c) => { c.pieces.unshift({ type: "picture", ...(e ? { entity: e } : {}), card_background: true }); }); }
+      else if (d === "bgdel") { this._edit((c) => { c.pieces = c.pieces.filter((p) => !cvBack(p)); }); this._toast("Removed.", true); }
+      else if (d === "bgout") this._edit((c) => { // back to a piece of its own, in the first free place
+        const i = c.pieces.findIndex(cvBack), q = c.pieces[i], cols = cvCols(c), [w, h] = this._sizeOf("picture"), a = cvAt(q.at); delete q.card_background; delete q.phone;
+        q.at = [0, 0, Math.min(cols, a ? a[2] : w), a ? a[3] : h]; this._fixFree(q, cvWide(c.pieces.filter((x) => x !== q), cols), cols); this._sel = i; });
+      else if (d === "tight") { this._edit((c) => this._tighten(c)); }
+      else if (d === "close") this._close();
+      else if (d === "pal") this.shadowRoot.querySelector(".pal").classList.toggle("open");
+      else if (d === "shut") { if (this._small) { this._sheet = this._whole = false; this._panel(); } else this._pick(null); } else if (d === "whole") { this._pick(null); this._whole = this._sheet = true; this._panel(); }
+      else if (d === "reset") { this._sel = null; this._whole = this._sheet = false; this._edit((c) => { c.pieces = []; }); this._toast("Everything is removed.", true); }
+      else if (d === "auto") this._edit((c) => { for (const p of c.pieces) delete p.phone; });
+      else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i]; delete p.phone;
+        p.at = [a[0], a[1] + a[3], a[2], a[3]]; c.pieces.splice(i + 1, 0, p); this._sel = i + 1; }); this._toast("Copied. The copy is just below.", true); }
+      else if (d === "remove" && this._sel != null) { const i = this._sel; this._sel = null; this._edit((c) => { c.pieces.splice(i, 1); }); this._pick(null); this._toast("Removed.", true); }
+      else if (d === "back" && this._sel != null) { const i = this._sel; this._edit((c) => { c.pieces.unshift(...c.pieces.splice(i, 1)); this._sel = 0; }); }
+      else if (d === "lock" && this._sel != null) { const i = this._sel; this._edit((c) => { if (c.pieces[i].locked) delete c.pieces[i].locked; else c.pieces[i].locked = true; }); }
+      else if (d === "front" && this._sel != null) { const i = this._sel; this._edit((c) => { c.pieces.push(...c.pieces.splice(i, 1)); this._sel = c.pieces.length - 1; }); }
+    }
+    _key(e) {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.composedPath()[0]?.tagName || "") || e.composedPath().some((n) => n.localName?.startsWith?.("ha-selector") || n.localName === "ha-textfield");
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); e.shiftKey ? this._redoIt() : this._undoIt(); return; }
+      if (mod && e.key.toLowerCase() === "y" && !typing) { e.preventDefault(); this._redoIt(); return; }
+      if (!typing && e.key === "?") { e.preventDefault(); this._help(); return; }
+      if (typing || this._sel == null || this.shadowRoot.querySelector(".ask")) return;
+      if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); this._do("copy"); return; }
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this._do("remove"); return; }
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!step || cvBack(this._c.pieces[this._sel])) return;
+      e.preventDefault();
+      const i = this._sel, cols = cvCols(this._c);
+      let [x, y, w, h] = this._places()[i];
+      if (e.shiftKey) { w = Math.min(Math.max(1, w + step[0]), cols - x); h = Math.max(1, h + step[1]); } else { x = Math.min(Math.max(0, x + step[0]), cols - w); y = Math.max(0, y + step[1]); }
+      const p = this._c.pieces[i], run = this._run; // a run of key presses takes along what lay on the picture at its start, not what it passes over
+      const ride = run?.p === p && this._group === "key" && Date.now() - run.t < 1500 ? run.ride : this._riders(this._c, i).map((k) => this._c.pieces[k]); this._run = { p, ride, t: Date.now() };
+      this._edit((c) => { this._place(c, i, [x, y, w, h], ride.map((q) => c.pieces.indexOf(q)).filter((k) => k >= 0)); this._sel = this._layer(c, i); }, { panel: false, group: "key" });
+    }
+    _toast(msg, undo) {
+      const app = this.shadowRoot.querySelector(".app"); app.querySelector(".toast")?.remove(); clearTimeout(this._tt);
+      const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-do="undo">Undo</button>` : ""}`;
+      app.append(t); this._tt = setTimeout(() => t.remove(), 4000);
+    }
+    _ask(msg, yes, then) {
+      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">Keep editing</button><button class="b red">${esc(yes)}</button></div></div>`;
+      const [no, ok] = a.querySelectorAll("button"); no.onclick = () => a.remove(); ok.onclick = () => { a.remove(); then(); };
+      this.shadowRoot.querySelector(".app").append(a); no.focus();
+    }
+    _help() {
+      if (this.shadowRoot.querySelector(".ask")) return; const a = document.createElement("div"); a.className = "ask";
+      a.innerHTML = `<div role="dialog" aria-label="Help"><h2>How it works</h2><p>Drag pieces where you want them and pull a round corner to resize. Drop a piece on a picture and it stays on it.</p><dl>${[["Arrows", "Move the picked piece"], ["Shift + arrows", "Make it bigger or smaller"], ["Delete", "Remove it"], ["Ctrl + D", "Make a copy"], ["Ctrl + Z", "Undo"], ["Esc", "Let go of it, then close"]]
+        .map(([k, v]) => `<dt><kbd>${/Mac/.test(navigator.platform) ? k.replace("Ctrl", "⌘") : k}</kbd></dt><dd>${v}</dd>`).join("")}</dl><div class="acts"><button class="b p">Got it</button></div></div>`;
+      const ok = a.querySelector("button"); ok.onclick = () => a.remove(); a.onclick = (e) => { if (e.target === a) a.remove(); }; this.shadowRoot.querySelector(".app").append(a); ok.focus();
+    }
+    _close() { if (!this._dirty()) this._finish(null); else this._ask("Close without keeping your changes?", "Close anyway", () => this._finish(null)); }
+    _finish(cfg) {
+      // empty settings go, and so does the pop-up of a piece that no longer opens one
+      const clean = (c) => ({ ...c, pieces: (c.pieces || []).map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k];
+        if (q.popup) { if (q.tap_action?.action === "popup") q.popup = clean(q.popup); else delete q.popup; } return q; }) });
+      if (cfg) cfg = clean(cfg);
+      this._ro?.disconnect(); this._dlg.close(); this.remove(); this._done?.(cfg);
+    }
+    // ----- the settings, in plain words
+    _panel() {
+      // drawn again after each change: the control in use keeps the focus, and a new piece starts at the top
+      const box = this.shadowRoot.querySelector(".props"), act = this.shadowRoot.activeElement, CTL = "button, input, select, textarea, summary", lab = (f) => f?.querySelector(".lab")?.textContent;
+      const f0 = act && box.contains(act) ? act.closest(".f, .tabs, .grp") : null, kept = f0 && { tabs: f0.classList.contains("tabs"), grp: f0.classList.contains("grp"), lab: lab(f0), n: [...f0.querySelectorAll(CTL)].indexOf(act) };
+      box.replaceChildren(); this._live = []; queueMicrotask(() => { if (!kept) return; const f1 = kept.tabs ? box.querySelector(".tabs") : kept.grp ? box.querySelector(".grp") : [...box.querySelectorAll(".pane:not([hidden]) .f")].find((x) => lab(x) === kept.lab); f1?.querySelectorAll(CTL)[kept.n]?.focus({ preventScroll: true }); });
+      // the background picture is part of the whole card: its settings are there
+      if (cvBack(this._c.pieces[this._sel])) { this._sel = null; this._whole = true; }
+      const p = this._c.pieces[this._sel], i = this._sel;
+      if (p) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
+      this._open1(); this._rows(); const key = `${this._path}|${this._sel}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
+      // a heading that stays in view, with the settings in tabs under it
+      const tabs = (icon, name, sub, list, key) => {
+        const now = list.some(([k]) => k === this[key]) ? this[key] : list[0][0], hd = document.createElement("div"), out = {}; hd.className = "hd";
+        hd.innerHTML = `<div class="who"><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><button class="b ic${p ? "" : " shut"}" data-do="shut" aria-label="Close" title="Close"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="tabs" role="tablist">${list.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === now}" tabindex="${k === now ? 0 : -1}">${esc(n)}</button>`).join("")}</div>`;
+        const go = (k) => { this[key] = k; box.scrollTop = 0; for (const b of hd.querySelectorAll("[data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === k)); b.tabIndex = b.dataset.tab === k ? 0 : -1; } for (const [q, el] of Object.entries(out)) el.hidden = q !== k; this._rows(); };
+        for (const b of hd.querySelectorAll("[data-tab]")) { b.onclick = () => go(b.dataset.tab);
+          b.onkeydown = (e) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!s) return; e.preventDefault(); e.stopPropagation(); const l = list.map(([k]) => k), k = l[(l.indexOf(b.dataset.tab) + s + l.length) % l.length]; go(k); hd.querySelector(`[data-tab="${k}"]`).focus(); }; }
+        box.append(hd); for (const [k, n] of list) { const d = out[k] = document.createElement("div"); d.className = "pane"; d.dataset.pane = k; d.setAttribute("role", "tabpanel"); d.setAttribute("aria-label", n); d.hidden = k !== now; box.append(d); }
+        return (k) => (...els) => out[k].append(...els.filter(Boolean)); };
+      const set = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[i], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[i][k]; }, opt);
+      // the rarely used ones fold away
+      const group = (title, icon, open, to) => { const d = document.createElement("details"); d.className = "grp"; d.open = this._open?.[title] ?? open;
+        d.innerHTML = `<summary><ha-icon icon="${icon}"></ha-icon>${esc(title)}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>`; d.ontoggle = () => { (this._open ||= {})[title] = d.open; }; to(d);
+        return (...els) => d.append(...els.filter(Boolean)); };
+      if (!p) {
+        const up = this._parent(), whole = (k, opt) => (v) => this._edit((c) => { if (v) c[k] = v; else delete c[k]; }, opt);
+        const pane = tabs(up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", "Tap a piece to change just that one", [["look", "Look"], ["pic", "Picture"], ["size", "Size"]], "_tabC"), add = pane("look"), pg = pane("pic"), size = pane("size");
+        if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
+          add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
+        const wc = this._c, bare = wc.background === "none";
+        add(this._field("Background", this._swatches(bare && !up ? "" : wc.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), !!up)));
+        // the picture behind everything: a picture piece with card_background, set here as it has no place of its own
+        { const bi = wc.pieces.findIndex(cvBack), b = wc.pieces[bi];
+          if (!b) pg(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="bg"><ha-icon icon="mdi:image-plus-outline"></ha-icon>Put a picture behind everything</button><small>A camera, or your own picture. Pieces go on top of it.</small>` }));
+          else { const setB = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[bi], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[bi][k]; }, opt);
+            pg(this._field("Camera, person or player", this._entity(b.entity, CV_FOR.picture, (v) => setB({ entity: v || undefined }))), this._picOwn(b, bi, setB), ...this._picLooks(b, bi, setB), this._showField(b, setB),
+              Object.assign(document.createElement("div"), { className: "acts f", innerHTML: `<button class="b" data-do="bgout"><ha-icon icon="mdi:image-move"></ha-icon>Make it a piece again</button><button class="b red" data-do="bgdel"><ha-icon icon="mdi:delete-outline"></ha-icon>Remove the background picture</button>` })); } }
+        // how the card sits on the page (a pop-up has a window of its own, so it has none of this)
+        if (!up) {
+          const kind = bare ? "none" : wc.glass ? "glass" : wc.see_through != null ? "clear" : "", def = kind === "glass" ? 40 : 50;
+          add(this._field("Blend with the page behind", this._seg([["", "Solid"], ["clear", "See-through"], ["glass", "Frosted glass"], ["none", "No card at all"]], kind, (v) => this._edit((c) => {
+            delete c.glass; if (c.background === "none") delete c.background;
+            if (v === "clear" || v === "glass") c.see_through ??= v === "glass" ? 40 : 50; else delete c.see_through;
+            if (v === "glass") c.glass = "light"; if (v === "none") c.background = "none"; }))));
+          if (kind === "clear" || kind === "glass") { const rg = this._range(wc.see_through ?? def, 0, 95, 5, "%", "", (v) => this._edit((c) => { c.see_through = v; }, { panel: false, group: "clear" }), () => this._edit((c) => { c.see_through = def; }));
+            rg.lastChild.hidden = (wc.see_through ?? def) === def; add(this._field("How much shows through", rg)); }
+          if (kind === "glass") add(this._field("Frost", this._seg([["light", "Light"], ["strong", "Strong"]], wc.glass === "strong" ? "strong" : "light", (v) => this._edit((c) => { c.glass = v; }))));
+          if (kind !== "none") add(this._field("Outline and shadow", this._seg([["", "Theme's"], ["off", "None"]], wc.outline === false ? "off" : "", (v) => this._edit((c) => { if (v) c.outline = false; else delete c.outline; }))));
+        }
+        add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
+        size(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
+        { const r = this._range(wc.min_rows ?? null, 1, 20, 1, " rows", "As needed", (v) => this._edit((c) => { c.min_rows = v; }, { panel: false, group: "tall" }), () => this._edit((c) => { delete c.min_rows; }));
+          if (wc.min_rows == null) r.firstChild.value = cvRows(wc, this._places()); size(this._field("At least this tall", r, this._gaps(wc).length ? this._tight() : null)); }
+        if (wc.pieces.length) size(this._field("Start over", Object.assign(document.createElement("div"), { innerHTML: `<button class="b red" data-do="reset"><ha-icon icon="mdi:delete-sweep-outline"></ha-icon>Remove everything</button>` })));
+        return;
+      }
+      const t = p.type, k = CV_KIND[t] || { n: "Piece", i: "mdi:shape" };
+      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part"].includes(t);
+      const pane = tabs(k.i, k.n, this._called(p) === k.n ? dev : this._called(p), [["what", "Content"], ["look", "Look"], ...(taps ? [["tap", "Tap"]] : []), ["show", "Visibility"]], "_tab");
+      const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
+      const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v ? (def ? undefined : true) : def ? false : undefined }));
+      const what = pane("what"), own = (el) => { if (dev) el.placeholder = dev; return el; }; // an empty name is the device's own
+      if (t === "name" || t === "text") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i }), t === "text"))));
+      if (CV_FOR[t] !== undefined || t === "picture") what(F(t === "name" ? "Name of" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
+        const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
+      if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
+      if (["reading", "button", "slider", "graph"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (t === "picture") {
+        what(this._picOwn(p, i, set));
+        what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
+      }
+      if (t === "reading") {
+        what(F("Name", S([["", "Under it"], ["top", "Above it"], ["no", "Hide"]], p.label === false ? "no" : p.label_on_top ? "top" : "", (v) => set({ label: v === "no" ? false : undefined, label_on_top: v === "top" ? true : undefined }))));
+        what(F("Unit (°C, %, kW)", yesNo("unit", true)));
+        what(F("Icon in front", yesNo("with_icon")));
+        what(F("Decimals", S([["", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"]], p.precision == null ? "" : String(p.precision), (v) => set({ precision: v === "" ? undefined : +v }))));
+        what(F("Show it as", S([["", "The value"], ["time", "A time (Tomorrow 1:00 PM)"]], p.format === "time" ? "time" : "", (v) => set({ format: v || undefined }))));
+        what(F("Value from a template (instead of the device)", Object.assign(this._text(p.value == null ? "" : String(p.value), (v) => set({ value: v || undefined }, { panel: false, group: "val" + i }), true), { placeholder: "{{ states('sensor.x') }}" })));
+      }
+      if (t === "graph") { what(F("Time it covers", S([["6", "6 h"], ["12", "12 h"], ["", "Day"], ["48", "2 days"], ["168", "Week"]], p.hours ? String(p.hours) : "", (v) => set({ hours: v ? +v : undefined }))));
+        what(F("Name and value on top", yesNo("label", true))); }
+      if (t === "button") { what(F("State under the name", yesNo("state", true))); what(F("Icon", yesNo("show_icon", true))); what(F("Tap twice to be sure", this._switch(p.confirm === "twice", (v) => set({ confirm: v ? "twice" : undefined })))); }
+      if (t === "icon" || t === "button" || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+      if (t === "slider") { what(F("Direction", S([["", "Across"], ["up", "Up and down"]], p.direction || "", (v) => set({ direction: v || undefined }))));
+        what(F("Name and value on it", yesNo("values", true))); }
+      if (t === "ring" || t === "stages") what(...this._countFields(p, i, set));
+      if (t === "ring") {
+        what(F("Name", this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i }))));
+        if (p.since != null) { what(F("Count", S([["", "Up from the start"], ["down", "Down to the goal"]], p.count || "", (v) => set({ count: v || undefined }))));
+          what(F("Seconds", yesNo("seconds", true))); }
+        what(F("Line under it", Object.assign(this._text(p.text, (v) => set({ text: v || undefined }, { panel: false, group: "rtext" + i })), { placeholder: p.since != null ? "How long to go" : "The goal" })));
+        const marks = Object.assign(this._text((Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m.at : m)).join(", "), (v) => {
+          const old = Object.fromEntries((Array.isArray(p.marks) ? p.marks : []).filter(isObj).map((m) => [String(m.at), m]));
+          const list = String(v).split(/[,;\s]+/).map(Number).filter((x) => Number.isFinite(x) && x > 0).map((x) => old[String(x)] || x);
+          set({ marks: list.length ? list : undefined }, { panel: false, group: "marks" + i }); }), { placeholder: "12, 16" });
+        what(F("Marks on the ring, at", marks));
+        what(F("Name once it reaches the goal", Object.assign(this._text(p.name_done, (v) => set({ name_done: v || undefined }, { panel: false, group: "nd" + i })), { placeholder: p.name || "" })));
+      }
+      if (t === "stages") { what(F("Show", S([["", "All stages"], ["now", "Only now and next"]], p.view || "", (v) => set({ view: v || undefined })))); what(...this._stageFields(p, i, set)); }
+      if (t === "days") {
+        what(F("Device", this._entity(p.entity, ["input_boolean", "binary_sensor", "switch", "light", "fan", "climate", "media_player", "timer"], (v) => set({ entity: v || undefined }))));
+        what(F("Days", S([["", "7"], ["14", "14"], ["30", "30"]], p.days ? String(p.days) : "", (v) => set({ days: v ? +v : undefined }))));
+        what(F("A day's bar is", S([["", "Its longest stretch on"], ["total", "All the time on"]], p.per_day || "", (v) => set({ per_day: v || undefined }))));
+        what(F("Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
+        what(F("Streak, average and longest", yesNo("stats", true)));
+      }
+      if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
+        what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
+      const look = pane("look");
+      if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"]], p.look || "", (v) => set({ look: v || undefined }))));
+        look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
+      if (t === "icon") look(F("In a circle", yesNo("circle")));
+      if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
+      if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
+      if (t === "picture") look(...this._picLooks(p, i, set));
+      if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); }
+      if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
+      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["button", "slider", "picture"].includes(t)) {
+        look(F("Background", S([["", "None"], ["tile", "Soft box"], ["colour", "A colour"]], p.background === "tile" ? "tile" : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
+        if (p.background && p.background !== "tile") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
+      }
+      const more = group("More looks", "mdi:tune-variant", false, look);
+      more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
+      more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
+      more(F("See-through", this._range(p.opacity == null ? null : 100 - p.opacity, 0, 90, 5, "%", "None", (v) => set({ opacity: 100 - v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined }))));
+      more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
+      if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
+      more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
+      if (!["picture", "part", "slider", "graph"].includes(t)) {
+        more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
+        more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined }))));
+        more(F("Italic", yesNo("italic")), F("All capitals", yesNo("caps")));
+      }
+      more(F("Turn", R("rotate", -45, 45, 1, "°", "Straight")));
+      if (taps) pane("tap")(this._tapField(p, set));
+      pane("show")(this._showField(p, set));
+    }
+    // what a ring or stages piece counts: a number toward a goal, or the hours since something started
+    _countFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), time = p.since != null, ring = p.type === "ring", out = [];
+      out.push(F("Counts", this._seg([["", "A number"], ["time", "Time since a start"]], time ? "time" : "", (v) => set(v ? { since: p.entity && CV_SINCE.includes(p.entity.split(".")[0]) ? p.entity : "", entity: undefined, min: undefined, ...(ring ? { goal: p.goal ?? 16 } : {}) } : { since: undefined, running: undefined, count: undefined, seconds: undefined }))));
+      const goal = Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "goal" + i }); }), { placeholder: time ? "16" : "The device's highest" });
+      if (time) {
+        out.push(F("Started at", this._entity(p.since || undefined, CV_SINCE, (v) => set({ since: v || "" }), true, "Pick a date and time, or a switch")));
+        out.push(F("Only while this is on", this._entity(p.running, null, (v) => set({ running: v || undefined }))));
+        if (ring) out.push(F("Goal in hours (a number or a helper)", goal));
+      } else {
+        out.push(F("Device", this._entity(p.entity, CV_COUNTS, (v) => set({ entity: v || undefined }))));
+        if (ring) out.push(F("Goal (a number or a helper)", goal));
+        if (ring) out.push(F("Starts at", Object.assign(this._text(p.min == null ? "" : String(p.min), (v) => { const n = Number(v); set({ min: v.trim() === "" ? undefined : Number.isFinite(n) ? n : v }, { panel: false, group: "min" + i }); }), { placeholder: "The device's lowest, or 0" })));
+      }
+      return out;
+    }
+    // a stages piece's list: where each stage starts, and what it says
+    _stageFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), list = Array.isArray(p.stages) ? p.stages : [], out = [];
+      const put = (n, patch, group) => set({ stages: list.map((x, j) => (j === n ? Object.fromEntries(Object.entries({ ...x, ...patch }).filter(([, v]) => v !== undefined && v !== "")) : x)) }, group ? { panel: false, group: group + i + "-" + n } : undefined);
+      list.forEach((x, n) => {
+        const box = document.createElement("div"); box.className = "stg";
+        const from = Object.assign(this._text(x.from == null ? "" : String(x.from), (v) => put(n, { from: v.trim() === "" ? undefined : Number(v) }, "sfrom")), { inputMode: "decimal" });
+        const del = Object.assign(document.createElement("button"), { type: "button", className: "lnk", textContent: "Remove" }); del.onclick = () => set({ stages: list.filter((_, j) => j !== n) });
+        box.append(F(`Stage ${n + 1} starts at`, from, del), F("Name", this._text(x.name, (v) => put(n, { name: v }, "sname"))), F("Icon", this._icon(x.icon, (v) => put(n, { icon: v || undefined }))),
+          F("What it says", this._text(x.text, (v) => put(n, { text: v }, "stext"), true)), F("Source link (https://…)", this._text(x.url, (v) => put(n, { url: v }, "surl"))));
+        out.push(box);
+      });
+      const add = Object.assign(document.createElement("button"), { type: "button", className: "b", innerHTML: '<ha-icon icon="mdi:plus"></ha-icon>Add a stage' });
+      add.onclick = () => { const last = list[list.length - 1]; set({ stages: [...list, { from: last ? num(last.from, 0) + 1 : 0, name: "New stage" }] }); };
+      out.push(F("", add));
+      out.push(F("A note under it", this._text(p.note, (v) => set({ note: v || undefined }, { panel: false, group: "note" + i }))));
+      return out;
+    }
+    // a picture's own file or address, and how it looks; the background picture has more ways to mix with the card
+    _picOwn(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e);
+        const own = F("Or your own picture", this._upload((v) => set({ image: v })), this._text(p.image, (v) => set({ image: v || undefined }, { panel: false, group: "img" + i })),
+          Object.assign(document.createElement("small"), { textContent: "Upload one, or paste a web address of a picture." }));
+      return own;
+    }
+    _picLooks(p, i, set) {
+      const out = [], F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
+      const yesNo = (key) => this._switch(!!p[key], (v) => set({ [key]: v ? true : undefined }));
+        out.push(F("Fit", S([["", "Fill the space"], ["whole", "Show it whole"], ["stretch", "Stretch"], ["actual", "Actual size"]], p.fit || "", (v) => set({ fit: v || undefined }))));
+        out.push(F("Keep in view (focus point)", this._focus(p.focus || "center", (v) => set({ focus: v === "center" ? undefined : v }))));
+        out.push(F("Zoom", R("zoom", 100, 300, 5, "%", "None")));
+        out.push(F("Darken", R("dim", 0, 80, 5, "%", "None")));
+        out.push(F("Blur", R("blur", 0, 20, 1, "px", "None")));
+        out.push(F("Black and white", yesNo("gray")));
+        if (cvBack(p)) {
+          out.push(F("Fade into the card", S([["", "No"], ["bottom", "Downwards"], ["top", "Upwards"], ["right", "To the left"], ["left", "To the right"], ["edges", "At the edges"]], p.fade || "", (v) => set({ fade: v || undefined }))));
+          { const r = this._range(p.opacity ?? null, 10, 100, 5, "%", "Full", (v) => set({ opacity: v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined })); if (p.opacity == null) r.firstChild.value = 100; out.push(F("Strength of the picture", r)); }
+          out.push(F("Tint it with a colour", this._swatches(p.tint, (v) => set({ tint: v || undefined, blend: v ? p.blend || "multiply" : undefined }))));
+          if (p.tint) out.push(F("How the colour mixes in", S(CV_MIX, p.blend || "multiply", (v) => set({ blend: v }))));
+        }
+      return out;
+    }
+    _tight() { return Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button class="b" data-do="tight"><ha-icon icon="mdi:arrow-collapse-vertical"></ha-icon>Remove empty rows</button>` }); }
+    // a slider for a number, with its value beside it and a button back to the theme's own
+    _range(now, min, max, step, unit, auto, on, clear) {
+      const w = document.createElement("div"); w.className = "rng";
+      const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = now ?? (min < 0 ? 0 : min);
+      const v = document.createElement("span"); v.className = "rv"; const show = () => { v.textContent = now == null ? auto : r.value + unit; }; show();
+      r.oninput = () => { now = +r.value; show(); b.hidden = false; on(+r.value); };
+      const b = document.createElement("button"); b.type = "button"; b.className = "lnk"; b.textContent = "Reset"; b.hidden = now == null; b.onclick = clear;
+      w.append(r, v, b); return w;
+    }
+    // which part of a picture stays in view: nine spots, as on a phone's photo editor
+    _focus(now, on) {
+      const g = document.createElement("div"); g.className = "focus"; g.setAttribute("role", "group");
+      for (const f of CV_FOCUS) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", f); b.title = f[0].toUpperCase() + f.slice(1); b.setAttribute("aria-pressed", String(f === now)); b.onclick = () => on(f); g.append(b); }
+      return g;
+    }
+    // a picture from this computer or phone, kept by Home Assistant (its image upload, the one its own picture cards use)
+    _upload(on) {
+      const l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>Upload a picture</span>`;
+      const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.hidden = true; l.append(f);
+      f.onchange = async () => {
+        const file = f.files?.[0]; if (!file) return;
+        l.querySelector("span").textContent = "Uploading…";
+        try {
+          const fd = new FormData(); fd.append("file", file);
+          const res = await (this._h.fetchWithAuth ? this._h.fetchWithAuth("/api/image/upload", { method: "POST", body: fd })
+            : fetch("/api/image/upload", { method: "POST", body: fd, headers: { authorization: `Bearer ${this._h.auth?.data?.access_token}` } }));
+          if (!res.ok) throw new Error(String(res.status));
+          const j = await res.json(); on(`/api/image/serve/${j.id}/original`); this._toast("Picture added.");
+        } catch { l.querySelector("span").textContent = "Upload a picture"; this._toast("That picture couldn't be uploaded. Try a smaller JPG or PNG."); }
+      };
+      return l;
+    }
+    _field(label, ...els) { const f = document.createElement("div"); f.className = "f"; const l = document.createElement("span"); l.className = "lab"; l.textContent = label; els = els.filter(Boolean); f.append(l, ...els);
+      if (els[0]?.classList.contains("swt")) f.classList.add("line"); const c = els[0]?.matches("input, select, textarea, .swt, .seg") ? els[0] : els[0]?.matches(".rng, .row.icon") ? els[0].querySelector("input") : null; c?.setAttribute("aria-label", label); return f; }
+    _switch(now, on) { const b = document.createElement("button"); b.type = "button"; b.className = "swt"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!now)); b.onclick = () => on(!now); return b; }
+    _seg(opts, now, on) {
+      const s = document.createElement("div"); s.className = opts.length > 4 ? "seg many" : opts.length === 4 && opts.some(([, l]) => l.length > 10) ? "seg two" : "seg"; s.setAttribute("role", "group");
+      for (const [v, l] of opts) { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.setAttribute("aria-pressed", String(v === now)); b.onclick = () => on(v); s.append(b); }
+      return s;
+    }
+    _select(opts, now, on) { const s = document.createElement("select"); for (const [v, l] of opts) s.append(new Option(l, v, false, v === now)); s.onchange = () => on(s.value); return s; }
+    _text(now, on, long) { const t = document.createElement(long ? "textarea" : "input"); if (!long) t.type = "text"; t.value = now ?? ""; t.oninput = () => on(t.value); return t; }
+    // The studio's own pickers, plain enough for anyone and the same on every Home Assistant version
+    _entity(now, domains, on, none = true, ask = "Pick a device", icon = "mdi:magnify") {
+      const w = document.createElement("div"); w.className = "pick";
+      const name = (id) => this._h?.states[id]?.attributes.friendly_name || id;
+      const cur = document.createElement("button"); cur.type = "button"; cur.className = "cur";
+      const paint = () => { cur.innerHTML = now && this._h?.states[now] ? `<ha-state-icon></ha-state-icon><span><b>${esc(name(now))}</b><small>${esc(now)}</small></span><ha-icon icon="mdi:chevron-down"></ha-icon>`
+        : `<ha-icon icon="${icon}"></ha-icon><span><b>${now ? esc(now) : esc(ask)}</b>${now ? "<small>Not found</small>" : ""}</span><ha-icon icon="mdi:chevron-down"></ha-icon>`;
+        const ic = cur.querySelector("ha-state-icon"); if (ic) { ic.hass = this._h; ic.stateObj = this._h.states[now]; } };
+      paint(); w.append(cur);
+      cur.onclick = () => {
+        if (w.querySelector(".list")) { w.querySelector(".list").remove(); return; }
+        const box = document.createElement("div"); box.className = "list";
+        const q = document.createElement("input"); q.type = "search"; q.placeholder = "Search by name or room"; q.setAttribute("aria-label", "Search devices");
+        const ul = document.createElement("div"); ul.className = "opts"; ul.setAttribute("role", "listbox");
+        const area = (id) => { const e = this._h?.entities?.[id], dv = e?.device_id && this._h?.devices?.[e.device_id], a = e?.area_id || dv?.area_id; return (a && this._h?.areas?.[a]?.name) || ""; };
+        const all = Object.keys(this._h?.states || {}).filter((id) => !domains || domains.includes(id.split(".")[0])).map((id) => ({ id, n: name(id), a: area(id) })).sort((x, y) => x.n.localeCompare(y.n));
+        const fill = () => {
+          const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = all.filter((x) => words.every((wd) => (x.n + " " + x.id + " " + x.a).toLowerCase().includes(wd))).slice(0, 80);
+          ul.replaceChildren(...(none && now ? [Object.assign(document.createElement("button"), { type: "button", className: "o clear", innerHTML: `<ha-icon icon="mdi:close-circle-outline"></ha-icon><span><b>None</b></span>`, onclick: () => { box.remove(); on(""); } })] : []),
+            ...hits.map((x) => { const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(x.id === now));
+              b.innerHTML = `<ha-state-icon></ha-state-icon><span><b>${esc(x.n)}</b><small>${esc([x.a, x.id].filter(Boolean).join(" · "))}</small></span>`;
+              const ic = b.querySelector("ha-state-icon"); ic.hass = this._h; ic.stateObj = this._h.states[x.id];
+              b.onclick = () => { box.remove(); now = x.id; paint(); on(x.id); }; return b; }),
+            ...(hits.length ? [] : [Object.assign(document.createElement("p"), { className: "nil", textContent: "Nothing found. Try another word." })]));
+        };
+        q.oninput = fill; fill(); box.append(q, ul); w.append(box); q.focus();
+      };
+      return w;
+    }
+    // a searchable list for long lists of choices: items are { v, n, sub, more }
+    _finder(items, now, empty, hint, icon, on) {
+      const w = document.createElement("div"); w.className = "pick";
+      const cur = document.createElement("button"); cur.type = "button"; cur.className = "cur";
+      const paint = () => { const x = items.find((y) => y.v === now);
+        cur.innerHTML = `<ha-icon icon="${x ? icon : "mdi:magnify"}"></ha-icon><span><b>${esc(x ? x.n : now || empty)}</b>${x ? `<small>${esc(x.sub)}</small>` : ""}</span><ha-icon icon="mdi:chevron-down"></ha-icon>`; };
+      paint(); w.append(cur);
+      cur.onclick = () => {
+        if (w.querySelector(".list")) { w.querySelector(".list").remove(); return; }
+        const box = document.createElement("div"); box.className = "list";
+        const q = document.createElement("input"); q.type = "search"; q.placeholder = hint; q.setAttribute("aria-label", hint);
+        const ul = document.createElement("div"); ul.className = "opts"; ul.setAttribute("role", "listbox");
+        const fill = () => {
+          const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = items.filter((x) => words.every((wd) => `${x.n} ${x.sub} ${x.more || ""}`.toLowerCase().includes(wd)));
+          // a name with the very words typed comes before one that only mentions them
+          const said = words.join(" "), has = (x) => (x.n.toLowerCase().includes(said) ? 0 : 1); hits.sort((x, y) => has(x) - has(y)); hits.length = Math.min(hits.length, 120);
+          ul.replaceChildren(...hits.map((x) => { const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(x.v === now));
+            b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span><b>${esc(x.n)}</b><small>${esc(x.sub)}</small></span>`;
+            b.onclick = () => { box.remove(); now = x.v; paint(); on(x.v); }; return b; }),
+            ...(hits.length ? [] : [Object.assign(document.createElement("p"), { className: "nil", textContent: "Nothing found. Try another word." })]));
+        };
+        q.oninput = fill; fill(); box.append(q, ul); w.append(box); q.focus();
+      };
+      return w;
+    }
+    _icon(now, on) {
+      const w = document.createElement("div"); w.className = "row icon";
+      const prev = document.createElement("ha-icon"); prev.icon = now || "mdi:shape-outline"; prev.setAttribute("icon", now || "mdi:shape-outline");
+      const i = document.createElement("input"); i.type = "text"; i.value = (now || "").replace(/^mdi:/, ""); i.placeholder = "Automatic, or type: lamp";
+      const dl = document.createElement("datalist"); dl.id = "ic" + Math.random().toString(36).slice(2); i.setAttribute("list", dl.id);
+      for (const n of CV_ICONS) dl.append(new Option(n, n));
+      i.onchange = () => { const v = i.value.trim(); const id = v ? (v.includes(":") ? v : "mdi:" + v.toLowerCase().replace(/\s+/g, "-")) : ""; prev.setAttribute("icon", id || "mdi:shape-outline"); on(id); };
+      w.append(prev, i, dl); return w;
+    }
+    _swatches(now, on, none) {
+      const w = document.createElement("div"); w.className = "sws";
+      const opts = none ? ["", "none", ...CV_COLORS] : CV_SWATCH;
+      for (const v of opts) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "sw" + (v === "none" ? " none" : "");
+        b.style.setProperty("--c", v === "" ? "var(--ha-card-background, var(--card-background-color, #fff))" : v === "none" ? "transparent" : cvColor(v));
+        b.setAttribute("aria-label", v === "" ? "The theme's" : v === "none" ? "See-through" : v); b.title = v === "" ? "The theme's" : v === "none" ? "See-through" : v[0].toUpperCase() + v.slice(1);
+        if (v === "") b.innerHTML = `<ha-icon icon="mdi:palette-outline"></ha-icon>`;
+        b.setAttribute("aria-pressed", String((now || "") === v)); b.onclick = () => on(v); w.append(b);
+      }
+      const own = document.createElement("label"); own.className = "sw own"; own.title = "Any colour"; own.setAttribute("aria-pressed", String(!!now && !opts.includes(now)));
+      const ci = document.createElement("input"); ci.type = "color"; ci.setAttribute("aria-label", "Any colour"); if (/^#[0-9a-f]{6}$/i.test(now || "")) ci.value = now;
+      ci.onchange = () => on(ci.value); own.append(ci); w.append(own);
+      return w;
+    }
+    // a pop-up starts with what fits the piece's device (its name is the title already); one designed before is kept
+    _popupOn(p, set) { set({ tap_action: { action: "popup" }, popup: isObj(p.popup) ? p.popup : { pieces: p.entity ? cvFromEntity(this._h, p.entity, -1).slice(1) : [] } }); }
+    _tapField(p, set) {
+      const a = p.tap_action, now = a?.action || (p.entity ? CV_TAP[p.type] || "none" : "none"), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
+        (v) => v === "popup" ? this._popupOn(p, set) : set({ tap_action: v === (p.entity ? CV_TAP[p.type] || "none" : "none") ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
+      if (now === "popup") f.append(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b p" data-do="popup"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design the pop-up</button>` }),
+        Object.assign(document.createElement("small"), { textContent: "You arrange it here, the same way as the card." }));
+      if (now === "navigate") f.append(this._text(a?.navigation_path, (v) => set({ tap_action: { action: "navigate", navigation_path: v } }, { panel: false, group: "nav" })),
+        Object.assign(document.createElement("small"), { textContent: "The end of the page's address, such as /dashboard-home/lights" }));
+      if (now === "url") f.append(this._text(a?.url_path, (v) => set({ tap_action: { action: "url", url_path: v } }, { panel: false, group: "url" })));
+      if (now === "perform-action") {
+        // every action Home Assistant has, the device's own kind first; it works on the piece's device
+        const sv = this._h?.services || {}, d = String(p.entity || "").split(".")[0], cur = a?.perform_action || a?.service || "";
+        const items = Object.keys(sv).sort((x, y) => (y === d) - (x === d) || x.localeCompare(y))
+          .flatMap((dom) => Object.entries(sv[dom]).map(([k, v]) => ({ v: `${dom}.${k}`, n: v?.name || word(k), sub: word(dom), more: `${dom} ${k} ${v?.description || ""}` })));
+        const sel = this._finder(items, cur, "Pick what to do", "Search, such as turn on or temperature", "mdi:play-circle-outline",
+          (v) => set({ tap_action: { action: "perform-action", perform_action: v, ...(p.entity ? { target: { entity_id: p.entity } } : {}) } }));
+        f.append(sel, Object.assign(document.createElement("small"), { textContent: p.entity ? "It works on the device this piece shows." : "Pick a device for this piece first, if the action needs one." })); }
+      return f;
+    }
+    _showField(p, set) {
+      const s = cvShowOf(p.visibility), opts = [...CV_SHOW, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])];
+      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") set({ visibility: cvShowTo(v, s.e || p.entity, s.n ?? (v === "above" || v === "below" ? 20 : undefined)) }); }));
+      if (["on", "off", "above", "below"].includes(s.k)) {
+        f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
+        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }
+      }
+      if (s.k !== "always") f.append(Object.assign(document.createElement("small"), { textContent: "While it's hidden, the editor shows it faint." }));
+      return f;
+    }
+  }
+  if (!customElements.get("halcyon-canvas-studio")) customElements.define("halcyon-canvas-studio", CanvasStudio);
+})();

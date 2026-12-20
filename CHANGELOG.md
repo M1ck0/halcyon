@@ -2,16 +2,26 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.9.0 (2026-12-20)
 
 ### Added
 
+- **Canvas card: Ring and Stages pieces.** A **Ring** fills toward a goal. It counts a number, such as a battery, or the time since something started, such as a fast or a wash, with hours, minutes and seconds, how long is left, marks along the ring and a colour for when it reaches the goal. It can count down too. A **Stages** piece shows what the stage you are in says, with an icon and a source link, under a bar of all the stages that fills as time or the number goes on. Tap a stage to read it. Both have their own settings in the editor. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+- **Canvas card: a Days piece, and more for rings.** A **Days** piece draws a bar for each of the last days of how long something was on, from its history, with a goal line, a streak, the average and the longest. A Stages piece with `view: now` shows only the stage you are in and when the next starts. A reading can show a template's `value` and, with `format: time`, a moment as "Tomorrow 1:00 PM", with a small `label_icon` by its name. Any piece can ask `confirm: twice`, so the first tap only asks. A ring can change its name once it reaches the goal (`name_done`) and draws its line in two tones. See [Beside a ring, and the days before](docs/cards/canvas.md#beside-a-ring-and-the-days-before).
 - **Energy card in your own language.** The range buttons, the change since last week, the cost line and the notices for a meter without history come from the language table now, so a file in `halcyon/translations` can change them.
 
 ### Fixed
 
+- **Modes card, `style: chips`:** `look.corners` and `look.roundness` now change the pills. Before, nothing in the card could show them: the pills were always fully round and there is no panel. `corners` is now each pill's radius in px and `roundness` scales it; a pill's ends are fully round at 19 px and above. See [A row of pills for a phone](docs/cards/modes.md#a-row-of-pills-for-a-phone).
 - **Date and time fields in pop-ups and forms** (such as an `input_datetime`, "Fasting started"): the hour, minute and AM/PM tiles overlapped, a stray underline showed under the colon and the AM/PM tile was cut off. The date and the time are now one even row of tiles, 56 px tall, in every theme, light and dark. On a phone the time takes its own full-width row under the date.
 - **Canvas card, and every slider that doesn't run from 0 to 100:** while you drag a slider, the coloured fill now follows the handle. Before, a slider such as a fasting goal of 12 to 72 hours, or a thermostat from 7 to 30 degrees, drew the fill at the raw number (31 hours showed 31 per cent), so it seemed to lag behind your pointer and jumped to the right place when you let go.
+
+### Changed
+
+- **Halcyon's header and theme menu now stay on Halcyon's dashboards.** The pill bar of views, the round header buttons and the theme menu button used to show on every dashboard, including your own plain ones. They now show only on dashboards with a `halcyon:` key, a Halcyon dashboard strategy or a Halcyon card; other dashboards keep Home Assistant's own header. To get the old behaviour on every dashboard, turn on the new **Style every dashboard** [option](docs/reference/integration-options.md#which-dashboards-get-halcyons-header). Two more options name dashboards by address: ones that always get Halcyon's header, and ones that never do. A dashboard you opened before the update is judged by its configuration, so the first load of a plain dashboard may show Halcyon's header for a moment.
+- **Halcyon loads faster, most of all on a slow connection.** The first load is about 260 KB instead of 470 KB. The visual editors load only when you open one, the style sheet is now sent compressed, and browsers get the files without their comments and indentation. On a low-end phone on slow 4G, the first visit takes about 0.7 seconds less. Nothing looks or works differently. [Performance](docs/reference/performance.md) has all the numbers.
+- **Less work while a page is open.** In a home with thousands of entities, a change anywhere in the house costs the Adaptive and Control cards a fraction of what it did, a card whose templates answer together draws once instead of once per answer, and sliders no longer make the browser lay the page out again and again as they appear.
+- **If you edit `halcyon-ui.css` yourself,** reload Halcyon (**Settings > Devices & services > Halcyon > ⋮ > Reload**) before you refresh the page, as with the scripts.
 
 ## 1.8.1 (2026-12-20)
 

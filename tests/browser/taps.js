@@ -8,6 +8,9 @@ const errors = [];
 addEventListener("error", (e) => errors.push(e.message || "a script failed"));
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
+// the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
+const lazy = !customElements.get("halcyon-card-editor");
+const firstEditor = await customElements.get("halcyon-light-card").getConfigElement();
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const show = (v) => JSON.stringify(v);
@@ -81,6 +84,13 @@ async function hold(el, selector, ms = 560, move = 0) {
 const RUN = { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } }, ran = ["script.turn_on", on("script.good_night")];
 const KETTLE = { entities: [{ entity: "switch.kettle", hold_action: RUN }], style: "large" }, SWITCH_OF = "[data-act=toggle]";
 const opened = () => document.querySelectorAll("halcyon-popup").length;
+test("Editors: not loaded with the cards, and there once one is opened, with all they need", () => {
+  if (!lazy) fail("halcyon-editor.js was loaded with the cards");
+  if (firstEditor.localName !== "halcyon-card-editor" || firstEditor.card !== customElements.get("halcyon-light-card")) fail("the light card got no editor of its own");
+  for (const tag of ["halcyon-card-editor", "halcyon-canvas-editor", "halcyon-canvas-studio", "halcyon-strategy-editor", "ha-selector-halcyon_colour"]) if (!customElements.get(tag)) fail(`${tag} is missing`);
+  const none = Object.entries(window.__halcyonShared).filter(([, v]) => v === undefined).map(([k]) => k);
+  if (none.length) fail(`window.__halcyonShared has nothing for ${none.join(", ")}`);
+});
 test("Devices card: a hold runs the action, not the tap", async () => { await hold(card("devices", KETTLE), ".dev"); called(ran); if (opened()) fail("the tap's pop-up opened too"); });
 test("Devices card: a hold on the tile's switch doesn't switch it", async () => { await hold(card("devices", KETTLE), SWITCH_OF); called(ran); });
 test("Devices card: a hold on a compact tile", async () => { await hold(card("devices", { ...KETTLE, style: "compact" }), SWITCH_OF); called(ran); });
@@ -795,6 +805,52 @@ test("Canvas card: a time condition works on a piece", () => {
 test("Canvas card: a background picture takes no room", () => {
   const el = canvas([{ type: "picture", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", card_background: true }, { type: "name", text: "Garden" }]);
   find(el, ".cbg img"); if (el.shadowRoot.querySelectorAll(".pc").length !== 1) fail("the picture is also a piece"); reads(el, ".k-name", "Garden");
+});
+test("Canvas card: a ring fills toward its goal", () => {
+  const el = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10 }]);
+  reads(el, ".rv", "21"); reads(el, ".rs", "of 30"); const off = +find(el, ".ar").getAttribute("stroke-dashoffset");
+  if (Math.abs(off - (100 - 57)) > 0.5) fail(`it is ${100 - off}% full, not 57%`);
+});
+test("Canvas card: a ring counts the time since something turned on, and stops when it is off", () => {
+  reads(canvas([{ type: "ring", since: "input_boolean.guests", goal: 1, seconds: false }]), ".rc", "0:20", "40 min to go");
+  reads(canvas([{ type: "ring", since: "input_boolean.guests", goal: 0.25, count: "down" }]), ".rg.done .rs", "Time is up");
+  reads(canvas([{ type: "ring", since: "switch.kettle", running: "switch.kettle", goal: 2 }]), ".rg.idle .rs", "Not running");
+});
+test("Canvas card: stages show the one it is in, and a tap shows another without calling anything", () => {
+  const stages = [{ from: 0, name: "Cold", text: "Put a jumper on." }, { from: 20, name: "Nice", text: "Just right." }, { from: 25, name: "Hot", text: "Open a window." }];
+  const el = canvas([{ type: "stages", entity: "sensor.temperature", stages }]);
+  reads(el, ".stx", "Now, at 21.4", "Nice", "Just right.");
+  tap(el, '[data-s="2"]'); reads(el, ".stx", "From 25", "Hot"); reads(el, ".sbk", "Back to now");
+  tap(el, ".sbk"); reads(el, ".stx", "Nice"); called();
+  const fill = find(el, '[data-s="1"] u').style.width; if (fill !== "28%") fail(`the stage it is in is ${fill} full, not 28%`);
+});
+test("Canvas card: stages can show only the one it is in and what comes next", () => {
+  const stages = [{ from: 0, name: "Cold" }, { from: 20, name: "Nice" }, { from: 25, name: "Hot" }];
+  reads(canvas([{ type: "stages", view: "now", entity: "sensor.temperature", stages }]), ".sv1", "Nice", "Next, from about 25 °C: hot.");
+});
+test("Canvas card: a reading shows a time from a template as Tomorrow", async () => {
+  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(13, 0, 0, 0);
+  const el = canvas([{ type: "reading", name: "Goal at", value: String(t.getTime() / 1000), format: "time", label_on_top: true }]);
+  reads(el, ".rd", "Goal at", "Tomorrow");
+});
+test("Canvas card: confirm twice asks first, and only the second tap does it", () => {
+  const el = canvas([{ type: "button", entity: "input_boolean.guests", name: "End", confirm: "twice", confirm_text: "Tap again to end" }]);
+  tap(el, "[data-act]"); called(); reads(el, ".arm", "Tap again to end");
+  tap(el, "[data-act]"); called(["input_boolean.toggle", { entity_id: "input_boolean.guests" }]);
+});
+test("Canvas card: days show a bar a day from history, with a goal, streak, average and longest", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => d0.getTime() - n * 864e5 + h * 36e5, hist = [];
+  // fasts of 15, 17 and 16 hours that end yesterday morning, the day before and the day before that
+  for (const [n, len] of [[3, 15], [2, 17], [1, 16]]) hist.push({ s: "on", lu: day(n + 1, 20) / 1000 }, { s: "off", lu: (day(n + 1, 20) + len * 36e5) / 1000 });
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_boolean.guests": hist } : {});
+  hass.states["input_boolean.guests"] = { ...hass.states["input_boolean.guests"], state: "off" };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_boolean.guests", goal: 16 }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (el.shadowRoot.querySelectorAll(".dd").length !== 7) fail("not 7 days");
+  if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 2) fail("not 2 days at the goal");
+  reads(el, ".dst", "2 days", "Streak", "16 h", "Average", "17 h", "Longest");
 });
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
