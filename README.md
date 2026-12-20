@@ -30,7 +30,7 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 <a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
 
-Drag names, readings, buttons, sliders, graphs, pictures, progress rings and stages where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
+Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
 **[The Canvas card](docs/cards/canvas.md)**
 
@@ -54,6 +54,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
+| Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |

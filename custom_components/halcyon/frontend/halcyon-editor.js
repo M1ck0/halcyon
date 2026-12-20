@@ -725,17 +725,17 @@
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
     ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
-    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", part: "A ready-made block for a device, such as a thermostat dial" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], part: [12, 5] };
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on", part: "A ready-made block for a device, such as a thermostat dial" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], part: [12, 5] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
     { from: 100, name: "Done", icon: "mdi:flag-checkered", text: "What happens once it is done." }];
   // which devices fit each kind of piece, for its picker and for a good first pick
-  const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
+  const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
     part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], name: null };
   const CV_SWATCH = ["", ...CV_COLORS];
@@ -1265,6 +1265,7 @@
       if (kind === "part") p.part = this._firstPart(e);
       if (kind === "name" && !e) p.text = "Name";
       if (kind === "stages") p.stages = CV_STAGES.map((x) => ({ ...x }));
+      if (kind === "days") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
         if (at) { this._place(c, i, at); this._sel = this._layer(c, i); return; }
@@ -1462,10 +1463,12 @@
         what(F("Unit (°C, %, kW)", yesNo("unit", true)));
         what(F("Icon in front", yesNo("with_icon")));
         what(F("Decimals", S([["", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"]], p.precision == null ? "" : String(p.precision), (v) => set({ precision: v === "" ? undefined : +v }))));
+        what(F("Show it as", S([["", "The value"], ["time", "A time (Tomorrow 1:00 PM)"]], p.format === "time" ? "time" : "", (v) => set({ format: v || undefined }))));
+        what(F("Value from a template (instead of the device)", Object.assign(this._text(p.value == null ? "" : String(p.value), (v) => set({ value: v || undefined }, { panel: false, group: "val" + i }), true), { placeholder: "{{ states('sensor.x') }}" })));
       }
       if (t === "graph") { what(F("Time it covers", S([["6", "6 h"], ["12", "12 h"], ["", "Day"], ["48", "2 days"], ["168", "Week"]], p.hours ? String(p.hours) : "", (v) => set({ hours: v ? +v : undefined }))));
         what(F("Name and value on top", yesNo("label", true))); }
-      if (t === "button") { what(F("State under the name", yesNo("state", true))); what(F("Icon", yesNo("show_icon", true))); }
+      if (t === "button") { what(F("State under the name", yesNo("state", true))); what(F("Icon", yesNo("show_icon", true))); what(F("Tap twice to be sure", this._switch(p.confirm === "twice", (v) => set({ confirm: v ? "twice" : undefined })))); }
       if (t === "icon" || t === "button" || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
       if (t === "slider") { what(F("Direction", S([["", "Across"], ["up", "Up and down"]], p.direction || "", (v) => set({ direction: v || undefined }))));
         what(F("Name and value on it", yesNo("values", true))); }
@@ -1480,8 +1483,16 @@
           const list = String(v).split(/[,;\s]+/).map(Number).filter((x) => Number.isFinite(x) && x > 0).map((x) => old[String(x)] || x);
           set({ marks: list.length ? list : undefined }, { panel: false, group: "marks" + i }); }), { placeholder: "12, 16" });
         what(F("Marks on the ring, at", marks));
+        what(F("Name once it reaches the goal", Object.assign(this._text(p.name_done, (v) => set({ name_done: v || undefined }, { panel: false, group: "nd" + i })), { placeholder: p.name || "" })));
       }
-      if (t === "stages") what(...this._stageFields(p, i, set));
+      if (t === "stages") { what(F("Show", S([["", "All stages"], ["now", "Only now and next"]], p.view || "", (v) => set({ view: v || undefined })))); what(...this._stageFields(p, i, set)); }
+      if (t === "days") {
+        what(F("Device", this._entity(p.entity, ["input_boolean", "binary_sensor", "switch", "light", "fan", "climate", "media_player", "timer"], (v) => set({ entity: v || undefined }))));
+        what(F("Days", S([["", "7"], ["14", "14"], ["30", "30"]], p.days ? String(p.days) : "", (v) => set({ days: v ? +v : undefined }))));
+        what(F("A day's bar is", S([["", "Its longest stretch on"], ["total", "All the time on"]], p.per_day || "", (v) => set({ per_day: v || undefined }))));
+        what(F("Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
+        what(F("Streak, average and longest", yesNo("stats", true)));
+      }
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       const look = pane("look");
@@ -1491,7 +1502,7 @@
       if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
       if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
-      if (t === "ring") look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined }))));
+      if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); }
       if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
       if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
       if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));

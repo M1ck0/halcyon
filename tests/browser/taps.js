@@ -815,6 +815,34 @@ test("Canvas card: stages show the one it is in, and a tap shows another without
   tap(el, ".sbk"); reads(el, ".stx", "Nice"); called();
   const fill = find(el, '[data-s="1"] u').style.width; if (fill !== "28%") fail(`the stage it is in is ${fill} full, not 28%`);
 });
+test("Canvas card: stages can show only the one it is in and what comes next", () => {
+  const stages = [{ from: 0, name: "Cold" }, { from: 20, name: "Nice" }, { from: 25, name: "Hot" }];
+  reads(canvas([{ type: "stages", view: "now", entity: "sensor.temperature", stages }]), ".sv1", "Nice", "Next, from about 25 °C: hot.");
+});
+test("Canvas card: a reading shows a time from a template as Tomorrow", async () => {
+  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(13, 0, 0, 0);
+  const el = canvas([{ type: "reading", name: "Goal at", value: String(t.getTime() / 1000), format: "time", label_on_top: true }]);
+  reads(el, ".rd", "Goal at", "Tomorrow");
+});
+test("Canvas card: confirm twice asks first, and only the second tap does it", () => {
+  const el = canvas([{ type: "button", entity: "input_boolean.guests", name: "End", confirm: "twice", confirm_text: "Tap again to end" }]);
+  tap(el, "[data-act]"); called(); reads(el, ".arm", "Tap again to end");
+  tap(el, "[data-act]"); called(["input_boolean.toggle", { entity_id: "input_boolean.guests" }]);
+});
+test("Canvas card: days show a bar a day from history, with a goal, streak, average and longest", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => d0.getTime() - n * 864e5 + h * 36e5, hist = [];
+  // fasts of 15, 17 and 16 hours that end yesterday morning, the day before and the day before that
+  for (const [n, len] of [[3, 15], [2, 17], [1, 16]]) hist.push({ s: "on", lu: day(n + 1, 20) / 1000 }, { s: "off", lu: (day(n + 1, 20) + len * 36e5) / 1000 });
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_boolean.guests": hist } : {});
+  hass.states["input_boolean.guests"] = { ...hass.states["input_boolean.guests"], state: "off" };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_boolean.guests", goal: 16 }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (el.shadowRoot.querySelectorAll(".dd").length !== 7) fail("not 7 days");
+  if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 2) fail("not 2 days at the goal");
+  reads(el, ".dst", "2 days", "Streak", "16 h", "Average", "17 h", "Longest");
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them

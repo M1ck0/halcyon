@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Added
 
 - **Canvas card: Ring and Stages pieces.** A **Ring** fills toward a goal. It counts a number, such as a battery, or the time since something started, such as a fast or a wash, with hours, minutes and seconds, how long is left, marks along the ring and a colour for when it reaches the goal. It can count down too. A **Stages** piece shows what the stage you are in says, with an icon and a source link, under a bar of all the stages that fills as time or the number goes on. Tap a stage to read it. Both have their own settings in the editor. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+- **Canvas card: a Days piece, and more for rings.** A **Days** piece draws a bar for each of the last days of how long something was on, from its history, with a goal line, a streak, the average and the longest. A Stages piece with `view: now` shows only the stage you are in and when the next starts. A reading can show a template's `value` and, with `format: time`, a moment as "Tomorrow 1:00 PM", with a small `label_icon` by its name. Any piece can ask `confirm: twice`, so the first tap only asks. A ring can change its name once it reaches the goal (`name_done`) and draws its line in two tones. See [Beside a ring, and the days before](docs/cards/canvas.md#beside-a-ring-and-the-days-before).
 
 ### Fixed
 
