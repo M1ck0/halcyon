@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
+What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
@@ -12,12 +12,17 @@ What changed in each release. Halcyon needs Home Assistant 2026.12 or newer.
 
 - **Turn off the restyled pages for everyone.** If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** in the [integration's options](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone). The themes and cards stay.
 
+- **Works on Home Assistant 2026.6 and newer,** where it used to ask for 2026.12. On releases before 2026.12 its scripts now wait until Home Assistant is ready for them, which prevents "Timeout waiting for strategy element" on some page loads.
+
 - **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
 - **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
 
 ### Fixed
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.
+
+- **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
+- **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 
 - **Colour buttons** of a light each have their own name for screen readers, in place of "Colour" six times.
 - **Keyboard:** a card that redraws no longer loses the button you were on.

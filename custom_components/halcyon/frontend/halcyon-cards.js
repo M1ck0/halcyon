@@ -1996,7 +1996,7 @@
         d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
         this.shadowRoot.append(d); }
       this._dlgFill(d, f);
-      if (!d.open) d.showModal();
+      if (!d.open) { d.showModal(); backCloses(d, () => d.close()); }
     }
     _dlgFill(d, f) {
       const on = this._on(f), pic = this._img(f.image) || f.thumb;
@@ -2984,7 +2984,9 @@
     }
     @media (max-width:640px) {
       dialog { width:100vw; max-width:100vw; margin:auto 0 0; border-radius:var(--ha-bottom-sheet-border-radius, 28px) var(--ha-bottom-sheet-border-radius, 28px) 0 0;
-        max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 10px); padding-bottom:env(safe-area-inset-bottom, 0px); }
+        max-height:calc(100dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 10px); }
+      /* inside .in, whose height is limited, so the last button stays above the phone's own bar in a tall pop-up too */
+      .in { box-sizing:border-box; padding-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
       .grab { display:block !important; position:relative; touch-action:none; }
       .grab::before { content:""; position:absolute; inset:-10px -50vw -8px; } /* the whole top strip takes the finger */
       dialog::backdrop { opacity:var(--hx-dim, 1); transition:opacity var(--hx-dim-t, 0s) linear; }
@@ -5342,6 +5344,31 @@
     @media (hover:hover) { .chips button:hover, .tk:hover, .acts button:hover, .pw:hover { filter:brightness(1.12); } }
   `;
 
+  // ---------- Back closes a pop-up, as it closes Home Assistant's own dialogs: the back button or gesture on a phone would
+  // otherwise leave the dashboard. An open pop-up adds a step to the browser's history, and takes it away as it closes.
+  const STEPS = new Map(); // step -> closes its pop-up
+  let step = Date.now(), leaving = null;
+  const stepBack = () => {
+    leaving ??= new Promise((done) => { window.addEventListener("popstate", done, { once:true }); setTimeout(done, 500); }).then(() => { leaving = null; });
+    history.back();
+  };
+  const backCloses = (d, close) => {
+    const n = ++step;
+    const add = () => {
+      const { dialog, dialogData, opensDialog, ...rest } = history.state || {};
+      if (!d.open || dialog || dialogData) return; // on top of a Home Assistant dialog, back belongs to that one
+      STEPS.set(n, close); history.pushState({ ...rest, halcyonPopup: n }, "");
+    };
+    if (leaving) leaving.then(add); else add(); // the last pop-up's step goes first
+    d.addEventListener("close", () => { STEPS.delete(n); if (history.state?.halcyonPopup === n) stepBack(); }, { once:true });
+  };
+  window.addEventListener("popstate", () => {
+    const at = history.state?.halcyonPopup || 0;
+    for (const [n, close] of [...STEPS]) if (n > at) close();
+    if (at && !STEPS.has(at)) stepBack(); // a step whose pop-up went to another page or window: skip it
+  });
+  if (history.state?.halcyonPopup) { const { halcyonPopup, ...rest } = history.state; history.replaceState(rest, ""); } // reloaded with one open
+
   // ---------- The pop-up as a sheet on a phone: it slides down as it closes, and a finger can pull it down from its top, or
   // from anywhere in it that isn't scrolled. With "reduce motion" on it follows the finger but closes and settles at once.
   const isSheet = () => matchMedia("(max-width:640px)").matches;
@@ -5465,7 +5492,7 @@
       };
       this._tick = () => { this._gen = null; tick(); };
       tick(); this._t = setInterval(tick, 400);
-      d.showModal();
+      d.showModal(); backCloses(d, () => shut(d));
     }
     _generic(h, s, domain, txt) {
       if (!s) return `<div class="gen">Not found</div>`;

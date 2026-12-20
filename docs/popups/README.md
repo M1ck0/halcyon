@@ -2,7 +2,7 @@
 
 # Pop-ups
 
-Tap a device on any Halcyon card and the Halcyon pop-up opens with everything about it. On a phone it slides up from the bottom; pull it down to close it.
+Tap a device on any Halcyon card and the Halcyon pop-up opens with everything about it. On a phone it slides up from the bottom; pull it down or go back to close it.
 
 <img src="../screenshots/popup-open.gif" width="560" alt="Tapping the Living room heating on the Devices card opens its panel; tapping the Cinema projector opens its player">
 
