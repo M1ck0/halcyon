@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Energy card in your own language.** The range buttons, the change since last week, the cost line and the notices for a meter without history come from the language table now, so a file in `halcyon/translations` can change them.
+
 ### Fixed
 
 - **Canvas card, and every slider that doesn't run from 0 to 100:** while you drag a slider, the coloured fill now follows the handle. Before, a slider such as a fasting goal of 12 to 72 hours, or a thermostat from 7 to 30 degrees, drew the fill at the raw number (31 hours showed 31 per cent), so it seemed to lag behind your pointer and jumped to the right place when you let go.
