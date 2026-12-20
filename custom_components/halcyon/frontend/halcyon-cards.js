@@ -4330,6 +4330,8 @@
     }
     @keyframes hx-up { from { transform:translateY(100%); } }
     @keyframes hx-dim { from { opacity:0; } }
+    /* a pop-up of pieces (the Canvas card's): as wide as its big-screen arrangement needs */
+    @media (min-width:641px) { dialog.cv { width:min(var(--cvw, 560px), calc(100vw - 32px)); } }
     .in { display:flex; flex-direction:column; max-height:inherit; }
     .grab { display:none; width:40px; height:5px; border-radius:3px; background:rgba(127,127,127,.4); margin:10px auto -4px; }
     header { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; }
@@ -6979,6 +6981,26 @@
       tick(); this._t = setInterval(tick, 400);
       d.showModal(); backCloses(d, () => shut(d));
     }
+    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }
+    openCanvas(conf, title) {
+      const ha = document.querySelector("home-assistant"); if (!ha?.hass) return;
+      this._h = ha.hass; speak(this);
+      if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
+      this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog class="cv" aria-label="${esc(title || "Pop-up")}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
+        <header>${conf.icon ? `<ha-icon class="hi" icon="${esc(conf.icon)}"></ha-icon>` : ""}<span class="tx"><b>${esc(title)}</b></span>
+          <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
+        <div class="body"></div></div></dialog>`;
+      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement("halcyon-canvas-card");
+      if (conf.width === "wide") d.style.setProperty("--cvw", "800px");
+      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: "custom:halcyon-canvas-card" });
+      this.shadowRoot.querySelector(".body").append(card);
+      d.addEventListener("click", (ev) => { if (ev.target === d || (!ev.composedPath().includes(card) && ev.composedPath().some((n) => n.dataset?.act === "close"))) shut(d); });
+      d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });
+      d.addEventListener("close", () => { clearInterval(this._t); clearTimeout(d.__t); this.remove(); });
+      sheetDrag(d);
+      this._tick = () => { card.hass = ha.hass; }; this._tick(); this._t = setInterval(this._tick, 400);
+      d.showModal(); backCloses(d, () => shut(d));
+    }
     _redraw() { this._tick?.(); } // the words of another language have arrived
     _generic(h, s, domain, txt) {
       if (!s) return `<div class="gen">${say("popup.not_found")}</div>`;
@@ -8655,6 +8677,8 @@
   // the parts of a device's panel a piece can show (Adaptive card blocks), with plain names
   const CV_PARTS = [["head", "Name and status"], ["target", "Temperature dial"], ["tiles", "Readings"], ["modes", "Modes"], ["presets", "Presets"], ["speed", "Speed"], ["actions", "Buttons"],
     ["now", "Now playing"], ["remote", "Remote control"], ["apps", "Apps"], ["speakers", "Speakers"], ["chart", "Graph"], ["options", "Settings"], ["alert", "Alerts"], ["status", "Status"], ["hint", "Hint"]];
+  // the title of a piece's own pop-up: the one given, or what the piece itself says
+  const cvPopTitle = (p, h) => p?.popup?.title || p?.name || (p?.text && !p.text.includes("{") ? p.text : "") || h?.states?.[p?.entity]?.attributes.friendly_name || "";
   // a starting set of pieces for one device: its name, its reading, a button, a slider and a graph where they fit
   const cvFromEntity = (hass, id, top = 0, cols = CV.cols) => {
     const s = hass?.states?.[id]; if (!s) return [];
@@ -8804,6 +8828,9 @@
       if (act !== "piece" || this._studio) return;
       const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
       const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
+      // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
+      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); document.body.append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
+      if (a.action === "navigate" && this.hasAttribute("in-pop")) document.querySelectorAll("halcyon-popup").forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity });
     }
     _change(ev) {
@@ -8844,6 +8871,7 @@
   }
   CanvasCard.css = `
     ha-card { display:block; height:auto; overflow:hidden; container:cv / inline-size; }
+    :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
     .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
     .cv.bare { background:none; }
     .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }
@@ -8957,7 +8985,7 @@
     "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
     "washing-machine", "dishwasher", "stove", "coffee", "kettle", "fridge", "flower", "leaf", "sprinkler", "pool", "car", "ev-station", "solar-power", "flash", "battery", "weather-sunny",
     "weather-night", "weather-rainy", "clock-outline", "calendar", "account", "account-group", "heart", "star", "alert", "information-outline", "check-circle", "cog", "gamepad-variant"];
-  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["navigate", "Open another page"], ["url", "Open a website"], ["perform-action", "Do something else…"]];
+  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["perform-action", "Do something else…"]];
   const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
   const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
@@ -8980,7 +9008,12 @@
       background:var(--halcyon-bg, var(--primary-background-color, #f2f4f7)); color:var(--halcyon-text, var(--primary-text-color, #1c2430));
       font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, system-ui, sans-serif)); font-size:14px; -webkit-font-smoothing:antialiased; }
     dialog::backdrop { background:rgb(0 0 0 / .4); }
-    .app { display:grid; grid-template-rows:auto 1fr; height:100%; }
+    .app { display:grid; grid-template-rows:auto auto 1fr; height:100%; } .main { grid-row:3; }
+    .crumb { display:flex; align-items:center; gap:12px; padding:8px 14px; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 12%, var(--ha-card-background, var(--card-background-color, #fff))); } .crumb[hidden] { display:none; }
+    .crumb .b { flex:none; background:var(--ha-card-background, var(--card-background-color, #fff)); } .where { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ph { display:none; } .frame.pop { border-radius:28px; box-shadow:0 16px 50px rgb(0 0 0 / .22); background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff)))); }
+    .pop .host { padding:4px 8px; } .pop .ph { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; min-height:40px; font-size:18px; } .ph b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .px { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:20px; opacity:.6; }
     button, input, select, textarea { font:inherit; color:inherit; }
     .top { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--ha-card-background, var(--card-background-color, #fff)); border-bottom:1px solid var(--halcyon-line, var(--divider-color, #e2e6ec)); flex-wrap:wrap; }
     .top h1 { font-size:17px; margin:0 10px 0 4px; font-weight:700; white-space:nowrap; } .sp { flex:1; }
@@ -9080,8 +9113,8 @@
     }
     get hass() { return this._h; }
     open(cfg, piece, done) {
-      this._c = JSON.parse(JSON.stringify(cfg)); this._c.pieces ||= [];
-      this._start = JSON.stringify(this._c); this._done = done; this._undo = []; this._redo = [];
+      this._path = []; this._all = JSON.parse(JSON.stringify(cfg)); this._all.pieces ||= [];
+      this._start = JSON.stringify(this._all); this._done = done; this._undo = []; this._redo = [];
       this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = window.innerWidth < 700 ? "phone" : "wide"; // on a phone, start with the phone layout
       const r = this.attachShadow({ mode: "open" });
       r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Arrange your card"><div class="app">
@@ -9091,10 +9124,11 @@
           <span class="seg" role="group" aria-label="Screen size"><button data-mode="wide"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span>
           <span class="sp"></span><button class="b" data-do="reset"><ha-icon icon="mdi:restart"></ha-icon><span class="w">Start over</span></button>
           <button class="b p" data-do="done"><ha-icon icon="mdi:check"></ha-icon><span>Done</span></button></div>
+        <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
         <div class="main">
           <div class="pal"><button class="b shut" data-do="pal" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button><h3>Add to the card</h3><div class="kinds">${CV_KINDS.map(([k, n, i]) => `<button class="t" data-kind="${k}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("")}</div>
             <p class="hint"><b>Drag</b> a piece onto the card, or tap it to add it. <b>Drag</b> pieces to move them, pull a round corner to make them bigger or smaller. Tap a piece to change it.</p></div>
-          <div class="stage"><div class="frame"><span class="lbl"></span><div class="host"></div><div class="ov grid"></div></div>
+          <div class="stage"><div class="frame"><span class="lbl"></span><div class="ph"></div><div class="host"></div><div class="ov grid"></div></div>
             <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button></div>
           <div class="props"></div>
         </div></div></dialog>`;
@@ -9104,7 +9138,7 @@
       // inside Home Assistant's own page, so its pickers find its translations; on the page itself where it isn't there
       (document.querySelector("home-assistant")?.shadowRoot || document.body).append(this);
       r.addEventListener("click", (e) => this._click(e));
-      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._sel != null) { this._pick(null); } else this._close(); });
+      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._sel != null) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
       this._dlg.addEventListener("keydown", (e) => this._key(e));
       this._ov.addEventListener("pointerdown", (e) => this._down(e));
       for (const t of r.querySelectorAll(".t")) t.addEventListener("pointerdown", (e) => this._palDown(e, t.dataset.kind));
@@ -9112,22 +9146,37 @@
       this._dlg.showModal();
       this._sync(true);
     }
-    // ----- changes, with undo
+    // What is being edited (_c) is the card, or the pop-up of one of its pieces: _path holds the pieces that lead to it, so a
+    // piece in a pop-up can have a pop-up as well. Everything below works the same on either
+    get _c() { return this._path.reduce((c, i) => c.pieces[i].popup, this._all); }
+    set _c(v) { if (!this._path.length) { this._all = v; return; } this._parent().popup = v; }
+    _parent() { return this._path.length ? this._path.slice(0, -1).reduce((c, i) => c.pieces[i].popup, this._all).pieces[this._path.at(-1)] : null; }
+    _enter(i) { const p = this._c.pieces[i]; if (!isObj(p?.popup)) return; if (!Array.isArray(p.popup.pieces)) p.popup.pieces = []; this._path = [...this._path, i]; this._sel = null; this._group = null; this._sync(); this._top(); }
+    _leave() { if (!this._path.length) return; const i = this._path.at(-1); this._path = this._path.slice(0, -1); this._sel = i; this._group = null; this._sync(); this._top(); }
+    _top() { const st = this.shadowRoot.querySelector(".stage"); if (st) st.scrollTop = 0; }
+    // ----- changes, with undo. Each step knows where it was made, so undoing one made in a pop-up shows that pop-up
     _snap() { return JSON.stringify(this._c); }
-    _commit(before) { if (before === this._snap()) return; this._undo.push(before); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
+    _step(s = this._snap()) { return { path: this._path, s }; }
+    _back(from, to) { if (!from.length) return; const e = from.pop(); if (e.path.join() !== this._path.join()) this._sel = null; this._path = e.path; to.push(this._step()); this._c = JSON.parse(e.s); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
+    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
     _edit(fn, { panel = true, group } = {}) {
       const before = this._snap();
       // typing in one field is one step to undo, not one per letter
-      if (!(group && this._group === group && Date.now() - this._groupT < 1500)) { this._undo.push(before); if (this._undo.length > 200) this._undo.shift(); }
+      if (!(group && this._group === group && Date.now() - this._groupT < 1500)) { this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); }
       this._group = group; this._groupT = Date.now(); this._redo = [];
       fn(this._c); this._sync(panel);
     }
-    _undoIt() { if (!this._undo.length) return; this._redo.push(this._snap()); this._c = JSON.parse(this._undo.pop()); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
-    _redoIt() { if (!this._redo.length) return; this._undo.push(this._snap()); this._c = JSON.parse(this._redo.pop()); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
+    _undoIt() { this._back(this._undo, this._redo); }
+    _redoIt() { this._back(this._redo, this._undo); }
     _sync(panel = true) {
       const r = this.shadowRoot, phone = this._mode === "phone";
-      this._card.toggleAttribute("force-phone", phone); this._frame.style.setProperty("--fw", phone ? "380px" : "560px");
+      this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
+      this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
       r.querySelector(".lbl").textContent = phone ? "How it looks on a phone" : "How it looks on a computer or tablet";
+      // a pop-up is drawn as a pop-up, with its title, and the way back to the card above it
+      this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".pal h3").textContent = up ? "Add to the pop-up" : "Add to the card";
+      if (up) { r.querySelector(".crumb .where").textContent = `Pop-up${title ? ` of ${title}` : ""}`; r.querySelector(".crumb .to").textContent = this._path.length > 1 ? "Back to the pop-up before" : "Back to the card";
+        r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
       for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
       r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
       this._card.setConfig(this._c); if (this._h) this._card.hass = this._h;
@@ -9302,6 +9351,7 @@
       const want = CV_FOR[kind]; if (want === undefined) return undefined;
       const fits = (id) => id && this._h?.states[id] && (!want || want.includes(id.split(".")[0]));
       const sel = this._c.pieces[this._sel]?.entity; if (fits(sel)) return sel;
+      const of = this._parent()?.entity; if (fits(of)) return of;
       const used = this._c.pieces.map((p) => p.entity).find(fits); if (used) return used;
       if (!want) return undefined;
       const st = Object.values(this._h?.states || {});
@@ -9342,8 +9392,8 @@
     // a part of a device's panel gets the rows it needs, once it's drawn: no gap under it and nothing cut off. It belongs to the
     // step before it, so one undo takes both back
     async _fit(i) {
-      const p = this._c.pieces[i], key = p && `${p.entity}|${p.part}`;
-      await new Promise((ok) => setTimeout(ok, 400));
+      const p = this._c.pieces[i], key = p && `${p.entity}|${p.part}`, path = this._path;
+      await new Promise((ok) => setTimeout(ok, 400)); if (path.join() !== this._path.join()) return;
       const q = this._c.pieces[i]; if (!this.isConnected || this._drag || !q || `${q.entity}|${q.part}` !== key) return;
       const kid = this._card.shadowRoot?.querySelector(`.slot[data-slot="${i}"]`)?.firstElementChild, g = this._geo(); if (!g || cvBlank(kid)) return;
       const at = this._places()[i], h = Math.max(1, Math.ceil((kid.offsetHeight + g.gap - 2) / g.sy)); if (h === at[3]) return;
@@ -9368,11 +9418,12 @@
         if (this._mode === "phone" && !this._c.pieces.some((p) => cvAt(p.phone))) this._toast("On phones the pieces stack by themselves. Move any of them to make your own phone layout."); } return; }
       const d = b.dataset.do;
       if (d === "undo") this._undoIt(); else if (d === "redo") this._redoIt();
-      else if (d === "done") this._finish(JSON.parse(this._snap()));
+      else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
+      else if (d === "up") this._leave(); else if (d === "popup") this._enter(this._sel);
       else if (d === "close") this._close();
       else if (d === "pal") this.shadowRoot.querySelector(".pal").classList.toggle("open");
       else if (d === "shut") this._pick(null);
-      else if (d === "reset") this._ask("Remove every piece and start with an empty card? You can still undo it.", "Start over", () => { this._sel = null; this._edit((c) => { c.pieces = []; }); });
+      else if (d === "reset") this._ask(`Remove every piece and start with an empty ${this._path.length ? "pop-up" : "card"}? You can still undo it.`, "Start over", () => { this._sel = null; this._edit((c) => { c.pieces = []; }); });
       else if (d === "auto") this._edit((c) => { for (const p of c.pieces) delete p.phone; });
       else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i]; delete p.phone;
         p.at = [a[0], a[1] + a[3], a[2], a[3]]; c.pieces.splice(i + 1, 0, p); this._sel = i + 1; }); this._toast("Copied. The copy is just below."); }
@@ -9406,9 +9457,12 @@
       const [no, ok] = a.querySelectorAll("button"); no.onclick = () => a.remove(); ok.onclick = () => { a.remove(); then(); };
       this.shadowRoot.querySelector(".app").append(a); ok.focus();
     }
-    _close() { if (this._snap() === this._start) this._finish(null); else this._ask("Leave without keeping your changes?", "Leave", () => this._finish(null)); }
+    _close() { if (JSON.stringify(this._all) === this._start) this._finish(null); else this._ask("Leave without keeping your changes?", "Leave", () => this._finish(null)); }
     _finish(cfg) {
-      if (cfg) { cfg.pieces = cfg.pieces.map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k]; return q; }); }
+      // empty settings go, and so does the pop-up of a piece that no longer opens one
+      const clean = (c) => ({ ...c, pieces: (c.pieces || []).map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k];
+        if (q.popup) { if (q.tap_action?.action === "popup") q.popup = clean(q.popup); else delete q.popup; } return q; }) });
+      if (cfg) cfg = clean(cfg);
       this._ro?.disconnect(); this._dlg.close(); this.remove(); this._done?.(cfg);
     }
     // ----- the settings, in plain words
@@ -9419,7 +9473,10 @@
       const add = (...els) => box.append(...els);
       const set = (patch, opt) => this._edit((c) => { Object.assign(c.pieces[i], patch); for (const [k, v] of Object.entries(patch)) if (v === undefined) delete c.pieces[i][k]; }, opt);
       if (!p) {
-        add(this._h3("mdi:card-outline", "The whole card"));
+        const up = this._parent(), whole = (k, opt) => (v) => this._edit((c) => { if (v) c[k] = v; else delete c[k]; }, opt);
+        add(up ? this._h3("mdi:card-text-outline", "The whole pop-up") : this._h3("mdi:card-outline", "The whole card"));
+        if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
+          add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
         add(this._field("Background", this._swatches(this._c.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), true)));
         add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
         add(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
@@ -9499,7 +9556,7 @@
         more(F("Italic", yesNo("italic", "Yes", "No")), F("CAPITALS", yesNo("caps", "Yes", "No")));
       }
       more(F("Turn", R("rotate", -45, 45, 1, "°", "Straight")));
-      if (!["slider", "part"].includes(t)) box.append(this._tapField(p, set));
+      if (!["slider", "part"].includes(t)) box.querySelectorAll(".grp")[1].before(this._tapField(p, set)); // right under what it shows, above the looks
       const sh = cvShowOf(p.visibility).k; group("Show it", "mdi:eye-check-outline", sh !== "always")(this._showField(p, set));
       add(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button class="b" data-do="copy"><ha-icon icon="mdi:content-copy"></ha-icon>Copy</button>
         <button class="b" data-do="front"><ha-icon icon="mdi:arrange-bring-to-front"></ha-icon>To the front</button><button class="b" data-do="back"><ha-icon icon="mdi:arrange-send-to-back"></ha-icon>To the back</button>
@@ -9600,9 +9657,13 @@
       ci.onchange = () => on(ci.value); own.append(ci); w.append(own);
       return w;
     }
+    // a pop-up starts with what fits the piece's device (its name is the title already); one designed before is kept
+    _popupOn(p, set) { set({ tap_action: { action: "popup" }, popup: isObj(p.popup) ? p.popup : { pieces: p.entity ? cvFromEntity(this._h, p.entity, -1).slice(1) : [] } }); }
     _tapField(p, set) {
       const a = p.tap_action, now = a?.action || (p.entity ? CV_TAP[p.type] || "none" : "none"), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
-        (v) => set({ tap_action: v === (p.entity ? CV_TAP[p.type] || "none" : "none") ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
+        (v) => v === "popup" ? this._popupOn(p, set) : set({ tap_action: v === (p.entity ? CV_TAP[p.type] || "none" : "none") ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
+      if (now === "popup") f.append(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b p" data-do="popup"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design the pop-up</button>` }),
+        Object.assign(document.createElement("small"), { textContent: "You arrange it here, the same way as the card." }));
       if (now === "navigate") f.append(this._text(a?.navigation_path, (v) => set({ tap_action: { action: "navigate", navigation_path: v } }, { panel: false, group: "nav" })),
         Object.assign(document.createElement("small"), { textContent: "The end of the page's address, such as /dashboard-home/lights" }));
       if (now === "url") f.append(this._text(a?.url_path, (v) => set({ tap_action: { action: "url", url_path: v } }, { panel: false, group: "url" })));
