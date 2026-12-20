@@ -9,7 +9,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `device` | device ID | The device this card is about. You can also pick just one switch or reading below |
-| `entity` | entity (climate, water_heater, humidifier, fan, media_player, remote, vacuum, cover, valve, lock, switch, input_boolean, light, select, number, sensor, binary_sensor, update, camera) | Empty: picked for you from the device |
+| `entity` | entity (climate, water_heater, humidifier, fan, media_player, remote, vacuum, cover, valve, lock, switch, input_boolean, light, select, number, sensor, binary_sensor, update, camera, input_datetime) | Empty: picked for you from the device |
 | `name` | text | Your own name for the card. Empty: the device's |
 | `area` | text | Empty: the room |
 | `profile` | one of `auto`, `none`, `ventilation` | A kind it knows gets a picture of its own, such as the air flow of a ventilation unit |
@@ -45,6 +45,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `status` | text or a template | Your own words for the line under the name |
 | `rows_title` | text | The heading over the rows. Empty: Options. `rows_title: ""` leaves it out |
 | `status_title` | text | The heading over the status chips. Empty: Status |
+| `favorites`, `favorites_title` | list, text | What to play with one tap, and its heading. See [Favourites under a player](../popups/your-own.md#favourites-under-a-player) |
 | `pins` | list | The readings on your picture. See [Your own picture](picture.md) |
 | `card` | `adaptive`, `control` or another card's name | In a pop-up only: which card it shows. See [Your own pop-ups](../popups/your-own.md) |
 | `close` | true/false | Used by the pop-up: adds a Close button |
@@ -56,7 +57,7 @@ It also takes the [options every card shares](../cards/shared-options.md).
 | Kind | Options | Explained in |
 | --- | --- | --- |
 | Vacuums | `rooms`, `rooms_title`, `parts`, `picks`, `picks_run`, `picks_title`, `water`, `mop`, `room`, `duration`, `suction_names` | [Vacuums](kinds-of-device.md#vacuums) |
-| TVs and players | `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `commands`, `media`, `keyboard`, `touchpad` | [The TV pop-up](../popups/tv.md#all-options) |
+| TVs and players | `apps`, `apps_style`, `app_icons`, `now`, `now_seek`, `now_apps`, `lookup`, `commands`, `media`, `keyboard`, `touchpad`, `speakers` | [The TV pop-up](../popups/tv.md#all-options) |
 | A room's temperature | `climate`, `climate_name`, `climate_short`, `comfort`, `scale`, `humidity`, `humidity_off`, `locale` | [A room's temperature](kinds-of-device.md#a-rooms-temperature) |
 | An energy meter | `power`, `home`, `tariff`, `price`, `chart_color`, `control`, `control_path`, `control_name`, `control_icon`, `locale` | [An energy meter](kinds-of-device.md#an-energy-meter) |
 

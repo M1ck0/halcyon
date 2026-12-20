@@ -68,6 +68,7 @@ popups:
 
 - **The scripts are yours.** How a vacuum cleans one room depends on its integration (a segment, a zone or a room ID), so each button runs a script that holds that part. The integration's page in Home Assistant names the action. A button whose script doesn't exist still shows, and Home Assistant says so when you tap it.
 - **`when` hides the buttons while the vacuum cleans,** so nobody starts a second room in the middle of a run. Take the `when` lines out to show them all the time, or list more states, such as `[docked, idle, paused]`.
+- **A check on a room that was cleaned today:** give its button `done`. See [A check for what's done](../adaptive-card/buttons-and-actions.md#a-check-for-whats-done).
 - **Keep `tap_action` on one line** as above. See [`tap_action: null`](not-showing.md#tap_action-null) for why.
 
 ## Buttons on a reading
@@ -153,6 +154,26 @@ popups:
     name: Living room
     weather: weather.home        # optional: the weather entity for the outside temperature
 ```
+
+## Favourites under a player
+
+Put the stations and playlists you play on a speaker right in its pop-up. One tap plays it there:
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.move
+popups:
+  media_player.move:
+    favorites_title: Favourites
+    favorites:
+      - { name: Morning radio, media_content_id: https://example.com/stream.mp3, media_content_type: music }
+      - { name: Lofi beats, media_content_id: https://example.com/lofi.mp3, media_content_type: music, icon: mdi:headphones }
+```
+
+- Each one takes the same options as on the [Favourites card](../cards/favorites.md#all-options): `media` or a link, `app`, `image`, `icon` and `enqueue`. With `target` it always plays on that player. `speakers` does nothing here, since the pop-up doesn't ask where to play.
+- They go under what's playing. If you set `sections`, add `favorites` where you want them.
+
+**A pop-up can't hold other cards.** A `vertical-stack`, or a Favourites card, under `popups` does nothing. Use blocks such as this one, `buttons` or `tiles` in place of a card.
 
 ## From Home Assistant's own cards
 

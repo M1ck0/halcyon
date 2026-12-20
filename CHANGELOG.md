@@ -10,7 +10,11 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Adaptive card:** style your picture without CSS. `picture_style` (`inline`, `banner`, `background`, `framed`, `arch` or `round`) sets how it sits, and `picture_focus`, `picture_dim`, `picture_fade` and `picture_height` change what stays in view, how dark it is, whether it fades into the card and how tall it is. The visual editor has them under **Picture**, and the Sauna example no longer needs CSS for its photo.
 
+- **Adaptive card and vacuum pop-up:** `done` puts a check on a button, or on a vacuum's room, such as one that was cleaned today. See [A check for what's done](docs/adaptive-card/buttons-and-actions.md#a-check-for-whats-done).
+
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.
+
+- **Group speakers:** a player's pop-up lists the speakers that can play in step with it, with a check on the ones in its group. A tap adds one or takes it out. `group: true` puts the same list on the [Media card](docs/cards/media.md#group-speakers).
 
 - **Turn off the restyled pages for everyone.** If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** in the [integration's options](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone). The themes and cards stay.
 
@@ -18,15 +22,24 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Ready-made dashboards:** a label named `halcyon-hide` on an entity, a device or an area leaves it out. `rooms` sets which devices come first in a room and adds your own cards after it. Garage doors and gates now show on the Security card, and CO2 and radon beside temperature and humidity. See [Dashboard options](docs/dashboards/dashboard-options.md#change-one-room).
 - **Devices card:** `hide` leaves devices out of the list it finds by itself.
+- **Modes card:** show a button only at some times, with `after` and `before`, or while something is in a state, with `when` and `when_entity`, such as "Open all shutters" before 9:00. See [A button only at some times, or in some states](docs/cards/modes.md#a-button-only-at-some-times-or-in-some-states).
 
+- **Modes card:** `style: compact` makes slim buttons with the icon beside the name, so the card takes far less room on a phone. Without it, a row of buttons in a tall card no longer stretches into tall blocks. See [Slim buttons for a phone](docs/cards/modes.md#slim-buttons-for-a-phone).
 - **Brightness by keyboard:** the bar on the Light card and in a light's pop-up now works with the arrow keys, Page Up, Page Down, Home and End. See [With the keyboard](docs/cards/light.md#with-the-keyboard).
 - **Screen readers** now hear the new state of a device you change, such as "Front door: Unlocked".
 
+- **Devices card:** hold a tile for something else than a tap. `hold_action`, on the card or on one device, takes Home Assistant's own actions, or opens a pop-up of your own. See [Hold a tile](docs/cards/devices.md#hold-a-tile).
+- **Adaptive card:** buttons can use `fire-dom-event`, for example to open another pop-up.
+
 - **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
+
+- **Favourites in a player's pop-up:** `favorites` on the Adaptive card, or under `popups`, shows playlists and stations under the player. One tap plays there. See [Favourites under a player](docs/popups/your-own.md#favourites-under-a-player).
 
 - **Simple mode for family and guests.** A new choice in the theme menu, for one device or for your account, hides the add, search, Assist and edit buttons, Settings in the sidebar, the buttons at the top of a device's window, and **All settings** in Halcyon's pop-ups. It is for convenience, not security: anyone can turn it off again. See [Simple mode](docs/dashboards/simple-mode.md).
 
 - **Your own texts on the cards, in any language:** Halcyon comes in English. Change any text on the cards, or put them in your own language, with a file in your config folder, such as `halcyon/translations/fr.json`. Each person sees the one for the language in their Home Assistant profile, and what your file leaves out shows in English. It needs no new release and no restart, and updates leave it alone. This covers the Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards, the pop-up with its update page, and the glance screen; the Adaptive card's device panels, the Energy and Network cards, the theme menu and the editors can't be changed yet. `Halcyon.strings()` in the browser console lists every text with its key. See [Languages](docs/reference/languages.md).
+
+- **Welcome card on a phone:** `phone_media: true` shows a row for each player that plays, instead of the large player or nothing. It works with `phone_now` too. See [A short list of what's playing on a phone](docs/cards/welcome.md#a-short-list-of-whats-playing-on-a-phone).
 
 ### Fixed
 
@@ -35,6 +48,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
 
+- **Welcome card on a phone, and the glance screen:** waiting updates now show only to administrators, as open repairs already did. Nobody else can install them.
 - **Ready-made dashboards:** devices under **Leave out** no longer show in the Devices block.
 - **Ready-made dashboards:** the Security card always keeps room for garage doors and gates. With six or more locks they didn't show.
 
@@ -46,6 +60,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Changed
 
+- **Vacuum pop-up:** the rooms, to clean one or to pick several, are now an even grid with the same corners as the buttons around them, instead of pills of different widths.
 - **Less work for wall tablets and old phones.** Cards off the screen no longer redraw each time a device changes; they catch up just before you scroll to them. The weather video loads and plays only while its card is near the screen, and isn't downloaded at all with "reduce motion" on.
 
 ## 1.7.0 (2026-12-19)

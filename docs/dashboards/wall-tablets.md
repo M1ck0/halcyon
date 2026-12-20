@@ -40,7 +40,7 @@ After a few minutes without a touch, the tablet can show only the time, the date
 
 It is off until you turn it on. On the tablet, open the theme menu in the dashboard's header and choose 2, 5 or 15 minutes under **Glance screen when idle**. The choice stays on that device.
 
-The weather and the rows come from the dashboard's first [Welcome card](../cards/welcome.md): its `weather`, and the `alerts`, `offline`, `notes` and `comfort` under its [`phone_now`](phones.md#the-welcome-card-on-a-phone). Waiting updates, and open repairs if the tablet's user is an administrator, show by themselves. With nothing to say, the rows are gone.
+The weather and the rows come from the dashboard's first [Welcome card](../cards/welcome.md): its `weather`, and the `alerts`, `offline`, `notes` and `comfort` under its [`phone_now`](phones.md#the-welcome-card-on-a-phone). If the tablet's user is an administrator, waiting updates and open repairs show by themselves. With nothing to say, the rows are gone.
 
 From 22:00 to 7:00 it turns black with dim grey text. The picture also moves a few pixels every minute, so nothing burns into the screen. The tablet's own brightness stays as it is.
 

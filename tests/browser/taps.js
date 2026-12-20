@@ -42,6 +42,13 @@ const popup = async (id) => {
   return document.querySelector("halcyon-popup") || fail("no pop-up opened");
 };
 
+// runs fn with the clock at this time of today
+const at = (time, fn) => {
+  const Real = Date, t = new Real(); t.setHours(...time.split(":").map(Number), 0, 0);
+  window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [t.getTime()])); } static now() { return t.getTime(); } };
+  try { return fn(); } finally { window.Date = Real; }
+};
+
 const tests = {};
 const test = (name, run) => { if (tests[name]) fail(`two tests called ${name}`); tests[name] = run; };
 const on = (e, more) => ({ entity_id: e, ...more });
@@ -64,6 +71,34 @@ for (const [id, service, more] of [
   ["climate.living_room", "climate.turn_off"], ["climate.bedroom", "climate.turn_on"], ["climate.office", "climate.set_hvac_mode", { hvac_mode: "heat_cool" }],
   ["vacuum.robot", "vacuum.start"], ["vacuum.upstairs", "vacuum.return_to_base"],
 ]) test(`Devices card: ${id} calls ${service}`, () => { tap(card("devices", { entities: [id] }), `[data-act=toggle][data-e="${id}"]`); called([service, on(id, more)]); });
+
+// ---------- Holding a tile
+const press = (el, type, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: 50, clientY: 50, ...more }));
+async function hold(el, selector, ms = 560, move = 0) {
+  const b = find(el, selector); press(b, "pointerdown"); if (move) { await wait(60); press(b, "pointermove", { clientY: 50 + move }); }
+  await wait(ms); press(b, "pointerup", { clientY: 50 + move }); b.click(); await wait(300); // the click a browser sends after it
+}
+const RUN = { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } }, ran = ["script.turn_on", on("script.good_night")];
+const KETTLE = { entities: [{ entity: "switch.kettle", hold_action: RUN }], style: "large" }, SWITCH_OF = "[data-act=toggle]";
+const opened = () => document.querySelectorAll("halcyon-popup").length;
+test("Devices card: a hold runs the action, not the tap", async () => { await hold(card("devices", KETTLE), ".dev"); called(ran); if (opened()) fail("the tap's pop-up opened too"); });
+test("Devices card: a hold on the tile's switch doesn't switch it", async () => { await hold(card("devices", KETTLE), SWITCH_OF); called(ran); });
+test("Devices card: a hold on a compact tile", async () => { await hold(card("devices", { ...KETTLE, style: "compact" }), SWITCH_OF); called(ran); });
+test("Devices card: a short press is a tap", async () => { await hold(card("devices", KETTLE), SWITCH_OF, 200); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: a finger that moves isn't a hold", async () => { const el = card("devices", KETTLE), b = find(el, ".dev"); press(b, "pointerdown"); press(b, "pointermove", { clientY: 64 }); await wait(560); press(b, "pointerup", { clientY: 64 }); called(); });
+test("Devices card: a finger that shakes a little still holds", async () => { await hold(card("devices", KETTLE), ".dev", 560, 6); called(ran); });
+test("Devices card: a scroll calls a hold off", async () => { const b = find(card("devices", KETTLE), ".dev"); press(b, "pointerdown"); await wait(100); press(b, "pointercancel"); await wait(500); called(); });
+test("Devices card: the tap after a hold works", async () => { const el = card("devices", KETTLE); await hold(el, ".dev"); tap(el, SWITCH_OF); called(ran, ["switch.toggle", on("switch.kettle")]); });
+test("Devices card: hold_action on the card works on the held device", async () => { await hold(card("devices", { entities: ["light.desk", "switch.kettle"], hold_action: { action: "toggle" } }), '[data-act=more][data-e="switch.kettle"]'); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: hold_action none on a tile leaves the card's out", async () => { await hold(card("devices", { entities: [{ entity: "switch.kettle", hold_action: { action: "none" } }], hold_action: RUN }), SWITCH_OF); called(["switch.toggle", on("switch.kettle")]); });
+test("Devices card: a hold opens a pop-up of your own, and it stays open", async () => {
+  await hold(card("devices", { entities: [{ entity: "switch.kettle", hold_action: { action: "fire-dom-event", halcyon_popup: "input_select.mode", halcyon_popup_options: { name: "Coffee", buttons: [{ name: "Go", tap_action: RUN }] } } }] }), "[data-act=more]");
+  const c = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no pop-up");
+  tap(c, "[data-act=hact]"); called(ran);
+});
+test("Devices card: the phone's own menu stays away while you hold, and only then", () => {
+  const b = find(card("devices", KETTLE), ".dev"), menu = (t) => !b.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, pointerType: t }));
+  const before = menu("touch"); press(b, "pointerdown"); const during = menu("touch"); press(b, "pointerup"); if (before || !during || menu("mouse")) fail(`${before}, ${during}`); });
 
 // ---------- TV remotes: every integration has its own names for the keys
 const KEYS = ["up", "down", "left", "right", "ok", "back", "home", "vol_up", "vol_down", "mute"];
@@ -101,22 +136,83 @@ const slide = (el, part) => {
 test("Light card: the slider calls once, when you let go", () => { slide(card("light", { entity: "light.desk" }), 0.75); called(["light.turn_on", on("light.desk", { brightness_pct: 75 })]); });
 test("Light card: the slider at zero turns it off", () => { slide(card("light", { entity: "light.desk" }), 0); called(["light.turn_off", on("light.desk")]); });
 test("Media card: play or pause", () => { tap(card("media", { entity: "media_player.speaker" }), '[data-svc="media_player.media_play_pause"]'); called(["media_player.media_play_pause", on("media_player.speaker")]); });
+// phone_media: on a phone a row for each player, in place of the large player
+for (const phone of [true, false]) for (const now of [true, false]) test(`Welcome card, phone_media on a ${phone ? "phone" : "computer"}${now ? " with phone_now" : ""}`, () => {
+  const real = window.matchMedia; window.matchMedia = (q) => (q.includes("640") ? { matches: phone } : real(q));
+  try {
+    const el = card("welcome", { weather: "weather.home", media: ["media_player.speaker", "media_player.kitchen"], player: true, phone_media: true, ...(now ? { phone_now: true } : {}) });
+    const rows = [...el.shadowRoot.querySelectorAll(".pm .pr")].map((b) => b.dataset.e), want = phone ? ["media_player.speaker"] : [];
+    if (now && phone && el.shadowRoot.querySelectorAll(".pnow .pm .pr").length !== 1) fail("no row in the now card");
+    if (!same([...new Set(rows)], want)) fail(`rows for ${show(rows)}, expected ${show(want)}`);
+    if (el.hasAttribute("np") === phone) fail(phone ? "the large player shows" : "the large player is missing");
+  } finally { window.matchMedia = real; }
+});
 test("Media card: the volume", () => {
   const vol = find(card("media", { entity: "media_player.speaker" }), "input.vol");
   vol.value = 25; vol.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
   called(["media_player.volume_set", on("media_player.speaker", { volume_level: 0.25 })]);
 });
+// speakers: Bath leads a group with Attic, Patio is on its own
+const joins = (el) => [...el.shadowRoot.querySelectorAll("[data-act=join]")].map((b) => `${b.dataset.e.split(".")[1]} ${b.getAttribute("aria-checked")}`).join(", ");
+const mate = (id) => `[data-act=join][data-e="media_player.${id}"]`, GROUP = { entity: "media_player.bath", group: true };
+test("Media card: group lists the other speakers that can join", () => { const got = joins(card("media", GROUP)); if (got !== "attic true, patio false") fail(got); });
+test("Media card: no speakers without group, or for a player that can't join", () => {
+  const got = [joins(card("media", { entity: "media_player.bath" })), joins(card("media", { entity: "media_player.speaker", group: true }))].join(""); if (got) fail(got); });
+test("Media card: speakers limits the list", () => { const got = joins(card("media", { entity: "media_player.bath", speakers: ["media_player.patio", "media_player.speaker"] })); if (got !== "patio false") fail(got); });
+test("Media card: a speaker joins, and the others stay", () => { tap(card("media", GROUP), mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Media card: a speaker leaves", () => { const el = card("media", GROUP); tap(el, mate("attic")); called(["media_player.unjoin", on("media_player.attic")]); if (joins(el) !== "attic false, patio false") fail(joins(el)); });
+test("Media card: joining from a speaker that follows goes to the leader", () => { tap(card("media", { entity: "media_player.attic", group: true }), mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Media card: a first speaker joins a player on its own", () => { tap(card("media", { entity: "media_player.patio", group: true }), mate("bath")); called(["media_player.join", on("media_player.patio", { group_members: ["media_player.bath"] })]); });
+test("Media card: a refused join goes back", async () => { const el = card("media", GROUP); el.hass.callService = () => Promise.reject(new Error("no")); tap(el, mate("patio")); const at = joins(el); await wait(20);
+  if (at !== "attic true, patio true" || joins(el) !== "attic true, patio false") fail(`${at}, then ${joins(el)}`); });
+test("Pop-up: a player's speakers", async () => { const c = (await popup("media_player.bath")).shadowRoot.querySelector("halcyon-control-card"); tap(c, mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Adaptive card: speakers: false leaves them out", () => { const got = joins(card("adaptive", { entity: "media_player.bath", speakers: false })); if (got) fail(got); });
 test("Modes card: a scene", () => { tap(card("modes", { entities: ["scene.movie"] }), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Modes card: a dropdown's option", () => { tap(card("modes", { entity: "input_select.mode" }), '[data-o="Night"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]); });
+for (const [what, item, shows] of [
+  ["without conditions", {}, true], ["in its state", { when: "Day", when_entity: "input_select.mode" }, true], ["in one of its states", { when: ["Night", "Day"], when_entity: "input_select.mode" }, true],
+  ["in another state", { when: "Night", when_entity: "input_select.mode" }, false], ["before a time", { before: "09:00" }, true], ["after a time", { after: "09:00" }, false],
+  ["from its time on", { after: "08:30" }, true], ["until its time", { before: "08:30" }, false], ["past midnight", { after: "22:00", before: "09:00" }, true], ["between two times", { after: "07:00", before: "08:00" }, false],
+  ["a time YAML read as minutes", { before: 600 }, true], ["the time but not the state", { before: "09:00", when: "Night", when_entity: "input_select.mode" }, false],
+]) test(`Modes card: a button ${what} ${shows ? "shows" : "is hidden"}`, () => at("08:30", () => {
+  const el = card("modes", { entities: ["script.good_night", { entity: "scene.movie", ...item }] });
+  if (!!el.shadowRoot.querySelector('[data-e="scene.movie"]') !== shows) fail(shows ? "it is hidden" : "it shows");
+  if (el.hidden) fail("the card hid itself with a button left");
+}));
+test("Modes card: gone while no button is due, back in time", () => {
+  let el; const told = [];
+  at("09:00", () => { el = card("modes", { entities: [{ entity: "scene.movie", before: "09:00" }] }); el.addEventListener("card-visibility-changed", (ev) => told.push(ev.detail.value)); });
+  if (!el.hidden) fail("the card still shows");
+  el._far = true; at("08:59", () => el._paint());
+  if (el.hidden || !same(told, [true])) fail("the card didn't come back");
+  tap(el, "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]);
+});
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
+for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {
+  const one = (name, done) => ({ name, entity, script: entity, action: "script.turn_on", done }), l = [one("On", { entity: "input_boolean.guests" }), one("State", { entity: "input_select.mode", state: "Day" }), one("Not yet", { entity: "input_select.mode", state: "Night" }), one("Gone", { entity: "sensor.gone" }), one("None")];
+  const got = [...card("adaptive", { entity: "vacuum.robot", sections: [list], [list]: l }).shadowRoot.querySelectorAll(".chips button")].map((b) => [!!b.querySelector(".did"), b.getAttribute("aria-label")]);
+  if (!same(got, [[true, "On, done"], [true, "State, done"], [false, null], [false, null], [false, null]])) fail(`got ${show(got)}`);
+});
 test("Vacuum card: pause while it cleans", () => { tap(card("vacuum", { entity: "vacuum.upstairs" }), '[data-svc="vacuum.pause"]'); called(["vacuum.pause", on("vacuum.upstairs")]); });
 test("Favourites card: a favourite plays on its own speaker", () => {
   tap(card("favorites", { favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music", target: "media_player.speaker" }] }), "[data-act=fav]");
   called(["media_player.play_media", on("media_player.speaker", { media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" })]);
 });
 
+const JAZZ = { name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }, jazz = (id) => ["media_player.play_media", on(id, { media_content_id: JAZZ.media_content_id, media_content_type: "music" })];
+test("Adaptive card: a favourite plays on the card's player", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [JAZZ] }), "[data-act=fav]"); called(jazz("media_player.kitchen")); });
+test("Adaptive card: a favourite with a target plays there", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [{ ...JAZZ, target: "media_player.speaker" }] }), "[data-act=fav]"); called(jazz("media_player.speaker")); });
+test("Adaptive card: favourites without a player to play on don't show", () => { if (card("adaptive", { entity: "switch.kettle", favorites: [JAZZ] }).shadowRoot.querySelector("[data-act=fav]")) fail("it shows"); });
+
 // ---------- The pop-up
+test("Pop-up: favourites from popups play on its player, under what plays", async () => {
+  card("devices", { entities: ["media_player.speaker"], popups: { "media_player.speaker": { favorites_title: "Radio", favorites: [JAZZ] } } });
+  const c = (await popup("media_player.speaker")).shadowRoot.querySelector("halcyon-control-card"), sec = find(c, ".sec:has([data-act=fav])");
+  if (sec.querySelector("small").textContent !== "Radio") fail(sec.textContent);
+  if (!sec.previousElementSibling?.matches(".tvh")) fail("not under the player");
+  tap(c, "[data-act=fav]"); called(jazz("media_player.speaker"));
+});
 test("Pop-up: the buttons of a cover", async () => { const p = await popup("cover.blinds"), c = p.shadowRoot.querySelector("halcyon-control-card, halcyon-adaptive-card") || p; tap(c, '[data-svc="cover.close_cover"]'); called(["cover.close_cover", on("cover.blinds")]); });
 test("Pop-up: Install makes a backup first", async () => { tap(await popup("update.app"), "[data-act=install]"); called(["update.install", on("update.app", { backup: true })]); });
 test("Pop-up: Install without a backup", async () => { const p = await popup("update.app"); tap(p, "[data-act=backup]"); tap(p, "[data-act=install]"); called(["update.install", on("update.app", { backup: false })]); });
@@ -131,8 +227,23 @@ const inside = async (type, entities) => {
   return fail("the card inside the page didn't show");
 };
 window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
+test("Modes card: slim buttons, and back to a panel", () => {
+  const el = card("modes", { style: "compact", entities: ["scene.movie", "script.good_night"] }), q = (s) => el.shadowRoot.querySelector(s);
+  if (!el.hasAttribute("slim") || !q(".row.slim")) fail("the buttons aren't slim");
+  if (el.getGridOptions().rows !== "auto") fail("the card doesn't take its buttons' height");
+  tap(el, '[data-e="scene.movie"]'); called(["scene.turn_on", on("scene.movie")]);
+  el.setConfig({ type: "custom:halcyon-modes-card", style: "chips", entities: ["scene.movie"] }); el._paint();
+  if (el.hasAttribute("slim") || q(".row.slim")) fail("the buttons stayed slim");
+});
 test("Page card: a scene in a card inside it runs once", async () => { tap(await inside("modes", ["scene.movie"]), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Page card: a switch in a card inside it toggles once", async () => { tap(await inside("devices", ["switch.kettle"]), "[data-act=toggle]"); called(["switch.toggle", on("switch.kettle")]); });
+
+// ---------- The "now" card on a phone: repairs and updates are for administrators
+for (const admin of [true, false]) test(`Welcome card: ${admin ? "an administrator sees" : "others don't see"} waiting updates`, () => {
+  const el = card("welcome", { weather: "weather.home", phone_now: true });
+  el.hass = { ...ha.hass, user: { name: "Ana", is_admin: admin } }; el._redraw();
+  if (!!el.shadowRoot.querySelector('.nr[data-path="/config/updates"]') !== admin) fail(admin ? "no row for the update" : "the update shows");
+});
 
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
@@ -243,7 +354,7 @@ const SWEEP = {
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
-    "media_player.speaker", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
+    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
 };
 // the rest of a tap's rules: calls is what it did, and the answer is a list of what's wrong with that
 const check = (label) => {

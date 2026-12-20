@@ -48,6 +48,18 @@ Each part works with whatever Home Assistant knows about your TV:
 
 [Set up your TV](../devices/tv.md) says which integration does what, and when you need ADB.
 
+## Group speakers
+
+A speaker that can play in step with others, such as a Sonos, lists them at the end of its pop-up, under **Play together**. The ones in its group have a check. Tap a speaker to add it, tap it again to take it out. A TV or a speaker that can't be grouped doesn't have the list.
+
+To offer only some speakers, or none:
+
+```yaml
+popups:
+  media_player.kitchen:
+    speakers: [media_player.living_room, media_player.bathroom]   # or false for no list
+```
+
 ## All options
 
 | Option | Takes | What it does |
@@ -60,6 +72,7 @@ Each part works with whatever Home Assistant knows about your TV:
 | `commands` | a command by key | The command each key sends, as on the [Remote card](../cards/remote.md#any-other-remote) |
 | `touchpad` | true/false | `false` leaves the touchpad out |
 | `keyboard` | entity (remote) or `false` | The remote that types, or no keyboard |
+| `speakers` | list of entities (media_player), or `false` | The speakers to offer under **Play together**. Empty: every speaker of the same integration that can be grouped |
 | `now` | entity (sensor) | A sensor with the title an app is playing. See [What's playing](../devices/tv.md#whats-playing) |
 | `now_seek` | entity (script) | A script that moves to a point in that app |
 | `now_apps` | list of `{ id, name, icon, logo, color }` | A name and a logo for each app in `now` |

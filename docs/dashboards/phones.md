@@ -51,15 +51,18 @@ phone_now:                    # while nothing plays, a "now" card instead of the
     - { entity: binary_sensor.server_status, name: Server }
 ```
 
-The "now" card also lists open repairs and waiting updates, says "Everything looks good" when nothing needs a look, and shows the `recent` titles as posters.
+For administrators, the "now" card also lists open repairs and waiting updates. It says "Everything looks good" when nothing needs a look, and shows the `recent` titles as posters.
+
+While something plays, a card with `player: true` becomes the large player. To keep the "now" card and add a row for each player instead, set `phone_media: true` beside `phone_now`. See [A short list of what's playing on a phone](../cards/welcome.md#a-short-list-of-whats-playing-on-a-phone).
 
 ## Cards on a narrow screen
 
 - **Devices card:** tiles keep two readings each. `tabs: phone` shows the room tabs on phones only.
 - **Modes card:** `style: chips` makes one sideways row of pills without a panel, for the row under the player.
-- **Welcome card as a player** (`player: true`): a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button.
+- **Welcome card as a player** (`player: true`): a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button. `phone_media: true` shows a short list of what plays instead.
 - **Page card:** keeps its card's shape with `aspect` (such as `16/9`); without it a picture takes 62% of the screen height. A named button moves under the title.
 - **Welcome and devices cards** grow to fit what they show.
+- **Modes card with slim buttons** (`style: compact`): [two in a row](../cards/modes.md#slim-buttons-for-a-phone), and the card is only as tall as they are.
 
 To show a card only on a phone or only on a computer, use Home Assistant's own visibility setting (**Screen size**) on the card.
 

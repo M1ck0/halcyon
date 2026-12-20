@@ -45,6 +45,7 @@ In the visual editor you can also [drag the blocks in the preview](../dashboards
 | `actions` | Open, stop and close, or lock and unlock | covers, valves, locks |
 | `options` | Your `rows`, or the device's own dropdowns, numbers and switches | all |
 | `now`, `apps`, `remote` | What's playing, app buttons, and the remote | TVs and players |
+| `speakers` | The speakers that can play in step with this one. See [Group speakers](../popups/tv.md#group-speakers) | players that can be grouped |
 | `alert` | The device's alert entities and your `alerts`: a line for each one that holds now | all |
 | `status` | The device's on/off sensors as chips (`status_title` names the row) | all |
 | `profile` | The picture for a kind of device it knows, such as the air flow of a ventilation unit | all |
@@ -55,6 +56,7 @@ In the visual editor you can also [drag the blocks in the preview](../dashboards
 | `links` | Your `links`: a row each that opens a page or another app, with a reading and a dot that is green while `ok` holds | all |
 | `updates` | The updates waiting to install (`updates: true` for all of them, or a list) | all |
 | `lists` | Ranked lists with bars, from a sensor attribute or from Pi-hole (`source: pihole`, `list: blocked`, `domains` or `clients`) | all |
+| `favorites` | Your `favorites`: playlists and stations that play on this player with one tap (see [Favourites under a player](../popups/your-own.md#favourites-under-a-player)) | TVs and players |
 | `groups` | Your `groups`: a box each, such as a machine with its load as bars and a dot: green while on, grey while off, red while it's down (unavailable, or a connectivity sensor that's off) | all |
 | `# Any words` | A heading between blocks | all |
 

@@ -31,7 +31,8 @@
       "sensor",
       "binary_sensor",
       "update",
-      "camera"
+      "camera",
+      "input_datetime"
      ]
     },
     "name": {
@@ -217,11 +218,13 @@
       "now",
       "apps",
       "remote",
+      "speakers",
       "buttons",
       "bars",
       "links",
       "updates",
       "lists",
+      "favorites",
       "rooms",
       "picks",
       "water",
@@ -380,6 +383,8 @@
     "close",
     "duration",
     "entities",
+    "favorites",
+    "favorites_title",
     "keyboard",
     "mop",
     "parts",
@@ -544,6 +549,11 @@
      "kind": "number",
      "min": 0,
      "max": 12
+    },
+    "hold_action": {
+     "label": "When you hold a tile",
+     "help": "Empty: nothing. An action without a target works on the tile's device.",
+     "kind": "ui_action"
     }
    },
    "example": {
@@ -685,6 +695,17 @@
     "name": {
      "label": "Name",
      "kind": "text"
+    },
+    "group": {
+     "label": "Group speakers",
+     "help": "A button under the player for each speaker that can play in step with it.",
+     "kind": "boolean"
+    },
+    "speakers": {
+     "label": "Speakers to group with",
+     "help": "Empty: every speaker of the same integration.",
+     "kind": "entity",
+     "multiple": true
     }
    },
    "more_settings": [
@@ -745,12 +766,13 @@
      "kind": "select",
      "choices": [
       "panel",
+      "compact",
       "chips"
      ]
     },
     "columns": {
      "label": "Buttons per row",
-     "help": "Empty: all in one row.",
+     "help": "Empty: all in one row, or as many as fit with slim buttons.",
      "kind": "number",
      "min": 1,
      "max": 6
@@ -1319,6 +1341,7 @@
     "locale",
     "now_apps",
     "phone_head",
+    "phone_media",
     "phone_now",
     "play"
    ],

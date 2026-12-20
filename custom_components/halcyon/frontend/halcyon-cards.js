@@ -247,6 +247,9 @@
     "mode.auto": "Auto",
     "mode.dry": "Dry",
     "mode.fan_only": "Fan",
+    // Speakers that play together, on the Media card and in a player's pop-up
+    "group.title": "Play together",
+    "group.in": "In this group",
     // Favourites card
     "fav.title": "Favourites",
     "fav.play_on": "Play on",
@@ -259,7 +262,9 @@
     "fav.everywhere": "Everywhere",
     "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
     "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
+    "button.done": "{name}, done",
     "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
+    "modes.not_now": "No button fits its conditions right now",
     // People card
     "people.places": "People and places",
     "people.map": "Map",
@@ -687,9 +692,10 @@
       super();
       this.attachShadow({ mode: "open" });
       window.__halcyonStyle?.(this); // the theme's shared card rules (halcyon-ui.js), also for cards made later
+      // (a card that hides itself is never near the screen, so it doesn't wait: it has to see when to come back)
       const paint = this._paint; // every way to draw goes through here, whichever card's own _paint it is
       // (nor while a device is dragged in the editor's preview: it draws once it is dropped)
-      this._paint = () => { if ((this._far && this._sig != null) || this._drag?.on) this._late = true; else { paint.call(this); if (this._pk) this._dragTip(); } };
+      this._paint = () => { if ((this._far && this._sig != null && !this.hidden) || this._drag?.on) this._late = true; else { paint.call(this); if (this._pk) this._dragTip(); } };
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       // in the editor's preview a click on a device or a named part opens its setting instead of switching anything
       // (the click that ends a drag opens nothing)
@@ -1006,6 +1012,12 @@
       }
       if (out.length) this._say(out.join(". "));
     }
+    // when: a state or a list of them (of when_entity, else its own entity, else the card's): a button shows only then
+    _when(b) {
+      const w = b?.when; if (w == null || w === "" || (Array.isArray(w) && !w.length)) return true;
+      const st = this._s(b.when_entity || b.entity || this._c.entity)?.state;
+      return [].concat(w).map(String).includes(String(st));
+    }
     _turn(name, on) { return say(on ? "turn_off_name" : "turn_on_name", { name }); }
     // words with {{ }} or {% %} are a template: Home Assistant renders them and sends them again when they change
     _text(t) {
@@ -1098,9 +1110,43 @@
       else if (act === "nav") this._nav(path);
       else if (act === "url") { if (/^https?:\/\//.test(el.dataset.url || "")) window.open(el.dataset.url, "_blank", "noopener"); }
       else if (act === "call") this._call(svc, { entity_id: e, ...(data ? JSON.parse(data) : {}) });
+      else if (act === "join") this._join(el.dataset.p, e);
       else this._act?.(act, el);
     }
     _change() {}
+    // Speakers that play in step with a player (feature 524288): the ones in list, or every other one of the same integration,
+    // since a speaker can't join one of another make
+    _mates(id, list) {
+      const can = (x) => !!((this._s(x)?.attributes.supported_features || 0) & 524288); if (!can(id)) return [];
+      const own = favIds(list), reg = this._h.entities || {}, now = this._s(id).attributes.group_members || [];
+      return (own.length ? own : this._pick(["media_player"]).filter((x) => reg[x]?.platform === reg[id]?.platform))
+        .filter((x) => x !== id && can(x) && (this._s(x).state !== "unavailable" || now.includes(x)));
+    }
+    // the others in its group; a tap counts at once, until the speakers say so themselves (or 10 s pass)
+    _group(id) {
+      const real = (this._s(id)?.attributes.group_members || []).filter((x) => x !== id), g = new Set(real);
+      for (const [x, w] of this._joining || []) { if (real.includes(x) === w.on || Date.now() > w.until) this._joining.delete(x); else if (w.on) g.add(x); else g.delete(x); }
+      return g;
+    }
+    // Joining goes through the group's leader (the first of group_members) with everyone who stays, as some speakers make
+    // a new group of exactly the ones they are given
+    _join(id, x) {
+      const g = this._group(id), on = !g.has(x), first = this._s(id)?.attributes.group_members?.[0], lead = g.has(first) ? first : id;
+      (this._joining ||= new Map()).set(x, { on, until: Date.now() + 10000 });
+      this._fire("haptic", "light");
+      const p = on ? this._call("media_player.join", { entity_id: lead, group_members: [id, ...g, x].filter((y) => y !== lead) }) : this._call("media_player.unjoin", { entity_id: x });
+      p?.catch?.(() => { this._joining.delete(x); this._redraw(); });
+      clearTimeout(this._joinT); this._joinT = setTimeout(() => this._redraw(), 10100);
+      this._redraw();
+    }
+    _joinBlock(id, list) {
+      const l = this._mates(id, list); if (!l.length) return "";
+      const g = this._group(id);
+      return `<div class="joins"><small>${say("group.title")}</small><div>${l.map((x) => { const s = this._s(x), on = g.has(x), t = s.attributes.media_title;
+        const line = on ? say("group.in") : s.state === "playing" ? (t ? say("playing_name", { name: t }) : say("playing")) : s.state === "paused" ? say("paused") : ["off", "standby"].includes(s.state) ? say("off") : say("fav.free");
+        return `<button class="${on ? "on" : ""}" data-act="join" data-p="${esc(id)}" data-e="${esc(x)}" role="checkbox" aria-checked="${on}"><ha-state-icon data-e="${esc(x)}"></ha-state-icon>
+          <span><b>${esc(this._name(x))}</b><small>${esc(line)}</small></span><ha-icon icon="${on ? "mdi:check-circle" : "mdi:plus-circle-outline"}"></ha-icon></button>`; }).join("")}</div></div>`;
+    }
     _icon(id, cls = "") { return `<ha-state-icon class="${cls}" data-e="${esc(id)}"></ha-state-icon>`; }
     _pick(domains, test = () => true) {
       const h = this._h;
@@ -1130,7 +1176,8 @@
       if (ac && ["off"].includes(ac.state) && Number.isFinite(gap) && Math.abs(gap) > (num(o.comfort.margin) || 1.5))
         out.push(R(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? say("now.colder") : say("now.warmer"), `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
     if (card._rp) out.push(R("mdi:wrench-outline", say("now.repairs"), say("open_count", { n: card._rp }), `data-act="nav" data-path="/config/repairs"`, "warn"));
-    const up = Object.values(card._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length;
+    // updates, like repairs, only for an administrator: nobody else can open that page
+    const up = card._h.user?.is_admin ? Object.values(card._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : 0;
     if (up) out.push(R("mdi:arrow-up-circle-outline", say("now.updates"), say("now.ready", { n: up }), `data-act="nav" data-path="/config/updates"`, "warn"));
     return out;
   };
@@ -1182,8 +1229,9 @@
     // every 5 s: the clock and, while a player shows, its progress (the card is only redrawn when something changed)
     connectedCallback() { clearInterval(this._t); this._t = setInterval(() => this._paint(), 5000);
       // at 760px or less the player puts its remote under the picture, taller than the rows a dashboard gives the card
-      this._wo ||= new ResizeObserver(() => this.toggleAttribute("narrow", this.clientWidth > 0 && this.clientWidth <= 760)); this._wo.observe(this); }
-    disconnectedCallback() { this._untext(); clearInterval(this._t); this._wo?.disconnect(); this._unsub?.then((u) => u()).catch(() => {}); this._unsub = this._tplFor = null; }
+      this._wo ||= new ResizeObserver(() => this.toggleAttribute("narrow", this.clientWidth > 0 && this.clientWidth <= 760)); this._wo.observe(this);
+      if (window.matchMedia) { this._mq ||= matchMedia("(max-width:640px)"); this._mq.onchange = () => { if (this._h && this._c?.phone_media) this._redraw(); }; } }
+    disconnectedCallback() { this._untext(); clearInterval(this._t); this._wo?.disconnect(); if (this._mq) this._mq.onchange = null; this._unsub?.then((u) => u()).catch(() => {}); this._unsub = this._tplFor = null; }
     set hass(h) { super.hass = h; this._tpl(); }
     get hass() { return this._h; }
     // a message with {{ }} or {% %} is a template: Home Assistant renders it and sends it again whenever it changes
@@ -1198,12 +1246,12 @@
     _message() { return /\{[{%]/.test(String(this._c.message || "")) ? this._tplOut || "" : this._c.message; }
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
     static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []; }
-    static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now"]; // options it reads that its editor doesn't show
+    static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now", "phone_media"]; // options it reads that its editor doesn't show
     _deps() { const pn = this._c.phone_now || {};
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
         pn.inside, pn.humidity, ...ids(pn.running), ...ids(pn.alerts), ...(pn.alerts || []).map((a) => a?.while?.entity), ...ids(pn.offline), pn.comfort?.climate].filter(Boolean); }
     _extra() { const d = new Date(), np = this._playing(); return (this._c.clock || np ? d.getHours() + ":" + d.getMinutes() : d.getHours() + "|" + d.getDate()) + "|" + (this._tplOut || "") + "|" + (np ? Math.floor(Date.now() / 5000) : "")
-      + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now ? Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : ""); }
+      + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now && this._h.user?.is_admin ? Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length : ""); }
     // player: true, the first of the media players that plays something (or is paused on it)
     // the players you listed, without those whose if: {entity, attribute, state} does not hold now
     _players() {
@@ -1213,6 +1261,7 @@
     }
     _playing() {
       if (!this._c.player && !String(this._hxState || "").includes("+player")) return null; // (the editor's preview can show it as the player)
+      if (this._small()) return null;
       // a player can take if: {entity, attribute, state}: it only counts while that holds (an app player that keeps saying
       // "playing" after you leave the app: only while the TV's foreground app is that app)
       return this._players().find((m) => ["playing", "paused", "buffering"].includes(m.state) && m.attributes.media_title) || this._nowItem();
@@ -1339,8 +1388,30 @@
     }
     // up to three players that have something on, with their artwork, then the recent list (a sensor whose attribute
     // recent or items is a list of { title, sub or subtitle, poster or image, at })
+    // phone_media: on a phone, what plays is a short list instead of the whole card
+    _small() { return !!this._c.phone_media && !!window.matchMedia?.("(max-width:640px)").matches; }
+    _active() { return this._players().filter((s) => s && s.attributes.media_title && !["off", "unavailable", "unknown", "standby", "idle"].includes(s.state)).slice(0, 3); }
+    _mrow(id, pic, icon, title, sub, foot) {
+      return `<button class="pr" data-act="more" data-e="${esc(id)}"><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="${esc(icon)}"></ha-icon>`}</span>
+          <span class="px"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(foot)}</small></span></button>`;
+    }
+    _mrows(list) {
+      return list.map((s) => {
+        const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
+        const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
+        const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
+        return this._mrow(s.entity_id, pic, "mdi:play", a.media_title, sub, `${s.state === "playing" ? say("playing") : this._state(s)} · ${this._name(s.entity_id)}`); }).join("");
+    }
+    // phone_media: a row for each player that plays, and for what a TV app plays (the now sensor)
+    _pmedia() {
+      if (!this._small()) return "";
+      const list = this._active(), n = this._nowItem();
+      const app = n && !list.some((s) => s.entity_id === n.tv.entity_id)
+        ? this._mrow(n.tv.entity_id, n.art?.poster || n.app?.logo, n.app?.icon || "mdi:play", n.title, n.sub || n.app?.name, `${n.state === "playing" ? say("playing") : say("paused")} · ${this._name(n.tv.entity_id)}`) : "";
+      return list.length || app ? `<div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${this._mrows(list)}${app}` : "";
+    }
     _panel() {
-      const list = this._players().filter((s) => s && s.attributes.media_title && !["off", "unavailable", "unknown", "standby", "idle"].includes(s.state)).slice(0, 3);
+      const list = this._active();
       const rs = this._s(this._c.recent), rec = (rs?.attributes.recent || rs?.attributes.items || []).filter((x) => x?.title).slice(0, 3 - list.length);
       if (!list.length && !rec.length) return "";
       const ago = (t) => { const m = (Date.now() - new Date(t)) / 6e4; if (!(m >= 0)) return "";
@@ -1352,12 +1423,7 @@
       const recent = rec.map((x, i) => { const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? say("film") : "");
         return `<button class="pr" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
           <span class="px"><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${x.at ? `<small class="pa">${esc(ago(x.at))}</small>` : ""}</span></button>`; }).join("");
-      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${recent && !list.length ? recent : ""}${list.map((s) => {
-        const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
-        const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
-        const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
-        return `<button class="pr" data-act="more" data-e="${esc(s.entity_id)}"><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
-          <span class="px"><b>${esc(a.media_title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(s.state === "playing" ? say("playing") : this._state(s))} · ${esc(this._name(s.entity_id))}</small></span></button>`; }).join("")}</div>`;
+      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${recent && !list.length ? recent : ""}${this._mrows(list)}</div>`;
     }
     // phone_head: on phones, the date and greeting above the card with the theme menu, a bell (bell: a page to open, else
     // the notifications) and your initials (the main menu). Made once and kept, so an open theme menu stays open.
@@ -1403,7 +1469,7 @@
     // phone_now: on phones, while nothing plays, a "now" card in place of the greeting: inside and outside, what runs,
     // what needs a look (alerts below a value, devices offline, repairs, updates) and the recent titles as posters.
     //   phone_now: { inside, humidity, inside_name (shown without humidity), notes: [{ name, icon, value, entity, kind }], comfort: { climate, margin }, running: [entities], alerts: [{ entity, name, below, unit, icon }], offline: [entities] }
-    _pnow() {
+    _pnow(pm) {
       const pn = this._c.phone_now; this.toggleAttribute("pnow", !!pn);
       if (!pn) return "";
       const o = typeof pn === "object" ? pn : {}, w = this._s(this._c.weather);
@@ -1428,13 +1494,13 @@
       return `<div class="pnow"${clip ? ` style="--pn-bg:url('${CLIPS}wx-${clip}.jpg')"` : ""}><div class="pin">
         <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>${say("inside")}</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `${say("humidity")} ${Math.round(hum)}%` : esc(o.inside_name || say("inside"))}</small></button>
           ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wx(w.state))}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("outside")}</small></button>` : ""}</div>
-        <div class="nls">${rows.join("")}</div>${cw}</div></div>`;
+        <div class="nls">${rows.join("")}</div>${pm ? `<div class="pcw pm">${pm}</div>` : ""}${cw}</div></div>`;
     }
     _html() {
       this._phead();
       // np and narrow (set below) let the page grid grow the card while the remote sits under the player
-      const np = this._playing(); this.toggleAttribute("np", !!np); if (np) return this._np(np);
-      const pnow = this._pnow();
+      const np = this._playing(), pm = this._pmedia(); this.toggleAttribute("np", !!np); this.toggleAttribute("pmedia", !!pm); if (np) return this._np(np);
+      const pnow = this._pnow(pm);
       const now = new Date(), h = now.getHours(), lang = this._h.locale?.language || navigator.language;
       const greet = say(`greet.${h < 5 || h >= 22 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}`);
       const name = this._c.name ?? (this._h.user?.name || "").split(" ")[0];
@@ -1447,11 +1513,11 @@
         <button class="chip" ${x.path ? `data-act="nav" data-path="${esc(x.path)}"` : `data-act="more" data-e="${esc(x.entity)}"`}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}
           <span><b>${esc(x.value != null ? this._text(x.value) : ["states", "unit", "precision", "format", "scale", "attribute"].some((k) => x[k] != null) ? ((r) => { const u = String(r.u || "").trim(); return r.v + (!u || /^[°%]/.test(u) ? u : " " + u); })(this._value(this._s(x.entity), x)) : this._state(this._s(x.entity)))}</b><small>${esc(this._name(x.entity, x.name))}</small></span></button>`).join("");
       const img = this._image(h), bg = img ? ` style="background-image:url('${esc(img)}'); background-size:cover; background-position:center"` : "";
-      const panel = this._panel();
+      const panel = pm ? "" : this._panel();
       return `${pnow}<div class="wrap sky ${partOfDay(h)}${img ? " photo" : ""}${panel ? " has-panel" : ""}"><div class="bg"${bg}></div>
         <div class="row"><div class="top"><div class="date muted">${esc(date)}</div>
           ${this._c.clock ? `<h1 class="disp clock">${time}</h1><div class="greet disp">${title}</div>` : `<h1 class="disp">${title}</h1>`}
-          <p>${esc(this._c.message ? this._message() : this._summary())}</p></div>${panel}</div>
+          <p>${esc(this._c.message ? this._message() : this._summary())}</p></div>${panel}</div>${pm ? `<div class="panel pm">${pm}</div>` : ""}
         ${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
     }
   }
@@ -1524,6 +1590,7 @@
     .pr:hover { background:rgba(255,255,255,.1); }
     .pp { flex:none; width:38px; height:56px; border-radius:calc(8px * var(--halcyon-round, 1)); overflow:hidden; background:rgba(255,255,255,.1); display:grid; place-items:center; --mdc-icon-size:18px; }
     .pp img { width:100%; height:100%; object-fit:cover; display:block; }
+    .panel.pm { display:block; width:100%; } .pm .pp { width:46px; height:46px; }
     .px { min-width:0; display:flex; flex-direction:column; gap:1px; }
     .px b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .px small { font-size:12px; color:rgba(255,255,255,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2042,18 +2109,31 @@
     return {};
   };
 
+  const JOIN_CSS = `
+    .joins > small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); margin:0 0 8px 2px; }
+    .joins > div { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap:8px; }
+    .joins button { display:flex; align-items:center; gap:12px; min-width:0; min-height:52px; padding:8px 14px; box-sizing:border-box; --mdc-icon-size:21px;
+      border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .joins button span { flex:1; min-width:0; display:flex; flex-direction:column; } .joins b, .joins span small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .joins b { font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .joins span small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .joins button > :is(ha-icon, ha-state-icon) { flex:none; } .joins button:not(.on) > ha-icon { opacity:.6; }
+    .joins .on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .joins .on span small { color:inherit; opacity:.85; }
+    .joins button:active { transform:scale(.98); }`;
   class MediaCard extends HalcyonCard {
     static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []; }
     static getStubConfig(hass) { return { type: "custom:halcyon-media-card", entity: stub(hass, ["media_player"], (s) => s.state === "playing")[0] || stub(hass, ["media_player"])[0] }; }
     static getConfigForm() {
-      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Player", name: "Name" })[s.name] };
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } },
+        { name: "group", selector: { boolean: {} } }, { name: "speakers", selector: { entity: { multiple: true, filter: { domain: "media_player", supported_features: [524288] } } } }],
+        computeLabel: (s) => ({ entity: "Player", name: "Name", group: "Group speakers", speakers: "Speakers to group with" })[s.name],
+        computeHelper: (s) => ({ group: "A button under the player for each speaker that can play in step with it.", speakers: "Empty: every speaker of the same integration." })[s.name] };
     }
     static options = ["detail", "recent", "attribute", "play", "actions", "kinds", "now", "now_app", "lookup", "subtitle", "status_on", "status_off", "play_where", "icon", "locale"]; // options it reads that its editor doesn't show
     _check(c) { if (!c.entity && !c.recent) throw new Error("Pick a media player"); }
-    getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : { columns: 12, rows: 3, min_columns: 6, min_rows: 3 }; }
+    _grouping() { return !this._c?.detail && this._c?.group !== false && (this._c?.group === true || favIds(this._c?.speakers).length > 0); }
+    getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : this._grouping() ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 3, min_columns: 6, min_rows: 3 }; }
     getCardSize() { return this._c?.detail ? 12 : 3; }
-    _deps() { return [this._c.entity, this._c.recent, this._c.now].filter(Boolean); }
+    _deps() { return [this._c.entity, this._c.recent, this._c.now, ...(this._grouping() ? this._mates(this._c.entity, this._c.speakers) : [])].filter(Boolean); }
     _extra() { return `${this._flt || ""}|${this._pick ?? ""}|${this._sure || ""}|${this._note || ""}|${this._busyOn() ? this._busy.k : ""}|${Math.floor(Date.now() / 60000)}`; }
     // a short line at the bottom of the page after a tap (an action's toast:, play's toast: and toast_off:), gone after 3 seconds
     _toast(t) { if (!t) return; this._note = t; this._redraw(); clearTimeout(this._noteT); this._noteT = setTimeout(() => { this._note = ""; this._redraw(); }, 3200); }
@@ -2186,10 +2266,12 @@
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
           <div class="row">${off ? b("turn_on", "mdi:power", say("turn_on"), "main") : `${b("media_previous_track", "mdi:skip-previous", say("previous"))}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? say("pause") : say("play"), "main")}${b("media_next_track", "mdi:skip-next", say("next"))}
-            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>`;
+            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
     }
   }
   MediaCard.css = `
+    ${JOIN_CSS}
+    ha-card > .joins { padding:14px 16px 16px; } ha-card:has(> .joins) { display:flex; flex-direction:column; } .wrap:has(+ .joins) { height:auto; flex:1 0 auto; }
     .mpg { display:flex; flex-direction:column; gap:20px; padding:calc(22px * var(--halcyon-pad, 1)); }
     ha-card:has(.mpg .toast) { overflow:clip; } /* clips the corners without stopping the toast from staying in view */
     .mpg .hd { display:flex; align-items:center; gap:14px; } .mpg .hd > div { flex:1; display:flex; flex-direction:column; min-width:0; } .mpg .hd b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.15; letter-spacing:-.01em; margin-top:1px; }
@@ -2345,6 +2427,23 @@
   // players that can open an app: switching source (2048) is enough
   const APP_PICK = { select: { mode: "dropdown", custom_value: true, options: Object.values(TV_APPS).map((a) => ({ value: a.name, label: a.name })) } };
   const canApp = (st) => !!((st?.attributes.supported_features || 0) & (512 | 2048));
+  // a favourite's tile, on the Favourites card and in a player's pop-up
+  const FAV_CSS = `
+    .fg { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--fs), 1fr)); gap:14px; }
+    .fi { display:flex; flex-direction:column; gap:6px; min-width:0; text-align:left; padding:0; background:none; color:inherit; cursor:pointer; }
+    .fi .im { position:relative; aspect-ratio:1; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:36px;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
+    .fi .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .fi .im[style*="--fav-brand"], dialog.fd header .ph[style*="--fav-brand"] { color:var(--fav-brand); background:color-mix(in srgb, var(--fav-brand) 14%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
+    .fi .im[style*="--fav-brand"] { --mdc-icon-size:46px; }
+    .fi .im img.sm, dialog.fd header img.sm { inset:22%; width:56%; height:56%; object-fit:contain; border-radius:calc(10px * var(--halcyon-round, 1)); }
+    .fi .im:has(img:not(.sm)) > ha-icon { visibility:hidden; } .fi .im:has(img.sm) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .fi.on .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
+    .fi .im em { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:18px;
+      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
+    .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+    .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }`;
   class FavoritesCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
     static getConfigForm() {
@@ -2502,35 +2601,25 @@
           : `<button class="sec" data-act="favmulti" data-i="${f.i}"><ha-icon icon="mdi:checkbox-multiple-marked-circle-outline"></ha-icon>${say("fav.several")}</button><button class="sec" data-act="favall" data-i="${f.i}"><ha-icon icon="mdi:speaker-multiple"></ha-icon>${say("fav.everywhere")}</button>`}</footer>` : ""}`;
       d.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
     }
+    // only: the players that count as playing it (empty: any)
+    _favTiles(F, only) {
+      return `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f).filter((id) => !only || only(f).includes(id)), who = on.filter((id) => id !== this._c.entity);
+          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(say("play_name", { name: f.name }))}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
+            ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${who.length ? `<small>${esc(who.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`;
+    }
     _html() {
       const F = this._favs();
       if (this._open != null) { const d = this.shadowRoot.querySelector("dialog.fd"), f = F.find((x) => x.i === this._open); if (d && f) queueMicrotask(() => this._dlgFill(d, f)); }
       const size = { small: 96, large: 170 }[this._c.size] || 128;
       return `<div class="fav" style="--fs:${size}px">${this._c.title === "" ? "" : `<h3>${esc(this._c.title || say("fav.title"))}</h3>`}
-        ${F.length ? `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f);
-          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(say("play_name", { name: f.name }))}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
-            ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${on.length ? `<small>${esc(on.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`
+        ${F.length ? this._favTiles(F)
         : `<p class="none">${say("fav.empty")}</p>`}</div>`;
     }
   }
   FavoritesCard.css = `
     .fav { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:12px; }
     .fav h3 { margin:0 2px; font-size:16px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); }
-    .fg { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--fs), 1fr)); gap:14px; }
-    .fi { display:flex; flex-direction:column; gap:6px; min-width:0; text-align:left; padding:0; background:none; color:inherit; cursor:pointer; }
-    .fi .im { position:relative; aspect-ratio:1; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:36px;
-      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
-    .fi .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-    .fi .im[style*="--fav-brand"], dialog.fd header .ph[style*="--fav-brand"] { color:var(--fav-brand); background:color-mix(in srgb, var(--fav-brand) 14%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
-    .fi .im[style*="--fav-brand"] { --mdc-icon-size:46px; }
-    .fi .im img.sm, dialog.fd header img.sm { inset:22%; width:56%; height:56%; object-fit:contain; border-radius:calc(10px * var(--halcyon-round, 1)); }
-    .fi .im:has(img:not(.sm)) > ha-icon { visibility:hidden; } .fi .im:has(img.sm) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
-    .fi.on .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
-    .fi .im em { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:18px;
-      background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); }
-    .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
-    .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }
+    ${FAV_CSS}
     .fav .none, dialog.fd .none { margin:0; padding:6px 2px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     dialog.fd { width:min(420px, calc(100vw - 24px)); max-height:min(640px, calc(100vh - 40px)); box-sizing:border-box; padding:16px; border:0; overflow:auto;
       border-radius:calc(24px * var(--halcyon-round, 1)); background:var(--halcyon-surface, var(--card-background-color, #1c1f27)); color:var(--halcyon-text, var(--primary-text-color));
@@ -2567,7 +2656,7 @@
       return { schema: [{ name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true, domain: ["scene", "script", "input_boolean", "switch", "automation", "button", "input_button"] } } },
         { name: "entity", selector: { entity: { domain: ["input_select", "select"] } } },
-        { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
+        { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "compact", label: "Slim buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
         { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
         { type: "expandable", name: "", title: "Text on the buttons", icon: "mdi:format-text", schema: [
           { name: "subtitles", selector: { text: { multiline: true } } },
@@ -2576,10 +2665,29 @@
         computeLabel: (s) => ({ title: "Title", entities: "Buttons", entity: "Or a dropdown helper", subtitles: "Line under each button",
           columns: "Buttons per row", style: "Style", options: "Names for the dropdown's options" })[s.name],
         computeHelper: (s) => ({ title: "Optional.", entities: "Scenes, scripts or switches.", entity: "One button for each of its options, the current one lit.",
-          subtitles: "One line per button, in order.", columns: "Empty: all in one row.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
+          subtitles: "One line per button, in order.", columns: "Empty: all in one row, or as many as fit with slim buttons.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
     }
-    getGridOptions() { return { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
-    _deps() { return [this._c.entity, ...ids(this._c.entities)]; }
+    getGridOptions() { return this._c?.style === "compact" ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
+    _deps() { return [this._c.entity, ...ids(this._c.entities), ...(this._c.entities || []).map((x) => x?.when_entity)].filter(Boolean); }
+    // after, before: "HH:MM"; after later than before goes past midnight. YAML can read an unquoted 10:00 as 600, which is its minutes
+    _mins(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? "")); return typeof t === "number" ? t : m ? +m[1] * 60 + +m[2] : null; }
+    _timed() { return (this._c.entities || []).some((x) => this._mins(x?.after) != null || this._mins(x?.before) != null); }
+    _due(x) {
+      const a = this._mins(x.after), b = this._mins(x.before), d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+      return a != null && b != null && a > b ? n >= a || n < b : (a == null || n >= a) && (b == null || n < b);
+    }
+    _extra() { const d = new Date(); return this._timed() ? `${d.getHours()}:${d.getMinutes()}` : ""; }
+    connectedCallback() { clearInterval(this._t); this._t = setInterval(() => { if (this._c && this._timed()) this._paint(); }, 5000); }
+    disconnectedCallback() { this._untext(); clearInterval(this._t); }
+    // with every button hidden by its conditions the card steps aside, and Home Assistant closes the gap. It stays on the page to come back.
+    // While the dashboard is edited it always shows
+    connectedWhileHidden = true;
+    set preview(v) { if (v !== this._pv) { this._pv = v; if (this._h && this._c) this._redraw(); } }
+    get preview() { return this._pv; }
+    _away(v) {
+      if (this.hidden === v) return;
+      this.hidden = v; this._fire("card-visibility-changed", { value: !v });
+    }
     _act(act, el) { if (act === "opt") this._call(`${this._c.entity.split(".")[0]}.select_option`, { entity_id: this._c.entity, option: el.dataset.o }); }
     _html() {
       const subs = String(this._c.subtitles || "").split("\n").map((x) => x.trim());
@@ -2592,17 +2700,25 @@
       const buttons = sel && !this._c.entities?.length
         ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, `<ha-icon icon="${esc(opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium")}"></ha-icon>`, opt(o).name || o, subs[i]))
         : (this._c.entities || []).map(item).filter((x) => x.entity).map((x, i) => {
+          if (!this._when(x) || !this._due(x)) return "";
           const s = this._s(x.entity), name = this._name(x.entity, x.name);
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
-          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); });
+          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
+      const none = !buttons.length && ids(this._c.entities).length > 0;
+      this._away(none && !this._pv && !this._pk && !inPreview(this));
+      if (none) return `<div class="empty muted">${say("modes.not_now")}</div>`;
       if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
       const n = Math.max(1, Math.min(6, num(this._c.columns) || 2)), cols = this._c.columns ? ` cols c${n}" style="--cols:${n}` : "";
+      // compact: slim buttons, two in a row at most on a phone; halcyon-ui.css keeps such a card as tall as they are there
+      const slim = this._c.style === "compact"; this.toggleAttribute("slim", slim);
       if (this._c.style === "chips") return `<div class="row chips">${buttons.join("")}</div>`;
+      if (slim) return `${this._c.title ? `<div class="h disp">${esc(this._c.title)}</div>` : ""}<div class="row slim" style="--few:${this._c.columns ? Math.min(2, n) : 2}; --many:${this._c.columns ? n : "auto-fit"}">${buttons.join("")}</div>`;
       return `${this._c.title ? `<div class="h disp">${esc(this._c.title)}</div>` : ""}<div class="row${cols}">${buttons.join("")}</div>`;
     }
   }
   ModesCard.css = `
+    :host([hidden]) { display:none !important; }
     ha-card { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; container-type:inline-size; }
     .h { font-size:18px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:0 2px; }
     /* many buttons in a narrow card: icon over a one-line name, so nothing spills out of its button */
@@ -2624,6 +2740,19 @@
     .row.cols .m.on .bubble { background:none; }
     .m.on .mt small { color:inherit; }
     .m:active { transform:scale(.98); }
+    /* one row in a tall card: the buttons grow to 152px, or to their words, then stay in the middle */
+    .row:not(.cols, .chips, .slim) { grid-template-rows:minmax(84px, 1fr); align-items:center; }
+    .row:not(.cols, .chips, .slim) > .m { height:100%; max-height:152px; min-height:min-content; }
+    /* style: compact. The words get two lines: a name and its line under it, or a long name, which then takes the place of that line */
+    ha-card:has(.slim) { gap:12px; }
+    .row.slim { flex:none; grid-auto-flow:row; grid-template-columns:repeat(var(--many), minmax(min(170px, 100%), 1fr)); gap:8px; overflow:visible; }
+    @container (max-width:560px) { .row.slim { grid-template-columns:repeat(var(--few), minmax(0, 1fr)); } }
+    .slim .m { flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-height:44px; padding:5px 12px; border-radius:calc(14px * var(--halcyon-round, 1)); --mdc-icon-size:20px; }
+    .slim .m:only-child { grid-column:1 / -1; }
+    .slim .bubble, .slim .m.on .bubble { flex:none; width:auto; height:auto; background:none; color:inherit; }
+    .slim .mt { max-height:34px; overflow:hidden; }
+    .slim .mt b { flex:none; font-size:14px; line-height:17px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+    .slim .mt small { flex:none; display:block; font-size:12px; line-height:17px; white-space:nowrap; text-overflow:ellipsis; }
     /* style: chips */
     ha-card:has(.chips) { background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; overflow:visible; }
     .row.chips { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; padding:12px 8px 22px; margin:-12px -8px -22px; scroll-padding-inline:8px; }
@@ -3548,6 +3677,25 @@
   // ---------- Devices: every device in one panel, with a tab for each room and a search field; large tiles add a switch and readings
   const DEVICE_DOMAINS = ["light", "switch", "fan", "cover", "climate", "media_player", "lock", "humidifier", "vacuum", "valve", "lawn_mower", "input_boolean"];
   const SWITCHABLE = ["light", "switch", "fan", "input_boolean", "media_player", "humidifier", "climate", "cover", "valve", "lock", "vacuum", "siren"];
+  // A hold: a finger (or the mouse) kept still on a part of the card for half a second. find(ev) gives what to run there, or
+  // nothing. Moving more than 10 px, such as a scroll, calls it off. The click that follows a hold is dropped, wherever it lands,
+  // and so are the menu and the text selection a phone starts by itself (the .holds class)
+  const onHold = (card, find) => {
+    let p = null;
+    const drop = (ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+    const listen = (on) => { for (const [n, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]]) window[on ? "addEventListener" : "removeEventListener"](n, f, true); };
+    const free = () => window.removeEventListener("click", drop, true);
+    const off = () => { if (p) { clearTimeout(p.t); listen(false); p = null; } };
+    const move = (ev) => { if (p && ev.pointerId === p.id && !p.ran && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 10) off(); };
+    const end = (ev) => { if (!p || ev.pointerId !== p.id) return; if (p.ran) setTimeout(free, 250); off(); };
+    card.shadowRoot.addEventListener("pointerdown", (ev) => {
+      off(); free(); if (!ev.isPrimary || ev.button || ev.ctrlKey || card._pk) return; // _pk: in the editor's preview
+      const run = find(ev); if (!run) return;
+      p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { if (!p) return; p.ran = true; window.addEventListener("click", drop, true); if (card.isConnected) run(); }, 500) };
+      listen(true);
+    });
+    card.shadowRoot.addEventListener("contextmenu", (ev) => { if (p && ev.pointerType !== "mouse") ev.preventDefault(); });
+  };
   class DevicesCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-devices-card", title: "Devices", tabs: true, search: true, columns: 3, rows: 3 }; }
     static getConfigForm() {
@@ -3560,9 +3708,10 @@
         { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
+        { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
     getCardSize() { return 6; }
@@ -3587,6 +3736,8 @@
     }
     _deps() { if (!this._h) return []; const l = this._list(); return [...ids(l), ...l.flatMap((x) => [...(x.data || []).map((r) => r.entity), ...ids(x.media), ...(x.looks || []).map((k) => k.entity)]).filter(Boolean)]; }
     _extra() { return `${this._room || ""}|${this._q || ""}|${this._all ? 1 : 0}|${Math.floor(Date.now() / 60000)}`; }
+    // hold_action: a Home Assistant action for a tile held down: its own, or the card's for every tile
+    _holdOf(x) { const a = x?.hold_action ?? this._c.hold_action; return plain(a) && a.action && a.action !== "none" ? { entity: x.entity, ...a } : null; }
     _act(act, el) {
       if (act === "room") { this._room = el.dataset.room || ""; this._all = false; this._redraw(); }
       if (act === "all") { this._all = !this._all; this._redraw(); }
@@ -3656,7 +3807,8 @@
           return [].concat(k.state).map(String).includes(String(v));
         });
         if (look?.icon) icon = `<ha-icon icon="${esc(look.icon)}"></ha-icon>`;
-        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}">
+        const holds = this._holdOf(x) ? " holds" : "";
+        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}">
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}">${icon}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
@@ -3665,7 +3817,7 @@
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
         const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
-        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
+        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
@@ -3676,6 +3828,10 @@
       super();
       this.shadowRoot.addEventListener("input", (e) => { if (e.target.matches("input.q")) { this._q = e.target.value; this._redraw(); } });
       this.shadowRoot.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dev")) { e.preventDefault(); this._more(e.target.dataset.e); } });
+      onHold(this, (ev) => {
+        const tile = ev.composedPath().find((n) => n.classList?.contains("holds")), id = (tile?.dataset.e ? tile : tile?.querySelector("[data-e]"))?.dataset.e;
+        const a = id && this._holdOf(this._list().find((x) => x.entity === id));
+        return a && !(a.action === "toggle" && tile.classList.contains("hx-busy")) ? () => this._hassAction(a) : null; });
     }
   }
   DevicesCard.css = `
@@ -3696,6 +3852,7 @@
     .tog { display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
       background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); min-width:0; }
     .tog .bubble { width:42px; height:42px; --mdc-icon-size:21px; background:var(--halcyon-surface, rgba(127,127,127,.14)); }
+    .holds, .holds * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; } /* a long press is ours, not the phone's */
     .tx { display:flex; flex-direction:column; min-width:0; text-align:left; }
     .tx b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tx small { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -4047,7 +4204,7 @@
   const CTL_COLORS = { red: "temp", orange: "power", green: "air", blue: "sky", violet: "time", teal: "net", pink: "rain", purple: "wind", grey: "idle", gray: "idle" };
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
-    vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote"], remote: ["head", "now", "apps", "remote"],
+    vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote", "speakers"], remote: ["head", "now", "apps", "remote", "speakers"],
     temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"],
     cover: ["head", "hint", "actions", "tiles", "options"], valve: ["head", "hint", "actions", "tiles", "options"], lock: ["head", "hint", "actions", "tiles", "options"], device: ["head", "hint", "tiles", "options"] };
   const word = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -4216,12 +4373,12 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
         { type: "grid", name: "", schema: [{ name: "device", selector: { device: {} } },
-          { name: "entity", selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "cover", "valve", "lock", "switch", "input_boolean", "light", "select", "number", "sensor", "binary_sensor", "update", "camera"] } } }] },
+          { name: "entity", selector: { entity: { domain: ["climate", "water_heater", "humidifier", "fan", "media_player", "remote", "vacuum", "cover", "valve", "lock", "switch", "input_boolean", "light", "select", "number", "sensor", "binary_sensor", "update", "camera", "input_datetime"] } } }] },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "area", selector: { text: {} } }] },
         { name: "profile", default: "auto", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: "Find it by itself" }, { value: "none", label: "None" },
           ...Object.entries(PROFILES).map(([value, p]) => ({ value, label: p.name }))] } } },
@@ -4235,8 +4392,8 @@
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
-            .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+            .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
         ] },
         { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
           ROW("buttons", "Buttons", BLOCK.buttons, "Any action, with a name and an icon."), ROW("buttons_title", "Buttons heading", TXT, "Empty: Actions."),
@@ -4324,7 +4481,7 @@
       const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
       const kind = d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
       const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
-        media_player: ["card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
+        media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
         temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
         energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"] };
       const any = new Set(Object.values(BY).flat()), mine = new Set(BY[kind] || []);
@@ -4565,9 +4722,10 @@
       if (this._live.parentNode !== slot) slot.prepend(this._live);
     }
 
-    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
+    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
+        ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
       ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : [])]; }
     _extra() { return `${this._want?.v ?? ""}|${Math.floor(Date.now() / 5000)}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
     // a playing title's bar and times move each second in place; the card itself redraws every 5 s
@@ -4631,6 +4789,7 @@
         if (k === "head") { const st = el.dataset.st, own = st && st !== "on" && plain(this._c.head_states) ? this._c.head_states[st] : null;
           this._hassAction(own || (st === "on" && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action)); }
         else this._hassAction(this._c.buttons?.[+k.slice(1)]?.tap_action); }
+      else if (act === "fav") { const f = this._favs().find((x) => x.i === +el.dataset.i); if (f) this._play(f, this._favOn(f)); }
       // a page, from a pop-up: the pop-up closes first
       else if (act === "go") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); this._nav(el.dataset.path); }
       else if (act === "swap") { const host = this.getRootNode()?.host; if (host?.localName === "halcyon-popup") host.shadowRoot.querySelector("dialog")?.close(); popup(el.dataset.e, undefined, true); }
@@ -4674,10 +4833,13 @@
         <b${((v, n) => /\s/.test(v) && v.length > 8 && !Number.isFinite(parseFloat(v)) ? ' class="lng wrap"' : n > 7 || v.length > 5 ? ' class="lng"' : "")(String(t.value ?? ""), String(t.value ?? "").length + (t.unit ? String(t.unit).length : 0))}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
         <div class="art">${t.art || ""}</div><span>${t.foot ? esc(t.foot) : "&nbsp;"}</span></button>`).join("")}</div>` : "";
     }
-    _chips(title, items) {
-      return items.length ? `<div class="sec">${title === "" ? "" : `<small>${esc(title)}</small>`}<div class="chips">${items.map((x) =>
-        `<button class="${x.on ? "cur" : ""}" ${x.attrs} ${x.disabled ? "disabled" : ""}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.label)}</button>`).join("")}</div></div>` : "";
+    // even: equal columns instead of pills as wide as their words
+    _chips(title, items, even) {
+      return items.length ? `<div class="sec">${title === "" ? "" : `<small>${esc(title)}</small>`}<div class="chips${even ? " even" : ""}">${items.map((x) =>
+        `<button class="${x.on ? "cur" : ""}" ${x.attrs} ${x.disabled ? "disabled" : ""}${x.done ? ` aria-label="${esc(say("button.done", { name: x.label }))}"` : ""}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.label)}${x.done ? '<ha-icon class="did" icon="mdi:check-circle"></ha-icon>' : ""}</button>`).join("")}</div></div>` : "";
     }
+    // done: { entity, state } on a button, a room or a pick puts a check on it while that entity is in that state (on, unless you say)
+    _isDone(x) { const d = plain(x?.done) ? x.done : { entity: x?.done }, s = this._s(d.entity); return !!s && [].concat(d.state ?? "on").map(String).includes(s.state); }
     // a tile for any sensor, styled by what it measures
     _sensorTile(x) {
       const it = item(x), s = this._s(it.entity); if (!s) return null;
@@ -4725,13 +4887,8 @@
       const l = (this._c.buttons || []).map((b, i) => ({ b, i })).filter(({ b }) => (plain(b?.tap_action) || /^[a-z_]+\.[a-z0-9_]+$/.test(b?.action || "")) && this._when(b));
       return this._chips(this._c.buttons_title ?? "Actions", l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
         const what = b.tap_action?.perform_action || b.tap_action?.service || b.action || "";
-        return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit,
+        return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit, done: this._isDone(b),
           attrs: plain(b.tap_action) ? `data-act="hact" data-k="b${i}"` : this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
-    }
-    _when(b) {
-      const w = b?.when; if (w == null || w === "" || (Array.isArray(w) && !w.length)) return true;
-      const st = this._s(b.when_entity || b.entity || this._c.entity)?.state;
-      return [].concat(w).map(String).includes(String(st));
     }
     // a Home Assistant tap action, run here so it works in a pop-up too. An action with no target works on the card's entity;
     // confirmation: true (or { text }) asks first, as Home Assistant's own cards do
@@ -4750,6 +4907,8 @@
       if (a.action === "more-info") return e && this._more(e);
       if (a.action === "navigate" && a.navigation_path) return this._nav(a.navigation_path);
       if (a.action === "url" && a.url_path) return window.open(a.url_path, "_blank", "noopener");
+      // what Home Assistant's cards send for fire-dom-event, such as halcyon_popup for a pop-up of your own
+      if (a.action === "fire-dom-event") return this._fire("ll-custom", a);
     }
     // bars: [{ entity, name, min, max, warn_below, warn_above, format, unit }]: each reading as a bar from min to max (0 to 100 when not given)
     _barsBlock() {
@@ -4986,12 +5145,14 @@
       if (!this._c.sections?.length) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
         ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
+      // favourites go under what plays, or first among your own blocks on a device without a player
+      if (!this._c.sections?.length && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
       // title: the name as a heading, with an On / Off pill that switches it
       const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock() };
+        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="Camera"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
       const seen0 = new Set(this._seen);
       const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
       // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
@@ -5006,6 +5167,12 @@
       const out = `<div class="ctl${bg ? " pbg" : ""}"${bg ? ` style="--ph:${this._picLook().height || 480}px"` : ""}>${html.replace("\u0000more\u0000", () => this._moreBlock()).replace(/\u0000more\u0000/g, "")}</div>`;
       this._landed(P);
       return out;
+    }
+    // favorites: as on the Favourites card, each on this player unless it names its own (target)
+    _favOn(f) { return favIds(f.target).length ? favIds(f.target) : favIds(this._media()); }
+    _favBlock() {
+      const F = this._favs().filter((f) => this._favOn(f).length); if (!F.length) return "";
+      return `<div class="sec" style="--fs:88px"><small>${esc(this._text(this._c.favorites_title) || say("fav.title"))}</small>${this._favTiles(F, (f) => this._favOn(f))}</div>`;
     }
     // what the editor's "What it shows" lists as where each entity is
     _landed(P) {
@@ -5444,11 +5611,11 @@
         suction: this._chips("Suction", (a.fan_speed_list || []).map((f) => ({ label: SN(f), icon: icn(CTL_SUCTION, f, "mdi:fan"), on: a.fan_speed === f, attrs: this._svc("vacuum.set_fan_speed", { fan_speed: f }) }))),
         // rooms: one tap runs that room's script (or any entity that turns on)
         rooms: (() => { const l = (C.rooms || []).map((x) => (typeof x === "string" ? { script: x } : x)).filter((x) => this._s(x.script || x.entity)); return this._chips(C.rooms_title || "Clean one room",
-          l.map((x) => { const id = x.script || x.entity; return { label: x.name || this._name(id), icon: x.icon, on: this._s(id).state === "on", attrs: this._svc(`${id.split(".")[0] === "script" ? "script" : "homeassistant"}.turn_on`, {}, id) }; })); })(),
+          l.map((x) => { const id = x.script || x.entity; return { label: x.name || this._name(id), icon: x.icon, on: this._s(id).state === "on", done: this._isDone(x), attrs: this._svc(`${id.split(".")[0] === "script" ? "script" : "homeassistant"}.turn_on`, {}, id) }; }), true); })(),
         // pick rooms with helpers, then clean them in one run
         picks: (() => { const l = (C.picks || []).map(item).filter((x) => this._s(x.entity)); if (!l.length) return "";
           const on = l.filter((x) => this._s(x.entity).state === "on"), run = C.picks_run;
-          return this._chips(C.picks_title || "Rooms · tap to pick, then clean them together", l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", attrs: this._svc("input_boolean.toggle", {}, x.entity) })))
+          return this._chips(C.picks_title || "Rooms · tap to pick, then clean them together", l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", done: this._isDone(x), attrs: this._svc("input_boolean.toggle", {}, x.entity) })), true)
             + (run ? `<div class="acts one"><button class="pri" ${on.length ? this._svc("script.turn_on", {}, run) : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${on.length ? `Clean ${on.length} room${on.length > 1 ? "s" : ""}` : "Pick rooms to clean"}</button></div>` : ""); })(),
         water: water ? this._chips(mop ? "Mop water" : "Mop water (mop not attached)", (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
           icon: { low: "mdi:water-outline", medium: "mdi:water", high: "mdi:water-plus", ultrahigh: "mdi:waves" }[o] || "mdi:water", attrs: this._svc("select.select_option", { option: o }, C.water) }))) : "",
@@ -5527,6 +5694,8 @@
       return {
         head: this._head("mdi:television", on, "", pwr),
         now, apps,
+        // speakers: the ones to offer, or false for none
+        speakers: this._c.speakers === false ? "" : this._joinBlock(mId, this._c.speakers),
         remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="Touchpad: swipe to move, tap for OK. Arrow keys move too."><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>Swipe to move, tap for OK</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
             : `<div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
             <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>`}${kbRow}
@@ -5535,9 +5704,14 @@
       };
     }
   }
+  HalcyonCard.prototype._hassAction = AdaptiveCard.prototype._hassAction; // the Devices card runs a tile's hold_action with it
   AdaptiveCard.prototype._remoteBlocks = AdaptiveCard.prototype._media_playerBlocks;
   for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
+  for (const k of ["_favs", "_favTiles", "_img", "_on", "_play"]) AdaptiveCard.prototype[k] = FavoritesCard.prototype[k];
+  AdaptiveCard.options.push("favorites", "favorites_title");
   AdaptiveCard.css = `
+    ${JOIN_CSS}
+    ${FAV_CSS}
     .intro { display:flex; flex-direction:column; gap:14px; padding:18px; }
     .intro-h { display:flex; align-items:center; gap:12px; } .intro-h small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .intro-h b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .intro-ic { flex:none; width:46px; height:46px; border-radius:calc(14px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:26px;
@@ -5696,6 +5870,11 @@
     .chips { display:flex; flex-wrap:wrap; gap:8px; }
     .chips button { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 15px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .chips button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    /* a vacuum's rooms: equal columns, with the corners of the buttons under them */
+    .chips.even { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+    .chips.even button { justify-content:center; min-width:0; min-height:48px; padding:6px 10px; line-height:1.2; overflow-wrap:break-word; border-radius:calc(16px * var(--halcyon-round, 1)); }
+    .chips.even ha-icon { flex:none; }
+    .chips .did { flex:none; color:color-mix(in srgb, var(--halcyon-green, var(--success-color, #2e9e5b)) 70%, var(--halcyon-text, var(--primary-text-color))); } .chips .cur .did { color:inherit; }
     .acts { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; } .acts.four { grid-template-columns:1.5fr 1fr 1fr 1fr; } .acts[aria-disabled] { opacity:.4; pointer-events:none; }
     .acts button { display:flex; align-items:center; justify-content:center; gap:8px; height:52px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-size:14.5px; --mdc-icon-size:20px; }
     .ttl { display:flex; align-items:center; justify-content:space-between; gap:12px; } .ttl b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
@@ -6148,6 +6327,7 @@
   const BLOCK = {
     buttons: LIST([["name", "Name", TXT], ["icon", "Icon", IC], ["tap_action", "What it does", { ui_action: { actions: ["perform-action", "toggle", "more-info", "navigate", "url"] } }],
       ["when", "Only while it is", { text: { multiple: true } }, "Such as cleaning, or docked and idle. Empty: always."], ["when_entity", "Check this device", ENT(), "Empty: the card's entity."],
+      ["done", "Done mark", { object: { fields: { entity: { label: "Device or reading", selector: ENT() }, state: { label: "While it is", selector: TXT } } } }],
       ["action", "Or an action by name", TXT, "The older way, such as pi_hole.disable, with Data below."], ["entity", "Device or reading", ENT()], ["data", "Data", OBJ]], "name", "action"),
     bars: LIST([["entity", "Reading", ENT(), true], ["name", "Name", TXT], ["min", "Lowest", NUM], ["max", "Highest", NUM], ["warn_below", "Warn below", NUM], ["warn_above", "Warn above", NUM],
       ["color", "Colour", TXT], ["unit", "Unit", TXT]], "name", "entity"),
@@ -6169,9 +6349,13 @@
     locale: ["Language", TXT, "For days and times, for example en-GB. Empty: your profile's language."],
     play: ["Play action", GROUP("mdi:play-circle-outline", [["action", "Action", TXT, "Such as script.play_title. Its data can use {title}, {season} and {episode}."], ["data", "Data", OBJ],
       ["busy", "Words while it starts", TXT], ["busy_seconds", "For how many seconds", NUM]])],
+    favorites: ["Favourites", LIST([["name", "Name", TXT], ["media_content_id", "Link or ID", TXT], ["media_content_type", "What the link is", { select: { mode: "dropdown", custom_value: true, options: FAV_TYPES } }],
+      ["image", "Picture", TXT, "A link to a picture."], ["icon", "Icon when there's no picture", IC], ["target", "Always play on", PLAYERS]], "name"), "What to play with one tap, on this player unless you pick another."],
+    favorites_title: ["Favourites heading", TXT, "Empty: Favourites."],
     now_apps: ["Apps", LIST([["id", "App id", TXT, true], ["name", "Name", TXT], ["icon", "Icon", IC], ["logo", "Link to its logo", TXT], ["color", "Colour", TXT]], "name", "id"), "A name and a logo for each app on the TV."],
     phone_head: ["Page header on a phone", BOOL, "On a phone, where the top bar is hidden, the card starts with the page's title and buttons."],
     bell: ["Bell opens", TXT, "A page address, for example /config/repairs."],
+    phone_media: ["Short list of what plays on a phone", BOOL, "On a phone, a row for each player that plays, instead of the large player. A tap opens that player."],
     phone_now: ["Phone summary", GROUP("mdi:cellphone-text", [["inside", "Inside temperature", ENT("sensor")], ["humidity", "Inside humidity", ENT("sensor")],
       ["inside_name", "Room name", TXT, "Shown when there is no humidity."],
       ["running", "Devices that count as running", LIST([["entity", "Device", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC]], "name", "entity")],
@@ -6179,6 +6363,7 @@
       ["offline", "A row when off or offline", LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
       ["comfort", "Colder or warmer than you like", { object: { fields: { climate: { label: "Thermostat", selector: ENT("climate") }, margin: { label: "By at least", selector: NUM } } } }]])],
     colors: ["A colour for each kind", BOOL, "On: a tile that is on takes its kind's colour. Off: every tile takes the theme's accent.", true],
+    speakers: ["Speakers to group with", { entity: { multiple: true, filter: { domain: "media_player" } } }, "Empty: every speaker of the same integration that can play in step."],
     area: ["Room name", TXT, "Shown with the reading. Empty: the device's room."],
     humidity: ["Humidity", { entity: { domain: "sensor" } }],
     top: ["Devices listed", { number: { min: 1, max: 12, mode: "box" } }, "How many of the biggest users are listed. Empty: 4."],

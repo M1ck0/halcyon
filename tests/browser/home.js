@@ -24,6 +24,9 @@ const states = () => Object.fromEntries([
   entity("climate.office", "off", { ...CLIMATE, supported_features: 1 }), // an older one that can't just turn on
   entity("media_player.speaker", "playing", { ...PLAYER, media_title: "Song", media_artist: "Band" }),
   entity("media_player.kitchen", "idle", PLAYER),
+  entity("media_player.bath", "playing", { ...PLAYER, supported_features: PLAYER.supported_features | 524288, media_title: "Song", group_members: ["media_player.bath", "media_player.attic"] }),
+  entity("media_player.attic", "playing", { ...PLAYER, supported_features: PLAYER.supported_features | 524288, media_title: "Song", group_members: ["media_player.bath", "media_player.attic"] }),
+  entity("media_player.patio", "idle", { ...PLAYER, supported_features: PLAYER.supported_features | 524288, group_members: [] }),
   entity("media_player.tv", "off", { device_class: "tv", supported_features: 152511 }),
   entity("media_player.lg", "on", { device_class: "tv", supported_features: 2048, source_list: ["Films", "Music"], source: "Films" }),
   entity("remote.tv", "on", { supported_features: 4, activity_list: ["Films", "Music"], current_activity: "Films" }),
