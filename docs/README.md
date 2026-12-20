@@ -20,7 +20,11 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
+| Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
+| Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
+| Do something else when I hold a tile | [Hold a tile](cards/devices.md#hold-a-tile) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
+| Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |

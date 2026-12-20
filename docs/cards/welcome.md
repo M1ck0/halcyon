@@ -57,6 +57,8 @@ With `player: true` the card turns into the player while one of the players in `
 
 A phone has no room for the panel on the right. With `phone_media: true` it shows a row for each player that plays, and a tap opens that player. The large player stays on tablets and computers:
 
+<img src="../screenshots/welcome-phone-media.webp" width="360" alt="The Welcome card on a phone: the greeting, and under it a film on the living room TV and a playlist on the kitchen speaker">
+
 ```yaml
 type: custom:halcyon-welcome-card
 media: [media_player.living_room_tv, media_player.kitchen]

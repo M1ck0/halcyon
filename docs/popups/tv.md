@@ -52,6 +52,8 @@ Each part works with whatever Home Assistant knows about your TV:
 
 A speaker that can play in step with others, such as a Sonos, lists them at the end of its pop-up, under **Play together**. The ones in its group have a check. Tap a speaker to add it, tap it again to take it out. A TV or a speaker that can't be grouped doesn't have the list.
 
+<img src="../screenshots/popup-speakers-dark.webp" width="320" alt="The kitchen speaker's pop-up with what plays and, under Play together, the living room checked and two speakers to add">
+
 To offer only some speakers, or none:
 
 ```yaml

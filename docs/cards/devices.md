@@ -137,6 +137,8 @@ popups:
 
 `hold_action` runs when you hold a tile for half a second, while a tap keeps opening the device's pop-up. It takes the same actions as Home Assistant's own cards. Here a hold on the coffee machine asks when it should turn on:
 
+<img src="../screenshots/devices-hold.webp" width="560" alt="Left: a Devices card with the coffee machine. Right: after a hold on its tile, a pop-up asks when to turn it on, at 6:30 or 7:30">
+
 ```yaml
 type: custom:halcyon-devices-card
 entities:
