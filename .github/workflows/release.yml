@@ -50,7 +50,9 @@ jobs:
           awk -v s="$SECTION" '
             /^## / { if (on) exit; on = (index($0, "## " s " ") == 1 || $0 == "## " s) ; next }
             on
-          ' CHANGELOG.md > "${RUNNER_TEMP}/notes.md"
+          ' CHANGELOG.md |
+            # links to files in the repository, such as docs/cards/media.md, don't work on a release page: point them at this tag
+            sed -E "s@\]\(([^):#/][^):]*)\)@](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/\1)@g" > "${RUNNER_TEMP}/notes.md"
           if ! grep -q '[^[:space:]]' "${RUNNER_TEMP}/notes.md"; then
             echo "::error::CHANGELOG.md has no notes under \"## $SECTION\""; exit 1
           fi
