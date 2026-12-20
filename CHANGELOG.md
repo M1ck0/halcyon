@@ -45,6 +45,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Changed
 
+- **Vacuum pop-up:** the rooms, to clean one or to pick several, are now an even grid with the same corners as the buttons around them, instead of pills of different widths.
 - **Less work for wall tablets and old phones.** Cards off the screen no longer redraw each time a device changes; they catch up just before you scroll to them. The weather video loads and plays only while its card is near the screen, and isn't downloaded at all with "reduce motion" on.
 
 ## 1.7.0 (2026-12-19)
