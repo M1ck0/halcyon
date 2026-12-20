@@ -28,6 +28,7 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 
 - [Set up a TV](docs/devices/tv.md)
 - [Common problems](docs/help/README.md) and [questions people ask](docs/help/faq.md)
+- [Performance](docs/reference/performance.md): load times and cost on low-end phones and tablets, and what makes a slow screen faster
 - [Report a problem](docs/help/report-a-problem.md)
 - [Build your own card](docs/reference/build-a-card.md) and [your own theme](docs/themes/your-own-theme.md)
 - [Contributing](CONTRIBUTING.md)
