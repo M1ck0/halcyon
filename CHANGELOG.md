@@ -14,6 +14,9 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Works on Home Assistant 2026.6 and newer,** where it used to ask for 2026.12. On releases before 2026.12 its scripts now wait until Home Assistant is ready for them, which prevents "Timeout waiting for strategy element" on some page loads.
 
+- **Ready-made dashboards:** a label named `halcyon-hide` on an entity, a device or an area leaves it out. `rooms` sets which devices come first in a room and adds your own cards after it. Garage doors and gates now show on the Security card, and CO2 and radon beside temperature and humidity. See [Dashboard options](docs/dashboards/dashboard-options.md#change-one-room).
+- **Devices card:** `hide` leaves devices out of the list it finds by itself.
+
 - **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
 
 ### Fixed
@@ -22,6 +25,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
+
+- **Ready-made dashboards:** devices under **Leave out** no longer show in the Devices block.
 - **Page card:** tapping a device in a card under `more:`, or in the main card or side panel, no longer throws "this._more is not a function" in the browser console. The page card also stops acting on taps that belong to the cards inside it, so a scene, script or button among them runs once instead of twice, and a link opens one tab.
 - **Adaptive card and vacuum pop-up:** the browser console no longer says the card doesn't know `picks` or the other vacuum options (`parts`, `water`, `mop`, `room`, `duration`, `suction_names`, `picks_title`, `picks_run`) and `auto`. They always worked; only the warning was wrong.
 - **Docs:** `picks_title` on the vacuum pop-up, and `secondary` for a line under one button on the Modes card, are now documented.
