@@ -247,6 +247,9 @@
     "mode.auto": "Auto",
     "mode.dry": "Dry",
     "mode.fan_only": "Fan",
+    // Speakers that play together, on the Media card and in a player's pop-up
+    "group.title": "Play together",
+    "group.in": "In this group",
     // Favourites card
     "fav.title": "Favourites",
     "fav.play_on": "Play on",
@@ -982,9 +985,43 @@
       else if (act === "nav") this._nav(path);
       else if (act === "url") { if (/^https?:\/\//.test(el.dataset.url || "")) window.open(el.dataset.url, "_blank", "noopener"); }
       else if (act === "call") this._call(svc, { entity_id: e, ...(data ? JSON.parse(data) : {}) });
+      else if (act === "join") this._join(el.dataset.p, e);
       else this._act?.(act, el);
     }
     _change() {}
+    // Speakers that play in step with a player (feature 524288): the ones in list, or every other one of the same integration,
+    // since a speaker can't join one of another make
+    _mates(id, list) {
+      const can = (x) => !!((this._s(x)?.attributes.supported_features || 0) & 524288); if (!can(id)) return [];
+      const own = favIds(list), reg = this._h.entities || {}, now = this._s(id).attributes.group_members || [];
+      return (own.length ? own : this._pick(["media_player"]).filter((x) => reg[x]?.platform === reg[id]?.platform))
+        .filter((x) => x !== id && can(x) && (this._s(x).state !== "unavailable" || now.includes(x)));
+    }
+    // the others in its group; a tap counts at once, until the speakers say so themselves (or 10 s pass)
+    _group(id) {
+      const real = (this._s(id)?.attributes.group_members || []).filter((x) => x !== id), g = new Set(real);
+      for (const [x, w] of this._joining || []) { if (real.includes(x) === w.on || Date.now() > w.until) this._joining.delete(x); else if (w.on) g.add(x); else g.delete(x); }
+      return g;
+    }
+    // Joining goes through the group's leader (the first of group_members) with everyone who stays, as some speakers make
+    // a new group of exactly the ones they are given
+    _join(id, x) {
+      const g = this._group(id), on = !g.has(x), first = this._s(id)?.attributes.group_members?.[0], lead = g.has(first) ? first : id;
+      (this._joining ||= new Map()).set(x, { on, until: Date.now() + 10000 });
+      this._fire("haptic", "light");
+      const p = on ? this._call("media_player.join", { entity_id: lead, group_members: [id, ...g, x].filter((y) => y !== lead) }) : this._call("media_player.unjoin", { entity_id: x });
+      p?.catch?.(() => { this._joining.delete(x); this._redraw(); });
+      clearTimeout(this._joinT); this._joinT = setTimeout(() => this._redraw(), 10100);
+      this._redraw();
+    }
+    _joinBlock(id, list) {
+      const l = this._mates(id, list); if (!l.length) return "";
+      const g = this._group(id);
+      return `<div class="joins"><small>${say("group.title")}</small><div>${l.map((x) => { const s = this._s(x), on = g.has(x), t = s.attributes.media_title;
+        const line = on ? say("group.in") : s.state === "playing" ? (t ? say("playing_name", { name: t }) : say("playing")) : s.state === "paused" ? say("paused") : ["off", "standby"].includes(s.state) ? say("off") : say("fav.free");
+        return `<button class="${on ? "on" : ""}" data-act="join" data-p="${esc(id)}" data-e="${esc(x)}" role="checkbox" aria-checked="${on}"><ha-state-icon data-e="${esc(x)}"></ha-state-icon>
+          <span><b>${esc(this._name(x))}</b><small>${esc(line)}</small></span><ha-icon icon="${on ? "mdi:check-circle" : "mdi:plus-circle-outline"}"></ha-icon></button>`; }).join("")}</div></div>`;
+    }
     _icon(id, cls = "") { return `<ha-state-icon class="${cls}" data-e="${esc(id)}"></ha-state-icon>`; }
     _pick(domains, test = () => true) {
       const h = this._h;
@@ -1947,18 +1984,31 @@
     return {};
   };
 
+  const JOIN_CSS = `
+    .joins > small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); margin:0 0 8px 2px; }
+    .joins > div { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap:8px; }
+    .joins button { display:flex; align-items:center; gap:12px; min-width:0; min-height:52px; padding:8px 14px; box-sizing:border-box; --mdc-icon-size:21px;
+      border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .joins button span { flex:1; min-width:0; display:flex; flex-direction:column; } .joins b, .joins span small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .joins b { font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .joins span small { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .joins button > :is(ha-icon, ha-state-icon) { flex:none; } .joins button:not(.on) > ha-icon { opacity:.6; }
+    .joins .on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .joins .on span small { color:inherit; opacity:.85; }
+    .joins button:active { transform:scale(.98); }`;
   class MediaCard extends HalcyonCard {
     static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []; }
     static getStubConfig(hass) { return { type: "custom:halcyon-media-card", entity: stub(hass, ["media_player"], (s) => s.state === "playing")[0] || stub(hass, ["media_player"])[0] }; }
     static getConfigForm() {
-      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Player", name: "Name" })[s.name] };
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } },
+        { name: "group", selector: { boolean: {} } }, { name: "speakers", selector: { entity: { multiple: true, filter: { domain: "media_player", supported_features: [524288] } } } }],
+        computeLabel: (s) => ({ entity: "Player", name: "Name", group: "Group speakers", speakers: "Speakers to group with" })[s.name],
+        computeHelper: (s) => ({ group: "A button under the player for each speaker that can play in step with it.", speakers: "Empty: every speaker of the same integration." })[s.name] };
     }
     static options = ["detail", "recent", "attribute", "play", "actions", "kinds", "now", "now_app", "lookup", "subtitle", "status_on", "status_off", "play_where", "icon", "locale"]; // options it reads that its editor doesn't show
     _check(c) { if (!c.entity && !c.recent) throw new Error("Pick a media player"); }
-    getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : { columns: 12, rows: 3, min_columns: 6, min_rows: 3 }; }
+    _grouping() { return !this._c?.detail && this._c?.group !== false && (this._c?.group === true || favIds(this._c?.speakers).length > 0); }
+    getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : this._grouping() ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 3, min_columns: 6, min_rows: 3 }; }
     getCardSize() { return this._c?.detail ? 12 : 3; }
-    _deps() { return [this._c.entity, this._c.recent, this._c.now].filter(Boolean); }
+    _deps() { return [this._c.entity, this._c.recent, this._c.now, ...(this._grouping() ? this._mates(this._c.entity, this._c.speakers) : [])].filter(Boolean); }
     _extra() { return `${this._flt || ""}|${this._pick ?? ""}|${this._sure || ""}|${this._note || ""}|${this._busyOn() ? this._busy.k : ""}|${Math.floor(Date.now() / 60000)}`; }
     // a short line at the bottom of the page after a tap (an action's toast:, play's toast: and toast_off:), gone after 3 seconds
     _toast(t) { if (!t) return; this._note = t; this._redraw(); clearTimeout(this._noteT); this._noteT = setTimeout(() => { this._note = ""; this._redraw(); }, 3200); }
@@ -2091,10 +2141,12 @@
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
           <div class="row">${off ? b("turn_on", "mdi:power", say("turn_on"), "main") : `${b("media_previous_track", "mdi:skip-previous", say("previous"))}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? say("pause") : say("play"), "main")}${b("media_next_track", "mdi:skip-next", say("next"))}
-            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>`;
+            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
     }
   }
   MediaCard.css = `
+    ${JOIN_CSS}
+    ha-card > .joins { padding:14px 16px 16px; } ha-card:has(> .joins) { display:flex; flex-direction:column; } .wrap:has(+ .joins) { height:auto; flex:1 0 auto; }
     .mpg { display:flex; flex-direction:column; gap:20px; padding:calc(22px * var(--halcyon-pad, 1)); }
     ha-card:has(.mpg .toast) { overflow:clip; } /* clips the corners without stopping the toast from staying in view */
     .mpg .hd { display:flex; align-items:center; gap:14px; } .mpg .hd > div { flex:1; display:flex; flex-direction:column; min-width:0; } .mpg .hd b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.15; letter-spacing:-.01em; margin-top:1px; }
@@ -3992,7 +4044,7 @@
   const CTL_COLORS = { red: "temp", orange: "power", green: "air", blue: "sky", violet: "time", teal: "net", pink: "rain", purple: "wind", grey: "idle", gray: "idle" };
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
-    vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote"], remote: ["head", "now", "apps", "remote"],
+    vacuum: ["head", "hint", "actions", "tiles", "suction", "options"], media_player: ["head", "now", "apps", "remote", "speakers"], remote: ["head", "now", "apps", "remote", "speakers"],
     temperature: ["head", "scale", "hint", "tiles", "chart", "control"], energy: ["head", "use", "hint", "usage", "tiles", "control"],
     cover: ["head", "hint", "actions", "tiles", "options"], valve: ["head", "hint", "actions", "tiles", "options"], lock: ["head", "hint", "actions", "tiles", "options"], device: ["head", "hint", "tiles", "options"] };
   const word = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -4161,7 +4213,7 @@
         { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
       ] };
     }
-    static options = ["camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+    static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-adaptive-card", entity: stub(hass, ["climate"])[0] || stub(hass, ["fan", "humidifier", "media_player", "vacuum"])[0] }; }
     static getConfigForm(c, h) {
       return { schema: [
@@ -4180,8 +4232,8 @@
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
-            .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+            .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
         ] },
         { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
           ROW("buttons", "Buttons", BLOCK.buttons, "Any action, with a name and an icon."), ROW("buttons_title", "Buttons heading", TXT, "Empty: Actions."),
@@ -4269,7 +4321,7 @@
       const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
       const kind = d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
       const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
-        media_player: ["card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
+        media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
         temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
         energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"] };
       const any = new Set(Object.values(BY).flat()), mine = new Set(BY[kind] || []);
@@ -4495,7 +4547,7 @@
       if (this._live.parentNode !== slot) slot.prepend(this._live);
     }
 
-    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
+    _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows),
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
@@ -5455,6 +5507,8 @@
       return {
         head: this._head("mdi:television", on, "", pwr),
         now, apps,
+        // speakers: the ones to offer, or false for none
+        speakers: this._c.speakers === false ? "" : this._joinBlock(mId, this._c.speakers),
         remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="Touchpad: swipe to move, tap for OK. Arrow keys move too."><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>Swipe to move, tap for OK</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
             : `<div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
             <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>`}${kbRow}
@@ -5466,6 +5520,7 @@
   AdaptiveCard.prototype._remoteBlocks = AdaptiveCard.prototype._media_playerBlocks;
   for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
   AdaptiveCard.css = `
+    ${JOIN_CSS}
     .intro { display:flex; flex-direction:column; gap:14px; padding:18px; }
     .intro-h { display:flex; align-items:center; gap:12px; } .intro-h small { display:block; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .intro-h b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .intro-ic { flex:none; width:46px; height:46px; border-radius:calc(14px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:26px;
@@ -6114,6 +6169,7 @@
       ["offline", "A row when off or offline", LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT]], "name", "entity")],
       ["comfort", "Colder or warmer than you like", { object: { fields: { climate: { label: "Thermostat", selector: ENT("climate") }, margin: { label: "By at least", selector: NUM } } } }]])],
     colors: ["A colour for each kind", BOOL, "On: a tile that is on takes its kind's colour. Off: every tile takes the theme's accent.", true],
+    speakers: ["Speakers to group with", { entity: { multiple: true, filter: { domain: "media_player" } } }, "Empty: every speaker of the same integration that can play in step."],
     area: ["Room name", TXT, "Shown with the reading. Empty: the device's room."],
     humidity: ["Humidity", { entity: { domain: "sensor" } }],
     top: ["Devices listed", { number: { min: 1, max: 12, mode: "box" } }, "How many of the biggest users are listed. Empty: 4."],

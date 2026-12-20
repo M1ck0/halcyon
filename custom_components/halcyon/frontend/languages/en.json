@@ -206,6 +206,8 @@
   "mode.auto": "Auto",
   "mode.dry": "Dry",
   "mode.fan_only": "Fan",
+  "group.title": "Play together",
+  "group.in": "In this group",
   "fav.title": "Favourites",
   "fav.play_on": "Play on",
   "fav.play_name_on": "Play {name} on",

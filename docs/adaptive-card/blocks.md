@@ -43,6 +43,7 @@ Leave out `sections` to get the usual blocks for that kind of device, with alert
 | `actions` | Open, stop and close, or lock and unlock | covers, valves, locks |
 | `options` | Your `rows`, or the device's own dropdowns, numbers and switches | all |
 | `now`, `apps`, `remote` | What's playing, app buttons, and the remote | TVs and players |
+| `speakers` | The speakers that can play in step with this one. See [Group speakers](../popups/tv.md#group-speakers) | players that can be grouped |
 | `alert` | The device's alert entities and your `alerts`: a line for each one that holds now | all |
 | `status` | The device's on/off sensors as chips (`status_title` names the row) | all |
 | `profile` | The picture for a kind of device it knows, such as the air flow of a ventilation unit | all |

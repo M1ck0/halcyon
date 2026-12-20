@@ -124,6 +124,21 @@ test("Media card: the volume", () => {
   vol.value = 25; vol.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
   called(["media_player.volume_set", on("media_player.speaker", { volume_level: 0.25 })]);
 });
+// speakers: Bath leads a group with Attic, Patio is on its own
+const joins = (el) => [...el.shadowRoot.querySelectorAll("[data-act=join]")].map((b) => `${b.dataset.e.split(".")[1]} ${b.getAttribute("aria-checked")}`).join(", ");
+const mate = (id) => `[data-act=join][data-e="media_player.${id}"]`, GROUP = { entity: "media_player.bath", group: true };
+test("Media card: group lists the other speakers that can join", () => { const got = joins(card("media", GROUP)); if (got !== "attic true, patio false") fail(got); });
+test("Media card: no speakers without group, or for a player that can't join", () => {
+  const got = [joins(card("media", { entity: "media_player.bath" })), joins(card("media", { entity: "media_player.speaker", group: true }))].join(""); if (got) fail(got); });
+test("Media card: speakers limits the list", () => { const got = joins(card("media", { entity: "media_player.bath", speakers: ["media_player.patio", "media_player.speaker"] })); if (got !== "patio false") fail(got); });
+test("Media card: a speaker joins, and the others stay", () => { tap(card("media", GROUP), mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Media card: a speaker leaves", () => { const el = card("media", GROUP); tap(el, mate("attic")); called(["media_player.unjoin", on("media_player.attic")]); if (joins(el) !== "attic false, patio false") fail(joins(el)); });
+test("Media card: joining from a speaker that follows goes to the leader", () => { tap(card("media", { entity: "media_player.attic", group: true }), mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Media card: a first speaker joins a player on its own", () => { tap(card("media", { entity: "media_player.patio", group: true }), mate("bath")); called(["media_player.join", on("media_player.patio", { group_members: ["media_player.bath"] })]); });
+test("Media card: a refused join goes back", async () => { const el = card("media", GROUP); el.hass.callService = () => Promise.reject(new Error("no")); tap(el, mate("patio")); const at = joins(el); await wait(20);
+  if (at !== "attic true, patio true" || joins(el) !== "attic true, patio false") fail(`${at}, then ${joins(el)}`); });
+test("Pop-up: a player's speakers", async () => { const c = (await popup("media_player.bath")).shadowRoot.querySelector("halcyon-control-card"); tap(c, mate("patio")); called(["media_player.join", on("media_player.bath", { group_members: ["media_player.attic", "media_player.patio"] })]); });
+test("Adaptive card: speakers: false leaves them out", () => { const got = joins(card("adaptive", { entity: "media_player.bath", speakers: false })); if (got) fail(got); });
 test("Modes card: a scene", () => { tap(card("modes", { entities: ["scene.movie"] }), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Modes card: a dropdown's option", () => { tap(card("modes", { entity: "input_select.mode" }), '[data-o="Night"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]); });
 for (const [what, item, shows] of [
@@ -204,7 +219,7 @@ const SWEEP = {
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
-    "media_player.speaker", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
+    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
 };
 // the rest of a tap's rules: calls is what it did, and the answer is a list of what's wrong with that
 const check = (label) => {
