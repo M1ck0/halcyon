@@ -42,7 +42,7 @@ Your devices, automations and dashboards keep working. Halcyon styles Home Assis
 
 ## Will it slow down a big home?
 
-Halcyon is built to keep the cost low. It loads as three small scripts and a style sheet that your browser keeps until they change, and each card redraws only when one of its own devices changes, not on every change in the house. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles.
+Halcyon is built to keep the cost low. It loads as four scripts and a style sheet, about 260 KB compressed in all. Most of that is the file with the cards. Your browser keeps them until they change. Each card redraws only when one of its own devices changes, not on every change in the house, and a card that is off the screen waits until you scroll near it. The weather videos load and play only while their card is near the screen, and not at all with "reduce motion" on. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles.
 
 ## There's no card for my device. What now?
 
