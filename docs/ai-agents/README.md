@@ -144,7 +144,7 @@ buttons:
 updates: true
 ```
 
-What you can build from: tiles (`art: ring`, `battery`, `thermo`, `bars` or `icon`; `color: red`, `orange`, `green`, `blue`, `violet`, `teal`, `pink`, `purple`, `grey` or any CSS colour), rows of buttons, your own `buttons` with any Home Assistant action, `bars`, `alerts`, `links`, ranked `lists`, `groups` of boxes, `updates`, your own picture with live readings pinned on it (`picture`, `pins`), and a round top button with your own actions (`head_action`, `head_states`). [The Adaptive card](../adaptive-card/README.md) covers each, with examples, and [All options](../adaptive-card/options.md) lists them all.
+What you can build from: tiles (`art: ring`, `battery`, `thermo`, `bars` or `icon`; `color: red`, `orange`, `green`, `blue`, `violet`, `teal`, `pink`, `purple`, `grey` or any CSS colour), rows of buttons, your own `buttons` with any Home Assistant action, `bars`, `alerts`, `links`, ranked `lists`, `groups` of boxes, `updates`, your own picture with live readings pinned on it (`picture`, `pins`), and a round top button with your own actions (`head_action`, `head_states`, and `head_actions` when it depends on another entity). [The Adaptive card](../adaptive-card/README.md) covers each, with examples, and [All options](../adaptive-card/options.md) lists them all.
 
 Put an Adaptive card on the right of a big card with the Page card (`side`), or open it as a pop-up from any card (see [The Halcyon pop-up](../popups/README.md)).
 

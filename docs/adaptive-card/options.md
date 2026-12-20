@@ -23,6 +23,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `head_icon` | icon (`mdi:...`) | Its icon |
 | `head_icon_on` | icon (`mdi:...`) | Its icon while on |
 | `head_states` | YAML object | Per state: `{ <state>: { action..., icon, name } }`, ahead of the two above |
+| `head_actions` | YAML list | By condition: `{ entity, state, not_state, action..., icon, name }`. The first one that holds is used, ahead of all of the above. See [Another entity first](buttons-and-actions.md#another-entity-first) |
 | `head_name` | text | What a screen reader calls it |
 | `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device. Or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor. A block can be `{ part: buttons, visibility: [...] }`, to show it only while [its conditions](../cards/shared-options.md#show-an-item-only-sometimes) hold |
 | `buttons` | list | `{ name, icon, tap_action, when, when_entity, visibility }`; older `action` + `data` still work |

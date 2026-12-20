@@ -20,6 +20,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Adaptive card:** style your picture without CSS. `picture_style` (`inline`, `banner`, `background`, `framed`, `arch` or `round`) sets how it sits, and `picture_focus`, `picture_dim`, `picture_fade` and `picture_height` change what stays in view, how dark it is, whether it fades into the card and how tall it is. The visual editor has them under **Picture**, and the Sauna example no longer needs CSS for its photo.
 
+- **Adaptive card:** the top button can depend on another entity. `head_actions` is a list of actions, each with an optional `entity` and `state` or `not_state`, and the first one that holds is used, ahead of `head_states`, `head_action_on` and `head_action`. One button can turn a printer's power on while its plug is off, then pause and resume the print. See [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first).
+
 - **Adaptive card and vacuum pop-up:** `done` puts a check on a button, or on a vacuum's room, such as one that was cleaned today. See [A check for what's done](docs/adaptive-card/buttons-and-actions.md#a-check-for-whats-done).
 
 - **Pop-up for updates:** an update now shows the version you have and the new one, its summary and release notes, and has **Install** and **Skip** buttons, so you no longer need Home Assistant's own dialog. Where the update can make a backup, a **Back up first** switch sits above Install; while it installs, a bar shows how far along it is. A skipped update says so and has **Show again**.

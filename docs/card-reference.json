@@ -187,6 +187,12 @@
      "group": "Top button",
      "kind": "object"
     },
+    "head_actions": {
+     "label": "By condition",
+     "help": "A list. The first one whose entity is in its state is used, ahead of the others here, such as power on while a switch is off. In YAML.",
+     "group": "Top button",
+     "kind": "object"
+    },
     "head_name": {
      "label": "Name",
      "help": "Read out by screen readers. Empty: Start, or Pause while on.",

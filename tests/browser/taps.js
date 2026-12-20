@@ -264,6 +264,72 @@ test("Visibility: an Adaptive card button runs its own action when one before it
     { name: "Shown", tap_action: RUN }] });
   tap(el, "[data-act=hact]"); called(ran);
 });
+// ---------- The Adaptive card's top button: head_actions, the first one that holds, ahead of head_states, head_action_on and head_action
+const runs = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } }), pressed = (id) => ["button.press", on(id)];
+const POWER = { entity: "switch.kettle", state: "off", action: "perform-action", perform_action: "switch.turn_on", target: { entity_id: "switch.kettle" }, icon: "mdi:power", name: "Power on" };
+const VACUUM = { entity: "vacuum.upstairs", head_states: { cleaning: { ...runs("button.pause"), icon: "mdi:pause", name: "Pause" }, paused: { ...runs("button.resume"), icon: "mdi:play", name: "Resume" } }, head_action: runs("button.start"), head_name: "Start it" };
+const HEAD = "[data-act=hact][data-k=head]";
+// the top button's name and icon, then what a tap on it calls
+const top = (el, name, icon, ...calls) => {
+  const b = find(el, HEAD), got = [b.getAttribute("aria-label"), b.querySelector("ha-icon").getAttribute("icon")];
+  if (!same(got, [name, icon])) fail(`shows ${show(got)}, expected ${show([name, icon])}`);
+  b.click(); called(...calls);
+};
+test("Top button: head_actions turns the power on first, then head_states pauses and resumes", () => {
+  const config = { ...VACUUM, head_actions: [POWER] }, power = ["switch.turn_on", on("switch.kettle")];
+  top(card("adaptive", config), "Power on", "mdi:power", power);
+  top(card("adaptive", config, { "vacuum.upstairs": "paused" }), "Power on", "mdi:power", power);
+  top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+  top(card("adaptive", config, { "switch.kettle": "on", "vacuum.upstairs": "paused" }), "Resume", "mdi:play", pressed("button.resume"));
+});
+test("Top button: head_actions turns the power on while the card's own entity is unavailable", () => {
+  for (const entity of ["vacuum.upstairs", "sensor.temperature"]) top(card("adaptive", { ...VACUUM, entity, head_actions: [POWER] }, { [entity]: "unavailable" }), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+});
+test("Top button: head_actions redraws when the other entity changes", () => {
+  const el = card("adaptive", { ...VACUUM, head_actions: [POWER] }), hass = ha.hass;
+  if (find(el, HEAD).getAttribute("aria-label") !== "Power on") fail("it doesn't start with Power on");
+  hass.states = { ...hass.states, "switch.kettle": { ...hass.states["switch.kettle"], state: "on" } };
+  el.hass = { ...hass };
+  top(el, "Pause", "mdi:pause", pressed("button.pause"));
+});
+test("Top button: a tap runs the head action it shows, also when the state has changed since", () => {
+  const el = card("adaptive", { ...VACUUM, head_actions: [POWER] }), b = find(el, HEAD);
+  el._h.states["switch.kettle"] = { ...el._h.states["switch.kettle"], state: "on" }; // not drawn yet
+  b.click(); called(["switch.turn_on", on("switch.kettle")]);
+});
+test("Top button: the first of the head_actions that holds wins", () => {
+  const list = [{ ...POWER, state: "on" }, { ...runs("button.second"), name: "Second", icon: "mdi:numeric-2" }, { ...runs("button.third"), name: "Third" }];
+  top(card("adaptive", { ...VACUUM, head_actions: list }), "Second", "mdi:numeric-2", pressed("button.second"));
+});
+test("Top button: head_actions with a list of states, on the card's own entity", () => {
+  const config = { ...VACUUM, head_actions: [{ state: ["cleaning", "returning"], ...runs("button.stop"), name: "Stop", icon: "mdi:stop" }] };
+  top(card("adaptive", config), "Stop", "mdi:stop", pressed("button.stop"));
+  top(card("adaptive", config, { "vacuum.upstairs": "returning" }), "Stop", "mdi:stop", pressed("button.stop"));
+  top(card("adaptive", config, { "vacuum.upstairs": "paused" }), "Resume", "mdi:play", pressed("button.resume"));
+});
+test("Top button: head_actions with not_state, one state or a list", () => {
+  for (const not_state of ["on", ["on", "unavailable"]]) {
+    const config = { ...VACUUM, head_actions: [{ ...POWER, state: undefined, not_state }] };
+    top(card("adaptive", config), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+    top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+  }
+});
+test("Top button: head_actions with both state and not_state needs both", () => {
+  const config = { ...VACUUM, head_actions: [{ ...POWER, state: ["off", "on"], not_state: "on" }] };
+  top(card("adaptive", config), "Power on", "mdi:power", ["switch.turn_on", on("switch.kettle")]);
+  top(card("adaptive", config, { "switch.kettle": "on" }), "Pause", "mdi:pause", pressed("button.pause"));
+});
+test("Top button: no head_actions hold, and head_action runs", () => {
+  const config = { ...VACUUM, head_states: undefined, head_actions: [{ ...POWER, state: "on" }] };
+  top(card("adaptive", config), "Start it", "mdi:power", pressed("button.start"));
+});
+test("Top button: without head_actions, head_states, head_action_on and head_action work as before", () => {
+  top(card("adaptive", VACUUM), "Pause", "mdi:pause", pressed("button.pause"));
+  const config = { ...VACUUM, head_name: undefined, head_action_on: runs("button.hold") };
+  top(card("adaptive", { ...config, head_states: undefined }), "Pause", "mdi:pause", pressed("button.hold"));
+  top(card("adaptive", config, { "vacuum.upstairs": "docked" }), "Start", "mdi:power", pressed("button.start"));
+});
+
 test("Visibility: an Adaptive card block with conditions", () => {
   const el = card("adaptive", { entity: "switch.kettle", sections: ["head", { part: "buttons", visibility: [{ condition: "state", entity: "switch.kettle", state: "on" }] }], buttons: [{ name: "Run", tap_action: RUN }] });
   if (el.shadowRoot.querySelector("[data-act=hact]")) fail("the block shows");
