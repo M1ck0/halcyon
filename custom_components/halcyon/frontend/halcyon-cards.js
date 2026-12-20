@@ -28,9 +28,336 @@
   const episodeOf = (sub) => { const m = String(sub || "").match(/S(\d+)\s*[:.·]?\s*E(\d+)/i); return m ? { season: +m[1], episode: +m[2], label: `S${+m[1]} · E${+m[2]}` } : null; };
   const partOfDay = (h) => (h >= 5 && h < 11 ? "morning" : h >= 11 && h < 17 ? "day" : h >= 17 && h < 21 ? "evening" : "night");
 
-  const WX_TEXT = { "clear-night": "Clear", cloudy: "Cloudy", exceptional: "Unusual", fog: "Fog", hail: "Hail", lightning: "Thunder",
-    "lightning-rainy": "Storms", partlycloudy: "Partly cloudy", pouring: "Heavy rain", rainy: "Rain", snowy: "Snow", "snowy-rainy": "Sleet",
-    sunny: "Sunny", windy: "Windy", "windy-variant": "Windy" };
+  // ---------- The words on the cards and the pop-up. Every text a person can read goes in this table and is drawn with
+  // say("key") or say("key", { name }): {name} in the text is filled in, and a key with .one and .other picks by { n }.
+  // Other languages are files in languages/ with the same keys; a key one of them lacks shows in English. tests/check_languages.py
+  // checks them all. What say() returns isn't escaped: escape a name you fill in, as you would anywhere else in a card's HTML.
+  const EN = {
+    // Used in many places
+    "on": "On",
+    "off": "Off",
+    "open": "Open",
+    "open_state": "Open",
+    "close": "Close",
+    "stop": "Stop",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "run": "Run",
+    "press": "Press",
+    "mow": "Mow",
+    "play": "Play",
+    "pause": "Pause",
+    "resume": "Resume",
+    "next": "Next",
+    "previous": "Previous",
+    "rewind": "Rewind",
+    "fast_forward": "Fast forward",
+    "mute": "Mute",
+    "volume": "Volume",
+    "volume_up": "Volume up",
+    "volume_down": "Volume down",
+    "up": "Up",
+    "down": "Down",
+    "left": "Left",
+    "right": "Right",
+    "back": "Back",
+    "home_key": "Home",
+    "power": "Power",
+    "remote": "Remote",
+    "more": "More",
+    "raise": "Raise",
+    "lower": "Lower",
+    "all": "All",
+    "turn_on": "Turn on",
+    "turn_off": "Turn off",
+    "turn_on_name": "Turn {name} on",
+    "turn_off_name": "Turn {name} off",
+    "lock_name": "Lock {name}",
+    "unlock_name": "Unlock {name}",
+    "play_name": "Play {name}",
+    "playing": "Playing",
+    "playing_name": "Playing {name}",
+    "paused": "Paused",
+    "nothing_playing": "Nothing playing",
+    "continue_watching": "Continue watching",
+    "watched": "Watched",
+    "film": "Film",
+    "films": "Films",
+    "series": "Series",
+    "series_all": "Series",
+    "episode": "Episode {e}",
+    "season_episode": "Season {s} · Episode {e}",
+    "offline": "Offline",
+    "unknown": "Unknown",
+    "loading": "Loading",
+    "live": "Live",
+    "home": "Home",
+    "away": "Away",
+    "inside": "Inside",
+    "outside": "Outside",
+    "humidity": "Humidity",
+    "wind": "Wind",
+    "rain": "Rain",
+    "target": "Target",
+    "speed": "Speed",
+    "brightness": "Brightness",
+    "battery": "Battery",
+    "colour": "Colour",
+    "room": "Room",
+    "people": "People",
+    "now": "Now",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "days": "{n} days",
+    "ago.now": "just now",
+    "ago.min": "{n} min ago",
+    "ago.h": "{n} h ago",
+    "ago.days": "{n} days ago",
+    "count_on": "{n} on",
+    "open_count": "{n} open",
+    "all_off": "All off",
+    "tap_to_open": "Tap to open",
+    "tap_again": "Tap again to confirm",
+    "show_all": "Show all",
+    "show_fewer": "Show fewer",
+    "nothing_here": "Nothing here",
+    "no_entity": "No entity",
+    "missing": "{id} is not in Home Assistant. Check the ID, or pick it in the card editor.",
+    // The weather in a word or two, by Home Assistant's name for it
+    "wx.clear-night": "Clear",
+    "wx.cloudy": "Cloudy",
+    "wx.exceptional": "Unusual",
+    "wx.fog": "Fog",
+    "wx.hail": "Hail",
+    "wx.lightning": "Thunder",
+    "wx.lightning-rainy": "Storms",
+    "wx.partlycloudy": "Partly cloudy",
+    "wx.pouring": "Heavy rain",
+    "wx.rainy": "Rain",
+    "wx.snowy": "Snow",
+    "wx.snowy-rainy": "Sleet",
+    "wx.sunny": "Sunny",
+    "wx.windy": "Windy",
+    "wx.windy-variant": "Windy",
+    // Weather card. compass: the eight directions from north, clockwise, with a space between them
+    "weather": "Weather",
+    "weather.hi_lo": "H {hi}° · L {lo}°",
+    "weather.waiting": "Waiting for the forecast",
+    "weather.daylight": "Daylight",
+    "compass": "N NE E SE S SW W NW",
+    "wind.light": "Light wind",
+    "wind.breezy": "Breezy",
+    "wind.windy": "Windy",
+    "wind.strong": "Strong wind",
+    "wind.from": "from {dir}",
+    "rain.from": "Rain from {time}, about {mm}",
+    "rain.about": "About {mm} of rain",
+    "rain.none_today": "No rain for the rest of the day",
+    "rain.dry_day": "Dry all day",
+    "rain.heavy": "Heavy rain expected",
+    "rain.steady": "Steady rain expected",
+    "rain.light": "Light rain expected",
+    "rain.none": "No rain expected",
+    "air.dry": "Dry air",
+    "air.comfortable": "Comfortable",
+    "air.humid": "Humid",
+    "air.very_humid": "Very humid",
+    "tip.umbrella": "Take an umbrella",
+    "tip.cold": "Cold day, wrap up warm",
+    "tip.windy": "Windy, secure loose things outside",
+    "tip.laundry": "Good day to dry laundry outside",
+    "tip.walk": "Dry day, good for a walk",
+    // Welcome card. sky is the weather as above, sky_low the same in small letters
+    "greet.morning": "Good morning",
+    "greet.afternoon": "Good afternoon",
+    "greet.evening": "Good evening",
+    "greet.night": "Good night",
+    "welcome.outside": "It's {t}° and {sky_low} outside.",
+    "welcome.lights_on.one": "{n} light is on.",
+    "welcome.lights_on.other": "{n} lights are on.",
+    "welcome.lights_off": "All the lights are off.",
+    "notifications": "Notifications",
+    "open_menu": "Open the menu",
+    "now.running": "Running",
+    "now.nothing_on": "Nothing on",
+    "now.colder": "Colder than you like",
+    "now.warmer": "Warmer than you like",
+    "now.repairs": "Repairs",
+    "now.updates": "Updates",
+    "now.ready": "{n} ready",
+    "now.all_good": "Everything looks good",
+    // What's playing, on the Welcome card
+    "np.title": "Now playing",
+    "np.choose": "Choose a source",
+    "np.choose_on_tv": "Choose a source on the TV",
+    "np.resume_from": "Resume from {time}",
+    "np.left": "{time} left",
+    "np.left_about": "About {time} left",
+    "np.left_under": "Under a minute left",
+    "np.ends": "ends {time}",
+    "np.next": "Next",
+    "np.back10": "Back 10 seconds",
+    "np.forward10": "Forward 10 seconds",
+    // Media card with detail: true, what you watched
+    "watch.title": "Media",
+    "watch.yours": "Your films and series",
+    "watch.titles.one": "{n} title",
+    "watch.titles.other": "{n} titles",
+    "watch.in_progress": "{n} in progress",
+    "watch.none": "Nothing watched yet",
+    "watch.again": "Watch again",
+    "watch.resume_ep": "Resume {ep}",
+    "watch.playing_tv": "Playing on TV",
+    "watch.paused_tv": "Paused on TV",
+    "watch.on_tv": "On TV now",
+    "watch.in": "{time} in",
+    "watch.stopped": "Stopped at {time}",
+    "watch.just_now": "Just now",
+    // Climate card. hvac: what it is doing, hvac_to: the same above the target, mode: its modes
+    "climate.set": "Set to",
+    "climate.set_to": "Set to {t}°",
+    "hvac.heating": "Heating",
+    "hvac.cooling": "Cooling",
+    "hvac.idle": "Idle",
+    "hvac.off": "Off",
+    "hvac.drying": "Drying",
+    "hvac.fan": "Fan",
+    "hvac.preheating": "Preheating",
+    "hvac.defrosting": "Defrosting",
+    "hvac_to.heating": "Heating to",
+    "hvac_to.cooling": "Cooling to",
+    "hvac_to.drying": "Drying at",
+    "hvac_to.fan": "Fan at",
+    "hvac_to.idle": "Holding",
+    "mode.off": "Off",
+    "mode.heat": "Heat",
+    "mode.cool": "Cool",
+    "mode.heat_cool": "Heat/Cool",
+    "mode.auto": "Auto",
+    "mode.dry": "Dry",
+    "mode.fan_only": "Fan",
+    // Favourites card
+    "fav.title": "Favourites",
+    "fav.play_on": "Play on",
+    "fav.play_name_on": "Play {name} on",
+    "fav.play_on_n": "Play on {n}",
+    "fav.this": "Playing this",
+    "fav.free": "Free",
+    "fav.pick": "Pick speakers",
+    "fav.several": "Pick several",
+    "fav.everywhere": "Everywhere",
+    "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
+    "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
+    "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
+    // People card
+    "people.places": "People and places",
+    "people.map": "Map",
+    "people.zones": "Places",
+    "people.none": "No people set up",
+    "people.no_one": "No one to show",
+    "people.add": "Add a person with a phone in Settings, People",
+    "people.all_home": "Everyone is home",
+    "people.some_away": "{n} of {all} away",
+    "people.home_count": "{n} home",
+    "people.nobody_home": "Nobody home",
+    "people.is_home": "{name} is home",
+    "people.is_away": "{name} is away",
+    "people.is_at": "{name} is at {place_low}",
+    "people.since": "Since {ago}",
+    "people.left": "{km} from home · left {ago}",
+    "people.from_home": "From home",
+    "people.km_away": "{km} away",
+    "people.battery": "Phone battery",
+    "people.route": "Route on the map",
+    "people.radius": "{m} m radius",
+    "people.here": "{n} here",
+    "people.nobody_here": "nobody here",
+    // Security card. arm: the alarm's buttons, alarm: its state
+    "security.closed": "Everything is closed",
+    "security.open": "Something is open",
+    "security.secure": "All secure",
+    "security.need_look.one": "{n} needs a look",
+    "security.need_look.other": "{n} need a look",
+    "arm.home": "Home",
+    "arm.away": "Away",
+    "arm.night": "Night",
+    "alarm.disarmed": "Disarmed",
+    "alarm.home": "Armed at home",
+    "alarm.away": "Armed away",
+    "alarm.night": "Armed for the night",
+    "alarm.vacation": "Armed, on holiday",
+    "alarm.arming": "Arming",
+    "alarm.pending": "Pending",
+    "alarm.triggered": "Triggered",
+    // Agenda card
+    "agenda": "Agenda",
+    "agenda.all_day": "All day",
+    "agenda.nothing": "Nothing planned",
+    // Vacuum card: its buttons, then its states
+    "vacuum.clean": "Clean",
+    "vacuum.dock": "Dock",
+    "vacuum.find": "Find",
+    "vacuum.cleaning": "Cleaning",
+    "vacuum.docked": "Docked",
+    "vacuum.idle": "Idle",
+    "vacuum.paused": "Paused",
+    "vacuum.returning": "Going home",
+    "vacuum.error": "Needs help",
+    // Devices card
+    "devices": "Devices",
+    "devices.search": "Search devices",
+    "devices.count": "{n} devices",
+    "devices.on": "{n} of {all} on",
+    // The pop-up, and the one for updates
+    "popup.all_settings": "All settings",
+    "popup.not_found": "Not found",
+    "update.available": "Update available",
+    "update.up_to_date": "Up to date",
+    "update.skipped": "Skipped {v}",
+    "update.installing": "Installing",
+    "update.install": "Install",
+    "update.skip": "Skip",
+    "update.show_again": "Show again",
+    "update.installed": "Installed",
+    "update.new": "New",
+    "update.latest": "Latest",
+    "update.notes": "Release notes",
+    "update.hide_notes": "Hide release notes",
+    "update.read_more": "Read more",
+    "update.no_notes": "No release notes for this version.",
+    "update.notes_failed": "Couldn't load the release notes: {error}",
+    "update.failed": "Couldn't install: {error}",
+    "update.backup": "Back up first",
+    "update.backup_help": "A backup is made before it installs",
+  };
+  const LANGUAGES = ["de"]; // each has a file in languages/
+  let WORDS = {}, TONGUE = "en", wordsAt = 0, loading = "";
+  const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
+  const plural = (table, lang, key, n) => { let f = "other"; try { f = new Intl.PluralRules(lang).select(Number(n)); } catch {} return table[`${key}.${f}`] ?? table[`${key}.other`]; };
+  const look = (table, lang, key, v) => table[key] ?? (v?.n != null ? plural(table, lang, key, v.n) : undefined);
+  const say = (key, v) => String(look(WORDS, TONGUE, key, v) ?? look(EN, "en", key, v) ?? key).replace(/\{(\w+)\}/g, (m, k) => v?.[k] ?? m);
+  const has = (key) => key in EN;
+  const word2 = (group, key) => (has(`${group}.${key}`) ? say(`${group}.${key}`) : key ?? "");
+  const wx = (st) => word2("wx", st);
+  // The language of the person's Home Assistant profile: "de-CH" takes de. Called by each card before it draws; the answer
+  // changes when the words arrive, so the card knows to draw again. They are kept in this browser, so the next visit has them at once.
+  const speak = (el) => {
+    const full = el._h?.locale?.language || el._h?.language || "en", lang = [full, full.split("-")[0]].find((l) => LANGUAGES.includes(l)) || "en";
+    const KEY = "halcyon-words:" + lang;
+    if (lang !== TONGUE) { TONGUE = lang; WORDS = books[lang] || {}; if (lang !== "en" && !books[lang]) try { WORDS = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {} }
+    if (lang !== "en" && !asked.has(lang)) {
+      asked.add(lang); loading = lang;
+      fetch(`/halcyon_static/languages/${lang}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((w) => {
+        books[lang] = w; const now = JSON.stringify(w), was = JSON.stringify(WORDS);
+        try { localStorage.setItem(KEY, now); } catch {}
+        if (lang === TONGUE && now !== was) { WORDS = w; wordsAt++; for (const x of hearing) { x._drawnFor = null; x._redraw(); } }
+      }).catch(() => {}).finally(() => { if (loading === lang) loading = ""; hearing.clear(); });
+    }
+    if (loading === lang) hearing.add(el);
+    return `${full}${wordsAt}`;
+  };
+  const WX_TEXT = Object.fromEntries(Object.entries(EN).filter(([k]) => k.startsWith("wx.")).map(([k, v]) => [k.slice(3), v])); // English, for your own cards
   const WX_ICON = { "clear-night": "mdi:weather-night", cloudy: "mdi:weather-cloudy", exceptional: "mdi:alert-circle-outline", fog: "mdi:weather-fog",
     hail: "mdi:weather-hail", lightning: "mdi:weather-lightning", "lightning-rainy": "mdi:weather-lightning-rainy", partlycloudy: "mdi:weather-partly-cloudy",
     pouring: "mdi:weather-pouring", rainy: "mdi:weather-rainy", snowy: "mdi:weather-snowy", "snowy-rainy": "mdi:weather-snowy-rainy",
@@ -381,7 +708,7 @@
       }
       return n;
     }
-    _state(s) { if (!s) return "–"; if (s.state === "unavailable") return "Offline"; try { return this._h.formatEntityState(s); } catch { return s.state; } }
+    _state(s) { if (!s) return "–"; if (s.state === "unavailable") return say("offline"); try { return this._h.formatEntityState(s); } catch { return s.state; } }
     // A reading as { v, u } (value and unit), for a state or one attribute. o: { attribute, states, format, precision, unit }
     // states renames values ({ 0: "OK" }); format "bytes" (243092158 -> 243 MB) or "duration" (seconds -> 3 h 20 min);
     // precision and unit override the entity's own. Without them Home Assistant's own display precision and unit are used.
@@ -410,9 +737,9 @@
       if (raw == null) return { v: "–", u: "" };
       // format: since, for a time (a sensor of when something started): how long ago
       if (o.format === "since") { const t = Date.parse(raw); if (!Number.isFinite(t)) return { v: "–", u: "" };
-        const m = Math.max(0, (Date.now() - t) / 60000); return { v: m < 90 ? `${Math.round(m)} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`, u: "" }; }
+        const m = Math.max(0, (Date.now() - t) / 60000); return { v: m < 90 ? `${Math.round(m)} min` : m < 2880 ? `${Math.round(m / 60)} h` : say("days", { n: Math.round(m / 1440) }), u: "" }; }
       if (o.states && Object.prototype.hasOwnProperty.call(o.states, String(raw))) return { v: String(o.states[String(raw)]), u: "" };
-      if (!o.attribute && (raw === "unavailable" || raw === "unknown")) return { v: raw === "unavailable" ? "Offline" : "–", u: "" };
+      if (!o.attribute && (raw === "unavailable" || raw === "unknown")) return { v: raw === "unavailable" ? say("offline") : "–", u: "" };
       const n = num(raw) * num(o.scale, 1), unit = o.unit ?? (o.attribute ? "" : st.attributes.unit_of_measurement || ""); // scale: 1024 for a size in KiB
       if (!Number.isFinite(n)) return { v: o.attribute ? String(raw) : this._state(st), u: "" };
       if (o.format === "bytes") { const k = ["B", "kB", "MB", "GB", "TB", "PB"]; let i = 0, x = Math.abs(n); while (x >= 1000 && i < k.length - 1) { x /= 1000; i++; }
@@ -436,7 +763,7 @@
     _paint() {
       if (!this._h || !this._c) return;
       const sig = this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
-        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + this._h.locale?.language;
+        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
       this._sig = sig;
       this.toggleAttribute("one-color", this._c.colors === false);
@@ -475,8 +802,9 @@
       }
     }
     // The message for an entity the card was given that Home Assistant doesn't have
-    _missing(id) { return `<div class="empty muted">${esc(id || "No entity")} is not in Home Assistant. Check the ID, or pick it in the card editor.</div>`; }
+    _missing(id) { return `<div class="empty muted">${esc(say("missing", { id: id || say("no_entity") }))}</div>`; }
     _redraw() { this._sig = null; this._paint(); }
+    _turn(name, on) { return say(on ? "turn_off_name" : "turn_on_name", { name }); }
     // words with {{ }} or {% %} are a template: Home Assistant renders them and sends them again when they change
     _text(t) {
       t = String(t ?? ""); if (!/\{[{%]/.test(t)) return t;
@@ -731,50 +1059,50 @@
       const pos = N ? m.pos : num(a.media_position, 0) + (m.state === "playing" && a.media_position_updated_at ? (Date.now() - new Date(a.media_position_updated_at)) / 1000 : 0);
       const dur = N ? m.dur : num(a.media_duration), approx = N && m.approx;
       const clock = (x) => { x = Math.max(0, Math.round(x)); const h = Math.floor(x / 3600), mm = Math.floor((x % 3600) / 60), ss = String(x % 60).padStart(2, "0"); return h ? `${h}:${String(mm).padStart(2, "0")}:${ss}` : `${mm}:${ss}`; };
-      const left = dur > 0 ? Math.max(0, dur - pos) : 0, lm = left < 60 ? "under a minute" : left < 5400 ? `${Math.round(left / 60)} min` : `${Math.floor(left / 3600)} h ${Math.round((left % 3600) / 60)} min`;
-      const leftTxt = ready ? (pos > 0 ? `Resume from ${clock(pos)}` : "Choose a source on the TV") : dur > 0 ? `${approx ? `About ${lm}` : lm.replace(/^u/, "U")} left${m.state === "playing" ? ` · ends ${new Date(Date.now() + left * 1000).toLocaleTimeString(this._c.locale || lang, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h))}` : ""}` : paused ? "Paused" : "";
+      const left = dur > 0 ? Math.max(0, dur - pos) : 0, lm = left < 5400 ? `${Math.round(left / 60)} min` : `${Math.floor(left / 3600)} h ${Math.round((left % 3600) / 60)} min`;
+      const leftTxt = ready ? (pos > 0 ? say("np.resume_from", { time: clock(pos) }) : say("np.choose_on_tv")) : dur > 0 ? `${left < 60 ? say("np.left_under") : say(approx ? "np.left_about" : "np.left", { time: lm })}${m.state === "playing" ? ` · ${say("np.ends", { time: new Date(Date.now() + left * 1000).toLocaleTimeString(this._c.locale || lang, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)) })}` : ""}` : paused ? say("paused") : "";
       const ep = N ? "" : [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
       const show = N && art.season != null;
       const sub = N ? (show ? "" : m.sub) : ep || a.media_artist || a.media_series_title || a.media_album_name || "";
       const wide = !N && !/^(movie|tvshow|episode|music)$/.test(a.media_content_type || "");
       const film = N && !show && (art.poster || art.year);
-      const meta = N ? [film ? "Film" : "", art.year, (art.genres || []).slice(0, 2).join(", "), art.rating ? `★ ${Number(art.rating).toFixed(1)}` : ""].filter(Boolean).join(" · ") : "";
+      const meta = N ? [film ? say("film") : "", art.year, (art.genres || []).slice(0, 2).join(", "), art.rating ? `★ ${Number(art.rating).toFixed(1)}` : ""].filter(Boolean).join(" · ") : "";
       const len = art.len ? ` · ${Math.round(art.len / 60)} min` : "", nx = art.next;
-      const epBlock = show ? `<div class="npe">${art.still ? `<img alt="" src="${esc(art.still)}">` : ""}<div><small>Season ${art.season} · Episode ${art.ep}${len}</small><b>${esc(art.epName || `Episode ${art.ep}`)}</b>
-          ${nx ? `<span>${esc(`Next: ${nx.s !== art.season ? `S${nx.s} ` : ""}E${nx.e}${nx.name ? ` · ${nx.name}` : ""}`)}</span>` : ""}</div></div><div class="nps npel">${esc(`S${art.season} · E${art.ep}${art.epName ? ` · ${art.epName}` : ""}`)}</div>` : "";
+      const epBlock = show ? `<div class="npe">${art.still ? `<img alt="" src="${esc(art.still)}">` : ""}<div><small>${say("season_episode", { s: art.season, e: art.ep })}${len}</small><b>${esc(art.epName || say("episode", { e: art.ep }))}</b>
+          ${nx ? `<span>${esc(`${say("np.next")}: ${nx.s !== art.season ? `S${nx.s} ` : ""}E${nx.e}${nx.name ? ` · ${nx.name}` : ""}`)}</span>` : ""}</div></div><div class="nps npel">${esc(`S${art.season} · E${art.ep}${art.epName ? ` · ${art.epName}` : ""}`)}</div>` : "";
       const appIcon = N ? (m.app.logo ? `<img alt="" src="${esc(m.app.logo)}">` : `<ha-icon icon="${esc(m.app.icon || "mdi:television-play")}"></ha-icon>`)
         : `<ha-icon icon="${esc(a.app_id && /youtube/i.test(a.app_id + app) ? "mdi:youtube" : "mdi:play")}"></ha-icon>`;
       const ms = (svc, icon, lbl, cls, data = {}, e = id) => `<button class="tc ${cls}" ${this._svc(svc, data, e)} aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
       const keys = keyMap(this, this._c.remote, tv.entity_id, this._c.commands), vol = ta.volume_level != null ? Math.round(ta.volume_level * 100) : null;
       const k = (key, icon, lbl, cls = "") => keys[key] ? `<button class="tk ${cls}" data-act="key" data-k="${key}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
       const jump = (d, icon, lbl) => `<button class="tc" data-act="nvjump" data-sec="${d}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const seek = (d, icon, lbl) => N ? (this._nowSeek() && dur ? jump(d, icon, lbl) : keys[d < 0 ? "rewind" : "fast_forward"] ? jump(d, d < 0 ? "mdi:rewind" : "mdi:fast-forward", d < 0 ? "Rewind" : "Fast forward") : "")
+      const seek = (d, icon, lbl) => N ? (this._nowSeek() && dur ? jump(d, icon, lbl) : keys[d < 0 ? "rewind" : "fast_forward"] ? jump(d, d < 0 ? "mdi:rewind" : "mdi:fast-forward", d < 0 ? say("rewind") : say("fast_forward")) : "")
         : f & 2 && dur > 0 ? ms("media_player.media_seek", icon, lbl, "", { seek_position: Math.max(0, Math.min(dur, Math.round(pos + d))) }) : "";
-      const power = ms(tf & 256 ? "media_player.turn_off" : "media_player.toggle", "mdi:power", "Turn off", "tk pw", {}, tv.entity_id);
-      const play = N ? `<button class="tc big" data-act="key" data-k="${ready ? "ok" : "play_pause"}" aria-label="${paused ? "Play" : "Pause"}" title="${paused ? "Play" : "Pause"}"><ha-icon icon="${paused ? "mdi:play" : "mdi:pause"}"></ha-icon></button>`
-        : ms("media_player.media_play_pause", paused ? "mdi:play" : "mdi:pause", paused ? "Play" : "Pause", "big");
+      const power = ms(tf & 256 ? "media_player.turn_off" : "media_player.toggle", "mdi:power", say("turn_off"), "tk pw", {}, tv.entity_id);
+      const play = N ? `<button class="tc big" data-act="key" data-k="${ready ? "ok" : "play_pause"}" aria-label="${paused ? say("play") : say("pause")}" title="${paused ? say("play") : say("pause")}"><ha-icon icon="${paused ? "mdi:play" : "mdi:pause"}"></ha-icon></button>`
+        : ms("media_player.media_play_pause", paused ? "mdi:play" : "mdi:pause", paused ? say("play") : say("pause"), "big");
       const remote = this._c.remote || keys.up ? `<div class="npr"><div class="npt">${power}
-          <button class="tk" data-act="more" data-e="${esc(id)}" aria-label="More" title="More"><ha-icon icon="mdi:dots-grid"></ha-icon></button></div>
-        <div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}<button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>
-        <div class="npk">${k("back", "mdi:arrow-u-left-top", "Back")}${k("home", "mdi:home-outline", "Home")}${k("mute", ta.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", "Mute", ta.is_volume_muted ? "muted" : "")}</div>
-        <div class="npv">${k("vol_down", "mdi:minus", "Volume down")}<div class="vb"><i style="width:${vol ?? 0}%"></i><span><ha-icon icon="mdi:volume-high"></ha-icon>${vol == null ? "–" : vol + "%"}</span></div>${k("vol_up", "mdi:plus", "Volume up")}</div></div>` : "";
-      const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="Remote" title="Remote"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
+          <button class="tk" data-act="more" data-e="${esc(id)}" aria-label="${say("more")}" title="${say("more")}"><ha-icon icon="mdi:dots-grid"></ha-icon></button></div>
+        <div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}<button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>
+        <div class="npk">${k("back", "mdi:arrow-u-left-top", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", ta.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", say("mute"), ta.is_volume_muted ? "muted" : "")}</div>
+        <div class="npv">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="vb"><i style="width:${vol ?? 0}%"></i><span><ha-icon icon="mdi:volume-high"></ha-icon>${vol == null ? "–" : vol + "%"}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "";
+      const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
       const sharp = N && !!(art.still || art.bg);
       return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${esc(bgPic)}')"` : ""}></div>
         <button class="npp" data-act="more" data-e="${esc(id)}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
-        <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? "Choose a source" : paused ? "Paused" : "Playing"}</div>
+        <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? say("np.choose") : paused ? say("paused") : say("playing")}</div>
           <h2>${esc(N ? m.title : a.media_title)}</h2>${meta ? `<div class="npm">${esc(meta)}</div>` : ""}${sub ? `<div class="nps">${esc(sub)}</div>` : ""}${epBlock}</div>
         <div class="npl">${dur > 0 ? `<div class="bar"><i style="width:${Math.min(100, (pos / dur) * 100).toFixed(2)}%"></i></div><div class="tm"><b>${clock(pos)}</b><span>${esc(leftTxt)}</span></div>` : ""}
-          <div class="ctl">${k("vol_down", "mdi:volume-minus", "Volume down", "phv")}${f & 16 ? ms("media_player.media_previous_track", "mdi:skip-previous", "Previous", "sm") : ""}${seek(-10, "mdi:rewind-10", "Back 10 seconds")}
-            ${play}${seek(10, "mdi:fast-forward-10", "Forward 10 seconds")}
-            ${f & 32 ? ms("media_player.media_next_track", "mdi:skip-next", "Next", "sm") : ""}${k("vol_up", "mdi:volume-plus", "Volume up", "phv")}</div></div>${remote}</div>`;
+          <div class="ctl">${k("vol_down", "mdi:volume-minus", say("volume_down"), "phv")}${f & 16 ? ms("media_player.media_previous_track", "mdi:skip-previous", say("previous"), "sm") : ""}${seek(-10, "mdi:rewind-10", say("np.back10"))}
+            ${play}${seek(10, "mdi:fast-forward-10", say("np.forward10"))}
+            ${f & 32 ? ms("media_player.media_next_track", "mdi:skip-next", say("next"), "sm") : ""}${k("vol_up", "mdi:volume-plus", say("volume_up"), "phv")}</div></div>${remote}</div>`;
     }
     _summary() {
       const w = this._s(this._c.weather), parts = [];
-      if (w) parts.push(`It's ${fmt(num(w.attributes.temperature), 0)}° and ${(WX_TEXT[w.state] || w.state).toLowerCase()} outside.`);
+      if (w) parts.push(say("welcome.outside", { t: fmt(num(w.attributes.temperature), 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
       // status LEDs and other config lights (an entity category) are not room lights
       const lights = this._pick(["light"], (s) => s.state === "on" && !this._h.entities?.[s.entity_id]?.entity_category).length;
-      parts.push(lights ? `${lights} ${lights === 1 ? "light is" : "lights are"} on.` : "All the lights are off.");
+      parts.push(lights ? say("welcome.lights_on", { n: lights }) : say("welcome.lights_off"));
       return parts.join(" ");
     }
     // up to three players that have something on, with their artwork, then the recent list (a sensor whose attribute
@@ -785,19 +1113,19 @@
       if (!list.length && !rec.length) return "";
       const ago = (t) => { const m = (Date.now() - new Date(t)) / 6e4; if (!(m >= 0)) return "";
         const lang = this._c.locale || this._h.locale?.language || navigator.language;
-        if (/^en/.test(lang)) return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : m < 2880 ? "Yesterday" : `${Math.round(m / 1440)} days ago`;
+        if (/^en/.test(lang)) return m < 60 ? say("ago.min", { n: Math.max(1, Math.round(m)) }) : m < 1440 ? say("ago.h", { n: Math.round(m / 60) }) : m < 2880 ? say("yesterday") : say("ago.days", { n: Math.round(m / 1440) });
         const f = new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" });
         return m < 60 ? f.format(-Math.max(1, Math.round(m)), "minute") : m < 2880 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day"); };
       // play: { action, data } runs for a tapped title ({title}, {id}, {kind}, {season}, {episode} are filled in); without it the tap opens the sensor
-      const recent = rec.map((x, i) => { const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? "Film" : "");
+      const recent = rec.map((x, i) => { const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? say("film") : "");
         return `<button class="pr" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
           <span class="px"><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${x.at ? `<small class="pa">${esc(ago(x.at))}</small>` : ""}</span></button>`; }).join("");
-      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || "Now playing")}</div>${recent && !list.length ? recent : ""}${list.map((s) => {
+      return `<div class="panel"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("np.title"))}</div>${recent && !list.length ? recent : ""}${list.map((s) => {
         const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
         const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
         const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
         return `<button class="pr" data-act="more" data-e="${esc(s.entity_id)}"><span class="pp">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:play"></ha-icon>`}</span>
-          <span class="px"><b>${esc(a.media_title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(s.state === "playing" ? "Playing" : this._state(s))} · ${esc(this._name(s.entity_id))}</small></span></button>`; }).join("")}</div>`;
+          <span class="px"><b>${esc(a.media_title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="pa">${esc(s.state === "playing" ? say("playing") : this._state(s))} · ${esc(this._name(s.entity_id))}</small></span></button>`; }).join("")}</div>`;
     }
     // phone_head: on phones, the date and greeting above the card with the theme menu, a bell (bell: a page to open, else
     // the notifications) and your initials (the main menu). Made once and kept, so an open theme menu stays open.
@@ -806,7 +1134,7 @@
       let el = [...this.shadowRoot.children].find((x) => x.classList.contains("phead"));
       if (!on) { el?.remove(); return; }
       const now = new Date(), h = now.getHours(), lang = this._h.locale?.language || navigator.language;
-      const greet = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night";
+      const greet = say(`greet.${h < 5 || h >= 22 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}`);
       const date = now.toLocaleDateString(this._c.locale || lang, { weekday: "long", day: "numeric", month: "long" });
       const who = this._c.name || this._h.user?.name || "", ini = who.split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase() || "ME";
       // the theme menu of the header: another set's menu while your theme is from that set, else Halcyon's
@@ -821,7 +1149,7 @@
       if (!el) {
         el = document.createElement("div"); el.className = "phead"; el.dataset.keep = "";
         el.innerHTML = `<div class="pt"><small></small><h1 class="disp"></h1></div><span class="pm"></span>
-          <button class="round bell" aria-label="Notifications"><ha-icon icon="mdi:bell-outline"></ha-icon><i class="dot" hidden></i></button><button class="round me" aria-label="Open the menu"></button>`;
+          <button class="round bell"><ha-icon icon="mdi:bell-outline"></ha-icon><i class="dot" hidden></i></button><button class="round me"></button>`;
         el.querySelector(".bell").addEventListener("click", () => {
           if (this._c.bell) { history.pushState(null, "", this._c.bell); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
           else this.dispatchEvent(new CustomEvent("hass-show-notifications", { bubbles: true, composed: true }));
@@ -833,6 +1161,7 @@
       if (pm.firstElementChild?.localName !== tag) pm.replaceChildren(document.createElement(tag));
       pm.firstElementChild.hass = this._h;
       el.querySelector("small").textContent = date; el.querySelector("h1").textContent = greet; el.querySelector(".me").textContent = ini;
+      el.querySelector(".bell").setAttribute("aria-label", say("notifications")); el.querySelector(".me").setAttribute("aria-label", say("open_menu"));
       // a dot on the bell while Home Assistant lists repairs (admins only), checked every 10 minutes
       if (this._c.bell && /repairs/.test(this._c.bell) && this._h.user?.is_admin && Date.now() - (this._rpAt || 0) > 600000) {
         this._rpAt = Date.now();
@@ -859,31 +1188,31 @@
       const row = (icon, label, value, act, cls = "") => `<button class="nr ${cls}" ${act}><ha-icon icon="${icon}"></ha-icon><span class="nl">${label}</span><span class="nv">${value}</span>${act ? '<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>' : ""}</button>`;
       const run = (o.running || []).map(item).filter((x) => x.entity && this._isOn(this._s(x.entity)));
       const rows = [run.length === 1 ? row(esc(run[0].icon || this._s(run[0].entity)?.attributes.icon || "mdi:power"), esc(this._name(run[0].entity, run[0].name)), esc(this._state(this._s(run[0].entity))), `data-act="more" data-e="${esc(run[0].entity)}"`, "run")
-        : row("mdi:power", "Running", run.length ? esc(run.map((x) => this._name(x.entity, x.name)).join(", ")) : "Nothing on", "", run.length ? "run" : "")];
+        : row("mdi:power", say("now.running"), run.length ? esc(run.map((x) => this._name(x.entity, x.name)).join(", ")) : say("now.nothing_on"), "", run.length ? "run" : "")];
       // an alert's while: { entity, state } shows it only while that entity is in that state (or one of a list), such as a docked vacuum
       for (const x of (o.alerts || []).map(item)) { const v = num(this._s(x.entity)?.state, NaN);
         if (x.while && ![].concat(x.while.state).map(String).includes(this._s(x.while.entity)?.state)) continue;
         if (Number.isFinite(v) && x.below != null && v < x.below) rows.push(row(esc(x.icon || "mdi:alert-outline"), esc(this._name(x.entity, x.name)), `${Math.round(v)}${esc(x.unit || "")}`, `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
       for (const x of (o.offline || []).map(item)) { const st = this._s(x.entity);
-        if (st && st.state !== "on") rows.push(row("mdi:alert-circle-outline", esc(this._name(x.entity, x.name)), x.entity.startsWith("switch.") ? "Off" : "Offline", `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
+        if (st && st.state !== "on") rows.push(row("mdi:alert-circle-outline", esc(this._name(x.entity, x.name)), x.entity.startsWith("switch.") ? say("off") : say("offline"), `data-act="more" data-e="${esc(x.entity)}"`, "warn")); }
       // notes: rows of your own, shown while their value (words or a template) says something, such as an AC cleaning itself
       for (const x of o.notes || []) { const v = this._text(x.value); if (v) rows.push(row(esc(x.icon || "mdi:information-outline"), esc(x.name || ""), esc(v), x.entity ? `data-act="more" data-e="${esc(x.entity)}"` : "", x.kind === "warn" ? "warn" : "run")); }
       // comfort: { climate, margin }: while the climate device is off, a row when the room is that far from what it was last set to
       if (o.comfort?.climate) { const ac = this._s(o.comfort.climate), want = num(ac?.attributes.temperature, NaN), room = Number.isFinite(inside) ? inside : num(ac?.attributes.current_temperature, NaN), gap = room - want;
         if (ac && ["off"].includes(ac.state) && Number.isFinite(gap) && Math.abs(gap) > (num(o.comfort.margin) || 1.5))
-          rows.push(row(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? "Colder than you like" : "Warmer than you like", `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
-      if (this._rp) rows.push(row("mdi:wrench-outline", "Repairs", `${this._rp} open`, `data-act="nav" data-path="/config/repairs"`, "warn"));
+          rows.push(row(gap < 0 ? "mdi:snowflake-thermometer" : "mdi:sun-thermometer-outline", gap < 0 ? say("now.colder") : say("now.warmer"), `${fmt(room, 1)}° / ${fmt(want, 1)}°`, `data-act="more" data-e="${esc(o.comfort.climate)}"`, "warn")); }
+      if (this._rp) rows.push(row("mdi:wrench-outline", say("now.repairs"), say("open_count", { n: this._rp }), `data-act="nav" data-path="/config/repairs"`, "warn"));
       const up = Object.values(this._h.states).filter((x) => x.entity_id.startsWith("update.") && x.state === "on").length;
-      if (up) rows.push(row("mdi:arrow-up-circle-outline", "Updates", `${up} ready`, `data-act="nav" data-path="/config/updates"`, "warn"));
-      if (rows.length === 1) rows.push(row("mdi:check-circle-outline", "Everything looks good", "", "", "ok"));
+      if (up) rows.push(row("mdi:arrow-up-circle-outline", say("now.updates"), say("now.ready", { n: up }), `data-act="nav" data-path="/config/updates"`, "warn"));
+      if (rows.length === 1) rows.push(row("mdi:check-circle-outline", say("now.all_good"), "", "", "ok"));
       const h = new Date().getHours(), clip = w ? wxClip(w.state, partOfDay(h) === "night") : "";
       const rs = this._s(this._c.recent), rec = (rs?.attributes.recent || rs?.attributes.items || []).filter((x) => x?.title).slice(0, 3);
-      const cw = rec.length ? `<div class="pcw"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || "Continue watching")}</div><div class="pcl">${rec.map((x, i) => {
-        const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? "Film" : "");
+      const cw = rec.length ? `<div class="pcw"><div class="ph"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${esc(this._c.media_title || say("continue_watching"))}</div><div class="pcl">${rec.map((x, i) => {
+        const pic = x.poster || x.image, raw = x.sub || x.subtitle || "", ep = episodeOf(raw), sub = ep ? ep.label : raw || (x.kind === "movie" ? say("film") : "");
         return `<button class="pci" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pcp">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ""}<ha-icon icon="mdi:play"></ha-icon></span><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`; }).join("")}</div></div>` : "";
       return `<div class="pnow"${clip ? ` style="--pn-bg:url('${CLIPS}wx-${clip}.jpg')"` : ""}><div class="pin">
-        <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>Inside</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `Humidity ${Math.round(hum)}%` : esc(o.inside_name || "Inside")}</small></button>
-          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(WX_TEXT[w.state] || w.state)}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? `H ${fmt(num(f.temperature), 0)}°  ·  L ${fmt(num(f.templow), 0)}°` : "Outside"}</small></button>` : ""}</div>
+        <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>${say("inside")}</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `${say("humidity")} ${Math.round(hum)}%` : esc(o.inside_name || say("inside"))}</small></button>
+          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wx(w.state))}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("outside")}</small></button>` : ""}</div>
         <div class="nls">${rows.join("")}</div>${cw}</div></div>`;
     }
     _html() {
@@ -892,7 +1221,7 @@
       const np = this._playing(); this.toggleAttribute("np", !!np); if (np) return this._np(np);
       const pnow = this._pnow();
       const now = new Date(), h = now.getHours(), lang = this._h.locale?.language || navigator.language;
-      const greet = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night";
+      const greet = say(`greet.${h < 5 || h >= 22 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}`);
       const name = this._c.name ?? (this._h.user?.name || "").split(" ")[0];
       const date = now.toLocaleDateString(this._c.locale || lang, { weekday: "long", day: "numeric", month: "long" }); // locale: en-GB writes 16 December
       // the time with AM/PM (where the language uses it) kept small on the same line
@@ -1120,14 +1449,14 @@
       let sky = WX_SKY[s.state] || "cloud";
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
       const today = this._fc?.[0];
-      const facts = [today ? `H ${fmt(num(today.temperature), 0)}° · L ${fmt(num(today.templow), 0)}°` : "",
-        !compact && a.humidity != null ? `Humidity ${fmt(num(a.humidity), 0)}%` : "",
-        a.wind_speed != null ? `Wind ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
+      const facts = [today ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : "",
+        !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
+        a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}'); background-size:cover; background-position:center"`
         : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
-      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(WX_TEXT[s.state] || s.state);
+      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(wx(s.state));
       if (compact) return `<div class="${cls} compact" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div><div class="muted">${name} · ${cond}</div><div class="t disp">${fmt(num(a.temperature), 0)}°</div><div class="muted small">${facts}</div></div>${icon}</div>`;
       const days = (this._fc || []).slice(0, 5).map((f) => `<div class="d"><small>${esc(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }))}</small>
@@ -1146,8 +1475,8 @@
     const hr = new Date().getHours(), darkNow = partOfDay(hr) === "night";
     const isNight = (t) => partOfDay(new Date(t).getHours()) === "night";
     const icon = (st, t) => (st === "sunny" && t && isNight(t) ? WX_ICON["clear-night"] : st === "partlycloudy" && t && isNight(t) ? "mdi:weather-night-partly-cloudy" : WX_ICON[st] || "mdi:weather-cloudy");
-    const dir = (b) => (b == null ? "" : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round((((b % 360) + 360) % 360) / 45) % 8]);
-    const windWord = (v) => (v < 12 ? "Light wind" : v < 29 ? "Breezy" : v < 50 ? "Windy" : "Strong wind");
+    const dir = (b) => (b == null ? "" : say("compass").split(" ")[Math.round((((b % 360) + 360) % 360) / 45) % 8]);
+    const windWord = (v) => (v < 12 ? say("wind.light") : v < 29 ? say("wind.breezy") : v < 50 ? say("wind.windy") : say("wind.strong"));
     const hm = (t) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }), hh = (t) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit" });
     const sun = this._s("sun.sun")?.attributes || {}, wu = a.wind_speed_unit || "km/h", pu = a.precipitation_unit || "mm";
     const lo = Math.min(...days.map((d) => num(d.templow, num(d.temperature, 0)))), hi = Math.max(...days.map((d) => num(d.temperature, 0))), span = Math.max(1, hi - lo);
@@ -1157,21 +1486,21 @@
     const cc = (st, t) => (st === "sunny" && t && isNight(t) ? CC["clear-night"] : CC[st] || "#a9b6cc");
     const F = this._unit?.() === "°F" || /F/.test(a.temperature_unit || ""), tc = (t) => { if (F) t = (t - 32) / 1.8; return t <= 0 ? "#9cc2ff" : t <= 7 ? "#6fd3ff" : t <= 14 ? "#7ee2a8" : t <= 21 ? "#f5d76e" : t <= 27 ? "#ffb36b" : "#ff7a90"; };
     const ic = (st, t) => `<ha-icon icon="${icon(st, t)}" style="color:${cc(st, t)}"></ha-icon>`;
-    const dayName = (d, i) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(d.datetime).toLocaleDateString(lang, { weekday: "short" }));
+    const dayName = (d, i) => (i === 0 ? say("today") : i === 1 ? say("tomorrow") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "short" }));
     const tile = (cls, label, value, unit, art, foot) => `<div class="wb ${cls}"><small>${esc(label)}</small><b>${value}${unit ? `<i>${esc(unit)}</i>` : ""}</b><div class="art">${art}</div><span>${foot}</span></div>`;
     const open = (d, i) => {
       const key = new Date(d.datetime).toDateString(), today = i === 0;
       const hrs = hourly.filter((x) => new Date(x.datetime).toDateString() === key && (today || new Date(x.datetime).getHours() >= 6)).slice(0, 24);
       const wet = hrs.filter((x) => num(x.precipitation, 0) >= 0.1), mm = hrs.length ? wet.reduce((t, x) => t + num(x.precipitation, 0), 0) : num(d.precipitation, 0);
-      const rain = wet.length ? `Rain from ${hm(wet[0].datetime)}, about ${fmt(mm, mm < 10 ? 1 : 0)} ${pu}` : mm >= 0.5 ? `About ${Math.round(mm)} ${pu} of rain` : today ? "No rain for the rest of the day" : "Dry all day";
+      const rain = wet.length ? say("rain.from", { time: hm(wet[0].datetime), mm: `${fmt(mm, mm < 10 ? 1 : 0)} ${pu}` }) : mm >= 0.5 ? say("rain.about", { mm: `${Math.round(mm)} ${pu}` }) : today ? say("rain.none_today") : say("rain.dry_day");
       const st = today ? w.state : d.condition, wind = num(today ? a.wind_speed : d.wind_speed, NaN), uv = num(today ? a.uv_index : d.uv_index, NaN);
       const hum = num(today ? a.humidity : d.humidity, NaN), bear = today ? a.wind_bearing : d.wind_bearing, hiT = num(d.temperature, 0);
-      const tip = wet.length || mm >= 0.5 ? ["Take an umbrella", "mdi:umbrella", "#6fb8ff"] : (F ? hiT < 37 : hiT < 3) ? ["Cold day, wrap up warm", "mdi:snowflake-thermometer", "#9cc2ff"]
-        : Number.isFinite(wind) && wind >= 30 ? ["Windy, secure loose things outside", "mdi:weather-windy", "#5ec4b6"] : (F ? hiT >= 50 : hiT >= 10) ? ["Good day to dry laundry outside", "mdi:tshirt-crew-outline", "#7ee2a8"]
-        : ["Dry day, good for a walk", "mdi:walk", "#7ee2a8"];
+      const tip = wet.length || mm >= 0.5 ? [say("tip.umbrella"), "mdi:umbrella", "#6fb8ff"] : (F ? hiT < 37 : hiT < 3) ? [say("tip.cold"), "mdi:snowflake-thermometer", "#9cc2ff"]
+        : Number.isFinite(wind) && wind >= 30 ? [say("tip.windy"), "mdi:weather-windy", "#5ec4b6"] : (F ? hiT >= 50 : hiT >= 10) ? [say("tip.laundry"), "mdi:tshirt-crew-outline", "#7ee2a8"]
+        : [say("tip.walk"), "mdi:walk", "#7ee2a8"];
       // the tiles: humidity ring, daylight arc, wind compass, rain by the hour
       const hv = Number.isFinite(hum) ? Math.max(0, Math.min(100, hum)) : null;
-      const tiles = [tile("hum", "Humidity", hv == null ? "–" : Math.round(hv), "%", ART.ring(hv ?? NaN), hv == null ? "" : hv < 35 ? "Dry air" : hv <= 60 ? "Comfortable" : hv <= 80 ? "Humid" : "Very humid")];
+      const tiles = [tile("hum", say("humidity"), hv == null ? "–" : Math.round(hv), "%", ART.ring(hv ?? NaN), hv == null ? "" : hv < 35 ? say("air.dry") : hv <= 60 ? say("air.comfortable") : hv <= 80 ? say("air.humid") : say("air.very_humid"))];
       if (sun.next_rising && sun.next_setting) {
         const tod = (t) => { const x = new Date(t); return x.getHours() * 60 + x.getMinutes(); }, r = tod(sun.next_rising), e = tod(sun.next_setting), len = Math.max(1, e - r);
         const nowM = hr * 60 + new Date().getMinutes(), f = today ? Math.max(0, Math.min(1, (nowM - r) / len)) : null, ang = f == null ? null : Math.PI * (1 - f);
@@ -1179,27 +1508,27 @@
         const art = `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="3 4"/>
           ${f != null && f > 0 ? `<path d="M12 56 A48 48 0 0 1 ${sx.toFixed(1)} ${sy.toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>` : ""}<line x1="4" y1="56" x2="116" y2="56" stroke="#fff" stroke-opacity=".35"/>
           ${f != null && f > 0 && f < 1 ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6" fill="#fff6c8"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="11" fill="#fff6c8" fill-opacity=".3"/>` : ""}</svg>`;
-        tiles.push(tile("sun", `Daylight${Number.isFinite(uv) ? ` · UV ${Math.round(uv)}` : ""}`, `${Math.floor(len / 60)}h ${String(len % 60).padStart(2, "0")}m`, "", art, `↑ ${hm(sun.next_rising)} &nbsp; ↓ ${hm(sun.next_setting)}`));
+        tiles.push(tile("sun", `${say("weather.daylight")}${Number.isFinite(uv) ? ` · UV ${Math.round(uv)}` : ""}`, `${Math.floor(len / 60)}h ${String(len % 60).padStart(2, "0")}m`, "", art, `↑ ${hm(sun.next_rising)} &nbsp; ↓ ${hm(sun.next_setting)}`));
       }
       const to = bear == null ? null : (num(bear, 0) + 180) % 360;
       const comp = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".3"/><circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-opacity=".18"/>
         <text x="50" y="13.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">N</text>
         ${to == null ? "" : `<g transform="rotate(${to.toFixed(0)} 50 50)"><path d="M50 18 L58 40 L50 35 L42 40 Z" fill="#fff"/><line x1="50" y1="35" x2="50" y2="72" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}</svg>`;
-      tiles.push(tile("wind", "Wind", Number.isFinite(wind) ? Math.round(wind) : "–", ` ${wu}`, comp, `${Number.isFinite(wind) ? windWord(wind) : ""}${bear != null ? `, from ${dir(num(bear, 0))}` : ""}`));
+      tiles.push(tile("wind", say("wind"), Number.isFinite(wind) ? Math.round(wind) : "–", ` ${wu}`, comp, `${Number.isFinite(wind) ? windWord(wind) : ""}${bear != null ? `, ${say("wind.from", { dir: dir(num(bear, 0)) })}` : ""}`));
       const cols = hrs.filter((_, k) => k % Math.max(1, Math.ceil(hrs.length / 12)) === 0).slice(0, 12);
       const mx = Math.max(1, ...cols.map((c) => num(c.precipitation, 0)));
       const rainArt = cols.length ? `<div class="dots" style="--n:${cols.length}">${cols.map((c) => { const pv = num(c.precipitation, 0), n = pv >= 0.1 ? Math.max(1, Math.ceil((pv / mx) * 5)) : 0;
           return `<div>${[5, 4, 3, 2, 1].map((l) => `<i class="${l <= n ? "on" : ""}"></i>`).join("")}</div>`; }).join("")}</div><div class="dots-x"><span>${hh(cols[0].datetime)}</span><span>${hh(cols[cols.length - 1].datetime)}</span></div>`
         : ART.icon(mm >= 0.5 ? "mdi:weather-pouring" : "mdi:umbrella-closed-variant");
-      tiles.push(tile("rain", "Rain", fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? "Heavy rain expected" : mm >= 4 ? "Steady rain expected" : "Light rain expected") : "No rain expected"));
+      tiles.push(tile("rain", say("rain"), fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? say("rain.heavy") : mm >= 4 ? say("rain.steady") : say("rain.light")) : say("rain.none")));
       const night = today && darkNow, clip = this._c.video !== false && !this._c.image ? wxClip(st, night) : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       const big = Math.round(num(today ? a.temperature : d.temperature));
       return `<div class="sw-d open"><button class="sw-ban" data-act="wxday" data-i="${i}" aria-expanded="true"><div class="bg"${bg}></div>
-          <div class="sw-dt"><small>${esc(today ? "Today" : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(WX_TEXT[st] || st || "")}</b></div>
+          <div class="sw-dt"><small>${esc(today ? say("today") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(wx(st))}</b></div>
           <div class="sw-dtemp"><b>${big}°</b><span>${today ? `↑ ${Math.round(num(d.temperature))}°  ↓ ${Math.round(num(d.templow))}°` : `↓ ${Math.round(num(d.templow))}°`}</span></div></button>
         <div class="sw-body"><div class="sw-tip" style="--c:${tip[2]}"><span><ha-icon icon="${tip[1]}"></ha-icon></span><div><b>${esc(tip[0])}</b><small>${esc(rain)}</small></div></div>
-          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = Math.round(num(x.temperature)); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? "Now" : hh(x.datetime)}</span>
+          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = Math.round(num(x.temperature)); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? say("now") : hh(x.datetime)}</span>
             ${ic(x.condition, x.datetime)}<b style="color:${tc(t)}">${t}°</b>${num(x.precipitation, 0) >= 0.1 ? `<em>${fmt(num(x.precipitation), 1)}</em>` : ""}</div>`; }).join("")}</div>` : ""}
           <div class="bento">${tiles.join("")}</div></div></div>`;
     };
@@ -1207,8 +1536,8 @@
       return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${pu}` : ""}</em>
         <i>${Math.round(l)}°</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i style="color:${tc(h)}">${Math.round(h)}°</i></button>`; };
     const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${icon(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
-        <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>Weather</b></div><button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
-    return `<div class="sw">${head}<div class="sw-list">${days.map((d, i) => (i === sel ? open(d, i) : row(d, i))).join("") || `<div class="empty muted">Waiting for the forecast</div>`}</div>
+        <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>${say("weather")}</b></div><button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
+    return `<div class="sw">${head}<div class="sw-list">${days.map((d, i) => (i === sel ? open(d, i) : row(d, i))).join("") || `<div class="empty muted">${say("weather.waiting")}</div>`}</div>
       ${a.attribution ? `<div class="sw-attr">${esc(a.attribution)}</div>` : ""}</div>`;
   };
   WeatherCard.css = SKY + `
@@ -1280,12 +1609,12 @@
       const head = this._c.navigation_path ? `data-act="nav" data-path="${esc(this._c.navigation_path)}"` : this._c.temperature ? `data-act="more" data-e="${esc(this._c.temperature)}"` : "";
       const tiles = list.map((x) => { const s = this._s(x.entity); return `
         <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
-          <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="Turn ${esc(this._name(x.entity, x.name))} ${this._isOn(s) ? "off" : "on"}">${this._icon(x.entity)}</button>
+          <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
       return `<div class="wrap ${on ? "lit" : ""}">
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(this._c.name || "Room")}</b><small class="muted">${sub || "&nbsp;"}</small></span>
-          <span class="count muted">${list.length ? (on ? `${on} on` : "All off") : ""}</span></button>
+          <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
+          <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
         <div class="grid">${tiles}</div></div>`;
     }
   }
@@ -1345,17 +1674,17 @@
       const seg = (t0, t1) => `M ${at(t0)} A ${R} ${R} 0 ${(t1 - t0) * 270 > 180 ? 1 : 0} 1 ${at(t1)}`;
       const dot = (v) => Number.isFinite(v) ? (([x, y]) => `<circle class="knob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`)(pos(v)) : "";
       const cur = num(a.current_temperature);
-      const modes = (a.hvac_modes || []).slice(0, 5).map((m) => `<button class="mode ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}" title="${esc(MODE[m] || m)}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon></button>`).join("");
+      const modes = (a.hvac_modes || []).slice(0, 5).map((m) => `<button class="mode ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}" title="${esc(word2("mode", m))}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon></button>`).join("");
       return `<div class="wrap ${tone}">
-        <button class="name" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(ACT[a.hvac_action] || MODE[mode] || mode)}</small></button>
+        <button class="name" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(a.hvac_action && has(`hvac.${a.hvac_action}`) ? say(`hvac.${a.hvac_action}`) : word2("mode", mode))}</small></button>
         <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true" style="--g:${(arc / 30).toFixed(3)};--o:${((from * arc) % (arc / 30)).toFixed(3)}">
             <path class="track" d="${seg(0, 1)}"/>
             ${mode === "off" ? "" : `${to > from ? `<path class="val" d="${seg(from, to)}"/>` : ""}${dot(target)}${dot(target2)}`}
           </svg>
-          <div class="mid"><div class="tgt disp ${dual && mode !== "off" ? "dual" : ""}">${mode === "off" ? "Off" : dual ? `${fmt(target, Number.isInteger(target) ? 0 : 1)}–${fmt(target2, Number.isInteger(target2) ? 0 : 1)}<span>°</span>` : `${fmt(target, 1)}<span>°</span>`}</div>
+          <div class="mid"><div class="tgt disp ${dual && mode !== "off" ? "dual" : ""}">${mode === "off" ? say("off") : dual ? `${fmt(target, Number.isInteger(target) ? 0 : 1)}–${fmt(target2, Number.isInteger(target2) ? 0 : 1)}<span>°</span>` : `${fmt(target, 1)}<span>°</span>`}</div>
             <div class="muted"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon> ${fmt(cur, 1)}°</div></div>
-          <button class="pm minus" data-act="down" aria-label="Lower"><ha-icon icon="mdi:minus"></ha-icon></button>
-          <button class="pm plus" data-act="up" aria-label="Raise"><ha-icon icon="mdi:plus"></ha-icon></button></div>
+          <button class="pm minus" data-act="down" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>
+          <button class="pm plus" data-act="up" aria-label="${say("raise")}"><ha-icon icon="mdi:plus"></ha-icon></button></div>
         <div class="modes">${modes}</div></div>`;
     }
     // A ring of ticks lit up to the target, a dot at the room temperature, and labelled mode buttons
@@ -1377,21 +1706,18 @@
       const order = ["heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
       const list = [...order.filter((m) => (a.hvac_modes || []).includes(m)).slice(0, 3), ...((a.hvac_modes || []).includes("off") ? ["off"] : [])];
       const f1 = (x) => fmt(x, Number.isInteger(x) ? 0 : 1);
-      const set = !Number.isFinite(target) ? "" : dual ? `Set to ${f1(target)}–${f1(target2)}°` : `Set to ${f1(target)}°`;
+      const set = !Number.isFinite(target) ? "" : dual ? say("climate.set_to", { t: `${f1(target)}–${f1(target2)}` }) : say("climate.set_to", { t: f1(target) });
       return `<div class="tk ${tone}${off ? " is-off" : ""}">
         <button class="hd" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><span class="muted">${esc([this._c.area ?? area, hum].filter(Boolean).join(" · "))}</span></button>
         <div class="td"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${ticks}${Number.isFinite(cur) ? `<circle class="cur" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6"/>` : ""}</svg>
           <div class="tt">${off || dual || !Number.isFinite(target)
-            ? `<small>${esc(off ? "Off" : MODE[mode] || mode)} · Inside</small><b class="disp">${fmt(cur, 1)}°</b><span>${esc(set)}</span>`
-            : `<small>${esc(TO[a.hvac_action] || "Set to")}</small><b class="disp">${f1(target)}°</b><span><i class="dot"></i>Inside ${fmt(cur, 1)}°</span>`}</div></div>
-        ${off ? "" : `<div class="pm2"><button data-act="down" aria-label="Lower"><ha-icon icon="mdi:minus"></ha-icon></button><button data-act="up" aria-label="Raise"><ha-icon icon="mdi:plus"></ha-icon></button></div>`}
-        <div class="hv" style="--n:${list.length || 1}">${list.map((m) => `<button class="m-${esc(m)} ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon>${esc(MODE[m] || m)}</button>`).join("")}</div></div>`;
+            ? `<small>${esc(off ? say("off") : word2("mode", mode))} · ${say("inside")}</small><b class="disp">${fmt(cur, 1)}°</b><span>${esc(set)}</span>`
+            : `<small>${esc(has(`hvac_to.${a.hvac_action}`) ? say(`hvac_to.${a.hvac_action}`) : say("climate.set"))}</small><b class="disp">${f1(target)}°</b><span><i class="dot"></i>${say("inside")} ${fmt(cur, 1)}°</span>`}</div></div>
+        ${off ? "" : `<div class="pm2"><button data-act="down" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button><button data-act="up" aria-label="${say("raise")}"><ha-icon icon="mdi:plus"></ha-icon></button></div>`}
+        <div class="hv" style="--n:${list.length || 1}">${list.map((m) => `<button class="m-${esc(m)} ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon>${esc(word2("mode", m))}</button>`).join("")}</div></div>`;
     }
   }
   // the words over the set point while it works
-  const TO = { heating: "Heating to", cooling: "Cooling to", drying: "Drying at", fan: "Fan at", idle: "Holding" };
-  const ACT = { heating: "Heating", cooling: "Cooling", idle: "Idle", off: "Off", drying: "Drying", fan: "Fan", preheating: "Preheating", defrosting: "Defrosting" };
-  const MODE = { off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto", dry: "Dry", fan_only: "Fan" };
   const MI = { off: "mdi:power", heat: "mdi:fire", cool: "mdi:snowflake", heat_cool: "mdi:sun-snowflake-variant", auto: "mdi:thermostat-auto", dry: "mdi:water-percent", fan_only: "mdi:fan" };
   ClimateCard.css = `
     .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:6px; --tone:var(--halcyon-accent, var(--primary-color)); }
@@ -1573,55 +1899,55 @@
         this.shadowRoot.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.src && !MEDIA_INFO.bad.has(e.target.src)) { MEDIA_INFO.bad.add(e.target.src); this._redraw(); } }, true); }
       const items = this._items(), p = this._s(this._c.entity), now = this._now(), V = items.map((x) => this._view(x, now));
       const ago = (iso) => { const t = Date.parse(iso || ""); if (!t) return ""; const m = Math.round((Date.now() - t) / 60000);
-        if (m < 2) return "Just now"; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
-        const d = Math.round(h / 24); return d === 1 ? "Yesterday" : d < 7 ? `${d} days ago` : new Date(t).toLocaleDateString(this._c.locale || "en-GB", { day: "numeric", month: "short" }); };
+        if (m < 2) return say("watch.just_now"); if (m < 60) return say("ago.min", { n: m }); const h = Math.round(m / 60); if (h < 24) return say("ago.h", { n: h });
+        const d = Math.round(h / 24); return d === 1 ? say("yesterday") : d < 7 ? say("ago.days", { n: d }) : new Date(t).toLocaleDateString(this._c.locale || (TONGUE === "en" ? "en-GB" : TONGUE), { day: "numeric", month: "short" }); };
       const clock = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
-      const KIND = { series: "Series", movie: "Films", ...(this._c.kinds || {}) };
+      const KIND = { series: say("series_all"), movie: say("films"), ...(this._c.kinds || {}) };
       const on = p && !["off", "unavailable", "standby", "unknown"].includes(p.state), watching = V.filter((v) => !v.watched), watched = V.filter((v) => v.watched);
       const head = `<header class="hd"><span class="sq"><ha-icon icon="${esc(this._c.icon || "mdi:movie-open-play")}"></ha-icon></span><div><small>${esc(this._c.subtitle ?? (p ? this._name(this._c.entity, this._c.name) : ""))}</small>
-        <b class="disp">${esc(this._c.title || "Media")}</b><span>${V.length ? `${V.length} title${V.length === 1 ? "" : "s"} · ${watching.length} in progress` : "Your films and series"}</span></div>
-        ${p ? `<button class="pill ${on ? "ok" : ""}" data-act="more" data-e="${esc(this._c.entity)}"><i></i>${esc(on ? this._c.status_on || "On" : this._c.status_off || "Off")}</button>` : ""}</header>`;
+        <b class="disp">${esc(this._c.title || say("watch.title"))}</b><span>${V.length ? `${say("watch.titles", { n: V.length })} · ${say("watch.in_progress", { n: watching.length })}` : say("watch.yours")}</span></div>
+        ${p ? `<button class="pill ${on ? "ok" : ""}" data-act="more" data-e="${esc(this._c.entity)}"><i></i>${esc(on ? this._c.status_on || say("on") : this._c.status_off || say("off"))}</button>` : ""}</header>`;
       const key = (v) => `${v.kind}|${v.title}`;
       const x = V.find((v) => key(v) === this._pick) || V.find((v) => v.live) || watching[0] || V[0];
-      let hero = `<div class="none">Nothing watched yet</div>`;
+      let hero = `<div class="none">${say("watch.none")}</div>`;
       if (x) {
         const I = x.info, se = x.ep ? `S${x.ep.s}:E${x.ep.e}` : "", where = this._c.play_where ? `<small>${esc(this._c.play_where)}</small>` : "";
         const busy = this._busyOn() && this._busy.k === x.i;
         const btn = (k, icon, label, main) => `<button class="${main ? "go" : "sec"}${this._sure === `${k}|${x.i}` ? " warn" : ""}${main && busy ? " busy" : ""}" data-act="run" data-k="${k}" data-i="${x.i}"><ha-icon icon="${esc(main && busy ? "mdi:loading" : icon)}"></ha-icon>${esc(label)}${main && !busy ? where : ""}</button>`;
-        const btns = [this._c.play ? btn("play", "mdi:play", busy ? this._c.play.busy : x.watched ? "Watch again" : x.pos > 60 ? (se ? `Resume ${se}` : "Resume") : "Play", true) : "",
-          ...(this._c.actions || []).map((_, k) => { const a = this._spec(k, x); return btn(k, a.icon || "mdi:dots-horizontal", this._sure === `${k}|${x.i}` ? (typeof a.confirm === "string" ? a.confirm : "Tap again to confirm") : a.name || word(String(a.action).split(".")[1] || ""), false); })].join("");
-        const meta = [I.year, x.kind === "series" ? "Series" : x.kind === "movie" ? "Film" : KIND[x.kind] || "", ...(I.genres || []).slice(0, 2), x.len && x.kind === "movie" ? clock(x.len) : ""].filter(Boolean).map(esc).join(`<i class="dt"></i>`)
+        const btns = [this._c.play ? btn("play", "mdi:play", busy ? this._c.play.busy : x.watched ? say("watch.again") : x.pos > 60 ? (se ? say("watch.resume_ep", { ep: se }) : say("resume")) : say("play"), true) : "",
+          ...(this._c.actions || []).map((_, k) => { const a = this._spec(k, x); return btn(k, a.icon || "mdi:dots-horizontal", this._sure === `${k}|${x.i}` ? (typeof a.confirm === "string" ? a.confirm : say("tap_again")) : a.name || word(String(a.action).split(".")[1] || ""), false); })].join("");
+        const meta = [I.year, x.kind === "series" ? say("series") : x.kind === "movie" ? say("film") : KIND[x.kind] || "", ...(I.genres || []).slice(0, 2), x.len && x.kind === "movie" ? clock(x.len) : ""].filter(Boolean).map(esc).join(`<i class="dt"></i>`)
           + (I.rating ? `<span class="star"><ha-icon icon="mdi:star"></ha-icon>${(+I.rating).toFixed(1)}</span>` : "");
-        const status = x.live ? `<span class="live ${x.liveState}"><i></i>${x.liveState === "playing" ? "Playing on TV" : "Paused on TV"}</span>`
-          : x.watched ? `<span class="chip ok"><ha-icon icon="mdi:check"></ha-icon>Watched</span>` : x.at ? `<span class="chip">${esc(ago(x.at))}</span>` : "";
+        const status = x.live ? `<span class="live ${x.liveState}"><i></i>${x.liveState === "playing" ? say("watch.playing_tv") : say("watch.paused_tv")}</span>`
+          : x.watched ? `<span class="chip ok"><ha-icon icon="mdi:check"></ha-icon>${say("watched")}</span>` : x.at ? `<span class="chip">${esc(ago(x.at))}</span>` : "";
         const left = x.len && x.pos ? Math.max(0, x.len - x.pos) : 0;
         hero = `<div class="hero" style="--pic:url('${esc(x.bg2 || x.poster)}')"><div class="bg">${x.bg ? `<img alt="" src="${esc(x.bg)}" data-alt="${esc(x.bg2)}">` : x.poster ? `<img class="blur" alt="" src="${esc(x.poster)}">` : ""}</div>
           <div class="hx">${status ? `<div class="top">${status}</div>` : ""}
             <div class="logo">${x.logo ? `<img alt="${esc(x.title)}" src="${esc(x.logo)}">` : ""}<b class="disp">${esc(x.title)}</b></div>
             ${meta ? `<div class="meta">${meta}</div>` : ""}
-            ${x.ep ? `<div class="epl">Season ${x.ep.s} · Episode ${x.ep.e}${x.ep.name ? ` · ${esc(x.ep.name)}` : ""}</div>` : x.sub && !this._c.lookup ? `<div class="epl">${esc(x.sub)}</div>` : ""}
+            ${x.ep ? `<div class="epl">${say("season_episode", { s: x.ep.s, e: x.ep.e })}${x.ep.name ? ` · ${esc(x.ep.name)}` : ""}</div>` : x.sub && !this._c.lookup ? `<div class="epl">${esc(x.sub)}</div>` : ""}
             ${I.summary ? `<p class="sum">${esc(I.summary)}</p>` : ""}
-            ${x.pct > 0.01 && !x.watched ? `<div class="pr"><i style="width:${(x.pct * 100).toFixed(1)}%"></i></div><small>${left ? `${clock(left)} left` : `${clock(x.pos)} in`}</small>`
-              : !x.len && x.pos > 60 && !x.watched ? `<small>Stopped at ${esc(clock(x.pos))}</small>` : ""}
+            ${x.pct > 0.01 && !x.watched ? `<div class="pr"><i style="width:${(x.pct * 100).toFixed(1)}%"></i></div><small>${left ? say("np.left", { time: clock(left) }) : say("watch.in", { time: clock(x.pos) })}</small>`
+              : !x.len && x.pos > 60 && !x.watched ? `<small>${esc(say("watch.stopped", { time: clock(x.pos) }))}</small>` : ""}
             ${btns ? `<div class="btns">${btns}</div>` : ""}</div>${x.poster ? `<div class="poster"><img alt="" src="${esc(x.poster)}"></div>` : ""}</div>`;
       }
       const kinds = [...new Set(items.map((y) => y.kind).filter(Boolean))], flt = kinds.includes(this._flt) ? this._flt : "";
-      const chips = kinds.length ? `<div class="chips">${[["", "All", V.length], ...kinds.map((k) => [k, KIND[k] || word(k), V.filter((y) => y.kind === k).length])].map(([k, l, n]) =>
+      const chips = kinds.length ? `<div class="chips">${[["", say("all"), V.length], ...kinds.map((k) => [k, KIND[k] || word(k), V.filter((y) => y.kind === k).length])].map(([k, l, n]) =>
         `<button class="${flt === k ? "cur" : ""}" data-act="flt" data-f="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join("")}</div>` : "";
       const pass = (v) => !flt || v.kind === flt, cur = (v) => (x && key(v) === key(x) ? " cur" : "");
       const icon = (v) => (v.kind === "series" ? "mdi:television-classic" : "mdi:movie-open-outline");
-      const playBtn = (v) => (this._c.play ? `<button class="wp" data-act="run" data-k="play" data-i="${v.i}" aria-label="Play ${esc(v.title)}"><ha-icon icon="mdi:play"></ha-icon></button>` : "");
+      const playBtn = (v) => (this._c.play ? `<button class="wp" data-act="run" data-k="play" data-i="${v.i}" aria-label="${esc(say("play_name", { name: v.title }))}"><ha-icon icon="mdi:play"></ha-icon></button>` : "");
       const wide = (v) => `<div class="it${cur(v)}" data-act="pick" data-i="${v.i}" role="button" tabindex="0"><div class="im"><ha-icon class="ph" icon="${icon(v)}"></ha-icon>${v.wide ? `<img alt="" loading="lazy" src="${esc(v.wide)}">` : ""}
-          ${v.live ? `<span class="live sm ${v.liveState}"><i></i>${v.liveState === "playing" ? "Playing" : "Paused"}</span>` : ""}${playBtn(v)}
+          ${v.live ? `<span class="live sm ${v.liveState}"><i></i>${v.liveState === "playing" ? say("playing") : say("paused")}</span>` : ""}${playBtn(v)}
           ${v.pct > 0.01 ? `<div class="bar"><i style="width:${(v.pct * 100).toFixed(1)}%"></i></div>` : ""}</div>
-        <div class="tx"><b>${esc(v.title)}</b><span>${v.ep ? `S${v.ep.s}:E${v.ep.e}${v.ep.name ? ` · ${esc(v.ep.name)}` : ""}` : esc([v.info.year, v.kind === "movie" ? "Film" : v.sub].filter(Boolean).join(" · "))}</span>
-        <em>${v.live ? "On TV now" : esc(ago(v.at))}</em></div></div>`;
+        <div class="tx"><b>${esc(v.title)}</b><span>${v.ep ? `S${v.ep.s}:E${v.ep.e}${v.ep.name ? ` · ${esc(v.ep.name)}` : ""}` : esc([v.info.year, v.kind === "movie" ? say("film") : v.sub].filter(Boolean).join(" · "))}</span>
+        <em>${v.live ? say("watch.on_tv") : esc(ago(v.at))}</em></div></div>`;
       const poster = (v) => `<div class="it ps${cur(v)}" data-act="pick" data-i="${v.i}" role="button" tabindex="0"><div class="im"><ha-icon class="ph" icon="${icon(v)}"></ha-icon>${v.poster ? `<img alt="" loading="lazy" src="${esc(v.poster)}">` : ""}
           <span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>${playBtn(v)}</div>
-        <div class="tx"><b>${esc(v.title)}</b><span>${esc([v.info.year, v.kind === "series" ? "Series" : "Film"].filter(Boolean).join(" · "))}</span></div></div>`;
+        <div class="tx"><b>${esc(v.title)}</b><span>${esc([v.info.year, v.kind === "series" ? say("series") : say("film")].filter(Boolean).join(" · "))}</span></div></div>`;
       const W = watching.filter(pass), D = watched.filter(pass);
-      return `<div class="mpg">${head}${hero}${chips}${W.length ? `<section><h3>Continue watching</h3><div class="grid">${W.map(wide).join("")}</div></section>` : ""}
-        ${D.length ? `<section><h3>Watched</h3><div class="grid ps">${D.map(poster).join("")}</div></section>` : ""}${this._note ? `<div class="toast" role="status"><ha-icon icon="mdi:television-play"></ha-icon>${esc(this._note)}</div>` : ""}</div>`;
+      return `<div class="mpg">${head}${hero}${chips}${W.length ? `<section><h3>${say("continue_watching")}</h3><div class="grid">${W.map(wide).join("")}</div></section>` : ""}
+        ${D.length ? `<section><h3>${say("watched")}</h3><div class="grid ps">${D.map(poster).join("")}</div></section>` : ""}${this._note ? `<div class="toast" role="status"><ha-icon icon="mdi:television-play"></ha-icon>${esc(this._note)}</div>` : ""}</div>`;
     }
     _html() {
       if (this._c.detail) return this._page();
@@ -1629,7 +1955,7 @@
       if (!s) return this._missing(this._c.entity);
       const a = s.attributes, off = ["off", "unavailable", "standby"].includes(s.state), playing = s.state === "playing";
       const pic = a.entity_picture_local || a.entity_picture;
-      const title = a.media_title || (off ? "Off" : "Nothing playing"), sub = a.media_artist || a.media_album_name || a.app_name || a.media_series_title || "";
+      const title = a.media_title || (off ? say("off") : say("nothing_playing")), sub = a.media_artist || a.media_album_name || a.app_name || a.media_series_title || "";
       const dur = num(a.media_duration), pos = num(a.media_position);
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="media_player.${svc}" data-e="${esc(this._c.entity)}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
@@ -1638,8 +1964,8 @@
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
-          <div class="row">${off ? b("turn_on", "mdi:power", "Turn on", "main") : `${b("media_previous_track", "mdi:skip-previous", "Previous")}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? "Pause" : "Play", "main")}${b("media_next_track", "mdi:skip-next", "Next")}
-            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="Volume">` : ""}`}</div></div></div>`;
+          <div class="row">${off ? b("turn_on", "mdi:power", say("turn_on"), "main") : `${b("media_previous_track", "mdi:skip-previous", say("previous"))}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? say("pause") : say("play"), "main")}${b("media_next_track", "mdi:skip-next", say("next"))}
+            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>`;
     }
   }
   MediaCard.css = `
@@ -1942,28 +2268,28 @@
     }
     _dlgFill(d, f) {
       const on = this._on(f), pic = this._img(f.image) || f.thumb;
-      d.setAttribute("aria-label", `Play ${f.name} on`); d.classList.toggle("multi", !!this._multi);
+      d.setAttribute("aria-label", say("fav.play_name_on", { name: f.name })); d.classList.toggle("multi", !!this._multi);
       d.innerHTML = `<header tabindex="-1" autofocus><span class="ph"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" onload="if(this.naturalWidth<120)this.classList.add('sm')" onerror="this.remove()">` : ""}</span>
-        <span class="tx"><small>Play on</small><b>${esc(f.name)}</b></span><button class="x" data-act="favx" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
+        <span class="tx"><small>${say("fav.play_on")}</small><b>${esc(f.name)}</b></span><button class="x" data-act="favx" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="sp">${this._speakers(f).map((id) => { const s = this._s(id); if (!s) return ""; const a = s.attributes;
-          const line = on.includes(id) ? "Playing this" : s.state === "playing" ? `Playing ${a.media_title || ""}`.trim() : s.state === "paused" ? "Paused" : ["off", "standby"].includes(s.state) ? "Off" : "Free";
+          const line = on.includes(id) ? say("fav.this") : s.state === "playing" ? (a.media_title ? say("playing_name", { name: a.media_title }) : say("playing")) : s.state === "paused" ? say("paused") : ["off", "standby"].includes(s.state) ? say("off") : say("fav.free");
           const tick = this._multi && this._sel?.has(id);
           return `<button data-act="favto" data-i="${f.i}" data-e="${esc(id)}" class="${on.includes(id) ? "cur" : ""} ${tick ? "tick" : ""}" ${this._multi ? `role="checkbox" aria-checked="${tick}"` : ""}><ha-state-icon data-e="${esc(id)}"></ha-state-icon><span class="tx"><b>${esc(this._name(id))}</b><small>${esc(line)}</small></span>
-            <ha-icon class="go" icon="${this._multi ? (tick ? "mdi:checkbox-marked-circle" : "mdi:checkbox-blank-circle-outline") : "mdi:play"}"></ha-icon></button>`; }).join("") || `<p class="none">No speakers found. Add some under Speakers to pick from.</p>`}</div>
+            <ha-icon class="go" icon="${this._multi ? (tick ? "mdi:checkbox-marked-circle" : "mdi:checkbox-blank-circle-outline") : "mdi:play"}"></ha-icon></button>`; }).join("") || `<p class="none">${say("fav.no_speakers")}</p>`}</div>
         ${this._speakers(f).filter((id) => this._s(id)).length > 1 ? `<footer>${this._multi
-          ? `<button class="sec" data-act="favmulti" data-i="${f.i}">Back</button><button class="pri" data-act="favgo" data-i="${f.i}" ${this._sel?.size ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${this._sel?.size ? `Play on ${this._sel.size}` : "Pick speakers"}</button>`
-          : `<button class="sec" data-act="favmulti" data-i="${f.i}"><ha-icon icon="mdi:checkbox-multiple-marked-circle-outline"></ha-icon>Pick several</button><button class="sec" data-act="favall" data-i="${f.i}"><ha-icon icon="mdi:speaker-multiple"></ha-icon>Everywhere</button>`}</footer>` : ""}`;
+          ? `<button class="sec" data-act="favmulti" data-i="${f.i}">${say("back")}</button><button class="pri" data-act="favgo" data-i="${f.i}" ${this._sel?.size ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${this._sel?.size ? say("fav.play_on_n", { n: this._sel.size }) : say("fav.pick")}</button>`
+          : `<button class="sec" data-act="favmulti" data-i="${f.i}"><ha-icon icon="mdi:checkbox-multiple-marked-circle-outline"></ha-icon>${say("fav.several")}</button><button class="sec" data-act="favall" data-i="${f.i}"><ha-icon icon="mdi:speaker-multiple"></ha-icon>${say("fav.everywhere")}</button>`}</footer>` : ""}`;
       d.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
     }
     _html() {
       const F = this._favs();
       if (this._open != null) { const d = this.shadowRoot.querySelector("dialog.fd"), f = F.find((x) => x.i === this._open); if (d && f) queueMicrotask(() => this._dlgFill(d, f)); }
       const size = { small: 96, large: 170 }[this._c.size] || 128;
-      return `<div class="fav" style="--fs:${size}px">${this._c.title === "" ? "" : `<h3>${esc(this._c.title || "Favourites")}</h3>`}
+      return `<div class="fav" style="--fs:${size}px">${this._c.title === "" ? "" : `<h3>${esc(this._c.title || say("fav.title"))}</h3>`}
         ${F.length ? `<div class="fg">${F.map((f) => { const pic = this._img(f.image) || f.thumb, on = this._on(f);
-          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(`Play ${f.name}`)}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
+          return `<button class="fi ${on.length ? "on" : ""}" data-act="fav" data-i="${f.i}" aria-label="${esc(say("play_name", { name: f.name }))}"><span class="im"${!f.icon && f.brand?.color ? ` style="--fav-brand:${f.brand.color}"` : ""}><ha-icon icon="${esc(f.icon || f.brand?.icon || "mdi:music")}"></ha-icon>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onload="if(this.naturalWidth<200)this.classList.add('sm')" onerror="this.remove()">` : ""}
             ${on.length ? `<em><ha-icon icon="mdi:volume-high"></ha-icon></em>` : ""}</span><b>${esc(f.name)}</b>${on.length ? `<small>${esc(on.map((id) => this._name(id)).join(", "))}</small>` : ""}</button>`; }).join("")}</div>`
-        : `<p class="none">Add favourites in the card editor: pick a playlist, a station or an album from your media.</p>`}</div>`;
+        : `<p class="none">${say("fav.empty")}</p>`}</div>`;
     }
   }
   FavoritesCard.css = `
@@ -2049,7 +2375,7 @@
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
           return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); });
-      if (!buttons.length) return `<div class="empty muted">Add some scenes or scripts, or pick a dropdown helper</div>`;
+      if (!buttons.length) return `<div class="empty muted">${say("modes.empty")}</div>`;
       const n = Math.max(1, Math.min(6, num(this._c.columns) || 2)), cols = this._c.columns ? ` cols c${n}" style="--cols:${n}` : "";
       if (this._c.style === "chips") return `<div class="row chips">${buttons.join("")}</div>`;
       return `${this._c.title ? `<div class="h disp">${esc(this._c.title)}</div>` : ""}<div class="row${cols}">${buttons.join("")}</div>`;
@@ -2576,30 +2902,30 @@
       const dist = (a, b) => { if (a?.latitude == null || b?.latitude == null) return NaN;
         const x = Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
         return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); };
-      const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 60000; return !Number.isFinite(m) ? "" : m < 1 ? "just now" : m < 90 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-      const where = (p) => (p.state === "home" ? "Home" : p.state === "not_home" ? "Away" : st[`zone.${p.state}`]?.attributes.friendly_name || this._state(p));
+      const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 60000; return !Number.isFinite(m) ? "" : m < 1 ? say("ago.now") : m < 90 ? say("ago.min", { n: Math.round(m) }) : m < 2880 ? say("ago.h", { n: Math.round(m / 60) }) : say("ago.days", { n: Math.round(m / 1440) }); };
+      const where = (p) => (p.state === "home" ? say("home") : p.state === "not_home" ? say("away") : st[`zone.${p.state}`]?.attributes.friendly_name || this._state(p));
       const km = (d) => (!Number.isFinite(d) ? "–" : d < 1 ? `${Math.round(d * 1000)} m` : `${fmt(d, d < 10 ? 1 : 0)} km`);
       const info = this._people().map((x) => this._s(x.entity) && { x, p: this._s(x.entity) }).filter(Boolean).map(({ x, p }) => {
         const tr = (p.attributes.device_trackers || []).map((t) => st[t]).find((t) => t && t.attributes.latitude !== undefined);
         return { x, p, tr, name: this._name(x.entity, x.name), d: p.state === "home" ? 0 : dist(p.attributes.latitude != null ? p.attributes : tr?.attributes, home), bat: num(tr?.attributes.battery_level, NaN) }; });
       const away = info.filter((i) => i.p.state !== "home"), f = info[0];
-      const hd = `<span class="sq"><ha-icon icon="mdi:map-marker-radius-outline"></ha-icon></span><div><small>People and places</small><b class="disp">${esc(this._c.title || "Map")}</b>
-        <span>${!info.length ? "No people set up" : away.length ? `${away.length} of ${info.length} away` : "Everyone is home"}</span></div>`;
-      const tip = !f ? this._tipHtml("No one to show", "Add a person with a phone in Settings, People", "mdi:account-question-outline", "#8a93a5")
-        : f.p.state === "home" ? this._tipHtml(`${f.name} is home`, `Since ${ago(f.p.last_changed)}`, "mdi:home-account", "#7ee2a8")
-        : this._tipHtml(`${f.name} is ${where(f.p) === "Away" ? "away" : `at ${where(f.p).toLowerCase()}`}`, `${km(f.d)} from home · left ${ago(f.p.last_changed)}`, "mdi:walk", "#8e9dff");
+      const hd = `<span class="sq"><ha-icon icon="mdi:map-marker-radius-outline"></ha-icon></span><div><small>${say("people.places")}</small><b class="disp">${esc(this._c.title || say("people.map"))}</b>
+        <span>${!info.length ? say("people.none") : away.length ? say("people.some_away", { n: away.length, all: info.length }) : say("people.all_home")}</span></div>`;
+      const tip = !f ? this._tipHtml(say("people.no_one"), say("people.add"), "mdi:account-question-outline", "#8a93a5")
+        : f.p.state === "home" ? this._tipHtml(say("people.is_home", { name: f.name }), say("people.since", { ago: ago(f.p.last_changed) }), "mdi:home-account", "#7ee2a8")
+        : this._tipHtml(f.p.state === "not_home" ? say("people.is_away", { name: f.name }) : say("people.is_at", { name: f.name, place: where(f.p), place_low: where(f.p).toLowerCase() }), say("people.left", { km: km(f.d), ago: ago(f.p.last_changed) }), "mdi:walk", "#8e9dff");
       const tile = (cls, l, v, u, art, foot) => `<div class="wb ${cls}"><small>${esc(l)}</small><b>${esc(v ?? "–")}${u ? `<i>${esc(u)}</i>` : ""}</b><div class="art">${art}</div><span>${esc(foot || "")}&nbsp;</span></div>`;
-      const tiles = f ? `<div class="bento">${tile(f.p.state === "home" ? "net" : "sky", "From home", f.p.state === "home" ? "Home" : km(f.d), "", ART.icon(f.p.state === "home" ? "mdi:home-outline" : "mdi:map-marker-distance"), where(f.p))}
-        ${tile(f.bat < 20 ? "warn" : "air", "Phone battery", Number.isFinite(f.bat) ? Math.round(f.bat) : null, "%", ART.battery(f.bat), f.tr?.attributes.friendly_name || "")}</div>` : "";
-      const hrs = this._hrs(), chips = `<div class="sec"><small>Route on the map</small><div class="chips">${[[0, "Off"], [3, "3 h"], [12, "12 h"], [24, "24 h"]].map(([h, l]) =>
+      const tiles = f ? `<div class="bento">${tile(f.p.state === "home" ? "net" : "sky", say("people.from_home"), f.p.state === "home" ? say("home") : km(f.d), "", ART.icon(f.p.state === "home" ? "mdi:home-outline" : "mdi:map-marker-distance"), where(f.p))}
+        ${tile(f.bat < 20 ? "warn" : "air", say("people.battery"), Number.isFinite(f.bat) ? Math.round(f.bat) : null, "%", ART.battery(f.bat), f.tr?.attributes.friendly_name || "")}</div>` : "";
+      const hrs = this._hrs(), chips = `<div class="sec"><small>${say("people.route")}</small><div class="chips">${[[0, say("off")], [3, "3 h"], [12, "12 h"], [24, "24 h"]].map(([h, l]) =>
         `<button class="${hrs === h ? "cur" : ""}" data-act="hours" data-h="${h}"><ha-icon icon="${h ? "mdi:map-marker-path" : "mdi:map-marker-off-outline"}"></ha-icon>${l}</button>`).join("")}</div></div>`;
       const rows = info.map((i) => { const pic = i.p.attributes.entity_picture;
         return `<button class="it" data-act="more" data-e="${esc(i.x.entity)}"><span class="ic ${i.p.state === "home" ? "on" : ""}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:account-outline"></ha-icon>`}</span>
-          <span class="tt"><b>${esc(i.name)}</b><small>${esc(where(i.p))}${i.p.state !== "home" && Number.isFinite(i.d) ? ` · ${km(i.d)} away` : ""} · ${ago(i.p.last_changed)}</small></span>${Number.isFinite(i.bat) ? `<em>${Math.round(i.bat)}%</em>` : ""}</button>`; }).join("");
+          <span class="tt"><b>${esc(i.name)}</b><small>${esc(where(i.p))}${i.p.state !== "home" && Number.isFinite(i.d) ? ` · ${say("people.km_away", { km: km(i.d) })}` : ""} · ${ago(i.p.last_changed)}</small></span>${Number.isFinite(i.bat) ? `<em>${Math.round(i.bat)}%</em>` : ""}</button>`; }).join("");
       const zrows = this._zones().map((id) => { const z = this._s(id); if (!z) return ""; const n = info.filter((i) => (id === "zone.home" ? i.p.state === "home" : `zone.${i.p.state}` === id)).length;
         return `<button class="it" data-act="more" data-e="${esc(id)}"><span class="ic ${n ? "on" : ""}"><ha-icon icon="${esc(z.attributes.icon || "mdi:map-marker-outline")}"></ha-icon></span>
-          <span class="tt"><b>${esc(this._name(id))}</b><small>${Math.round(num(z.attributes.radius, 0))} m radius · ${n ? `${n} here` : "nobody here"}</small></span></button>`; }).join("");
-      return [hd, `${tip}${tiles}${chips}<h3>People</h3>${rows || `<div class="none">No people set up</div>`}<h3>Places</h3>${zrows}`];
+          <span class="tt"><b>${esc(this._name(id))}</b><small>${say("people.radius", { m: Math.round(num(z.attributes.radius, 0)) })} · ${n ? say("people.here", { n }) : say("people.nobody_here")}</small></span></button>`; }).join("");
+      return [hd, `${tip}${tiles}${chips}<h3>${say("people")}</h3>${rows || `<div class="none">${say("people.none")}</div>`}<h3>${say("people.zones")}</h3>${zrows}`];
     }
     _tipHtml(t, sub, icon, c) { return `<div class="tip" style="--c:${c}"><span><ha-icon icon="${esc(icon)}"></ha-icon></span><div><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>`; }
     _html() {
@@ -2607,10 +2933,10 @@
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
       const home = list.filter((x) => this._s(x.entity)?.state === "home").length;
       const people = list.map((x) => { const s = this._s(x.entity), n = this._name(x.entity, x.name), at = s?.state === "home", pic = s?.attributes.entity_picture;
-        const where = at ? "Home" : s?.state === "not_home" ? "Away" : this._state(s);
+        const where = at ? say("home") : s?.state === "not_home" ? say("away") : this._state(s);
         return `<button class="p ${at ? "home" : ""}" data-act="more" data-e="${esc(x.entity)}"><span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc(n.trim().charAt(0).toUpperCase())}<i></i></span>
           <b>${esc(n.split(" ")[0])}</b><small class="muted">${esc(where)}</small></button>`; }).join("");
-      return `<div class="wrap"><div class="h"><b class="disp">People</b><span class="muted">${list.length ? (home ? `${home} home` : "Nobody home") : ""}</span></div><div class="row">${people}</div></div>`;
+      return `<div class="wrap"><div class="h"><b class="disp">${say("people")}</b><span class="muted">${list.length ? (home ? say("people.home_count", { n: home }) : say("people.nobody_home")) : ""}</span></div><div class="row">${people}</div></div>`;
     }
   }
   PeopleCard.css = `
@@ -2689,22 +3015,22 @@
           <span class="n">${esc(this._name(x.entity, x.name))}</span><b class="${k}"><i></i>${esc(x.states ? this._value(s, x).v : this._state(s))}</b></button>`; }).join("");
       let head;
       if (a) {
-        const AL = { disarmed: ["Disarmed", "mdi:shield-off-outline", "off"], armed_home: ["Armed at home", "mdi:shield-home", "on"], armed_away: ["Armed away", "mdi:shield-lock", "on"],
-          armed_night: ["Armed for the night", "mdi:shield-moon", "on"], armed_vacation: ["Armed, on holiday", "mdi:shield-airplane", "on"], arming: ["Arming", "mdi:shield-sync", "warn"],
-          pending: ["Pending", "mdi:shield-alert-outline", "warn"], triggered: ["Triggered", "mdi:bell-ring", "alert"] }[st] || [this._state(a), "mdi:shield-outline", "off"];
+        const AL = { disarmed: [say("alarm.disarmed"), "mdi:shield-off-outline", "off"], armed_home: [say("alarm.home"), "mdi:shield-home", "on"], armed_away: [say("alarm.away"), "mdi:shield-lock", "on"],
+          armed_night: [say("alarm.night"), "mdi:shield-moon", "on"], armed_vacation: [say("alarm.vacation"), "mdi:shield-airplane", "on"], arming: [say("alarm.arming"), "mdi:shield-sync", "warn"],
+          pending: [say("alarm.pending"), "mdi:shield-alert-outline", "warn"], triggered: [say("alarm.triggered"), "mdi:bell-ring", "alert"] }[st] || [this._state(a), "mdi:shield-outline", "off"];
         const btn = (svc, label, on) => `<button class="arm ${on ? "on" : ""}" data-act="arm" data-svc="${svc}">${label}</button>`;
         head = `<button class="al ${AL[2]}" data-act="more" data-e="${esc(this._c.alarm)}"><span class="shield"><ha-icon icon="${AL[1]}"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._c.message || (list.length ? (issues ? `${issues} open` : "Everything is closed") : this._name(this._c.alarm)))}</small></span></button>
-          <div class="arms">${btn("alarm_disarm", "Off", st === "disarmed")}${btn("alarm_arm_home", "Home", st === "armed_home")}${btn("alarm_arm_away", "Away", st === "armed_away")}${btn("alarm_arm_night", "Night", st === "armed_night")}</div>`;
+          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._c.message || (list.length ? (issues ? say("open_count", { n: issues }) : say("security.closed")) : this._name(this._c.alarm)))}</small></span></button>
+          <div class="arms">${btn("alarm_disarm", say("off"), st === "disarmed")}${btn("alarm_arm_home", say("arm.home"), st === "armed_home")}${btn("alarm_arm_away", say("arm.away"), st === "armed_away")}${btn("alarm_arm_night", say("arm.night"), st === "armed_night")}</div>`;
       } else {
         head = `<div class="al"><span class="lk ${issues ? "warn" : ""}"><ha-icon icon="${issues ? "mdi:shield-alert-outline" : "mdi:shield-check-outline"}"></ha-icon></span>
-          <span class="tx"><b class="disp">${issues ? `${issues} ${issues === 1 ? "needs" : "need"} a look` : "All secure"}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? "Something is open" : "Everything is closed"))}</small></span></div>`;
+          <span class="tx"><b class="disp">${issues ? say("security.need_look", { n: issues }) : say("security.secure")}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? say("security.open") : say("security.closed")))}</small></span></div>`;
       }
       const ai = item(this._c.action), ac = ai.entity, as = this._s(ac);
       let action = "";
       if (ac) {
         const d = ac.split(".")[0], n = this._name(ac, ai.name), onoff = ["switch", "input_boolean", "light", "camera"].includes(d);
-        const label = d === "lock" ? (as?.state === "locked" ? `Unlock ${n}` : `Lock ${n}`) : onoff ? `Turn ${n} ${this._isOn(as) || as?.state === "recording" || as?.state === "streaming" ? "off" : "on"}` : n;
+        const label = d === "lock" ? (as?.state === "locked" ? say("unlock_name", { name: n }) : say("lock_name", { name: n })) : onoff ? this._turn(n, this._isOn(as) || as?.state === "recording" || as?.state === "streaming") : n;
         // your own icon, and another while it is on (the button then turns it off)
         const on = this._isOn(as) || as?.state === "recording" || as?.state === "streaming", ic = on && ai.icon_on ? ai.icon_on : ai.icon;
         action = `<button class="wide" data-act="toggle" data-e="${esc(ac)}">${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(ac)}${esc(label)}</button>`;
@@ -2780,10 +3106,10 @@
       const ink = pct < 18 ? "inherit" : lum == null ? "var(--halcyon-on-ink, var(--halcyon-ink, #111))" : 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0556 ? "#fff" : "#111";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
-        ? [[255, 180, 107], [255, 228, 196], [255, 255, 255], [120, 170, 255], [190, 130, 255], [255, 110, 160]].map((c) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="Colour"></button>`).join("") : "";
+        ? [[255, 180, 107], [255, 228, 196], [255, 255, 255], [120, 170, 255], [190, 130, 255], [255, 110, 160]].map((c) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${say("colour")}"></button>`).join("") : "";
       return `<div class="wrap ${on ? "on" : ""}" style="--lc:${col}">
-        <div class="top"><button class="bubble" data-act="toggle" data-e="${esc(this._c.entity)}" aria-label="Turn ${esc(this._name(this._c.entity, this._c.name))} ${this._isOn(this._s(this._c.entity)) ? "off" : "on"}">${this._icon(this._c.entity)}</button>
-          <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${on ? "On" : "Off"}</small></button></div>
+        <div class="top"><button class="bubble" data-act="toggle" data-e="${esc(this._c.entity)}" aria-label="${esc(this._turn(this._name(this._c.entity, this._c.name), this._isOn(this._s(this._c.entity))))}">${this._icon(this._c.entity)}</button>
+          <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${on ? say("on") : say("off")}</small></button></div>
         <div class="slider" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--p:${pct}%;--ink:${ink}"><i></i><b class="${pct < 18 ? "" : "lit"}">${pct}%</b></div>
         ${colors ? `<div class="sws">${colors}</div>` : ""}</div>`;
     }
@@ -2825,12 +3151,12 @@
     _html() {
       const lang = this._h.locale?.language || navigator.language, ev = this._ev || [];
       const day = (d) => { const t = new Date(); t.setHours(0, 0, 0, 0); const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - t) / 864e5);
-        return n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }); };
+        return n === 0 ? say("today") : n === 1 ? say("tomorrow") : d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }); };
       let last = "", out = "";
       for (const e of ev) { const d = day(e.s); if (d !== last) { out += `<div class="day muted">${esc(d)}</div>`; last = d; }
-        out += `<div class="ev c${e.cal % 4}"><i></i><span class="tx"><b>${esc(e.summary)}</b><small class="muted">${e.allDay ? "All day" : `${esc(e.s.toLocaleTimeString(lang, hm(this._h)))}–${esc(e.e.toLocaleTimeString(lang, hm(this._h)))}`}</small></span></div>`; }
-      return `<div class="wrap"><div class="h"><span class="bubble"><ha-icon icon="mdi:calendar-blank-outline"></ha-icon></span><b class="disp">Agenda</b></div>
-        ${out || `<div class="muted">${this._ev ? "Nothing planned" : "Loading"}</div>`}</div>`;
+        out += `<div class="ev c${e.cal % 4}"><i></i><span class="tx"><b>${esc(e.summary)}</b><small class="muted">${e.allDay ? say("agenda.all_day") : `${esc(e.s.toLocaleTimeString(lang, hm(this._h)))}–${esc(e.e.toLocaleTimeString(lang, hm(this._h)))}`}</small></span></div>`; }
+      return `<div class="wrap"><div class="h"><span class="bubble"><ha-icon icon="mdi:calendar-blank-outline"></ha-icon></span><b class="disp">${say("agenda")}</b></div>
+        ${out || `<div class="muted">${this._ev ? say("agenda.nothing") : say("loading")}</div>`}</div>`;
     }
   }
   AgendaCard.css = `
@@ -2859,13 +3185,13 @@
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
       const bat = num(this._s(this._c.battery)?.state ?? s.attributes.battery_level), busy = ["cleaning", "returning"].includes(s.state);
-      const ST = { cleaning: "Cleaning", docked: "Docked", idle: "Idle", paused: "Paused", returning: "Going home", error: "Needs help" };
+
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="vacuum.${svc}" data-e="${esc(this._c.entity)}"><ha-icon icon="${icon}"></ha-icon><small>${label}</small></button>`;
       return `<div class="wrap ${busy ? "busy" : ""}">
         <button class="top" data-act="more" data-e="${esc(this._c.entity)}"><span class="bot"><ha-icon icon="mdi:robot-vacuum"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(ST[s.state] || this._state(s))}${s.attributes.fan_speed ? ` · ${esc(s.attributes.fan_speed)}` : ""}</small></span>
+          <span class="tx"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(has(`vacuum.${s.state}`) ? say(`vacuum.${s.state}`) : this._state(s))}${s.attributes.fan_speed ? ` · ${esc(s.attributes.fan_speed)}` : ""}</small></span>
           ${Number.isFinite(bat) ? `<span class="bat" style="--b:${bat}%"><i></i>${fmt(bat, 0)}%</span>` : ""}</button>
-        <div class="row">${s.state === "cleaning" ? b("pause", "mdi:pause", "Pause", "main") : b("start", "mdi:play", "Clean", "main")}${b("return_to_base", "mdi:home-import-outline", "Dock")}${b("locate", "mdi:map-marker-question-outline", "Find")}</div></div>`;
+        <div class="row">${s.state === "cleaning" ? b("pause", "mdi:pause", say("pause"), "main") : b("start", "mdi:play", say("vacuum.clean"), "main")}${b("return_to_base", "mdi:home-import-outline", say("vacuum.dock"))}${b("locate", "mdi:map-marker-question-outline", say("vacuum.find"))}</div></div>`;
     }
   }
   VacuumCard.css = `
@@ -3042,13 +3368,13 @@
         return { ...show(v, u, r.name || ""), warn: r.warn != null && isN && n < num(r.warn) }; }).filter(Boolean); }
       if (!s) return [];
       const a = s.attributes, d = s.entity_id.split(".")[0], on = this._isOn(s);
-      if (d === "climate" && a.current_temperature != null) return [show(fmt(num(a.current_temperature), 1), "°", "Room"), ...(on && a.temperature != null ? [show(fmt(num(a.temperature), 1), "°", "Target")] : [])];
-      if (d === "fan" && on && a.percentage != null) return [show(fmt(num(a.percentage), 0), "%", "Speed")];
-      if (d === "light" && on && a.brightness != null) return [show(Math.round(num(a.brightness) / 2.55), "%", "Brightness")];
-      if (d === "vacuum" && a.battery_level != null) return [show(fmt(num(a.battery_level), 0), "%", "Battery")];
-      if (d === "humidifier" && a.humidity != null) return [show(fmt(num(a.humidity), 0), "%", "Target")];
-      if (d === "cover" && a.current_position != null) return [show(fmt(num(a.current_position), 0), "%", "Open")];
-      if (d === "media_player" && on && a.volume_level != null) return [show(Math.round(num(a.volume_level) * 100), "%", "Volume")];
+      if (d === "climate" && a.current_temperature != null) return [show(fmt(num(a.current_temperature), 1), "°", say("room")), ...(on && a.temperature != null ? [show(fmt(num(a.temperature), 1), "°", say("target"))] : [])];
+      if (d === "fan" && on && a.percentage != null) return [show(fmt(num(a.percentage), 0), "%", say("speed"))];
+      if (d === "light" && on && a.brightness != null) return [show(Math.round(num(a.brightness) / 2.55), "%", say("brightness"))];
+      if (d === "vacuum" && a.battery_level != null) return [show(fmt(num(a.battery_level), 0), "%", say("battery"))];
+      if (d === "humidifier" && a.humidity != null) return [show(fmt(num(a.humidity), 0), "%", say("target"))];
+      if (d === "cover" && a.current_position != null) return [show(fmt(num(a.current_position), 0), "%", say("open_state"))];
+      if (d === "media_player" && on && a.volume_level != null) return [show(Math.round(num(a.volume_level) * 100), "%", say("volume"))];
       return [];
     }
     _html() {
@@ -3058,13 +3384,13 @@
       const shown = all.filter((x) => (!this._room || x.area === this._room)
         && (!q || `${this._name(x.entity, x.name)} ${areas[x.area]?.name || ""}`.toLowerCase().includes(q)));
       const on = all.filter((x) => this._isOn(this._s(x.entity))).length;
-      const tabs = this._c.tabs !== false && rooms.length > 1 ? `<nav class="tabs${this._c.tabs === "phone" ? " ph" : ""}" role="tablist">${[{ id: "", name: "All" }, ...rooms].map((r) =>
+      const tabs = this._c.tabs !== false && rooms.length > 1 ? `<nav class="tabs${this._c.tabs === "phone" ? " ph" : ""}" role="tablist">${[{ id: "", name: say("all") }, ...rooms].map((r) =>
         `<button class="tab ${r.id === (this._room || "") ? "on" : ""}" role="tab" data-act="room" data-room="${esc(r.id)}">${esc(r.name)}</button>`).join("")}</nav>` : "";
-      const search = this._c.search !== false ? `<label class="sb"><ha-icon icon="mdi:magnify"></ha-icon><input class="q" type="search" placeholder="Search devices" value="${esc(this._q || "")}"></label>` : "";
+      const search = this._c.search !== false ? `<label class="sb"><ha-icon icon="mdi:magnify"></ha-icon><input class="q" type="search" placeholder="${say("devices.search")}" value="${esc(this._q || "")}"></label>` : "";
       const cols = Math.max(2, Math.min(6, num(this._c.columns) || 3)), rows = this._c.rows === 0 ? 0 : num(this._c.rows) || 3;
       const cap = rows && !q && !this._all && shown.length > cols * rows ? cols * rows - 1 : shown.length;
-      const more = cap < shown.length ? `<button class="more" data-act="all"><b>Show all</b><small class="muted">${shown.length} devices</small></button>`
-        : this._all ? `<button class="more" data-act="all"><b>Show fewer</b></button>` : "";
+      const more = cap < shown.length ? `<button class="more" data-act="all"><b>${say("show_all")}</b><small class="muted">${say("devices.count", { n: shown.length })}</small></button>`
+        : this._all ? `<button class="more" data-act="all"><b>${say("show_fewer")}</b></button>` : "";
       const tiles = shown.slice(0, cap).map((x) => {
         const s = this._s(x.entity), d = x.entity.split(".")[0], isOn = this._isOn(s), gone = !s || s.state === "unavailable";
         let icon = x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity);
@@ -3088,7 +3414,7 @@
         });
         if (look?.icon) icon = `<ha-icon icon="${esc(look.icon)}"></ha-icon>`;
         if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}">
-          <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="Turn ${esc(this._name(x.entity, x.name))} ${isOn ? "off" : "on"}">${icon}</button>
+          <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}">${icon}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
         // color: the tile while on; busy_color: the tile while its status line says something (a colour or a gradient)
@@ -3097,11 +3423,11 @@
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
         const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
         return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
-          <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="Turn ${esc(this._name(x.entity, x.name))} ${isOn ? "off" : "on"}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
+          <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
-        <div class="head"><b class="disp">${esc(this._c.title ?? "Devices")}</b><span class="muted">${on} of ${all.length} on</span>${search}</div>
-        ${tabs}<div class="grid">${tiles || `<div class="empty muted">Nothing here</div>`}${more}</div></div>`;
+        <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
+        ${tabs}<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div></div>`;
     }
     constructor() {
       super();
@@ -3252,8 +3578,8 @@
       if (!this._c.title) return `<button class="cam" ${this._tapAttr()}>${img}
         <span class="chip glass"><i class="${live ? "live" : ""}"></i>${name}</span></button>`;
       return `<div class="fr"><div class="hd"><b class="disp">${esc(this._c.title)}</b>${this._c.subtitle ? `<span class="muted">${esc(this._c.subtitle)}</span>` : ""}</div>
-        <button class="cam framed" ${this._tapAttr()}>${img}${live ? `<span class="lv"><i></i>Live</span>` : ""}
-          <span class="cn">${name}<small>Tap to open</small></span><span class="go"><ha-icon icon="mdi:arrow-top-right"></ha-icon></span></button></div>`;
+        <button class="cam framed" ${this._tapAttr()}>${img}${live ? `<span class="lv"><i></i>${say("live")}</span>` : ""}
+          <span class="cn">${name}<small>${say("tap_to_open")}</small></span><span class="go"><ha-icon icon="mdi:arrow-top-right"></ha-icon></span></button></div>`;
     }
   }
   CameraCard.css = `
@@ -3417,14 +3743,14 @@
         ? `<button class="k ${cls}" data-act="key" data-k="${key}" aria-label="${label}" title="${label}"><ha-icon icon="${icon}"></ha-icon></button>` : `<span class="${cls}"></span>`;
       return `<div class="rm">
         <div class="top"><span class="tx"><b class="disp name">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(sub)}</small></span>
-          <button class="pw ${on ? "on" : ""}" data-act="power" aria-label="Power" title="Power"><ha-icon icon="mdi:power"></ha-icon></button></div>
+          <button class="pw ${on ? "on" : ""}" data-act="power" aria-label="${say("power")}" title="${say("power")}"><ha-icon icon="mdi:power"></ha-icon></button></div>
         ${playing ? `<div class="np">${a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : `<span class="art"><ha-icon icon="mdi:play-box-outline"></ha-icon></span>`}
           <span class="tx"><b>${esc(a.media_title)}</b><small class="muted">${esc(ep)}</small></span>
-          ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? "Pause" : "Play", "pp")}</div>` : ""}
-        <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
-          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div></div>
-        <div class="row">${k("back", "mdi:arrow-left", "Back")}${k("home", "mdi:home-outline", "Home")}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-mute", "Mute")}
-          <span class="vol">${k("vol_down", "mdi:minus", "Volume down")}<ha-icon icon="mdi:volume-high"></ha-icon>${k("vol_up", "mdi:plus", "Volume up")}</span></div>
+          ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? say("pause") : say("play"), "pp")}</div>` : ""}
+        <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}
+          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div></div>
+        <div class="row">${k("back", "mdi:arrow-left", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-mute", say("mute"))}
+          <span class="vol">${k("vol_down", "mdi:minus", say("volume_down"))}<ha-icon icon="mdi:volume-high"></ha-icon>${k("vol_up", "mdi:plus", say("volume_up"))}</span></div>
         ${list.length ? `<div class="apps">${list.map((x) => `<button data-act="app" data-app="${esc(x)}" class="${x === app ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
       </div>`;
     }
@@ -5328,14 +5654,15 @@
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
       const ha = document.querySelector("home-assistant"), hass = ha?.hass, s = hass?.states[entityId];
       if (!hass) return;
+      this._h = hass; speak(this);
       const domain = entityId.split(".")[0], kind = (opts.card === "adaptive" ? "control" : opts.card) || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
       if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); }
       const title = typeof opts.title === "string" && opts.title ? opts.title : s?.attributes.friendly_name || entityId;
       this.shadowRoot.innerHTML = `<style>${POPUP_CSS}</style><dialog aria-label="${esc(title)}"><div class="in" tabindex="-1" autofocus><span class="grab"></span>
         <header>${opts.title_icon ? `<ha-icon class="hi" icon="${esc(opts.title_icon)}"></ha-icon>` : `<ha-state-icon class="hi"></ha-state-icon>`}<span class="tx"><b>${esc(title)}</b><small class="st"></small></span>
-          <button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
+          <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="body"></div>
-        ${opts.footer === false ? "" : `<footer><button class="more" data-act="ha"><ha-icon icon="${esc(opts.footer_icon || "mdi:tune-variant")}"></ha-icon>${esc(typeof opts.footer === "string" ? opts.footer : "All settings")}</button></footer>`}</div></dialog>`;
+        ${opts.footer === false ? "" : `<footer><button class="more" data-act="ha"><ha-icon icon="${esc(opts.footer_icon || "mdi:tune-variant")}"></ha-icon>${esc(typeof opts.footer === "string" ? opts.footer : say("popup.all_settings"))}</button></footer>`}</div></dialog>`;
       const body = this.shadowRoot.querySelector(".body");
       if (kind) {
         const card = document.createElement(`halcyon-${kind}-card`);
@@ -5389,18 +5716,19 @@
       tick(); this._t = setInterval(tick, 400);
       d.showModal();
     }
+    _redraw() { this._tick?.(); } // the words of another language have arrived
     _generic(h, s, domain, txt) {
-      if (!s) return `<div class="gen">Not found</div>`;
+      if (!s) return `<div class="gen">${say("popup.not_found")}</div>`;
       if (domain === "update") return this._update(s, txt);
       const on = ["on", "open", "unlocked", "playing", "home"].includes(s.state);
       const btn = (svc, icon, label, cls = "") => `<button class="pill ${cls}" data-act="svc" data-svc="${svc}"><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
       let row = "";
-      if (domain === "cover") row = btn("cover.open_cover", "mdi:arrow-up", "Open") + btn("cover.stop_cover", "mdi:stop", "Stop") + btn("cover.close_cover", "mdi:arrow-down", "Close");
-      else if (domain === "lock") row = s.state === "locked" ? btn("lock.unlock", "mdi:lock-open-variant-outline", "Unlock", "main") : btn("lock.lock", "mdi:lock-outline", "Lock", "main");
-      else if (["light", "switch", "fan", "input_boolean", "humidifier", "siren", "valve", "automation"].includes(domain)) row = `<button class="pill main" data-act="toggle"><ha-icon icon="mdi:power"></ha-icon>${on ? "Turn off" : "Turn on"}</button>`;
-      else if (["scene", "script"].includes(domain)) row = btn(`${domain}.turn_on`, "mdi:play", "Run", "main");
-      else if (["button", "input_button"].includes(domain)) row = btn(`${domain}.press`, "mdi:gesture-tap", "Press", "main");
-      else if (domain === "lawn_mower") row = btn("lawn_mower.start_mowing", "mdi:play", "Mow", "main") + btn("lawn_mower.dock", "mdi:home-import-outline", "Dock");
+      if (domain === "cover") row = btn("cover.open_cover", "mdi:arrow-up", say("open")) + btn("cover.stop_cover", "mdi:stop", say("stop")) + btn("cover.close_cover", "mdi:arrow-down", say("close"));
+      else if (domain === "lock") row = s.state === "locked" ? btn("lock.unlock", "mdi:lock-open-variant-outline", say("unlock"), "main") : btn("lock.lock", "mdi:lock-outline", say("lock"), "main");
+      else if (["light", "switch", "fan", "input_boolean", "humidifier", "siren", "valve", "automation"].includes(domain)) row = `<button class="pill main" data-act="toggle"><ha-icon icon="mdi:power"></ha-icon>${on ? say("turn_off") : say("turn_on")}</button>`;
+      else if (["scene", "script"].includes(domain)) row = btn(`${domain}.turn_on`, "mdi:play", say("run"), "main");
+      else if (["button", "input_button"].includes(domain)) row = btn(`${domain}.press`, "mdi:gesture-tap", say("press"), "main");
+      else if (domain === "lawn_mower") row = btn("lawn_mower.start_mowing", "mdi:play", say("mow"), "main") + btn("lawn_mower.dock", "mdi:home-import-outline", say("vacuum.dock"));
       return `<div class="gen"><span class="big ${on ? "on" : ""}"><ha-state-icon></ha-state-icon></span><span class="st">${esc(txt)}</span>${row ? `<div class="row">${row}</div>` : ""}</div>`;
     }
     // An update: the version you have and the new one, what changed, and Install (with a backup first, where it can) or Skip.
@@ -5410,26 +5738,26 @@
       const pct = a.update_percentage != null && Number.isFinite(+a.update_percentage) ? +a.update_percentage : typeof a.in_progress === "number" ? a.in_progress : null;
       const busy = a.in_progress === true || typeof a.in_progress === "number" || this._sent === s.last_updated;
       const on = s.state === "on", skipped = !on && !!a.skipped_version && a.skipped_version === a.latest_version;
-      const status = !avail ? txt : busy ? `Installing${pct != null ? ` · ${Math.round(pct)}%` : ""}` : on ? "Update available" : skipped ? `Skipped ${a.skipped_version}` : "Up to date";
+      const status = !avail ? txt : busy ? `${say("update.installing")}${pct != null ? ` · ${Math.round(pct)}%` : ""}` : on ? say("update.available") : skipped ? say("update.skipped", { v: a.skipped_version }) : say("update.up_to_date");
       const pic = a.entity_picture;
       const btn = (act, icon, label, cls = "", svc = "") => `<button class="pill ${cls}" data-act="${act}"${svc ? ` data-svc="${svc}"` : ""}${busy ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
       // the notes are kept per version, so a newer one fetches them again
       const notes = this._notes?.v === a.latest_version ? this._notes : null;
-      const link = a.release_url ? `<a class="pill" href="${esc(a.release_url)}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${f & 16 ? "Read more" : "Release notes"}</a>` : "";
+      const link = a.release_url ? `<a class="pill" href="${esc(a.release_url)}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${f & 16 ? say("update.read_more") : say("update.notes")}</a>` : "";
       const row = [
-        on && f & 1 ? btn("install", busy ? "mdi:progress-download" : "mdi:download", busy ? "Installing" : "Install", "main") : "",
-        on ? btn("svc", "mdi:debug-step-over", "Skip", "", "update.skip") : "",
-        skipped ? btn("svc", "mdi:undo-variant", "Show again", "", "update.clear_skipped") : ""].join("");
+        on && f & 1 ? btn("install", busy ? "mdi:progress-download" : "mdi:download", busy ? say("update.installing") : say("update.install"), "main") : "",
+        on ? btn("svc", "mdi:debug-step-over", say("update.skip"), "", "update.skip") : "",
+        skipped ? btn("svc", "mdi:undo-variant", say("update.show_again"), "", "update.clear_skipped") : ""].join("");
       return `<div class="upd">
         <div class="top"><span class="big ${on || busy ? "on" : ""}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-state-icon></ha-state-icon>`}</span>
           <span class="tx"><b>${esc(a.title || a.friendly_name || s.entity_id)}</b><small aria-live="polite">${esc(status)}</small></span></div>
-        ${a.installed_version || a.latest_version ? `<div class="ver"><span><small>Installed</small><b>${esc(a.installed_version || "Unknown")}</b></span><ha-icon icon="mdi:arrow-right"></ha-icon>
-          <span><small>${on ? "New" : "Latest"}</small><b>${esc(a.latest_version || "Unknown")}</b></span></div>` : ""}
-        ${busy ? `<div class="bar${pct == null ? " wait" : ""}" role="progressbar" aria-label="Installing"${pct != null ? ` aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"` : ""}><i${pct != null ? ` style="width:${Math.max(2, Math.min(100, pct))}%"` : ""}></i></div>` : ""}
+        ${a.installed_version || a.latest_version ? `<div class="ver"><span><small>${say("update.installed")}</small><b>${esc(a.installed_version || say("unknown"))}</b></span><ha-icon icon="mdi:arrow-right"></ha-icon>
+          <span><small>${on ? say("update.new") : say("update.latest")}</small><b>${esc(a.latest_version || say("unknown"))}</b></span></div>` : ""}
+        ${busy ? `<div class="bar${pct == null ? " wait" : ""}" role="progressbar" aria-label="${say("update.installing")}"${pct != null ? ` aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"` : ""}><i${pct != null ? ` style="width:${Math.max(2, Math.min(100, pct))}%"` : ""}></i></div>` : ""}
         ${a.release_summary ? `<div class="md" data-md="sum"></div>` : ""}
-        ${f & 16 && avail ? `<div class="row"><button class="pill" data-act="notes" aria-expanded="${this._notesOpen ? "true" : "false"}"><ha-icon icon="mdi:text-box-outline"></ha-icon>${this._notesOpen ? "Hide release notes" : "Release notes"}</button>${link}</div>
-          ${this._notesOpen ? `<div class="md notes" data-md="notes">${notes ? "" : `<span class="muted">Loading…</span>`}</div>` : ""}` : link ? `<div class="row">${link}</div>` : ""}
-        ${on && f & 1 && f & 8 && !busy ? `<button class="opt" role="switch" data-act="backup" aria-checked="${this._bk !== false}"><span class="tx"><b>Back up first</b><small>A backup is made before it installs</small></span><span class="sw"></span></button>` : ""}
+        ${f & 16 && avail ? `<div class="row"><button class="pill" data-act="notes" aria-expanded="${this._notesOpen ? "true" : "false"}"><ha-icon icon="mdi:text-box-outline"></ha-icon>${this._notesOpen ? say("update.hide_notes") : say("update.notes")}</button>${link}</div>
+          ${this._notesOpen ? `<div class="md notes" data-md="notes">${notes ? "" : `<span class="muted">${say("loading")}…</span>`}</div>` : ""}` : link ? `<div class="row">${link}</div>` : ""}
+        ${on && f & 1 && f & 8 && !busy ? `<button class="opt" role="switch" data-act="backup" aria-checked="${this._bk !== false}"><span class="tx"><b>${say("update.backup")}</b><small>${say("update.backup_help")}</small></span><span class="sw"></span></button>` : ""}
         ${this._err ? `<div class="err" role="alert">${esc(this._err)}</div>` : ""}
         ${row ? `<div class="row">${row}</div>` : ""}
       </div>`;
@@ -5458,14 +5786,14 @@
         if (this._notesOpen && this._notes?.v !== v) {
           this._notes = null;
           hass.callWS({ type: "update/release_notes", entity_id: entityId })
-            .then((text) => { this._notes = { v, text: text || "No release notes for this version." }; }, (e) => { this._notes = { v, text: `Couldn't load the release notes: ${e?.message || e}` }; })
+            .then((text) => { this._notes = { v, text: text || say("update.no_notes") }; }, (e) => { this._notes = { v, text: say("update.notes_failed", { error: e?.message || e }) }; })
             .then(() => this._tick?.());
         }
       } else if (act === "install") {
         const data = { entity_id: entityId };
         if (s.attributes.supported_features & 8) data.backup = this._bk !== false;
         this._err = ""; this._sent = s.last_updated;
-        hass.callService("update", "install", data).catch((e) => { this._sent = null; this._err = `Couldn't install: ${e?.message || e}`; this._tick?.(); });
+        hass.callService("update", "install", data).catch((e) => { this._sent = null; this._err = say("update.failed", { error: e?.message || e }); this._tick?.(); });
       }
       this._tick?.();
     }
