@@ -33,11 +33,12 @@ Everything that ships is in `custom_components/halcyon`:
 | `config_flow.py`, `strings.json`, `translations/en.json` | The integration's setup and its options (pop-ups everywhere, a theme per dashboard) |
 | `const.py` | The version, the static path and the option names |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
+| `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All ten themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
-| `frontend/languages/*.json` | The words on the cards in other languages. English is in the `EN` table at the top of `halcyon-cards.js` |
+| `frontend/languages/*.json` | The words on the cards in other languages. English is in the `EN` table at the top of `halcyon-cards.js`, and `en.json` is a copy of it |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
@@ -48,6 +49,7 @@ Outside it:
 
 - `tests/check_files.py` checks the theme file and the style sheet, `tests/test_themes.py` tests short themes, and `tests/install_test.py` installs Halcyon into a real Home Assistant.
 - `tests/check_languages.py` checks the English texts and the language files against the code.
+- `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of Halcyon's.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
@@ -97,10 +99,12 @@ Short themes:
 python3 tests/test_themes.py
 ```
 
-The words on the cards, in every language:
+The words on the cards, in every language, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:
 
 ```bash
 python3 tests/check_languages.py
+python3 tests/test_texts.py
+node tests/test_languages.mjs
 ```
 
 The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the **All options** table on [the card's page](docs/cards/README.md) (for the Adaptive card, [its options page](docs/adaptive-card/options.md)):
@@ -170,7 +174,7 @@ Rules that only apply in one style go inside `@container style(--halcyon-style: 
 
 ### A new language
 
-Follow [Languages](docs/reference/languages.md#add-a-language): one file in `frontend/languages`, and its code in `LANGUAGES` in `halcyon-cards.js`.
+Follow [Languages](docs/reference/languages.md#share-your-language): one file in `frontend/languages`, and its code in `LANGUAGES` in `halcyon-cards.js`.
 
 ### A new option for the integration
 

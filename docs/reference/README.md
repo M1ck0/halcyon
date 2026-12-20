@@ -9,7 +9,7 @@ Settings that aren't on a card, and what you need to build on Halcyon.
 | Page | What it answers |
 | --- | --- |
 | [Integration options](integration-options.md) | What's under **Configure** on the Halcyon integration? |
-| [Languages](languages.md) | Which languages do the cards speak, and how do I add mine? |
+| [Languages](languages.md) | How do I change a text on the cards, or add my language? |
 | [JavaScript](javascript.md) | How do I open a pop-up from my own code, or get a report? |
 | [Build your own card](build-a-card.md) | How do I write a card on Halcyon's building blocks, or change Halcyon itself? |
 

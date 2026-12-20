@@ -2,7 +2,8 @@
 
 Fails when a card asks for a key the table doesn't have, the table has a key no card uses, or a language file has an
 unknown key, other {placeholders} than the English text, or characters that would break a card's HTML. A key a language
-lacks is fine: it shows in English, and is only counted here. Run from the repository root.
+lacks is fine: it shows in English, and is only counted here. languages/en.json is a copy of the English table, for people
+to start their own file from: --write updates it. Run from the repository root.
 """
 import json
 import re
@@ -55,7 +56,12 @@ for key, text in english.items():
     check_text("English table", key, text)
 
 listed = set(json.loads(re.search(r"const LANGUAGES = (\[.*?\]);", src)[1]))
-files = {f.stem: f for f in sorted((FRONTEND / "languages").glob("*.json"))}
+files = {f.stem: f for f in sorted((FRONTEND / "languages").glob("*.json")) if f.stem != "en"}
+copy, text_en = FRONTEND / "languages" / "en.json", json.dumps(english, ensure_ascii=False, indent=2) + "\n"
+if "--write" in sys.argv:
+    copy.write_text(text_en, encoding="utf-8")
+elif not copy.exists() or copy.read_text(encoding="utf-8") != text_en:
+    problems.append("en.json is out of date: run python3 tests/check_languages.py --write")
 for lang in sorted(listed ^ set(files)):
     problems.append(f"{lang}: needs both a file in languages/ and a place in LANGUAGES in halcyon-cards.js")
 for lang, path in files.items():

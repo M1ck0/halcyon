@@ -30,8 +30,8 @@
 
   // ---------- The words on the cards and the pop-up. Every text a person can read goes in this table and is drawn with
   // say("key") or say("key", { name }): {name} in the text is filled in, and a key with .one and .other picks by { n }.
-  // Other languages are files in languages/ with the same keys; a key one of them lacks shows in English. tests/check_languages.py
-  // checks them all. What say() returns isn't escaped: escape a name you fill in, as you would anywhere else in a card's HTML.
+  // Other languages are files in languages/ with the same keys, and people can change any text with a file of their own. A key
+  // they lack shows in English. After a change here run python3 tests/check_languages.py --write, which copies it to languages/en.json. What say() returns isn't escaped: escape a name you fill in, as you would anywhere else in a card's HTML.
   const EN = {
     // Used in many places
     "on": "On",
@@ -332,7 +332,7 @@
     "update.backup_help": "A backup is made before it installs",
   };
   const LANGUAGES = ["de"]; // each has a file in languages/
-  let WORDS = {}, TONGUE = "en", wordsAt = 0, loading = "";
+  let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
   const plural = (table, lang, key, n) => { let f = "other"; try { f = new Intl.PluralRules(lang).select(Number(n)); } catch {} return table[`${key}.${f}`] ?? table[`${key}.other`]; };
   const look = (table, lang, key, v) => table[key] ?? (v?.n != null ? plural(table, lang, key, v.n) : undefined);
@@ -340,23 +340,42 @@
   const has = (key) => key in EN;
   const word2 = (group, key) => (has(`${group}.${key}`) ? say(`${group}.${key}`) : key ?? "");
   const wx = (st) => word2("wx", st);
-  // The language of the person's Home Assistant profile: "de-CH" takes de. Called by each card before it draws; the answer
-  // changes when the words arrive, so the card knows to draw again. They are kept in this browser, so the next visit has them at once.
+  // The language of the person's Home Assistant profile: Halcyon's own file for it ("de-CH" takes de), with the person's own
+  // texts from <config>/halcyon/translations on top, also for a language Halcyon doesn't have. Called by each card before it
+  // draws; the answer changes when the words arrive, so the card knows to draw again. They are kept in this browser, so the
+  // next visit has them at once.
   const speak = (el) => {
-    const full = el._h?.locale?.language || el._h?.language || "en", lang = [full, full.split("-")[0]].find((l) => LANGUAGES.includes(l)) || "en";
-    const KEY = "halcyon-words:" + lang;
-    if (lang !== TONGUE) { TONGUE = lang; WORDS = books[lang] || {}; if (lang !== "en" && !books[lang]) try { WORDS = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {} }
-    if (lang !== "en" && !asked.has(lang)) {
-      asked.add(lang); loading = lang;
-      fetch(`/halcyon_static/languages/${lang}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((w) => {
-        books[lang] = w; const now = JSON.stringify(w), was = JSON.stringify(WORDS);
-        try { localStorage.setItem(KEY, now); } catch {}
-        if (lang === TONGUE && now !== was) { WORDS = w; wordsAt++; for (const x of hearing) { x._drawnFor = null; x._redraw(); } }
-      }).catch(() => {}).finally(() => { if (loading === lang) loading = ""; hearing.clear(); });
+    const h = el._h, full = h?.locale?.language || h?.language || "en", KEY = "halcyon-words:" + full;
+    const use = (w) => { WORDS = w; TONGUE = Object.keys(w).length ? full : "en"; };
+    if (full !== spoken) { spoken = full; let w = books[full]; if (!w) try { w = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {} use(w || {}); }
+    if (!asked.has(full) && h?.callWS) {
+      asked.add(full); loading = full;
+      const ours = [full, full.split("-")[0]].find((l) => LANGUAGES.includes(l));
+      const base = ours ? fetch(`/halcyon_static/languages/${ours}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : {};
+      // an answer that never comes doesn't hold up the rest
+      const own = Promise.race([h.callWS({ type: "halcyon/texts", language: full }), new Promise((r) => setTimeout(r, 5000))]).catch(() => null);
+      Promise.all([base, own]).then(([b, o]) => {
+        const w = books[full] = { ...b, ...ownWords(o) }, now = JSON.stringify(w);
+        try { if (now === "{}") localStorage.removeItem(KEY); else localStorage.setItem(KEY, now); } catch {}
+        if (full === spoken && now !== JSON.stringify(WORDS)) { use(w); wordsAt++; for (const x of hearing) { x._drawnFor = null; x._redraw(); } }
+      }).finally(() => { if (loading === full) loading = ""; hearing.clear(); });
     }
-    if (loading === lang) hearing.add(el);
+    if (loading === full) hearing.add(el);
     return `${full}${wordsAt}`;
   };
+  // A person's own texts, made safe to put in a card's HTML. Whatever is wrong with them is said once, in one warning.
+  const ownWords = (o) => {
+    const out = {}, wrong = Array.isArray(o?.problems) ? [...o.problems] : [], stray = [];
+    for (const [k, v] of Object.entries(o?.texts || {})) {
+      if (!has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
+      else if (typeof v === "string") out[k] = v.replace(/[<>"]/g, (c) => ({ "<": "‹", ">": "›", '"': "”" })[c]);
+    }
+    if (stray.length) wrong.push(`no card uses ${stray.slice(0, 5).join(", ")}${stray.length > 5 ? ` and ${stray.length - 5} more` : ""}`);
+    if (wrong.length) console.warn(`Halcyon: your own texts in halcyon/translations: ${wrong.join("; ")}. Halcyon.strings() lists every key.`);
+    return out;
+  };
+  // Halcyon.strings(): every text as the cards show it now, printed as JSON to copy into a file of your own
+  const strings = () => { const all = { ...EN, ...WORDS }; console.log(JSON.stringify(all, null, 2)); return all; };
   const WX_TEXT = Object.fromEntries(Object.entries(EN).filter(([k]) => k.startsWith("wx.")).map(([k, v]) => [k.slice(3), v])); // English, for your own cards
   const WX_ICON = { "clear-night": "mdi:weather-night", cloudy: "mdi:weather-cloudy", exceptional: "mdi:alert-circle-outline", fog: "mdi:weather-fog",
     hail: "mdi:weather-hail", lightning: "mdi:weather-lightning", "lightning-rainy": "mdi:weather-lightning-rainy", partlycloudy: "mdi:weather-partly-cloudy",
@@ -7168,7 +7187,7 @@
   `;
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
-  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, report, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON };
+  window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON };
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],

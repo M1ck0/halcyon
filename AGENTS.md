@@ -37,5 +37,7 @@ for f in custom_components/halcyon/frontend/*.js; do cp "$f" "/tmp/$(basename "$
 python3 tests/check_files.py
 python3 tests/test_themes.py
 python3 tests/check_languages.py
+python3 tests/test_texts.py
+node tests/test_languages.mjs
 python3 tests/check_docs.py
 ```
