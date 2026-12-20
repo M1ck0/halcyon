@@ -10,12 +10,13 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 *A [tablet](docs/dashboards/example-layouts.md#an-evening-tablet) and a [phone](docs/dashboards/example-layouts.md#a-phone-app) to copy. The screenshots come from a demo home with made-up devices.*
 
-**[Install](#install)** · [Documentation](docs/README.md) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+**[Install](#install)** · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
 
 ## What you get
 
 - **[Ten themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
-- **[Twenty-one cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
+- **[Twenty-two cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
+- **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.
@@ -24,6 +25,14 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 - **[Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)**: tabs at the bottom, an app-like layout, and kiosk mode.
 
 There's nothing else to install. You don't need card-mod or other custom cards, and you don't edit `configuration.yaml`. The themes and the restyled pages apply only while a Halcyon theme is selected. With any other theme, Home Assistant looks stock, and the cards still work.
+
+## Build your own card
+
+<a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
+
+Drag names, readings, buttons, sliders, graphs and pictures where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
+
+**[The Canvas card](docs/cards/canvas.md)**
 
 ## Install
 
@@ -43,6 +52,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | --- | --- |
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
+| Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
@@ -92,6 +102,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and N
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md) |
 | The house as a whole | [Modes](docs/cards/modes.md), [Page](docs/cards/page.md) |
+| Your own design | [Canvas](docs/cards/canvas.md) |
 
 The Energy card also shows [how clean your grid power is](docs/cards/energy.md#how-clean-your-grid-power-is), with Electricity Maps.
 

@@ -91,4 +91,5 @@ The card used to be called the Control card. `halcyon-control-card` still works 
 ## Related
 
 - [The visual editor](../dashboards/visual-editor.md)
+- [Canvas card](../cards/canvas.md): choose where everything goes yourself, and use parts of this panel as pieces
 - [Page card](../cards/page.md): a large card with this panel beside it

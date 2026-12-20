@@ -551,6 +551,7 @@ const SWEEP = {
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
+  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -670,6 +671,37 @@ test("Energy tips card: the visual editor has the tariff, the tips to leave out,
   if (saved?.max !== 2 || !same(saved.hide, ["peak"]) || saved.tariff?.day_price !== 0.25) fail(`saved ${show(saved)}`);
 });
 test("Energy tips card: with no history yet it says how long tips take", async () => reads(await tips({}, 0), ".msg", "Tips need about a week"));
+
+// ---------- Canvas card: what a tap on each piece does, and where pieces go
+const canvas = (pieces, more) => card("canvas", { pieces, ...more });
+for (const [id, service] of [["light.desk", "light.toggle"], ["lock.front_door", "lock.unlock"], ["scene.movie", "scene.turn_on"]])
+  test(`Canvas card: a button for ${id} calls ${service}`, () => { tap(canvas([{ type: "button", entity: id }]), ".k-button"); called([service, on(id)]); });
+for (const [id, value, service, data] of [["light.desk", 30, "light.turn_on", { brightness_pct: 30 }], ["light.desk", 0, "light.turn_off", {}], ["cover.blinds", 20, "cover.set_cover_position", { position: 20 }],
+  ["media_player.speaker", 50, "media_player.volume_set", { volume_level: 0.5 }], ["climate.living_room", 22, "climate.set_temperature", { temperature: 22 }]])
+  test(`Canvas card: a slider for ${id} at ${value} calls ${service}`, () => {
+    const s = find(canvas([{ type: "slider", entity: id }]), "input[type=range]"); s.value = value; s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); called([service, on(id, data)]);
+  });
+test("Canvas card: a piece runs its own action", () => { tap(canvas([{ type: "text", text: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }]), ".k-text"); called(["scene.turn_on", on("scene.movie")]); });
+test("Canvas card: a piece opens the pop-up designed for it, and its buttons work", async () => {
+  tap(canvas([{ type: "button", entity: "light.desk", tap_action: { action: "popup" }, popup: { title: "Desk", pieces: [{ type: "button", entity: "light.hall" }] } }]), ".k-button"); await wait(60);
+  called(); const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Desk");
+  tap(pop.shadowRoot.querySelector("halcyon-canvas-card"), ".k-button"); called(["light.toggle", on("light.hall")]);
+});
+test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
+test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
+  const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
+  if (el.shadowRoot.querySelector(".k-text")) fail("it shows"); tap(el, ".k-button"); called(["light.toggle", on("light.desk")]);
+  find(card("canvas", { pieces }, { "light.hall": "on" }), ".k-text");
+});
+test("Canvas card: a time condition works on a piece", () => {
+  const pieces = [{ type: "text", text: "Evening", visibility: [{ condition: "time", after: "18:00" }] }];
+  at("20:00", () => find(canvas(pieces), ".k-text")); at("10:00", () => { if (canvas(pieces).shadowRoot.querySelector(".k-text")) fail("it shows in the morning"); });
+});
+test("Canvas card: a background picture takes no room", () => {
+  const el = canvas([{ type: "picture", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", card_background: true }, { type: "name", text: "Garden" }]);
+  find(el, ".cbg img"); if (el.shadowRoot.querySelectorAll(".pc").length !== 1) fail("the picture is also a piece"); reads(el, ".k-name", "Garden");
+});
+test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
 const LOCKS = Array.from({ length: 8 }, (_, i) => `lock.door_${i + 1}`), GARAGE = { "cover.garage": "garage", "cover.gate": "gate" };

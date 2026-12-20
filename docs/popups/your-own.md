@@ -235,5 +235,6 @@ The same options work in three places:
 
 ## Related
 
+- [A pop-up you design](../cards/canvas.md#a-pop-up-you-design): drag and drop, from a Canvas card
 - [Thirteen examples](../adaptive-card/examples/README.md): whole cards with styled pop-ups
 - [Buttons and actions](../adaptive-card/buttons-and-actions.md)

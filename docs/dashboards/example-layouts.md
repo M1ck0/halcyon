@@ -1019,3 +1019,4 @@ views:
 - [Cards](../cards/README.md): every card in these layouts, and its options
 - [Card sizes](../cards/shared-options.md#card-sizes): how `grid_options` works
 - [Phones](phones.md) and [Wall tablets](wall-tablets.md)
+- [Canvas card](../cards/canvas.md): arrange a card of your own by dragging, with a living room and a garden to copy
