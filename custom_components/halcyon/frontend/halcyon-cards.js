@@ -4534,8 +4534,9 @@
         <b${((v, n) => /\s/.test(v) && v.length > 8 && !Number.isFinite(parseFloat(v)) ? ' class="lng wrap"' : n > 7 || v.length > 5 ? ' class="lng"' : "")(String(t.value ?? ""), String(t.value ?? "").length + (t.unit ? String(t.unit).length : 0))}>${t.value == null || t.value === "" ? "–" : esc(String(t.value))}${t.unit && t.value != null && t.value !== "" ? `<i>${esc(t.unit)}</i>` : ""}</b>
         <div class="art">${t.art || ""}</div><span>${t.foot ? esc(t.foot) : "&nbsp;"}</span></button>`).join("")}</div>` : "";
     }
-    _chips(title, items) {
-      return items.length ? `<div class="sec">${title === "" ? "" : `<small>${esc(title)}</small>`}<div class="chips">${items.map((x) =>
+    // even: equal columns instead of pills as wide as their words
+    _chips(title, items, even) {
+      return items.length ? `<div class="sec">${title === "" ? "" : `<small>${esc(title)}</small>`}<div class="chips${even ? " even" : ""}">${items.map((x) =>
         `<button class="${x.on ? "cur" : ""}" ${x.attrs} ${x.disabled ? "disabled" : ""}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.label)}</button>`).join("")}</div></div>` : "";
     }
     // a tile for any sensor, styled by what it measures
@@ -5303,11 +5304,11 @@
         suction: this._chips("Suction", (a.fan_speed_list || []).map((f) => ({ label: SN(f), icon: icn(CTL_SUCTION, f, "mdi:fan"), on: a.fan_speed === f, attrs: this._svc("vacuum.set_fan_speed", { fan_speed: f }) }))),
         // rooms: one tap runs that room's script (or any entity that turns on)
         rooms: (() => { const l = (C.rooms || []).map((x) => (typeof x === "string" ? { script: x } : x)).filter((x) => this._s(x.script || x.entity)); return this._chips(C.rooms_title || "Clean one room",
-          l.map((x) => { const id = x.script || x.entity; return { label: x.name || this._name(id), icon: x.icon, on: this._s(id).state === "on", attrs: this._svc(`${id.split(".")[0] === "script" ? "script" : "homeassistant"}.turn_on`, {}, id) }; })); })(),
+          l.map((x) => { const id = x.script || x.entity; return { label: x.name || this._name(id), icon: x.icon, on: this._s(id).state === "on", attrs: this._svc(`${id.split(".")[0] === "script" ? "script" : "homeassistant"}.turn_on`, {}, id) }; }), true); })(),
         // pick rooms with helpers, then clean them in one run
         picks: (() => { const l = (C.picks || []).map(item).filter((x) => this._s(x.entity)); if (!l.length) return "";
           const on = l.filter((x) => this._s(x.entity).state === "on"), run = C.picks_run;
-          return this._chips(C.picks_title || "Rooms · tap to pick, then clean them together", l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", attrs: this._svc("input_boolean.toggle", {}, x.entity) })))
+          return this._chips(C.picks_title || "Rooms · tap to pick, then clean them together", l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", attrs: this._svc("input_boolean.toggle", {}, x.entity) })), true)
             + (run ? `<div class="acts one"><button class="pri" ${on.length ? this._svc("script.turn_on", {}, run) : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${on.length ? `Clean ${on.length} room${on.length > 1 ? "s" : ""}` : "Pick rooms to clean"}</button></div>` : ""); })(),
         water: water ? this._chips(mop ? "Mop water" : "Mop water (mop not attached)", (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
           icon: { low: "mdi:water-outline", medium: "mdi:water", high: "mdi:water-plus", ultrahigh: "mdi:waves" }[o] || "mdi:water", attrs: this._svc("select.select_option", { option: o }, C.water) }))) : "",
@@ -5555,6 +5556,10 @@
     .chips { display:flex; flex-wrap:wrap; gap:8px; }
     .chips button { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 15px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .chips button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    /* a vacuum's rooms: equal columns, with the corners of the buttons under them */
+    .chips.even { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+    .chips.even button { justify-content:center; min-width:0; min-height:48px; padding:6px 10px; line-height:1.2; overflow-wrap:break-word; border-radius:calc(16px * var(--halcyon-round, 1)); }
+    .chips.even ha-icon { flex:none; }
     .acts { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; } .acts.four { grid-template-columns:1.5fr 1fr 1fr 1fr; } .acts[aria-disabled] { opacity:.4; pointer-events:none; }
     .acts button { display:flex; align-items:center; justify-content:center; gap:8px; height:52px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-size:14.5px; --mdc-icon-size:20px; }
     .ttl { display:flex; align-items:center; justify-content:space-between; gap:12px; } .ttl b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
