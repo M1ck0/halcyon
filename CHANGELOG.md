@@ -14,6 +14,9 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Works on Home Assistant 2026.6 and newer,** where it used to ask for 2026.12. On releases before 2026.12 its scripts now wait until Home Assistant is ready for them, which prevents "Timeout waiting for strategy element" on some page loads.
 
+- **Ready-made dashboards:** a label named `halcyon-hide` on an entity, a device or an area leaves it out. `rooms` sets which devices come first in a room and adds your own cards after it. Garage doors and gates now show on the Security card, and CO2 and radon beside temperature and humidity. See [Dashboard options](docs/dashboards/dashboard-options.md#change-one-room).
+- **Devices card:** `hide` leaves devices out of the list it finds by itself.
+
 - **Cards in your language:** the cards and the pop-up now follow the language in your Home Assistant profile, with German as the first one besides English. This covers the Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices and Remote cards, and the pop-up with its update page. The Adaptive card's device panels, the Energy and Network cards and the editors are still in English. [Languages](docs/reference/languages.md) has the details.
 - **Your own texts on the cards:** change any of these texts, or add a language, with a file in your config folder, such as `halcyon/translations/en.json`. It needs no new release and no restart, and updates leave it alone. `Halcyon.strings()` in the browser console lists every text with its key.
 
@@ -23,6 +26,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Pop-ups on phones:** the back button or gesture closes an open pop-up, or a favourite's speaker list, instead of leaving the dashboard.
 - **Pop-ups on phones:** in a tall pop-up, the last buttons no longer end up under the phone's own navigation bar.
+
+- **Ready-made dashboards:** devices under **Leave out** no longer show in the Devices block.
 - **Page card:** tapping a device in a card under `more:`, or in the main card or side panel, no longer throws "this._more is not a function" in the browser console. The page card also stops acting on taps that belong to the cards inside it, so a scene, script or button among them runs once instead of twice, and a link opens one tab.
 - **Adaptive card and vacuum pop-up:** the browser console no longer says the card doesn't know `picks` or the other vacuum options (`parts`, `water`, `mop`, `room`, `duration`, `suction_names`, `picks_title`, `picks_run`) and `auto`. They always worked; only the warning was wrong.
 - **Docs:** `picks_title` on the vacuum pop-up, and `secondary` for a line under one button on the Modes card, are now documented.

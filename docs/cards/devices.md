@@ -145,6 +145,7 @@ The card grows with its tiles. Beside the thermostat in the Home layout, both ar
 | --- | --- | --- |
 | `title` | text | The heading |
 | `entities` | list of entities | The devices. Empty: every light, switch, fan, cover, lock and player |
+| `hide` | list of entities | Leaves these out of the list it finds by itself |
 | `style` | `compact` or `large` | `large`: tiles with a switch at the top right, readings, the name and a line under it. `compact` (the default): small tiles with a round button |
 | `columns` | number, 2 to 6 | Tiles per row |
 | `rows` | number | How many rows show before a **Show all** button. `0` shows every tile |
