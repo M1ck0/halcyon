@@ -60,6 +60,7 @@ The "now" card also lists open repairs and waiting updates, says "Everything loo
 - **Welcome card as a player** (`player: true`): a compact player with a small poster, one line per fact, a thin bar and one row of controls. The remote folds behind a button.
 - **Page card:** keeps its card's shape with `aspect` (such as `16/9`); without it a picture takes 62% of the screen height. A named button moves under the title.
 - **Welcome and devices cards** grow to fit what they show.
+- **Modes card with slim buttons** (`style: compact`): [two in a row](../cards/modes.md#slim-buttons-for-a-phone), and the card is only as tall as they are.
 
 To show a card only on a phone or only on a computer, use Home Assistant's own visibility setting (**Screen size**) on the card.
 

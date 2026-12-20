@@ -745,12 +745,13 @@
      "kind": "select",
      "choices": [
       "panel",
+      "compact",
       "chips"
      ]
     },
     "columns": {
      "label": "Buttons per row",
-     "help": "Empty: all in one row.",
+     "help": "Empty: all in one row, or as many as fit with slim buttons.",
      "kind": "number",
      "min": 1,
      "max": 6

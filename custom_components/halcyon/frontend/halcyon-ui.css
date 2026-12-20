@@ -500,6 +500,8 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 /* A tablet: the player with its remote underneath grows the card to fit, instead of cutting the remote off */
 .card:has(> hui-card > halcyon-welcome-card[np][narrow]) { grid-row: auto !important; height: auto !important; }
 :host { container-type: inline-size; }
+/* the Modes card with slim buttons (style: compact), in a narrow section too: as tall as its buttons, whatever height was set for a computer */
+@container (max-width: 600px) { .card:has(> hui-card > halcyon-modes-card[slim]) { grid-row: auto !important; height: auto !important; } }
 /* a narrow section (a phone, or the phone preview in the card editor): those two grow with what they show */
 @container (max-width: 600px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
 /* a phone (the width at which the card shows its "now" card): a welcome card with phone_now is as tall as that card, so a height set for

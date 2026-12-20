@@ -73,6 +73,25 @@ entity: input_select.house_mode
 style: chips
 ```
 
+### Slim buttons for a phone
+
+`style: compact` keeps the panel and the title and makes the buttons slim, with the icon beside the name:
+
+```yaml
+type: custom:halcyon-modes-card
+title: Clean
+style: compact
+entities:
+  - { entity: script.clean_living_area, name: Clean the living area, icon: mdi:robot-vacuum, secondary: "Kitchen, dining and living room" }
+  - { entity: script.clean_bedroom, name: Bedroom, icon: mdi:bed }
+  - { entity: script.clean_everything, name: Everything, icon: mdi:home }
+```
+
+- **On a phone** there are at most two buttons in a row, and the card is as tall as its buttons, even with a height set for a computer. `columns: 1` puts each button on its own row.
+- **On a wider card** as many fit in a row as there is room for, or as many as `columns` says.
+- **A button alone** takes the whole row.
+- **The line under a name** stays on one line. A long name takes two lines, in place of that line.
+
 ## All options
 
 | Option | Takes | What it does |
@@ -80,8 +99,8 @@ style: chips
 | `title` | text | The heading |
 | `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states) |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
-| `style` | one of `panel`, `chips` | `chips`: one row of pills without a panel. Empty: buttons in a panel |
-| `columns` | number | Buttons per row. Empty: all in one row |
+| `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel. Empty: buttons in a panel |
+| `columns` | number | Buttons per row. Empty: all in one row, or as many as fit with `compact` |
 | `subtitles` | text, one line per button | A line under each button: one line per button, in order. An item's `secondary` wins over its line here |
 | `options` | words by option | Your own words for a dropdown's options, such as `{ All Record: 24/7 }` |
 
