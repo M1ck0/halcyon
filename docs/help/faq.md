@@ -34,7 +34,7 @@ Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard
 
 ## Which Home Assistant versions and browsers does it need?
 
-Home Assistant 2026.12 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
+Home Assistant 2026.6 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
 ## What happens after a Home Assistant update?
 
