@@ -100,6 +100,19 @@ test("Devices card: the phone's own menu stays away while you hold, and only the
   const b = find(card("devices", KETTLE), ".dev"), menu = (t) => !b.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, pointerType: t }));
   const before = menu("touch"); press(b, "pointerdown"); const during = menu("touch"); press(b, "pointerup"); if (before || !during || menu("mouse")) fail(`${before}, ${during}`); });
 
+// ---------- Pop-ups go inside Home Assistant's own element: outside it, its icons can't follow a device's state
+test("Pop-up: it opens inside Home Assistant's element, and goes when it closes", async () => {
+  card("light", { entity: "light.hall" }).remove();
+  const real = document.createElement("home-assistant"), root = real.attachShadow({ mode: "open" }); real.hass = ha.hass; ha.before(real); // one with a shadow root, as in a running Home Assistant
+  try {
+    window.Halcyon.popup("lock.front_door"); await wait(20);
+    const p = root.querySelector("halcyon-popup") || fail("it isn't in Home Assistant's element"); if (opened()) fail("it is on the page itself");
+    let asked = null; real.addEventListener("hass-more-info", (e) => { asked = e.detail.entityId; });
+    tap(p, "[data-act=ha]"); await wait(50);
+    if (asked !== "lock.front_door") fail("All settings didn't ask for Home Assistant's own dialog"); if (root.querySelector("halcyon-popup")) fail("it is still there after closing");
+  } finally { real.remove(); }
+});
+
 // ---------- TV remotes: every integration has its own names for the keys
 const KEYS = ["up", "down", "left", "right", "ok", "back", "home", "vol_up", "vol_down", "mute"];
 for (const [name, id, codes] of [

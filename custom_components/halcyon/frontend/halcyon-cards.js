@@ -7093,9 +7093,11 @@
   if (!customElements.get("halcyon-popup")) customElements.define("halcyon-popup", HalcyonPopup);
   // people, places and trackers keep Home Assistant's own dialog, which has their map and history, unless you gave them options
   const HA_DIALOG = new Set(["person", "zone", "device_tracker"]);
+  // Pop-ups go inside Home Assistant's own element, as its own dialogs do: its icons only follow a device's state in there
+  const popupHost = () => document.querySelector("home-assistant")?.shadowRoot || document.body;
   const popup = (entityId, opts, still) => { if (!entityId) return; if (opts && typeof opts === "object") POPUP_OPTS.set(entityId, opts);
     if (HA_DIALOG.has(entityId.split(".")[0]) && !POPUP_OPTS.has(entityId)) { (document.querySelector("home-assistant") || window).dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId, halcyon: true }, bubbles: true, composed: true })); return; }
-    const p = document.createElement("halcyon-popup"); document.body.append(p); p.open(entityId, POPUP_OPTS.get(entityId), still); };
+    const p = document.createElement("halcyon-popup"); popupHost().append(p); p.open(entityId, POPUP_OPTS.get(entityId), still); };
 
   // Any card can open it: tap_action: { action: fire-dom-event, halcyon_popup: light.kitchen }
   window.addEventListener("ll-custom", (ev) => { if (ev.detail?.halcyon_popup) popup(ev.detail.halcyon_popup, ev.detail.halcyon_popup_options); });
@@ -8844,7 +8846,7 @@
       const p = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]; if (!p) return;
       const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
       // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
-      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); (document.querySelector("home-assistant")?.shadowRoot || document.body).append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
+      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity });
     }
@@ -9179,7 +9181,7 @@
       this._card = document.createElement("halcyon-canvas-card"); this._card._studio = true;
       r.querySelector(".host").append(this._card);
       // inside Home Assistant's own page, so its pickers find its translations; on the page itself where it isn't there
-      (document.querySelector("home-assistant")?.shadowRoot || document.body).append(this);
+      popupHost().append(this);
       r.addEventListener("click", (e) => this._click(e));
       this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
       this._dlg.addEventListener("keydown", (e) => this._key(e));
