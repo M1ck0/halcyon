@@ -942,7 +942,8 @@
       :host([phead]) .wrap.sky .date, :host([phead]) .wrap.sky h1 { display:none; }
       :host([pnow]) .wrap.sky { display:none; } :host([pnow]) .pnow { display:block; }
     }
-    .pnow { display:none; position:relative; overflow:hidden; color:#eef1f7; border-radius:inherit;
+    /* min-height: the "now" card fills a card that is taller than it, such as one in a fixed-height grid row */
+    .pnow { display:none; position:relative; overflow:hidden; color:#eef1f7; border-radius:inherit; min-height:100%; box-sizing:border-box;
       background:linear-gradient(180deg, rgba(13,16,22,.35) 0%, rgba(13,16,22,.7) 100%), var(--pn-bg, none) center / cover, #121620; }
     .pin { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:16px; }
     .pts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
