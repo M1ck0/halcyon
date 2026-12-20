@@ -55,10 +55,11 @@ Once a week, a test installs Halcyon into a fresh copy of the current Home Assis
 
 ## Turn it off
 
-- **For everyone:** remove the integration under **Settings > Devices & services**.
+- **Only the restyled Home Assistant pages, for everyone:** turn off **Style Home Assistant's own pages** in the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone).
+- **All of Halcyon, for everyone:** remove the integration under **Settings > Devices & services**.
 - **On one browser:** open the browser console, run `localStorage.setItem("halcyon-ui-off", "1")` and reload. Remove that entry to turn it back on.
 
 ## Related
 
-- [Integration options](../reference/integration-options.md): a theme for one dashboard, and Halcyon pop-ups everywhere
+- [Integration options](../reference/integration-options.md): a theme for one dashboard, Halcyon pop-ups everywhere, and the page styling
 - [Common problems](../help/README.md)
