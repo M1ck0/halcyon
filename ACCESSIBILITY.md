@@ -21,15 +21,17 @@ In practice that means:
 
 - **The Home layout by keyboard.** We tabbed through it in December 2026: every control on the Welcome, Devices, Climate, Energy, Camera and Security cards can be reached and has a name. A focused device tile shows a ring, Enter opens its pop-up, Escape closes it, and focus goes back to the tile you came from. On the Climate card, the − and + buttons set the temperature.
 - **The card editor:** every field can be reached with Tab, and the colour fields and preview size switch have names screen readers read out. See [Keyboard and screen readers](docs/dashboards/visual-editor.md#keyboard-and-screen-readers) in the editor guide.
+- **Brightness by keyboard.** On the Light card and in the pop-up for a light, Tab to the bar. The arrow keys move it 5%, Page Up and Page Down 20%, End makes the light fully bright and Home turns it off. A screen reader says the light's name and the value.
+- **Colours have names.** The colour buttons of a light are called Warm white, Soft white, White, Blue, Purple and Pink.
+- **What you change is announced.** When you turn something on, unlock a door or set a temperature, a screen reader hears the new state once the device reports it, such as "Front door: Unlocked".
+- **You keep your place.** A card that redraws because something changed leaves the keyboard on the button you were on.
 
 ## Known problems
 
 These are the barriers we know about. If one of them stops you, open an issue and we'll move it up.
 
-- **Brightness bars only work with a pointer.** The bar on the Light card and in Halcyon's pop-up for a light can't be moved with the keyboard yet. Workaround: in the pop-up, press **All settings** to open Home Assistant's own panel, whose brightness slider works with the arrow keys. To always get that panel, add `more_info: home-assistant` to the card.
-- **Colour buttons in a light's pop-up all have the same name.** A screen reader says "Colour" for each of them, without saying which colour it is.
 - **Screen readers haven't had a full test.** Names and roles are in place, but nobody has walked through a whole dashboard with VoiceOver, NVDA or TalkBack yet. If you use one, your notes would help a lot.
-- **State changes aren't announced.** When a device changes while you're on the page, the tile updates, but a screen reader isn't told.
+- **Some changes aren't said aloud.** Only what you change yourself is, so a light someone else turns on stays quiet. Starting a favourite or an app isn't announced either.
 - **High contrast and forced colours modes** (such as Windows Contrast themes) haven't been tested. Some tiles may lose their edges.
 - **Glass themes** put text over a blurred background. It meets the contrast goal in our checks, but if it's still hard to read, Halcyon Modern and Halcyon Mono use solid colours.
 - **Not every card has had a keyboard pass.** We've checked the cards in the Home layout. The others are built the same way, but haven't been tried one by one yet.

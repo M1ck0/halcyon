@@ -22,6 +22,19 @@ entity: light.living_room               # a light
 
 It also takes the [options every card shares](shared-options.md).
 
+## With the keyboard
+
+Tab to the brightness bar, then:
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys | 5% brighter or dimmer |
+| Page Up, Page Down | 20% brighter or dimmer |
+| End | Full brightness |
+| Home | Turns the light off |
+
+The light follows when you stop pressing. It works the same in the pop-up for a light.
+
 ## When something doesn't work
 
 - **The card says "Pick a light".** `entity` is missing. Pick one in the card's editor.
