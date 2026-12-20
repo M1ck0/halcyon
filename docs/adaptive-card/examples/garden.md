@@ -117,5 +117,5 @@ css: |
 ## Related
 
 - Next example: [Garage & gate](garage-and-gate.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

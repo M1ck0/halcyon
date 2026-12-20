@@ -102,5 +102,5 @@ popups:
 ## Related
 
 - Next example: [Cave à vin](wine-cellar.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

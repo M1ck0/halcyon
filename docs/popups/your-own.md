@@ -235,5 +235,5 @@ The same options work in three places:
 
 ## Related
 
-- [Twelve examples](../adaptive-card/examples/README.md): whole cards with styled pop-ups
+- [Thirteen examples](../adaptive-card/examples/README.md): whole cards with styled pop-ups
 - [Buttons and actions](../adaptive-card/buttons-and-actions.md)

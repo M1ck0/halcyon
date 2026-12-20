@@ -15,6 +15,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
+| Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |
 | Change a card's colours or corners | [Style one card](themes/card-style.md) |
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
@@ -38,7 +39,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 | [Getting started](getting-started/README.md) | Install, pick a theme, build your first dashboard |
 | [Dashboards](dashboards/README.md) | Ready-made dashboards, example layouts, the visual editor, phones and wall tablets |
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
-| [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and twelve examples |
+| [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
 | [Themes and styling](themes/README.md) | The ten themes, styling one card, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |

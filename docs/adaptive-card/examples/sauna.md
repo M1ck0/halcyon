@@ -166,5 +166,5 @@ popups:
 ## Related
 
 - Next example: [Garden](garden.md)
-- [All twelve examples](README.md)
+- [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)
