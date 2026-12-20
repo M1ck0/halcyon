@@ -504,6 +504,12 @@
      "kind": "entity",
      "multiple": true
     },
+    "hide": {
+     "label": "Leave out",
+     "help": "Only while Devices is empty.",
+     "kind": "entity",
+     "multiple": true
+    },
     "style": {
      "label": "Tiles",
      "help": "Empty: compact tiles.",
