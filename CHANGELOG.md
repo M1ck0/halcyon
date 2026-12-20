@@ -22,6 +22,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Glance screen for wall tablets.** After 2, 5 or 15 minutes without a touch, a tablet can show only the time, the date, the weather and what needs a look, such as a low battery or a waiting update. It is dark at night and moves a few pixels every minute against burn-in. A touch brings the dashboard back, and so can a motion sensor. Turn it on per device in the theme menu, or for a dashboard in kiosk mode with `halcyon_glance:`. See [Wall tablets](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it).
 
+- **Simple mode for family and guests.** A new choice in the theme menu, for one device or for your account, hides the add, search, Assist and edit buttons, Settings in the sidebar, the buttons at the top of a device's window, and **All settings** in Halcyon's pop-ups. It is for convenience, not security: anyone can turn it off again. See [Simple mode](docs/dashboards/simple-mode.md).
+
 ### Fixed
 
 - **Welcome card on a phone:** with `phone_now`, the card is now as tall as its "now" card. A height set for the greeting on a computer, such as `rows: 7`, left an empty dark block under it.

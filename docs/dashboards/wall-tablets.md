@@ -74,5 +74,6 @@ halcyon_glance:
 
 ## Related
 
+- [Simple mode](simple-mode.md): hide editing and settings
 - [Example layouts](example-layouts.md)
 - [Themes](../themes/README.md)

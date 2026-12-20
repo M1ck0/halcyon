@@ -1005,6 +1005,7 @@
     .nt small { font-size:12.5px; color:#aab2c3; white-space:pre; }
     .nls { border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; background:rgba(12,15,22,.8); border:var(--halcyon-line-width, 1px) solid rgba(255,255,255,.08); }
     .nr { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:0 12px 0 14px; box-sizing:border-box; text-align:left; font-size:14.5px; color:inherit; --mdc-icon-size:19px; }
+    .nr[data-path^="/config"] { display:var(--halcyon-simple, flex); } /* simple mode: no repairs or updates */
     .nr + .nr { border-top:var(--halcyon-line-width, 1px) solid rgba(255,255,255,.07); }
     .nr > ha-icon:first-child { color:#aab2c3; flex:none; }
     .nl { flex:1; min-width:0; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -3062,6 +3063,7 @@
     .upd .row .main { flex:1; justify-content:center; }
     .upd .err { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); font-size:14px; }
     footer, .body > footer { display:flex; padding:0 10px 10px; }
+    footer.set, .body > footer.set { display:var(--halcyon-simple, flex); } /* simple mode (the theme menu) sets it to none: no way into settings */
     footer .more { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); color:var(--halcyon-muted, var(--secondary-text-color)); font-size:14px; --mdc-icon-size:18px; }
     @media (hover:hover) { footer .more:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; } }
   `;
@@ -5283,6 +5285,7 @@
     .tva button em { position:absolute; top:10px; right:10px; font-style:normal; font-size:10.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:rgba(255,255,255,.28); }
     .tva button.cur { box-shadow:inset 0 0 0 2px rgba(255,255,255,.75); }
     .tva .more { height:auto; flex-direction:column; align-items:flex-start; justify-content:flex-start; font-size:inherit; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; box-shadow:none; } .tva .more ha-icon { color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .more[data-act="more"], .tva .more { display:var(--halcyon-simple, flex); } /* simple mode: no link to settings */
     .tva button:disabled { opacity:.4; pointer-events:none; filter:saturate(.6); }
     .apps button { min-height:40px; } .apps ha-icon { --mdc-icon-size:18px; }
     /* TV: the remote in a panel of its own, the OK key lit */
@@ -5451,7 +5454,7 @@
         <header>${opts.title_icon ? `<ha-icon class="hi" icon="${esc(opts.title_icon)}"></ha-icon>` : `<ha-state-icon class="hi"></ha-state-icon>`}<span class="tx"><b>${esc(title)}</b><small class="st"></small></span>
           <button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="body"></div>
-        ${opts.footer === false ? "" : `<footer><button class="more" data-act="ha"><ha-icon icon="${esc(opts.footer_icon || "mdi:tune-variant")}"></ha-icon>${esc(typeof opts.footer === "string" ? opts.footer : "All settings")}</button></footer>`}</div></dialog>`;
+        ${opts.footer === false ? "" : `<footer${typeof opts.footer === "string" ? "" : ' class="set"'}><button class="more" data-act="ha"><ha-icon icon="${esc(opts.footer_icon || "mdi:tune-variant")}"></ha-icon>${esc(typeof opts.footer === "string" ? opts.footer : "All settings")}</button></footer>`}</div></dialog>`;
       const body = this.shadowRoot.querySelector(".body");
       if (kind) {
         const card = document.createElement(`halcyon-${kind}-card`);
