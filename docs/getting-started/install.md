@@ -6,7 +6,7 @@ Halcyon is an integration for Home Assistant. You install it once, and it brings
 
 ## What you need
 
-- **Home Assistant 2026.12 or newer.**
+- **Home Assistant 2026.6 or newer.** The newest release is tested most. On one from before 2026.9, History and Activity keep more of Home Assistant's older layout.
 - **A current browser:** Chrome, Edge, Firefox or Safari from the last few years, or the Home Assistant app. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
 ## Install it
@@ -14,6 +14,8 @@ Halcyon is an integration for Home Assistant. You install it once, and it brings
 Pick one of the three ways.
 
 ### From the Marketplace (recommended)
+
+No **Marketplace** in your settings? Then your Home Assistant is older than it: use HACS.
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.

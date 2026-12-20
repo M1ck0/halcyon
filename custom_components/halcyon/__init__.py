@@ -23,7 +23,7 @@ import jinja2
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_THEMES_UPDATED
+from homeassistant.const import EVENT_THEMES_UPDATED, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
@@ -74,7 +74,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for name in MODULES
         if name != "halcyon-ui.js" or entry.options.get(CONF_PAGES, True)
     ]
-    for url in urls:
+    # older releases can load these too early, so there they go through a small file that waits (halcyon-late.js says why)
+    loaded = urls
+    if (MAJOR_VERSION, MINOR_VERSION) < (2026, 12):
+        late = f"{URL_BASE}/halcyon-late.js?v={VERSION}-{hashes.get('halcyon-late.js', '')}&src="
+        loaded = [late + quote(url, safe="/?=") for url in urls]
+    for url in loaded:
         frontend.add_extra_js_url(hass, url)
 
     themes = await hass.async_add_executor_job(load_yaml_dict, str(THEMES_FILE))
@@ -91,7 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     @callback
     def _unload() -> None:
         unsub()
-        for url in urls:
+        for url in loaded:
             frontend.remove_extra_js_url(hass, url)
 
     entry.async_on_unload(_unload)
