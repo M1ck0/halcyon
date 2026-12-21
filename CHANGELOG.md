@@ -16,6 +16,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Canvas card, Field piece (1.10.0 beta 1):** after typing in one field and tapping into the next, the second field lost its focus as soon as the first was saved, so what you typed went nowhere. Its `enter_action` now runs once the value is set, so a script it starts reads the new value. A List piece's `template` that answers with a list of rows (`[{ "text": ..., "value": ... }]`) shows those rows instead of "[object Object]".
 - **Canvas card:** a button's `background` now fills the button. Before, the button's own grey covered it, so the colour didn't show. From a strength of 60 the text takes a colour that reads on it. The editor offers a background for buttons too.
 
+### Changed
+
+- **Canvas card: the same space inside as the other cards.** A Canvas card, and so the fasting and calories cards built from one, had 12 px between its edge and its pieces, while the Energy card and the rest have 22. It now has 22, and `look.padding` still changes it. In a pop-up it stays 12, because a pop-up has its own space. A card you have already built grows by 20 px in height; its pieces keep their cells.
+
 ## 1.9.0 (2026-12-20)
 
 ### Added

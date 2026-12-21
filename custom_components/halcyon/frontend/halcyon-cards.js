@@ -8191,7 +8191,7 @@
   // in cells. Columns share the card's width, so a layout keeps its shape at any size. On a narrow card (a phone) each piece
   // goes to its own place there (phone: [...]), or without one, the pieces stack in reading order. The editor is a full
   // screen studio (halcyon-canvas-studio, below): drag, resize, undo, and plain settings for every piece.
-  const CV = { cols: 12, row: 40, gap: 8, pad: 12, narrow: 480 };
+  const CV = { cols: 12, row: 40, gap: 8, pad: 22, popPad: 12, narrow: 480 }; // pad: the same space inside as the Energy and other cards; popPad: in a pop-up, which has its own
   const cvAt = (a) => { if (!Array.isArray(a) || a.length !== 4) return null; const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
   const cvCols = (c) => Math.min(24, Math.max(4, Math.round(num(c?.columns, CV.cols))));
   const cvRow = (c) => ({ compact: 32, normal: 40, roomy: 52 })[c?.rows] || Math.min(120, Math.max(20, num(c?.row_height, CV.row)));
@@ -8732,6 +8732,7 @@
     :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
     .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
     .cv.bare { background:none; }
+    :host([in-pop]) .cv { padding:calc(${CV.popPad}px * var(--halcyon-pad, 1)); }
     .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }
     .pc { position:relative; min-width:0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:var(--al, flex-start); text-align:var(--ta, left); border-radius:calc(14px * var(--halcyon-round, 1)); box-sizing:border-box; }
     .pc.tile { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); padding:0 calc(12px * var(--halcyon-pad, 1)); }
