@@ -532,6 +532,8 @@
     "canvas.choice": "Choices",
     "canvas.choice_none": "Nothing to choose from",
     "canvas.choice_pick": "Choose…",
+    "canvas.no_forecast": "No forecast yet",
+    "canvas.rain_chance": "{n}% chance of rain",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8405,7 +8407,7 @@
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
       let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2 })[p?.type] || 1;
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
       at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
       out.push(at); taken.push(at);
@@ -8458,7 +8460,7 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
+  const CV_TAP = { weather: "more-info", button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
   // ----- Home map pieces. A room is a shape that colours with its lights, its temperature or a state, and shows motion; given
   // an area it finds its own lights, motion sensors and temperature. A spot is one device on the map, and a line joins
   // pieces or draws a wall, and can follow a state too (a network link that is down)
@@ -8581,7 +8583,7 @@
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
-      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
       super.hass = h;
@@ -8593,6 +8595,9 @@
       // (a number's today is its state now, so it needs no new history each time it changes)
       const dsig = dk.join() + "|" + dp.map((p) => (cvDayNum(p, this._s(p.entity)) ? "" : this._s(p.entity)?.last_changed)).join();
       if (dsig !== this._dk || t - (this._dat || 0) > 300000) { this._dk = dsig; this._dat = t; for (const k of new Set(dk)) this._loadDays(k); }
+      // weather: Home Assistant sends each forecast it needs (by the day for today's high and low, or by the hour) and
+      // sends it again when it changes
+      this._wxSubs();
       // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
       if (!this._tk && this._timed().length) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
       if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock" || p?.type === "days")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
@@ -8606,7 +8611,22 @@
       } catch { (this._pts ||= {})[k] = []; }
       this._paint();
     }
-    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null; }
+    disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null;
+      for (const u of this._wxs?.values() || []) Promise.resolve(u).then((f) => f?.()).catch(() => {}); this._wxs = null; }
+    // the forecasts the weather pieces need, as "entity|daily" or "entity|hourly"
+    _wxWant() { return new Set((this._c?.pieces || []).filter((p) => p?.type === "weather" && typeof p.entity === "string" && p.entity.startsWith("weather."))
+      .flatMap((p) => (p.show === "hours" ? [`${p.entity}|hourly`] : p.show === "days" || p.high_low !== false ? [`${p.entity}|daily`] : []))); }
+    _wxSubs() {
+      const want = this._wxWant(), conn = this._h?.connection; if (!conn?.subscribeMessage || !this.isConnected) return;
+      this._wxs ||= new Map();
+      for (const [k, u] of this._wxs) if (!want.has(k)) { Promise.resolve(u).then((f) => f?.()).catch(() => {}); this._wxs.delete(k); }
+      for (const k of want) {
+        if (this._wxs.has(k)) continue;
+        const [entity_id, forecast_type] = k.split("|");
+        const u = conn.subscribeMessage((m) => { (this._fcs ||= {})[k] = Array.isArray(m?.forecast) ? m.forecast : []; this._paint(); }, { type: "weather/subscribe_forecast", forecast_type, entity_id });
+        this._wxs.set(k, u); Promise.resolve(u).catch(() => { this._wxs?.delete(k); (this._fcs ||= {})[k] = []; });
+      }
+    }
     // a number: as given, a number entity's state, or a template's answer
     _n(v) {
       if (v == null || v === "") return NaN; if (typeof v === "number") return v;
@@ -8918,6 +8938,7 @@
         const d = new Date(), time = d.toLocaleTimeString(this._h?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit", ...(p.hours24 != null ? { hour12: !p.hours24 } : {}) }), date = d.toLocaleDateString(this._h?.locale?.language || undefined, { weekday: "long", day: "numeric", month: "long" });
         body = `<div class="ck">${p.show !== "date" ? `<b class="v">${esc(time)}</b>` : ""}${p.show !== "time" ? `<span class="${p.show === "date" ? "tx" : "muted l"}">${esc(date)}</span>` : ""}</div>`;
       }
+      else if (t === "weather") body = this._weather(p, s, name);
       else if (t === "ring") body = this._ring(p, i, name);
       else if (t === "stages") body = this._stageBox(p, i);
       else if (t === "days") body = this._days(p);
@@ -8931,6 +8952,31 @@
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+    }
+    // weather: the sky's icon, the temperature now and the sky in words (with today's high and low), or a strip of the
+    // next hours or days from Home Assistant's forecast, with the same icons as the Weather card
+    _weather(p, s, name) {
+      if (!s) return `<span class="muted gw">${esc(p.entity ? say("missing", { id: p.entity }) : say("canvas.no_forecast"))}</span>`;
+      const a = s.attributes || {}, lang = this._h?.locale?.language || undefined, t = (v) => (v == null || !Number.isFinite(num(v)) ? "–" : `${fmt(num(v), num(p.precision, 0))}°`);
+      const night = (iso) => partOfDay(new Date(iso || Date.now()).getHours()) === "night";
+      const icon = (c, iso) => (c === "sunny" && night(iso) ? WX_ICON["clear-night"] : c === "partlycloudy" && night(iso) ? "mdi:weather-night-partly-cloudy" : WX_ICON[c] || "mdi:weather-cloudy");
+      const sun = (c, iso) => ((c === "sunny" || c === "partlycloudy") && !night(iso) ? " sun" : "");
+      const lab = p.label === true && name ? `<span class="l muted wxn">${name}</span>` : "";
+      if (p.show === "hours" || p.show === "days") {
+        const hours = p.show === "hours", all = this._fcs?.[`${p.entity}|${hours ? "hourly" : "daily"}`];
+        const n = Math.min(hours ? 24 : 10, Math.max(2, Math.round(num(p.count, hours ? 6 : 5)))), now = Date.now();
+        const list = (all || []).filter((f) => !hours || Date.parse(f.datetime) > now - 36e5).slice(0, n);
+        if (!list.length) return `<div class="wxw">${lab}<span class="muted gw">${esc(say("canvas.no_forecast"))}</span></div>`;
+        // every column has the same lines, so they line up: a low and a chance of rain where any has one
+        const rainy = p.rain !== false && list.some((f) => num(f.precipitation_probability, 0) >= 30), lows = !hours && list.some((f) => f.templow != null);
+        return `<div class="wxw">${lab}<div class="wxs" style="--n:${list.length}">${list.map((f) => {
+          const when = hours ? new Date(f.datetime).toLocaleTimeString(lang, { hour: "numeric", ...(this._h?.locale?.time_format === "24" ? { hourCycle: "h23" } : this._h?.locale?.time_format === "12" ? { hour12: true } : {}) })
+            : new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }), rain = num(f.precipitation_probability, NaN);
+          return `<div class="wxd" title="${esc(wx(f.condition))}"><small class="muted">${esc(when)}</small><ha-icon class="${sun(f.condition, hours ? f.datetime : null).trim()}" icon="${icon(f.condition, hours ? f.datetime : null)}"></ha-icon><b>${t(f.temperature)}</b>${lows ? `<small class="muted">${f.templow != null ? t(f.templow) : "&nbsp;"}</small>` : ""}${rainy ? (rain >= 30 ? `<small class="wxr" title="${esc(say("canvas.rain_chance", { n: Math.round(rain) }))}">${Math.round(rain)}%</small>` : `<small class="wxr" aria-hidden="true">&nbsp;</small>`) : ""}</div>`; }).join("")}</div></div>`;
+      }
+      const today = this._fcs?.[`${p.entity}|daily`]?.[0], hl = p.high_low !== false && today?.temperature != null ? (today.templow != null ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : say("weather.hi", { hi: fmt(num(today.temperature), 0) })) : "";
+      const bad = ["unavailable", "unknown"].includes(s.state);
+      return `<div class="wx">${bad ? "" : `<ha-icon class="wxi${sun(s.state)}" icon="${icon(s.state)}"></ha-icon>`}<div class="wxt">${lab}<b class="v">${bad ? "–" : t(a.temperature)}</b><span class="l">${esc(bad ? say("offline") : wx(s.state))}${hl ? ` · ${esc(hl)}` : ""}</span></div></div>`;
     }
     // a room: its shape, coloured by its lights, its temperature or a state, with its name, temperature, lights on and motion
     _room(p, s) {
@@ -9154,6 +9200,20 @@
     .chd { position:relative; flex:1; min-height:0; display:flex; } .chd ha-icon { position:absolute; right:12px; top:50%; translate:0 -50%; pointer-events:none; --mdc-icon-size:20px; opacity:.7; }
     .chd select { -webkit-appearance:none; appearance:none; width:100%; height:100%; max-height:52px; margin:auto 0; padding:0 40px 0 14px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); font:inherit; color:inherit; cursor:pointer;
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:var(--fs, calc(min(15px, 36cqh) * var(--k))); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
+    /* weather: now, or a strip of hours or days */
+    .wx { display:flex; align-items:center; justify-content:var(--al, flex-start); gap:min(14px, 6cqw); width:100%; height:100%; min-width:0; }
+    .wxi { flex:none; --mdc-icon-size:calc(min(64cqh, 30cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .wx .sun, .wxd .sun { color:var(--halcyon-yellow, #f2b632); }
+    .wxt { display:flex; flex-direction:column; min-width:0; } .wxt .v { font-size:calc(min(46cqh, 22cqw) * var(--k)); line-height:1; font-weight:calc(400 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .wxt .wxn { margin:0 0 2px; }
+    .wxw { display:flex; flex-direction:column; gap:4px; width:100%; height:100%; min-width:0; }
+    .wxs { flex:1; min-height:0; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:4px; }
+    .wxd { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; text-align:center; container-type:size; }
+    .wxd small { font-size:calc(min(13px, 14cqh, 30cqw) * var(--k)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1.2; }
+    .wxd ha-icon { --mdc-icon-size:calc(min(26px, 30cqh, 60cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .wxd b { font-size:calc(min(16px, 18cqh, 34cqw) * var(--k)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .wxd .wxr { color:var(--halcyon-blue, #4a90e2); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .k-weather[style*="color:"] :is(.wxi, .wxd ha-icon) { color:inherit; }
     .chd select[aria-disabled] { pointer-events:none; opacity:.5; }
     .chd select option { color:var(--primary-text-color, #1c2430); background:var(--card-background-color, #fff); }
     :is(.cv.hasbg .pc, .pc.onpic) .co.on { text-shadow:none; }

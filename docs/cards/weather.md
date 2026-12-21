@@ -56,3 +56,4 @@ It also takes the [options every card shares](shared-options.md).
 
 - [Welcome card](welcome.md), which can show the weather in its greeting
 - [The weather in a pop-up](../popups/your-own.md#cameras-switches-and-the-weather)
+- [Weather on a Canvas card](canvas.md#weather): the weather now, or a strip of hours or days, as one piece of a card you arrange yourself
