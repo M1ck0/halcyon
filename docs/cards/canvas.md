@@ -69,7 +69,8 @@ On a Mac, use ⌘ for Ctrl.
 | **Button** | `button` | A device you can switch, or anything else a tap can do |
 | **Slider** | `slider` | Brightness, volume, a fan's speed, how far a blind is open, a target temperature or humidity, or a number helper |
 | **Icon** | `icon` | Just an icon, in the device's colour |
-| **Graph** | `graph` | A reading over the last hours or days |
+| **Graph** | `graph` | A reading over the last hours or days, several readings as lines in one graph, or bars by hour, day, week or month. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
+| **Bars** | `bars` | Readings side by side as bars across, such as the power of each device, or one meter such as a CPU at 45%. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
 | **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
@@ -381,6 +382,33 @@ pieces:
 
 A device counts as down when it is unavailable, when a connectivity sensor is off, or when a problem sensor is on.
 
+## Graphs with several lines, and bars
+
+Give a **Graph** piece `entities` instead of an `entity` and it draws a line for each, on one scale over the same hours, with each one's name, colour and value now on top. Each can be an entity ID or `{ entity, name, color }`; a line without a colour takes the next one in turn.
+
+With `style: bars` a graph draws a bar for each hour, day, week or month (`period`) from Home Assistant's long-term statistics, `count` of them, the one now last. For a meter that counts up, such as energy, a bar is how much it went up in that period; for anything else it is the average. `stat: sum`, `mean` or `max` chooses for you. Several entities stand side by side in each period.
+
+A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
+
+<img src="../screenshots/canvas-graphs.webp" width="820" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: graph
+    entities: [sensor.living_room_temperature, sensor.bedroom_temperature, { entity: sensor.outside_temperature, name: Outdoors }]
+    at: [0, 0, 12, 4]
+  - type: graph
+    entities: [sensor.grid_energy, { entity: sensor.solar_energy, color: yellow }]
+    style: bars
+    period: day
+    at: [0, 4, 12, 4]
+  - { type: bars, entities: [sensor.tv_power, sensor.fridge_power, sensor.desk_power, sensor.washer_power], sort: desc, at: [0, 8, 8, 4] }
+  - { type: bars, entity: sensor.cpu_usage, at: [8, 8, 4, 2] }
+```
+
+Bars by period need the sensor in long-term statistics: it needs a `state_class`. In the editor, **Style** switches a graph between a line and bars, and **More lines** adds a reading to it.
+
 ## Weather
 
 A **Weather** piece shows a weather entity. On its own it is the sky's icon, the temperature now and the sky in words, with today's high and low. With `show: hours` or `show: days` it is a strip of the next hours or days from Home Assistant's forecast instead, `count` of them, with the same icons as the [Weather card](weather.md), each day's low, and the chance of rain where it is 30% or more.
@@ -591,9 +619,19 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Slider | `direction` | `up` makes it stand |
 | Slider | `thin`, `values` | A thinner bar; `values: false` hides the name and value |
 | Graph | `hours` | How far back it goes. Empty: 24 |
+| Graph, Bars | `entities` | Several readings: entity IDs, or `{ entity, name, color }` each. A graph draws a line for each |
+| Graph | `style` | `bars`: a bar for each `period` from long-term statistics |
+| Graph | `period` | With bars: `hour`, `day`, `week` or `month`. Empty: `day` |
+| Graph | `count` | With bars: how many periods (2 to 60). Empty: 24 hours, 7 days, 8 weeks or 12 months |
+| Graph | `stat` | With bars: `sum` (how much a total went up), `mean` or `max`. Empty: `sum` for a meter that counts up, else `mean` |
+| Graph | `labels` | With bars: `false` leaves out the times under them |
 | Graph | `fill`, `label` | `false` takes away the fill, or the name and value on top |
 | Graph | `line` | `s`, `m` or `l`: how thick the line is |
 | Clock | `show` | `time` or `date`. Empty: both |
+| Bars | `sort` | `desc` (largest first) or `asc`. Empty: as listed |
+| Bars | `max` | What a full bar is: a number or an entity. Empty: the largest, 100 for %, or for one number helper its own maximum |
+| Bars | `count` | How many rows at most |
+| Bars | `label` | `false` leaves out the names |
 | Weather | `entity` | A `weather` entity |
 | Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
 | Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |

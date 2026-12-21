@@ -478,6 +478,7 @@
   "canvas.choice_none": "Nothing to choose from",
   "canvas.choice_pick": "Choose…",
   "canvas.no_forecast": "No forecast yet",
+  "canvas.bars_none": "Pick the readings to compare",
   "canvas.rain_chance": "{n}% chance of rain",
   "popup.all_settings": "All settings",
   "popup.not_found": "Not found",

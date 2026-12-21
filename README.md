@@ -56,6 +56,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |
+| Show several readings in one graph, energy per day as bars, or each device's power side by side | [Graphs and bars on a Canvas card](docs/cards/canvas.md#graphs-with-several-lines-and-bars) |
 | Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](docs/cards/canvas.md#days-of-a-number) |
 | Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
 | Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
