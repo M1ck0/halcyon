@@ -61,7 +61,7 @@ export function home() {
     user: { id: "ana", name: "Ana", is_admin: true }, config: { unit_system: { temperature: "°C", length: "km" }, components: [], time_zone: "UTC" },
     areas: {}, devices: {}, services: {}, panels: {},
     entities: Object.fromEntries(Object.keys(all).map((id) => [id, { entity_id: id, platform: PLATFORM[id] || "demo" }])),
-    formatEntityState: (s) => s.state, formatEntityAttributeValue: (s, k) => String(s.attributes[k]), formatEntityName: (s) => s.attributes.friendly_name,
+    formatEntityState: (s, v) => v ?? s.state, formatEntityAttributeValue: (s, k, v) => String(v ?? s.attributes[k]), formatEntityName: (s) => s.attributes.friendly_name,
     localize: () => "", hassUrl: (u) => u,
     callService: (domain, service, data, target) => { calls.push({ service: `${domain}.${service}`, data: { ...data, ...target } }); return Promise.resolve(); },
     callWS: () => Promise.resolve([]), callApi: () => Promise.resolve([]),

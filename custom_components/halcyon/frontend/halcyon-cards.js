@@ -529,6 +529,9 @@
     "canvas.list_empty": "Nothing here yet",
     "canvas.lights_on": "{n} on",
     "canvas.motion": "Motion",
+    "canvas.choice": "Choices",
+    "canvas.choice_none": "Nothing to choose from",
+    "canvas.choice_pick": "Choose…",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8402,7 +8405,7 @@
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
       let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2 })[p?.type] || 1;
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
       at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
       out.push(at); taken.push(at);
@@ -8513,6 +8516,15 @@
   // a days piece counts a number (the day's last, highest or lowest value) rather than the time something was on
   const CV_DAYNUM = ["last", "max", "min"];
   const cvDayNum = (p, s) => CV_DAYNUM.includes(p?.per_day) || (!["longest", "total"].includes(p?.per_day) && /^(sensor|input_number|number|counter)\./.test(p?.entity || "") && Number.isFinite(parseFloat(s?.state)));
+  // A choice: a pill for each option of a list a device has. For each list: the attribute that holds the one picked now
+  // ("" for the state), the action that picks one and its field, and plain names and icons for the usual values
+  const CV_CHOICE = { options: ["", "select_option", "option", null], hvac_modes: ["", "set_hvac_mode", "hvac_mode", CTL_MODE], fan_modes: ["fan_mode", "set_fan_mode", "fan_mode", CTL_FAN],
+    swing_modes: ["swing_mode", "set_swing_mode", "swing_mode", CTL_SWING], preset_modes: ["preset_mode", "set_preset_mode", "preset_mode", CTL_PRESET], available_modes: ["mode", "set_mode", "mode", null],
+    operation_list: ["", "set_operation_mode", "operation_mode", null] };
+  // the list a kind of device offers when none is named
+  const CV_CHOICE_OF = { select: "options", input_select: "options", climate: "hvac_modes", fan: "preset_modes", humidifier: "available_modes", water_heater: "operation_list" };
+  const cvChoiceList = (p, s) => { const d = String(p?.entity || "").split(".")[0], a = CV_CHOICE[p?.attribute] && p.attribute !== "options" ? p.attribute : CV_CHOICE_OF[d];
+    return a && (a !== "options" || d === "select" || d === "input_select") && Array.isArray(s?.attributes?.[a]) ? a : null; };
   // a field writes to these, with their own set_value
   const CV_FIELD = ["input_number", "number", "input_text", "text"];
   // a list's rows: "text | value" in a line of text, or an object with a name and a value
@@ -8564,7 +8576,8 @@
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
-    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
+    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
+      ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
@@ -8720,6 +8733,43 @@
       const lim = words ? `${a.max != null ? ` maxlength="${num(a.max, 255)}"` : ""}` : ` inputmode="decimal"${a.min != null ? ` min="${num(a.min, 0)}"` : ""}${a.max != null ? ` max="${num(a.max, 0)}"` : ""} step="${a.step != null ? num(a.step, 1) : "any"}"`;
       return `<label class="fd">${p.label === false || !name ? "" : `<span class="fl muted">${name}</span>`}<span class="fb"><input class="fi" type="${words ? (a.mode === "password" ? "password" : "text") : "number"}" data-field="${i}" value="${esc(v)}" placeholder="${esc(ph)}" enterkeyhint="done" autocomplete="off" aria-label="${name || say("canvas.field")}"${lim}${ok && !this._studio ? "" : " disabled"}>${unit ? `<small>${esc(unit)}</small>` : ""}${p.send ? `<button type="button" class="fs" data-send="${i}" aria-label="${esc(say("canvas.field_send"))}"${ok && !this._studio ? "" : " disabled"}><ha-icon icon="${esc(typeof p.send === "string" ? p.send : "mdi:check")}"></ha-icon></button>` : ""}</span></label>`;
     }
+    // the state as a word: your own for it (states: { on: Camera on }), or Home Assistant's
+    _stateWord(p, s) { const own = isObj(p.states) && s && Object.prototype.hasOwnProperty.call(p.states, String(s.state)) ? p.states[String(s.state)] : null; return own != null ? this._text(String(own)) : this._state(s); }
+    // a choice's options: { name, icon, on, run }. From your own options (each with a tap action and an active condition),
+    // or from a list the device has: a select's options, a thermostat's modes, a fan's presets. names, icons and hide
+    // change what the device's list shows
+    _choices(p, s) {
+      const ok = (x) => isObj(x) && x.hide !== true;
+      if (Array.isArray(p.options)) return p.options.filter(ok).map((o) => {
+        const a = o.active; let on = false;
+        if (a != null && a !== false) try { on = a === true || meets(Array.isArray(a) ? a : [a], { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: o.entity || p.entity }); } catch { on = false; }
+        else if (o.option != null && s) on = String(o.option) === String(cvChoiceList(p, s) ? this._choiceNow(p, s) : s.state);
+        return { name: o.name != null ? this._text(String(o.name)) : String(o.option ?? ""), icon: o.icon || "", on, run: () => o.tap_action ? this._hassAction({ ...o.tap_action, entity: o.tap_action.entity || o.entity || p.entity }) : o.option != null ? this._pick(p, s, o.option) : null };
+      });
+      const list = cvChoiceList(p, s); if (!list) return [];
+      const [, , , map] = CV_CHOICE[list], now = this._choiceNow(p, s), hide = (Array.isArray(p.hide) ? p.hide : p.hide != null ? [p.hide] : []).map(String);
+      const names = isObj(p.names) ? p.names : {}, icons = isObj(p.icons) ? p.icons : {}, key = CV_CHOICE[list][0];
+      return s.attributes[list].filter((v) => !hide.includes(String(v))).map((v) => {
+        // Home Assistant's own name for the value, in the person's language; a plain one when it has none
+        let n = ""; try { n = key ? this._h.formatEntityAttributeValue(s, key, v) : this._h.formatEntityState(s, v); } catch { n = ""; }
+        if (!n || n === v) n = map ? label(map, v) : String(v);
+        return { name: names[v] != null ? String(names[v]) : n, icon: icons[v] || (p.show_icon === false || !map ? "" : icn(map, v, "")), on: String(v) === String(now), run: () => this._pick(p, s, v) };
+      });
+    }
+    _choiceNow(p, s) { const key = CV_CHOICE[cvChoiceList(p, s)]?.[0]; return key ? s.attributes[key] : s.state; }
+    _pick(p, s, v) { const list = cvChoiceList(p, s); if (!list) return; const [, svc, field] = CV_CHOICE[list];
+      this._fire("haptic", "light"); this._call(`${s.entity_id.split(".")[0]}.${svc}`, { entity_id: s.entity_id, [field]: v }); }
+    // a row or grid of pills, or a drop-down, with the one picked now in the piece's colour
+    _choiceBox(p, i, s, name) {
+      const all = this._choices(p, s), lay = ["grid", "dropdown"].includes(p.layout) ? p.layout : "row", dead = this._studio || (p.entity && (!s || s.state === "unavailable") && !Array.isArray(p.options));
+      const lab = p.label === true && name ? `<span class="cl muted">${name}</span>` : "";
+      if (!all.length) return `<div class="chw">${lab}<span class="muted cn">${esc(say("canvas.choice_none"))}</span></div>`;
+      if (lay === "dropdown") { const cur = all.findIndex((o) => o.on);
+        return `<div class="chw">${lab}<span class="chd"><select data-choice="${i}" aria-label="${name || say("canvas.choice")}"${this._studio ? ' tabindex="-1"' : dead ? ' aria-disabled="true" tabindex="-1"' : ""}>${cur < 0 ? `<option value="" selected disabled>${esc(say("canvas.choice_pick"))}</option>` : ""}${all.map((o, k) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(o.name)}</option>`).join("")}</select><ha-icon icon="mdi:chevron-down"></ha-icon></span></div>`; }
+      const cols = Math.min(all.length, Math.max(1, Math.round(num(p.columns, Math.min(all.length, 3)))));
+      return `<div class="chw">${lab}<div class="ch ${lay}" role="group" aria-label="${name || say("canvas.choice")}" style="--cc:${cols}; --cr:${Math.ceil(all.length / cols)}">${all.map((o, k) =>
+        `<button type="button" class="co${o.on ? " on" : ""}${o.icon ? "" : " noi"}" data-act="choice" data-c="${k}" aria-pressed="${o.on}" aria-label="${esc(o.name)}"${dead ? " disabled" : ""} title="${esc(o.name)}">${o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : ""}${p.show_names === false && o.icon ? "" : `<span>${esc(o.name)}</span>`}</button>`).join("")}</div></div>`;
+    }
     // sets the field's entity to what was typed, then runs its enter_action
     _sendField(i) {
       const p = (this._c.pieces || [])[i], el = this.shadowRoot.querySelector(`[data-field="${i}"]`); if (!p || !el || this._studio) return;
@@ -8810,10 +8860,10 @@
         ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
     _piece(p, i, off) {
-      const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
+      const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -8824,7 +8874,7 @@
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field"].includes(t);
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
@@ -8833,6 +8883,7 @@
         // value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
         const raw = p.value != null ? this._text(String(p.value)) : null;
         let r = raw != null ? { v: raw, u: "" } : s ? (p.format === "time" ? { v: s.state, u: "" } : this._value(s, p)) : { v: "–", u: "" };
+        if (raw == null && s && isObj(p.states) && /\{[{%]/.test(r.v)) r = { v: this._text(r.v), u: "" }; // a word of your own can be a template
         if (p.format === "time" && r.v !== "–" && r.v !== "") r = { v: cvWhen(r.v, this._h), u: "" };
         if (raw === "") r = { v: "–", u: "" };
         const lab = `<span class="muted l">${name}${p.label_icon ? `<ha-icon class="li" icon="${esc(p.label_icon)}"></ha-icon>` : ""}</span>`;
@@ -8843,7 +8894,7 @@
       else if (t === "button") {
         const on = s && this._isOn(s);
         body = `<div class="bt${on ? " on" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
-          <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._state(s))}</small>`}</span></div>`;
+          <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._stateWord(p, s))}</small>`}</span></div>`;
       }
       else if (t === "slider") {
         const sl = cvSlide(s), [v, lo, hi, step, , unit] = sl || [0, 0, 100, 1, null, ""], pc = hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0;
@@ -8872,12 +8923,13 @@
       else if (t === "days") body = this._days(p);
       else if (t === "field") body = this._fieldBox(p, i, s, name);
       else if (t === "list") body = this._listBox(p);
+      else if (t === "choice") body = this._choiceBox(p, i, s, name);
       else if (t === "room") body = this._room(p, s);
       else if (t === "spot") body = this._spot(p, s, name);
       else if (t === "line") body = this._line(p, s);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
-      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
+      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
     }
     // a room: its shape, coloured by its lights, its temperature or a state, with its name, temperature, lights on and motion
@@ -8940,6 +8992,8 @@
       // a stage on a stages piece: show what it says, or go back to the one it is in now
       if (act === "stage") { const i = +el.closest(".pc")?.dataset.i, v = el.dataset.s; this._spick ||= {}; if (v === "now") delete this._spick[i]; else this._spick[i] = +v; this._paint();
         this.shadowRoot.querySelector(`.p${i} .sb .sel`)?.focus({ preventScroll: true }); return; }
+      // a pill of a choice: its own action, or the option it picks
+      if (act === "choice") { if (this._studio) return; const pi = +el.closest(".pc")?.dataset.i, p = (this._c.pieces || [])[pi]; if (!p) return; this._choices(p, this._s(p.entity))[+el.dataset.c]?.run?.(); return; }
       if (act !== "piece" || this._studio) return;
       const pi = +el.closest(".pc")?.dataset.i, p = (this._c.pieces || [])[pi]; if (!p) return;
       // confirm: twice, the first tap only asks; a second one within 4 s does it
@@ -8966,6 +9020,7 @@
       const el = ev.target;
       // leaving a field sets what was typed (Enter has set it already)
       if (el?.dataset?.field != null) { if (this._draft?.[el.dataset.field] != null) this._sendField(+el.dataset.field); return; }
+      if (el?.dataset?.choice != null) { if (this._studio || el.hasAttribute("aria-disabled")) return; const p = (this._c.pieces || [])[+el.dataset.choice]; if (p) this._choices(p, this._s(p.entity))[+el.value]?.run?.(); return; }
       if (!el?.dataset?.slide || this._studio) return;
       const p = (this._c.pieces || [])[+el.dataset.slide], sl = cvSlide(this._s(p?.entity)); if (!sl) return;
       const [svc, data] = sl[4](num(el.value, 0)); this._call(svc, data);
@@ -9072,6 +9127,36 @@
     .sl.up input::-webkit-slider-thumb { width:60%; height:6px; } .sl.up .sn { left:50%; top:auto; bottom:10px; transform:translateX(-50%); max-width:90%; } .sl.up .sv { left:50%; right:auto; top:12px; transform:translateX(-50%); }
     .gr.nofill .a { display:none; } .gr.lw-s .ln { stroke-width:1.2; } .gr.lw-l .ln { stroke-width:3.5; }
     .slot > * { display:block; } .pn { padding:12px; font-size:13px; text-align:center; }
+    /* a chip: the piece as a small, fully rounded pill as wide as what it says */
+    .pc.chip :is(.rd, .ck, .tx) { flex-direction:row; align-items:center; gap:.45em; width:auto; height:auto; max-width:100%; box-sizing:border-box; padding:.4em .95em; border-radius:calc(999px * var(--halcyon-round, 1));
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:var(--fs, calc(min(15px, 42cqh) * var(--k))); line-height:1.2; }
+    .pc.chip :is(.rd, .ck) .v { font-size:1em; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing:0; } .pc.chip :is(.rd, .ck) .l { margin:0; font-size:1em; }
+    .pc.chip .rd .v small { vertical-align:baseline; } .pc.chip .rd .v .ri, .pc.chip .rd .v .ri ha-state-icon { --mdc-icon-size:1.15em; } .pc.chip .tx { display:block; }
+    .pc.chip .bt { width:auto; max-width:100%; height:min(100%, 40px); padding:0 16px 0 5px; gap:8px; border-radius:calc(999px * var(--halcyon-round, 1)); }
+    .pc.chip .bt .bubble { width:min(30px, 76cqh); height:min(30px, 76cqh); --mdc-icon-size:min(18px, 46cqh); } .pc.chip .bt.noi { padding-left:16px; }
+    .pc.chip .bt .bn { flex-direction:row; align-items:baseline; gap:6px; } .pc.chip .bt b { font-size:var(--fs, calc(min(14px, 36cqh) * var(--k))); }
+    /* a choice: a row or grid of pills, or a drop-down */
+    .chw { display:flex; flex-direction:column; gap:4px; width:100%; height:100%; min-width:0; }
+    .cl { font-size:calc(min(13px, 22cqh) * max(var(--k), 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cn { margin:auto; font-size:13px; }
+    .ch { flex:1; min-height:0; display:grid; gap:6px; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); }
+    .ch.grid { grid-auto-flow:row; grid-template-columns:repeat(var(--cc), minmax(0, 1fr)); grid-template-rows:repeat(var(--cr), minmax(0, 1fr)); }
+    .co { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:0; padding:0 8px; border:0; border-radius:calc(999px * var(--halcyon-round, 1)); cursor:pointer; font:inherit; color:inherit;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:var(--fs, calc(min(14px, 36cqh) * var(--k))); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:min(20px, 1.4em); transition:background .2s, color .2s; }
+    .ch.grid .co { font-size:var(--fs, calc(min(14px, 30cqh / var(--cr)) * var(--k))); }
+    .ch:not(.grid) .co { height:100%; max-height:56px; align-self:center; }
+    .co span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .co ha-icon { flex:none; }
+    /* a narrow pill keeps its name and drops its icon; a very narrow one keeps only its icon */
+    .co { container:co / inline-size; } @container co (max-width:84px) { .co:not(.noi) > ha-icon { display:none; } }
+    @container co (max-width:46px) { .co:not(.noi) > ha-icon { display:inline-block; } .co:not(.noi) > span { display:none; } }
+    .co:hover:not(:disabled) { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 16%, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
+    .co.on, .co.on:hover { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .co:disabled { cursor:default; } .co:focus-visible, .chd select:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .chd { position:relative; flex:1; min-height:0; display:flex; } .chd ha-icon { position:absolute; right:12px; top:50%; translate:0 -50%; pointer-events:none; --mdc-icon-size:20px; opacity:.7; }
+    .chd select { -webkit-appearance:none; appearance:none; width:100%; height:100%; max-height:52px; margin:auto 0; padding:0 40px 0 14px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); font:inherit; color:inherit; cursor:pointer;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:var(--fs, calc(min(15px, 36cqh) * var(--k))); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
+    .chd select[aria-disabled] { pointer-events:none; opacity:.5; }
+    .chd select option { color:var(--primary-text-color, #1c2430); background:var(--card-background-color, #fff); }
+    :is(.cv.hasbg .pc, .pc.onpic) .co.on { text-shadow:none; }
     /* Home map: a room, a spot and a line */
     .k-room { align-items:flex-start; }
     .rm { position:absolute; inset:0; border-radius:inherit; background:var(--fill, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 5%, transparent));
@@ -9195,7 +9280,7 @@
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum };
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,

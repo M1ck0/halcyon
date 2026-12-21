@@ -987,6 +987,32 @@ test("Canvas card: a button's background fills the button, and a text size stays
   const bt = getComputedStyle(find(el, ".k-button .bt")).backgroundColor; if (/rgba\(0, 0, 0, 0\)/.test(bt) || bt === getComputedStyle(find(canvas([{ type: "button", entity: "light.hall" }]), ".k-button .bt")).backgroundColor) fail(`the button is ${bt}`);
   const fs = getComputedStyle(find(canvas([{ type: "text", text: "Hi", text_size: 18, at: [0, 0, 12, 6] }]), ".k-text .tx")).fontSize; if (fs !== "18px") fail(`the text is ${fs}`);
 });
+test("Canvas card: a choice shows a thermostat's modes with the one now lit, and a tap sets another", () => {
+  const el = canvas([{ type: "choice", entity: "climate.living_room", hide: ["heat_cool"], names: { off: "Stop" } }]);
+  const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim());
+  if (!same(pills, ["Stop", "Heat", "Cool"])) fail(`pills ${show(pills)}`);
+  if (find(el, ".co.on").textContent.trim() !== "Heat") fail("the mode it is in isn't lit");
+  tap(el, '.co[data-c="2"]'); called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]);
+});
+test("Canvas card: a choice picks an option of a mode helper, a fan's preset, and from a drop-down", () => {
+  tap(canvas([{ type: "choice", entity: "input_select.mode" }]), '.co[data-c="1"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]);
+  ha.hass.calls.length = 0; tap(canvas([{ type: "choice", entity: "fan.bedroom" }]), '.co[data-c="1"]'); called(["fan.set_preset_mode", on("fan.bedroom", { preset_mode: "sleep" })]);
+  ha.hass.calls.length = 0; const s = find(canvas([{ type: "choice", entity: "climate.living_room", layout: "dropdown" }]), "select[data-choice]");
+  if (s.value !== "1") fail(`the drop-down shows ${s.value}`); s.value = "0"; s.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+  called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "off" })]);
+});
+test("Canvas card: a choice of your own runs each option's action and lights the one whose condition holds", () => {
+  const el = canvas([{ type: "choice", options: [{ name: "Movie", icon: "mdi:movie", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } },
+    { name: "Guests", active: { condition: "state", entity: "light.hall", state: "on" } }] }]);
+  if (el.shadowRoot.querySelector(".co.on")) fail("an option is lit while its condition fails");
+  tap(el, '.co[data-c="0"]'); called(["scene.turn_on", on("scene.movie")]);
+  find(card("canvas", { pieces: [{ type: "choice", options: [{ name: "A" }, { name: "Guests", active: { condition: "state", entity: "light.hall", state: "on" } }] }] }, { "light.hall": "on" }), '.co.on[data-c="1"]');
+});
+test("Canvas card: your own words for a state, and a chip", () => {
+  reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
+  const el = canvas([{ type: "reading", entity: "input_boolean.guests", states: { on: "Guests here", off: "No guests" }, background: "chip" }]);
+  find(el, ".pc.chip"); reads(el, ".rd .v", "Guests here");
+});
 test("Canvas card: days of a number show each day's last value, with a goal to stay under", async () => {
   document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
   const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => (d0.getTime() - n * 864e5 + h * 36e5) / 1000;

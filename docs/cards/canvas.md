@@ -78,6 +78,7 @@ On a Mac, use ⌘ for Ctrl.
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
 | **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
 | **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
+| **Choice** | `choice` | A row of pills to pick a thermostat's mode, a fan's preset or a select's option, or pills of your own that each do something. See [Pick a mode or an option](#pick-a-mode-or-an-option) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
 | **Room** | `room` | A room on a home map: a shape lit by its lights, or coloured by its temperature or a device, with motion. See [A home map](#a-home-map) |
 | **Spot** | `spot` | One device on a home map: a round marker that lights up while on and turns red when down. See [A home map](#a-home-map) |
@@ -248,6 +249,70 @@ A **List** shows rows of words, with a value on the right, and scrolls when ther
   empty: Nothing eaten yet today
   at: [0, 0, 12, 4]
 ```
+
+## Pick a mode or an option
+
+A **Choice** is a row of pills, one for each option a device has. The one it is on now is lit in the piece's colour, and a tap picks another.
+
+<img src="../screenshots/canvas-choice.webp" width="820" alt="A Canvas card with Choice pieces: a row of an air conditioner's modes with Cool lit, its fan speeds under a name, its presets as a grid of four with Eco lit in green, a drop-down for the house mode, a row of three pills of your own, and a chip that says Camera on">
+
+- A **select** or a **dropdown helper** (`input_select`): its options.
+- A **thermostat**: its modes (Off, Heat, Cool and so on). `attribute` picks another of its lists: `fan_modes`, `swing_modes` or `preset_modes`.
+- A **fan**: its presets. A **humidifier**: its modes. A **water heater**: its operation modes.
+
+`hide` leaves options out, `names` and `icons` give an option your own name or icon, and `layout` makes it a `grid` or a `dropdown` instead of a row. A narrow pill shows only its name, and a very narrow one only its icon.
+
+```yaml
+- type: choice
+  entity: climate.living_room_ac
+  hide: [heat_cool]
+  names: { fan_only: Fan }
+  at: [0, 0, 12, 1]
+- type: choice
+  entity: climate.living_room_ac
+  attribute: preset_modes
+  layout: grid
+  columns: 2
+  color: green
+  at: [0, 1, 6, 2]
+- type: choice
+  entity: input_select.house_mode
+  layout: dropdown
+  label: true
+  at: [6, 1, 6, 2]
+```
+
+With `options` instead, the pills are your own. Each has a `name` and an `icon`, a `tap_action`, and an `active` condition that lights it while it holds, in the same form as [`visibility`](#show-a-piece-only-sometimes). With a device, an option can instead pick one of its values with `option`.
+
+```yaml
+- type: choice
+  options:
+    - name: Movie
+      icon: mdi:movie-open-outline
+      tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.movie } }
+      active: { condition: state, entity: input_boolean.movie_mode, state: "on" }
+    - name: Dinner
+      icon: mdi:silverware-fork-knife
+      tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.dinner } }
+  at: [0, 3, 12, 1]
+```
+
+### Your own words for a state, and chips
+
+A reading and a button take `states`, your own word for each state: `states: { "on": Camera on, "off": Camera off }`. A word can be a template. `background: chip` makes a name, text, reading, clock or button a small, fully rounded pill, as wide as what it says.
+
+```yaml
+- type: reading
+  entity: switch.garden_camera
+  states: { "on": Camera on, "off": Camera off }
+  label: false
+  with_icon: true
+  background: chip
+  align: right
+  at: [6, 0, 6, 1]
+```
+
+In the editor, the words are under **Content**, and the chip is under **Look** > **Background**.
 
 ## A home map
 
@@ -475,7 +540,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
-| `background` | `tile`, or a colour | A soft box, or a colour behind it. On a button it fills the button while it is off, with text that reads on it from a strength of 60 |
+| `background` | `tile`, `chip`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
 | `padding` | 0 to 60 | Space inside, in pixels |
@@ -499,6 +564,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Reading | `value` | A template to show instead of the device's state |
 | Reading | `format` | `time` says a date and time as "9:00 PM", "Tomorrow 1:00 PM" or the weekday |
 | Reading | `label_icon` | A small icon after the name, such as `mdi:pencil-outline` to say a tap edits it |
+| Reading, button | `states` | Your own word for each state, such as `{ "on": Camera on, "off": Camera off }`. A template works |
 | Button, icon, reading | `icon` | Your own icon, such as `mdi:lamp` |
 | Button | `look` | `filled`, `outline`, `plain` or `round` |
 | Button | `layout` | `stack` puts the icon above the name |
@@ -545,6 +611,15 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | List | `entity`, `attribute` | An attribute that holds a list |
 | List | `reverse`, `max` | The last row on top; only this many rows |
 | List | `icon`, `empty`, `dividers` | An icon on every row; what it says when there are none; `false` takes away the lines between rows |
+| Choice | `entity` | A `select`, `input_select`, `climate`, `fan`, `humidifier` or `water_heater` |
+| Choice | `attribute` | Which list of a thermostat: `hvac_modes`, `fan_modes`, `swing_modes` or `preset_modes`. Empty: its modes |
+| Choice | `options` | Pills of your own instead: each with `name`, `icon`, `tap_action` and `active` (a condition that lights it), or `option` (a value of the device's list to pick) |
+| Choice | `hide` | Options of the device to leave out, such as `[heat_cool]` |
+| Choice | `names`, `icons` | Your own name or icon for an option, such as `{ fan_only: Fan }` |
+| Choice | `layout` | `row`, `grid` or `dropdown`. Empty: row |
+| Choice | `columns` | With `layout: grid`: how many pills to a row. Empty: up to 3 |
+| Choice | `label` | `true` puts the name above the pills |
+| Choice | `show_icon`, `show_names` | `false` hides the icons, or the names (a pill with an icon only) |
 | Device panel | `part` | The block: `head`, `target`, `tiles`, `modes`, `presets`, `speed`, `actions`, `now`, `remote`, `apps`, `speakers`, `chart`, `options`, `alert`, `status` or `hint`. See [Blocks](../adaptive-card/blocks.md#all-blocks) |
 | Card | `card` | The whole card's configuration |
 | Picture | `image` | The address of your own picture, instead of `entity` |

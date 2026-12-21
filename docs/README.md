@@ -27,6 +27,8 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](cards/canvas.md#days-of-a-number) |
 | Type a number or words into a helper from a card | [Field](cards/canvas.md#type-in-a-number-or-words) |
 | Show a list of rows, such as what was logged today | [List](cards/canvas.md#a-list) |
+| Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](cards/canvas.md#pick-a-mode-or-an-option) |
+| Show "Camera on" instead of "on", or a reading as a small pill | [Your own words for a state, and chips](cards/canvas.md#your-own-words-for-a-state-and-chips) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
