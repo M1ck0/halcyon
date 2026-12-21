@@ -1104,6 +1104,23 @@ test("Canvas card: a piece with a colour behind it keeps its padding", () => {
   const css = [...el.shadowRoot.querySelectorAll(".pc")].map((x) => getComputedStyle(x).paddingLeft);
   if (css[0] === "0px") fail("it has no padding"); if (css[1] !== "3px") fail(`its own padding is ${css[1]}, not 3px`);
 });
+test("Canvas card: a ring's colour steps can be a percent of its goal", () => {
+  const steps = [{ percent: 0, color: "green" }, { percent: 70, color: "yellow" }, { percent: 90, color: "red" }];
+  const at = (goal) => (find(canvas([{ type: "ring", entity: "sensor.temperature", goal, min: 0, stage_colors: steps }]), ".rg").getAttribute("style") || "");
+  if (!at(100).includes("--on:var(--halcyon-green)")) fail("21 of 100 isn't green");
+  if (!at(30).includes("--on:var(--halcyon-yellow)")) fail("21 of 30 (70%) isn't yellow");
+  if (!at(23).includes("--on:var(--halcyon-red)")) fail("21 of 23 (91%) isn't red");
+});
+test("Canvas card: days of a number take colour steps as a percent of the goal", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const at = (n, h) => d0.getTime() - n * 864e5 + h * 36e5;
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "sensor.temperature": [{ s: "10", lu: at(3, 8) / 1000 }, { s: "18", lu: at(2, 8) / 1000 }, { s: "25", lu: at(1, 8) / 1000 }] } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "sensor.temperature", goal: 20, stage_colors: [{ percent: 0, color: "green" }, { percent: 80, color: "yellow" }, { percent: 100, color: "red" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const bars = [...el.shadowRoot.querySelectorAll(".db i.bc")].map((x) => x.getAttribute("style") || "");
+  if (!bars.some((b) => b.includes("--halcyon-green")) || !bars.some((b) => b.includes("--halcyon-yellow")) || !bars.some((b) => b.includes("--halcyon-red"))) fail(`the bars are ${show(bars)}`);
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
