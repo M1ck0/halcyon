@@ -477,6 +477,8 @@
   "canvas.choice": "Choices",
   "canvas.choice_none": "Nothing to choose from",
   "canvas.choice_pick": "Choose…",
+  "canvas.no_forecast": "No forecast yet",
+  "canvas.rain_chance": "{n}% chance of rain",
   "popup.all_settings": "All settings",
   "popup.not_found": "Not found",
   "update.available": "Update available",

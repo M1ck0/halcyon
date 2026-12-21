@@ -1008,6 +1008,22 @@ test("Canvas card: a choice of your own runs each option's action and lights the
   tap(el, '.co[data-c="0"]'); called(["scene.turn_on", on("scene.movie")]);
   find(card("canvas", { pieces: [{ type: "choice", options: [{ name: "A" }, { name: "Guests", active: { condition: "state", entity: "light.hall", state: "on" } }] }] }, { "light.hall": "on" }), '.co.on[data-c="1"]');
 });
+test("Canvas card: weather shows the sky now with today's high and low, and a strip of the next days or hours", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(), asked = []; d0.setHours(12, 0, 0, 0);
+  const days = [["rainy", 14, 8], ["sunny", 18, 9], ["cloudy", 16, 10], ["pouring", 12, 7]].map(([condition, temperature, templow], n) => ({ datetime: new Date(d0.getTime() + n * 864e5).toISOString(), condition, temperature, templow }));
+  const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "cloudy", temperature: 11 + n, precipitation_probability: n * 40 }));
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", at: [0, 0, 6, 2] }, { type: "weather", entity: "weather.home", show: "days", count: 3, at: [0, 2, 12, 3] },
+    { type: "weather", entity: "weather.home", show: "hours", count: 3, at: [0, 5, 12, 3] }] }); el.hass = hass; document.body.append(el); el.hass = { ...hass };
+  await wait(40);
+  if (!same([...new Set(asked)].sort(), ["weather.home|daily", "weather.home|hourly"])) fail(`it asked for ${show(asked)}`);
+  reads(el, ".wx", "12°", "H 14° · L 8°");
+  const strip = [...el.shadowRoot.querySelectorAll(".p1 .wxd b")].map((x) => x.textContent); if (!same(strip, ["14°", "18°", "16°"])) fail(`days ${show(strip)}`);
+  const rain = [...el.shadowRoot.querySelectorAll(".p2 .wxr:not([aria-hidden])")].map((x) => x.textContent); if (!same(rain, ["40%", "80%"])) fail(`rain ${show(rain)}`);
+  tap(el, ".p0"); await wait(20); if (!opened()) fail("a tap shows nothing more"); called();
+});
 test("Canvas card: your own words for a state, and a chip", () => {
   reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
   const el = canvas([{ type: "reading", entity: "input_boolean.guests", states: { on: "Guests here", off: "No guests" }, background: "chip" }]);

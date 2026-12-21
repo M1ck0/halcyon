@@ -73,6 +73,7 @@ On a Mac, use ⌘ for Ctrl.
 | **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
+| **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
@@ -380,6 +381,23 @@ pieces:
 
 A device counts as down when it is unavailable, when a connectivity sensor is off, or when a problem sensor is on.
 
+## Weather
+
+A **Weather** piece shows a weather entity. On its own it is the sky's icon, the temperature now and the sky in words, with today's high and low. With `show: hours` or `show: days` it is a strip of the next hours or days from Home Assistant's forecast instead, `count` of them, with the same icons as the [Weather card](weather.md), each day's low, and the chance of rain where it is 30% or more.
+
+<img src="../screenshots/canvas-weather.webp" width="820" alt="A Canvas card named Outside: a rain cloud with 12° and Rain, H 14°, L 8°, a strip of the next six hours with their icons, temperatures and chance of rain, and under it a strip of the next seven days with highs and lows">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: name, text: Outside, at: [0, 0, 6, 1] }
+  - { type: weather, entity: weather.home, at: [0, 1, 6, 3] }
+  - { type: weather, entity: weather.home, show: hours, count: 6, label: true, name: Next hours, at: [6, 0, 6, 4] }
+  - { type: weather, entity: weather.home, show: days, count: 7, at: [0, 4, 12, 3] }
+```
+
+A tap shows more about the weather. Not every weather integration has a forecast by the hour; when it has none, the strip says so.
+
 ## Pictures
 
 ### A picture behind everything
@@ -576,6 +594,12 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Graph | `fill`, `label` | `false` takes away the fill, or the name and value on top |
 | Graph | `line` | `s`, `m` or `l`: how thick the line is |
 | Clock | `show` | `time` or `date`. Empty: both |
+| Weather | `entity` | A `weather` entity |
+| Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
+| Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |
+| Weather | `high_low` | `false` leaves today's high and low out of the weather now |
+| Weather | `rain` | `false` leaves out the chance of rain |
+| Weather | `label`, `precision` | `true` puts the name above it; decimals of the temperatures |
 | Clock | `hours24` | `true` for 24 hours, `false` for 12. Empty: as your system |
 | Ring, stages | `since` | Counts the hours since this entity's time: a date and time helper, a timestamp sensor, or when anything else last changed. Instead of `entity` |
 | Ring, stages | `running` | With `since`: counts only while this entity is on |
