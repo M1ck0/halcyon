@@ -527,6 +527,8 @@
     "canvas.field": "Field",
     "canvas.field_send": "Set",
     "canvas.list_empty": "Nothing here yet",
+    "canvas.lights_on": "{n} on",
+    "canvas.motion": "Motion",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
     "popup.not_found": "Not found",
@@ -8384,9 +8386,12 @@
   const cvRow = (c) => ({ compact: 32, normal: 40, roomy: 52 })[c?.rows] || Math.min(120, Math.max(20, num(c?.row_height, CV.row)));
   // a picture used as the card's background lies under the whole card: it takes no cells, so pieces can go anywhere on it
   const cvBack = (p) => p?.type === "picture" && !!p.card_background, CV_NONE = [0, 0, 0, 0];
+  // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
+  // pictures may lie over other pieces without pushing them away
+  const cvHolds = (p) => (p?.type === "picture" || p?.type === "room") && !cvBack(p), cvLayer = (p) => cvHolds(p) || p?.type === "line";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
-    if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && p?.type === "picture" && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
-      && (pieces[i]?.type !== "picture" || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
+    if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
+      && (!cvHolds(pieces[i]) || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
     return best; };
   // how many rows a card has: what its pieces need, or more when it is asked to be taller (min_rows). Only a picture: five
   const cvRows = (c, at) => Math.max(1, at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
@@ -8405,7 +8410,10 @@
     return out;
   };
   // on a phone: a piece's own phone place, or (for the rest) reading order, small pieces two to a row, the rest full width
+  const cvMap = (pieces) => (pieces || []).some((p) => p?.type === "room" || p?.type === "line");
   const cvPhone = (pieces, wide, cols) => {
+    // a home map keeps its shape on a phone, smaller, until you arrange it for phones yourself
+    if (cvMap(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
     const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
     let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
     // a piece on a picture stays on it, in the same spot, and takes no room of its own
@@ -8447,7 +8455,34 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info" };
+  const CV_TAP = { button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
+  // ----- Home map pieces. A room is a shape that colours with its lights, its temperature or a state, and shows motion; given
+  // an area it finds its own lights, motion sensors and temperature. A spot is one device on the map, and a line joins
+  // pieces or draws a wall, and can follow a state too (a network link that is down)
+  const CV_MOTION = ["motion", "occupancy", "presence", "moving"], CV_SWITCH = ["light", "switch", "fan", "input_boolean", "siren", "humidifier"];
+  const CV_ROOM_CTL = ["light", "switch", "fan", "cover", "climate", "media_player", "lock", "input_boolean", "vacuum", "humidifier", "valve", "water_heater"];
+  const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x));
+  const cvAreaId = (h, a) => { if (!a || !h?.areas) return null; if (h.areas[a]) return a; const low = String(a).toLowerCase(); return Object.values(h.areas).find((x) => x.name?.toLowerCase() === low)?.area_id || null; };
+  const CV_AREAS = new WeakMap(); // the entities in each area, worked out once for each version of the entity registry
+  const cvAreaEnts = (h, a) => {
+    const id = cvAreaId(h, a), E = h?.entities; if (!id || !E) return [];
+    let m = CV_AREAS.get(E); if (!m) CV_AREAS.set(E, (m = new Map()));
+    if (!m.has(id)) { const D = h.devices || {}; m.set(id, Object.keys(E).filter((e) => { const r = E[e]; return !r.hidden && !r.entity_category && (r.area_id || D[r.device_id]?.area_id) === id; })); }
+    return m.get(id).filter((e) => h.states?.[e]);
+  };
+  // what a room is made of: its lights, motion sensors and temperature, given or from its area
+  const cvRoom = (h, p) => {
+    const S = h?.states || {}, own = p?.area ? cvAreaEnts(h, p.area) : [], dc = (e) => S[e]?.attributes?.device_class, aid = cvAreaId(h, p?.area);
+    const lights = p?.lights != null ? cvList(p.lights) : own.filter((e) => e.startsWith("light."));
+    const motion = p?.motion != null ? cvList(p.motion) : own.filter((e) => e.startsWith("binary_sensor.") && CV_MOTION.includes(dc(e)));
+    const temp = p?.temperature != null ? cvList(p.temperature)[0] : own.find((e) => e.startsWith("sensor.") && dc(e) === "temperature");
+    return { own, lights, motion, temp, name: p?.name || (aid ? h.areas[aid].name : "") || (p?.entity ? S[p.entity]?.attributes?.friendly_name || "" : "") };
+  };
+  // a device that is down: unavailable, a connection that is off, or a problem that is on
+  const cvBad = (s) => !s || s.state === "unavailable" || s.state === "unknown" || (s.attributes?.device_class === "connectivity" && s.state === "off") || (s.attributes?.device_class === "problem" && s.state === "on");
+  // a temperature's colour: blue when cold, green when comfortable, orange and then red when warm
+  const cvHeat = (t, unit, cold, warm) => { const f = /F/.test(unit || ""), lo = num(cold, f ? 64 : 18), hi = num(warm, f ? 77 : 25); return t < lo ? "blue" : t <= hi ? "green" : t <= hi + (f ? 5 : 3) ? "orange" : "red"; };
+  const cvSpotTap = (p) => (CV_SWITCH.includes(String(p?.entity || "").split(".")[0]) ? "toggle" : "more-info");
   // Rings and stages count a number, or the time since something started. When it started: a date and time helper, a
   // timestamp sensor, or when anything else last changed (a switch turned on). A time-only helper is today at that time,
   // or yesterday if that is still to come
@@ -8529,7 +8564,7 @@
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
-    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
+    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
@@ -8753,9 +8788,9 @@
       const area = ([x, y, w, h]) => `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`;
       const pos = all.map((_, i) => `.p${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:repeat(${cvRows(c, phone)}, var(--row)); } ` + all.map((_, i) => `.p${i} { ${area(phone[i])}; }`).join(" ");
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
-      const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph} }`}`;
+      const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
       const off = (p) => !this._ok(p);
-      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => cvOn(all, here, i) >= 0); }
+      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && all[k].type === "picture"; }); }
       const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
       // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
       const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
@@ -8778,7 +8813,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && p.background !== "tile" && p.background !== "none" ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col ? (["button", "slider", "ring", "stages"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -8789,8 +8824,8 @@
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) ? CV_TAP[t] : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field"].includes(t);
-      const name = esc(p.name || (p.entity ? this._name(p.entity) : ""));
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field"].includes(t);
+      const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
       else if (t === "text") body = `<span class="tx">${esc(this._text(p.text ?? "Text")).replace(/\n/g, "<br>")}</span>`;
@@ -8837,10 +8872,63 @@
       else if (t === "days") body = this._days(p);
       else if (t === "field") body = this._fieldBox(p, i, s, name);
       else if (t === "list") body = this._listBox(p);
+      else if (t === "room") body = this._room(p, s);
+      else if (t === "spot") body = this._spot(p, s, name);
+      else if (t === "line") body = this._line(p, s);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+    }
+    // a room: its shape, coloured by its lights, its temperature or a state, with its name, temperature, lights on and motion
+    _room(p, s) {
+      const S = this._h?.states || {}, r = cvRoom(this._h, p), lit = r.lights.filter((e) => S[e]?.state === "on"), moving = r.motion.some((e) => S[e]?.state === "on");
+      const ts = S[r.temp], tv = num(ts?.state), by = p.color_by || (r.lights.length ? "lights" : p.entity ? "state" : "none");
+      const show = Array.isArray(p.show) ? p.show : ["name", "temperature", "lights", "motion"], strength = num(p.fill_strength, NaN), bad = by === "state" && !!p.entity && cvBad(s);
+      let fill = "", k = 0;
+      if (by === "lights" && lit.length) { fill = cvColor(p.color) || "var(--halcyon-yellow, #f2b632)"; k = 18 + Math.round((22 * lit.length) / r.lights.length); }
+      else if (by === "temperature" && Number.isFinite(tv)) { fill = cvColor(cvHeat(tv, ts.attributes?.unit_of_measurement, p.cold, p.warm)); k = 24; }
+      else if (by === "state" && p.entity && !bad && (this._isOn(s) || s?.state === "home")) { fill = cvColor(p.color) || "var(--halcyon-accent, var(--primary-color))"; k = 28; }
+      if (fill && Number.isFinite(strength)) k = Math.min(100, Math.max(5, strength));
+      const pts = Array.isArray(p.shape) ? p.shape.filter((q) => Array.isArray(q) && q.length === 2 && q.every((x) => Number.isFinite(+x))).map((q) => q.map((x) => Math.min(100, Math.max(0, +x)))) : null, poly = pts && pts.length >= 3;
+      const mc = cvColor(p.motion_color), cls = `${bad ? " bad" : ""}${moving ? " mv" : ""}${p.shape === "round" ? " round" : ""}${poly ? " poly" : ""}${p.outline === false ? " nol" : ""}`;
+      const st = [fill ? `--fill:color-mix(in srgb, ${fill} ${k}%, transparent)` : "", mc ? `--mvc:${mc}` : "", poly ? `clip-path:polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""].filter(Boolean).join("; ");
+      let t = "";
+      if (ts && Number.isFinite(tv) && show.includes("temperature")) { const v = this._value(ts, { precision: p.precision ?? 1 }), u = String(v.u || "").trim(); t = `${v.v}${u.startsWith("°") ? "°" : u ? " " + u : ""}`; }
+      const head = [p.icon ? `<ha-icon class="ric" icon="${esc(p.icon)}"></ha-icon>` : "", show.includes("name") && r.name ? `<b>${esc(r.name)}</b>` : "", t ? `<span class="rt">${esc(t)}</span>` : "",
+        show.includes("lights") && lit.length ? `<span class="rb" title="${esc(say("canvas.lights_on", { n: lit.length }))}"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>${lit.length}</span>` : "",
+        show.includes("motion") && moving ? `<ha-icon class="rmv" icon="mdi:motion-sensor" title="${esc(say("canvas.motion"))}"></ha-icon>` : "",
+        bad ? `<ha-icon class="rbad" icon="mdi:alert-circle-outline" title="${esc(say("offline"))}"></ha-icon>` : ""].filter(Boolean).join("");
+      return `<div class="rm${cls}"${st ? ` style="${esc(st)}"` : ""}></div>${poly && p.outline !== false ? `<svg class="ro${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${pts.map((q) => q.join(",")).join(" ")}"/></svg>` : ""}${head ? `<div class="rh">${head}</div>` : ""}`;
+    }
+    // a spot: one device on the map, a round marker that lights up while it is on, pulses with motion and turns red when down
+    _spot(p, s, name) {
+      const bad = !!p.entity && cvBad(s), on = !bad && !!s && (this._isOn(s) || s.state === "home"), dc = s?.attributes?.device_class, d = String(p.entity || "").split(".")[0];
+      const value = p.show === "value" || (p.show == null && d === "sensor" && Number.isFinite(parseFloat(s?.state))), dot = p.show === "dot";
+      const c = cvColor(p.color) || (d === "light" ? "var(--halcyon-yellow, #f2b632)" : "var(--halcyon-accent, var(--primary-color))");
+      const ink = p.color ? cvInk(p.color) : d === "light" ? "#231a00" : "";
+      let inner = "";
+      if (value && s) { const v = this._value(s, { precision: p.precision ?? 0 }), u = String(v.u || "").trim(); inner = `<b>${esc(v.v)}${u.startsWith("°") ? "°" : u === "%" ? "%" : ""}</b>`; }
+      else if (!dot) inner = p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:map-marker-outline"></ha-icon>`;
+      const pulse = on && (p.pulse ?? CV_MOTION.includes(dc));
+      return `<span class="spw${p.label ? " lab" : ""}"><span class="sp${on || (value && !bad) ? " on" : ""}${bad ? " bad" : ""}${pulse ? " pl" : ""}${dot ? " dot" : ""}${value ? " val" : ""}" style="--sc:${esc(c)}${ink ? `; --si:${esc(ink)}` : ""}">${inner}</span>${p.label ? `<span class="spl">${name}</span>` : ""}</span>`;
+    }
+    // a line across its space, down it or corner to corner. With a device it is coloured while on, dashed while off, red when down
+    _line(p, s) {
+      const dir = ["down", "diagonal", "diagonal_up"].includes(p.direction) ? p.direction : "across", th = ({ thin: 2, medium: 4, thick: 8 })[p.thickness] ?? Math.min(40, Math.max(1, num(p.thickness, 3)));
+      const bad = !!p.entity && cvBad(s), on = !p.entity || (!bad && (this._isOn(s) || s?.state === "home"));
+      const c = bad ? "var(--halcyon-red, #db4437)" : on && (p.entity || p.color) ? cvColor(p.color) || "var(--halcyon-accent, var(--primary-color))" : "color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 32%, transparent)";
+      const look = ["dashed", "dotted"].includes(p.style) ? p.style : p.entity && !on ? "dashed" : "solid", flow = !!p.flow && on && !bad;
+      return `<span class="lnb d-${dir} ls-${look}${flow ? ` fl${p.flow === "reverse" ? " rev" : ""}` : ""}" style="--lc:${esc(c)}; --lt:${th}px"></span>`;
+    }
+    // the pop-up a room opens by itself: its readings, then a button for each light and device in it
+    _roomPop(p) {
+      const S = this._h?.states || {}, r = cvRoom(this._h, p), dc = (e) => S[e]?.attributes?.device_class;
+      const reads = [r.temp, r.own.find((e) => e.startsWith("sensor.") && dc(e) === "humidity"), r.motion[0]].filter((e) => e && S[e]);
+      const ids = [...new Set([...r.lights, ...r.own.filter((e) => CV_ROOM_CTL.includes(e.split(".")[0])), ...(p.entity && !reads.includes(p.entity) ? [p.entity] : [])])].filter((e) => S[e]).slice(0, 16);
+      const pieces = reads.map((e, n) => ({ type: "reading", entity: e, ...(e.startsWith("binary_sensor.") ? { size: "m" } : {}), at: [n * (12 / reads.length), 0, 12 / reads.length, 2] }));
+      const top = reads.length ? 2 : 0; ids.forEach((e, n) => pieces.push({ type: "button", entity: e, at: [(n % 2) * 6, top + Math.floor(n / 2) * 2, 6, 2] }));
+      return pieces.length ? { title: r.name, pieces } : null;
     }
     // a picture with its fit, focus point, zoom, darkening, blur and black and white
     _img(p, src, alt) {
@@ -8857,9 +8945,12 @@
       // confirm: twice, the first tap only asks; a second one within 4 s does it
       if (p.confirm === "twice" && this._armed !== pi) { clearTimeout(this._armT); this._armed = pi; this._paint(); this._armT = setTimeout(() => { this._armed = null; this._paint(); }, 4000); return; }
       if (p.confirm === "twice") { clearTimeout(this._armT); this._armed = null; this._paint(); }
-      const a = p.tap_action || { action: CV_TAP[p.type] || "none" };
-      // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too
-      if (a.action === "popup") { if (!isObj(p.popup)) return; this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(p.popup, cvPopTitle(p, this._h)); return; }
+      const a = p.tap_action || { action: p.type === "spot" ? cvSpotTap(p) : CV_TAP[p.type] || "none" };
+      // a pop-up of the piece's own pieces, drawn by a Canvas card in it, so those can open pop-ups too. A room without one
+      // opens one of its own, with what is in it; with nothing in it, it shows more about its device
+      if (a.action === "popup") { const pop = isObj(p.popup) ? p.popup : p.type === "room" ? this._roomPop(p) : null;
+        if (!pop) { if (p.type === "room" && p.entity) this._hassAction({ action: "more-info", entity: p.entity }); return; }
+        this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(pop, cvPopTitle(pop === p.popup ? p : { ...p, name: pop.title }, this._h)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity || p.since });
     }
@@ -8981,6 +9072,48 @@
     .sl.up input::-webkit-slider-thumb { width:60%; height:6px; } .sl.up .sn { left:50%; top:auto; bottom:10px; transform:translateX(-50%); max-width:90%; } .sl.up .sv { left:50%; right:auto; top:12px; transform:translateX(-50%); }
     .gr.nofill .a { display:none; } .gr.lw-s .ln { stroke-width:1.2; } .gr.lw-l .ln { stroke-width:3.5; }
     .slot > * { display:block; } .pn { padding:12px; font-size:13px; text-align:center; }
+    /* Home map: a room, a spot and a line */
+    .k-room { align-items:flex-start; }
+    .rm { position:absolute; inset:0; border-radius:inherit; background:var(--fill, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 5%, transparent));
+      box-shadow:inset 0 0 0 1.5px var(--halcyon-line, rgba(127,127,127,.35)); transition:background .3s, box-shadow .3s; }
+    .rm.round { border-radius:50%; } .rm.poly, .rm.nol { box-shadow:none; }
+    .rm.mv:not(.poly) { box-shadow:inset 0 0 0 3px var(--mvc, var(--halcyon-accent, var(--primary-color))); }
+    .rm.bad:not(.poly) { box-shadow:inset 0 0 0 2px var(--halcyon-red, #db4437); }
+    .rm.bad { background-image:repeating-linear-gradient(135deg, color-mix(in srgb, var(--halcyon-red, #db4437) 14%, transparent) 0 6px, transparent 6px 14px); }
+    .ro { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .ro polygon { fill:none; stroke:var(--halcyon-line, rgba(127,127,127,.35)); stroke-width:1.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+    .ro.mv polygon { stroke:var(--mvc, var(--halcyon-accent, var(--primary-color))); stroke-width:3; } .ro.bad polygon { stroke:var(--halcyon-red, #db4437); stroke-width:2; }
+    .rh { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:var(--al, flex-start); gap:2px 8px; width:100%; box-sizing:border-box; min-width:0;
+      padding:calc(7px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); font-size:var(--fs, calc(clamp(11px, 14cqmin, 15px) * var(--k))); line-height:1.3; }
+    .rh b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    .rh .rt { font-variant-numeric:tabular-nums; white-space:nowrap; opacity:.8; }
+    .rh .rb { display:inline-flex; align-items:center; gap:1px; white-space:nowrap; --mdc-icon-size:1.15em; opacity:.85; }
+    .rh .ric { --mdc-icon-size:1.3em; margin-right:-2px; opacity:.85; } .rh .rmv { --mdc-icon-size:1.25em; color:var(--mvc, var(--halcyon-accent, var(--primary-color))); } .rh .rbad { --mdc-icon-size:1.2em; color:var(--halcyon-red, #db4437); }
+    .k-spot { justify-content:center; }
+    .spw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:100%; height:100%; min-width:0; }
+    .sp { --d:min(100cqw, 100cqh); position:relative; flex:none; width:var(--d); height:var(--d); border-radius:50%; display:grid; place-items:center; box-sizing:border-box;
+      background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-muted, var(--secondary-text-color)); box-shadow:inset 0 0 0 1.5px var(--halcyon-line, rgba(127,127,127,.35));
+      --mdc-icon-size:calc(var(--d) * .54 * var(--k)); transition:background .2s, color .2s, box-shadow .2s; }
+    .spw.lab .sp { --d:min(100cqw, calc(100cqh - 20px)); }
+    .sp b { font-size:calc(var(--d) * .34 * var(--k)); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+    .sp.on { background:var(--sc); color:var(--si, var(--halcyon-on-ink, var(--halcyon-ink, #fff))); box-shadow:0 0 0 calc(var(--d) * .08) color-mix(in srgb, var(--sc) 30%, transparent); }
+    .sp.val.on { background:var(--halcyon-surface, var(--card-background-color, #fff)); color:inherit; box-shadow:inset 0 0 0 2px var(--sc); }
+    .sp.bad { background:color-mix(in srgb, var(--halcyon-red, #db4437) 16%, transparent); color:var(--halcyon-red, #db4437); box-shadow:inset 0 0 0 2px var(--halcyon-red, #db4437); }
+    .sp.dot { --d:min(100cqw, 100cqh, 18px); }
+    .sp.pl::after { content:""; position:absolute; inset:0; border-radius:50%; animation:hx-pulse 1.8s ease-out infinite; pointer-events:none; }
+    @keyframes hx-pulse { from { box-shadow:0 0 0 0 color-mix(in srgb, var(--sc) 55%, transparent); } to { box-shadow:0 0 0 calc(var(--d) * .5) transparent; } }
+    .spl { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs, calc(13px * var(--k))); line-height:16px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .k-line { overflow:visible; }
+    .lnb { position:absolute; left:50%; top:50%; width:100cqw; height:var(--lt); border-radius:var(--lt); translate:-50% -50%; background:var(--lc); pointer-events:none; }
+    .lnb.d-down { width:100cqh; rotate:90deg; }
+    .lnb.d-diagonal, .lnb.d-diagonal_up { width:141cqmin; rotate:45deg; width:hypot(100cqw, 100cqh); rotate:atan2(100cqh, 100cqw); }
+    .lnb.d-diagonal_up { rotate:-45deg; rotate:calc(-1 * atan2(100cqh, 100cqw)); }
+    .lnb.ls-dashed { background:repeating-linear-gradient(90deg, var(--lc) 0 calc(var(--lt) * 3), transparent 0 calc(var(--lt) * 5)); border-radius:0; }
+    .lnb.ls-dotted { background:radial-gradient(circle closest-side, var(--lc) 96%, transparent) 0 50% / calc(var(--lt) * 2.2) var(--lt) repeat-x; border-radius:0; }
+    .lnb.fl { background:repeating-linear-gradient(90deg, var(--lc) 0 12px, color-mix(in srgb, var(--lc) 35%, transparent) 0 20px); animation:hx-flow .9s linear infinite; }
+    .lnb.fl.rev { animation-direction:reverse; }
+    @keyframes hx-flow { to { background-position-x:20px; } }
+    @media (prefers-reduced-motion: reduce) { .sp.pl::after, .lnb.fl { animation:none; } }
     /* ring: a progress ring that fills toward a goal, with marks on it */
     .k-ring { justify-content:center; }
     .rg { position:relative; width:min(100cqw, 100cqh); aspect-ratio:1; margin:auto; container-type:inline-size; --on:var(--halcyon-accent, var(--primary-color)); }
@@ -9061,7 +9194,7 @@
 
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvRows, cvWide, cvPhone,
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }

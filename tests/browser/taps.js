@@ -726,7 +726,7 @@ const SWEEP = {
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
-  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }] }],
+  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -871,6 +871,24 @@ test("Canvas card: a piece opens the pop-up designed for it, and its buttons wor
   tap(canvas([{ type: "button", entity: "light.desk", tap_action: { action: "popup" }, popup: { title: "Desk", pieces: [{ type: "button", entity: "light.hall" }] } }]), ".k-button"); await wait(60);
   called(); const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Desk");
   tap(pop.shadowRoot.querySelector("halcyon-canvas-card"), ".k-button"); called(["light.toggle", on("light.hall")]);
+});
+test("Canvas card: a spot on a light switches it, and one on a lock only shows more", () => {
+  tap(canvas([{ type: "spot", entity: "light.desk" }]), ".k-spot"); called(["light.toggle", on("light.desk")]);
+  tap(canvas([{ type: "spot", entity: "lock.front_door" }]), ".k-spot"); called();
+});
+test("Canvas card: a room is lit by its lights and opens a pop-up with them", async () => {
+  const el = canvas([{ type: "room", name: "Study", lights: ["light.desk", "light.hall"], temperature: "sensor.temperature" }]);
+  if (!find(el, ".rm").getAttribute("style")?.includes("--fill")) fail("a room with a light on isn't lit");
+  reads(el, ".rh", "Study");
+  tap(el, ".k-room"); await wait(60); called();
+  const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Study");
+  const btns = pop.shadowRoot.querySelector("halcyon-canvas-card").shadowRoot.querySelectorAll(".k-button"); if (btns.length !== 2) fail(`the pop-up has ${btns.length} buttons, expected 2`);
+  btns[1].click(); called(["light.toggle", on("light.hall")]); pop.shadowRoot.querySelector("dialog")?.close();
+});
+test("Canvas card: a room, spot and line that follow a device show when it is down or off", () => {
+  const el = card("canvas", { pieces: [{ type: "room", entity: "switch.kettle", name: "Kettle" }, { type: "spot", entity: "switch.kettle" }, { type: "line", entity: "switch.kettle" }] }, { "switch.kettle": "unavailable" });
+  find(el, ".rm.bad"); find(el, ".sp.bad"); if (!find(el, ".lnb").getAttribute("style").includes("red")) fail("a line to a device that is down isn't red");
+  find(canvas([{ type: "line", entity: "switch.kettle" }]), ".lnb.ls-dashed");
 });
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {

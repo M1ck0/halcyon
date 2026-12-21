@@ -5,7 +5,7 @@
   if (window.__halcyonEditor) return;
   window.__halcyonEditor = true;
   const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvRows, cvWide, cvPhone,
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum } = window.__halcyonShared;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
@@ -725,11 +725,14 @@
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
     ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["part", "Device panel", "mdi:view-dashboard-outline"]];
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["part", "Device panel", "mdi:view-dashboard-outline"],
+    ["room", "Room", "mdi:floor-plan"], ["spot", "Spot", "mdi:map-marker-radius-outline"], ["line", "Line", "mdi:vector-line"]];
+  const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time",
-    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", part: "A ready-made block for a device, such as a thermostat dial" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], part: [12, 5] };
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", part: "A ready-made block for a device, such as a thermostat dial",
+    room: "A room on your home map, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
@@ -737,7 +740,9 @@
   // which devices fit each kind of piece, for its picker and for a good first pick
   const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
-    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null };
+    part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null,
+    spot: ["light", "switch", "binary_sensor", "sensor", "fan", "lock", "cover", "media_player", "climate", "vacuum", "camera", "person", "device_tracker", "input_boolean"],
+    line: ["binary_sensor", "switch", "light", "sensor", "input_boolean", "device_tracker"] };
   const CV_SWATCH = ["", ...CV_COLORS];
   const CV_ICONS = ["lightbulb", "lamp", "ceiling-light", "floor-lamp", "led-strip", "fan", "air-conditioner", "radiator", "thermometer", "water-percent", "snowflake", "fire", "sofa", "bed",
     "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
@@ -788,6 +793,7 @@
     /* the left side: what can be added, and what is on the card */
     .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
     .kinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .multi { display:grid; gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
     .t { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 10px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
     .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
     .rows { display:flex; flex-direction:column; gap:2px; margin:0 -8px; }
@@ -971,7 +977,7 @@
       if (panel) this._panel(); else this._rows();
     }
     // what a piece is called in the list and above it
-    _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
+    _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : "") || (p.type === "room" ? cvRoom(this._h, p).name : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
     // ----- everything on the card, top to bottom, with the pieces on a picture under it
     _rows() {
       const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
@@ -999,16 +1005,25 @@
       const h = this.shadowRoot.querySelector(".hello"); if (h.hidden === !show) return; h.hidden = !show; h.replaceChildren(); if (!show) return;
       const has = (d) => Object.keys(this._h?.states || {}).some((id) => id.startsWith(d + "."));
       h.innerHTML = `<h2>Start with a device</h2><p>Pick one and its name, reading and controls are added. Change anything you like after that.</p><div class="acts">${[["light", "A light", "mdi:lightbulb-outline"], ["climate", "A thermostat", "mdi:thermostat"], ["camera", "A camera", "mdi:cctv"], ["", "Any device", "mdi:magnify"]]
-        .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`;
+        .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>${Object.keys(this._h?.areas || {}).length && !this._path.length
+          ? `<p>Or start a home map: a room for each of your areas, lit with its lights. Then drag them to where they are in your home.</p><div class="acts"><button class="b" data-map><ha-icon icon="mdi:floor-plan"></ha-icon>A map of my rooms</button></div>` : ""}`;
+      const mb = h.querySelector("[data-map]"); if (mb) mb.onclick = () => this._map();
       for (const b of h.querySelectorAll("[data-with]")) b.onclick = () => { const d = b.dataset.with; h.querySelector(".pick")?.remove(); this.shadowRoot.querySelector(".toast")?.remove(); for (const x of h.querySelectorAll("[data-with]")) x.setAttribute("aria-pressed", String(x === b));
         const w = this._entity("", d ? [d] : null, (v) => this._fill(v, d), false); h.append(w); w.querySelector(".cur").click(); };
+    }
+    // a home map to start from: a room for each area, three to a row on a finer grid, with nothing else to set
+    _map() {
+      const areas = Object.values(this._h?.areas || {}).sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, 24); if (!areas.length) return;
+      this._edit((c) => { c.columns = 24; c.rows = "compact"; delete c.row_height;
+        c.pieces.push(...areas.map((a, n) => ({ type: "room", area: a.area_id, at: [(n % 3) * 8, Math.floor(n / 3) * 4, 8, 4] }))); });
+      this._toast("Your rooms are on the card. Drag them to where they are in your home, or put a floor plan behind them.", true);
     }
     // ----- the little bar above the picked piece
     _tools(g, at) {
       const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = true; return; }
       const all = this._c.pieces, a = at[i], hit = (b) => b[2] && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       // "to the front" and "to the back" only where pieces really overlap; a picture and what lies on it keep their order
-      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && (all[k].type === "picture") === (p.type === "picture"));
+      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && cvLayer(all[k]) === cvLayer(p));
       const t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
       const html = `<b>${esc(this._called(p))}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${p.tap_action?.action === "popup" ? t("popup", "mdi:pencil-ruler", "Design its pop-up") : ""}${over.some((k) => k > i) ? t("front", "mdi:arrange-bring-to-front", "To the front") : ""}${over.some((k) => k < i) ? t("back", "mdi:arrange-send-to-back", "To the back") : ""}
         ${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", p.locked ? "mdi:lock" : "mdi:lock-open-variant-outline", p.locked ? "Unlock" : "Lock in place", "", `aria-pressed="${!!p.locked}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
@@ -1090,8 +1105,8 @@
         let moved = false;
         for (const j of all.map((_, k) => k).sort((a, b) => all[a][1] - all[b][1])) {
           if (j === i || group.has(j) || cvBack(c.pieces[j])) continue;
-          if (c.pieces[j].type === "picture") continue;
-          const over = [...done].filter((k) => k !== j && c.pieces[k].type !== "picture" && hit(all[j], all[k]));
+          if (cvLayer(c.pieces[j])) continue;
+          const over = [...done].filter((k) => k !== j && !cvLayer(c.pieces[k]) && hit(all[j], all[k]));
           if (!over.length) { done.add(j); continue; }
           all[j] = [all[j][0], Math.max(...over.map(end)), all[j][2], all[j][3]]; this._setAt(c, j, all[j]); done.add(j); moved = true;
         }
@@ -1100,14 +1115,14 @@
     }
     // the pieces lying on a picture: above it, and wholly inside it
     _riders(c, i) {
-      const p = c.pieces[i]; if (p?.type !== "picture" || cvBack(p)) return [];
+      const p = c.pieces[i]; if (!cvHolds(p)) return [];
       const at = this._placesOf(c), [x, y, w, h] = at[i];
-      return at.flatMap((b, k) => (k > i && b[2] && b[0] >= x && b[1] >= y && b[0] + b[2] <= x + w && b[1] + b[3] <= y + h && (c.pieces[k].type !== "picture" || b[2] * b[3] < w * h) ? [k] : []));
+      return at.flatMap((b, k) => (k > i && b[2] && b[0] >= x && b[1] >= y && b[0] + b[2] <= x + w && b[1] + b[3] <= y + h && (!cvHolds(c.pieces[k]) || b[2] * b[3] < w * h) ? [k] : []));
     }
     // a picture made smaller keeps its pieces on it: the ones that would stick out come in, to a free spot if there is one
     _keepOn(c, [x, y, w, h], ride) {
       const all = this._placesOf(c), fit = (a) => { const aw = Math.min(a[2], w), ah = Math.min(a[3], h); return [Math.min(Math.max(a[0], x), x + w - aw), Math.min(Math.max(a[1], y), y + h - ah), aw, ah]; };
-      const out = ride.filter((k) => fit(all[k]).join() !== all[k].join()), solid = (k) => c.pieces[k].type !== "picture";
+      const out = ride.filter((k) => fit(all[k]).join() !== all[k].join()), solid = (k) => !cvLayer(c.pieces[k]);
       const taken = all.filter((a, k) => a[2] && solid(k) && !out.includes(k));
       for (const k of out) {
         const free = (a) => !taken.some((b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
@@ -1125,9 +1140,9 @@
       return c.pieces.indexOf(me);
     }
     _layer1(c, i) {
-      const at = this._placesOf(c), a = at[i], me = c.pieces[i].type === "picture", size = (b) => b[2] * b[3]; let lo = -1, hi = c.pieces.length;
+      const at = this._placesOf(c), a = at[i], me = cvHolds(c.pieces[i]), size = (b) => b[2] * b[3]; let lo = -1, hi = c.pieces.length;
       at.forEach((b, k) => { if (k === i || !b[2] || !(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3])) return;
-        const pic = c.pieces[k].type === "picture"; if (!me && !pic) return;
+        const pic = cvHolds(c.pieces[k]); if (!me && !pic) return;
         if (!me || (pic && size(a) < size(b))) lo = Math.max(lo, k); else hi = Math.min(hi, k); });
       const to = i < lo ? lo : i > hi ? hi : i; if (to !== i) c.pieces.splice(to, 0, ...c.pieces.splice(i, 1));
     }
@@ -1259,7 +1274,7 @@
       return undefined;
     }
     _add(kind, at) {
-      const [w, h] = this._sizeOf(kind), p = { type: kind }, e = this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      const [w, h] = this._sizeOf(kind), p = { type: kind }, e = kind === "line" ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
       if (kind === "part") p.part = this._firstPart(e);
@@ -1327,6 +1342,8 @@
       else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
       else if (d === "keys") this._help(); else if (d === "edit") { this._sheet = true; this._panel(); this._reveal(); }
       else if (d === "up") this._leave(); else if (d === "popup") this._enter(this._sel);
+      else if (d === "roompop") { const i = this._sel; this._edit((c) => { const q = c.pieces[i], r = cvRoom(this._h, q);
+        q.tap_action = { action: "popup" }; q.popup = { title: r.name || undefined, pieces: [...(r.temp ? [{ type: "reading", entity: r.temp, at: [0, 0, 12, 2] }] : []), ...r.lights.map((e, n) => ({ type: "button", entity: e, at: [(n % 2) * 6, (r.temp ? 2 : 0) + Math.floor(n / 2) * 2, 6, 2] }))] }; }); this._enter(i); }
       else if (d === "bg") { const e = this._firstFor("picture"); this._whole = true; this._tabC = "pic"; this._edit((c) => { c.pieces.unshift({ type: "picture", ...(e ? { entity: e } : {}), card_background: true }); }); }
       else if (d === "bgdel") { this._edit((c) => { c.pieces = c.pieces.filter((p) => !cvBack(p)); }); this._toast("Removed.", true); }
       else if (d === "bgout") this._edit((c) => { // back to a piece of its own, in the first free place
@@ -1518,22 +1535,58 @@
         what(F("Icon on each row", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
         what(F("When there are none", Object.assign(this._text(p.empty, (v) => set({ empty: v || undefined }, { panel: false, group: "empty" + i })), { placeholder: "Nothing here yet" })));
       }
+      if (t === "room") {
+        const areas = Object.values(this._h?.areas || {}).sort((a, b) => String(a.name).localeCompare(String(b.name))), r = cvRoom(this._h, p);
+        what(F("Room in Home Assistant", this._select([["", "None, I pick its devices"], ...areas.map((a) => [a.area_id, a.name]), ...(p.area && !areas.some((a) => a.area_id === p.area) ? [[p.area, p.area]] : [])], p.area || "", (v) => set({ area: v || undefined })),
+          Object.assign(document.createElement("small"), { textContent: p.area ? `It finds its own lights (${r.lights.length}), motion sensors (${r.motion.length}) and temperature.` : "Pick one and the room finds its lights, motion and temperature by itself." })));
+        what(F("Name", Object.assign(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })), { placeholder: r.name || "Living room" })));
+        what(F("Icon before the name", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+        what(F("Colour it by", S([["lights", "Its lights"], ["temperature", "Temperature"], ["state", "A device"], ["none", "Nothing"]], p.color_by || (r.lights.length ? "lights" : p.entity ? "state" : "none"), (v) => set({ color_by: v }))));
+        if (p.color_by === "state" || (!p.color_by && p.entity)) what(F("Device that colours it (on, off or down)", this._entity(p.entity, null, (v) => set({ entity: v || undefined }))));
+        if (!p.area || p.lights != null) what(F("Lights", this._multi(cvList(p.lights), ["light", "switch"], (v) => set({ lights: v.length ? v : undefined }))));
+        if (!p.area || p.motion != null) what(F("Motion sensors", this._multi(cvList(p.motion), ["binary_sensor"], (v) => set({ motion: v.length ? v : undefined }))));
+        if (!p.area || p.temperature != null) what(F("Temperature", this._entity(p.temperature, ["sensor", "climate"], (v) => set({ temperature: v || undefined }))));
+        const show = Array.isArray(p.show) ? p.show : ["name", "temperature", "lights", "motion"], tog = (k) => this._switch(show.includes(k), (v) => { const n = ["name", "temperature", "lights", "motion"].filter((x) => (x === k ? v : show.includes(x))); set({ show: n.length === 4 ? undefined : n }); });
+        what(F("Its name", tog("name")), F("Temperature", tog("temperature")), F("How many lights are on", tog("lights")), F("Motion", tog("motion")));
+      }
+      if (t === "spot") {
+        what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+        what(F("Name under it", yesNo("label")));
+        what(F("Show", S([["", "Its icon"], ["value", "Its value"], ["dot", "Only a dot"]], p.show === "icon" ? "" : p.show || "", (v) => set({ show: v || undefined }))));
+        if (p.show !== "value" && p.show !== "dot") what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+        what(F("Pulse while on", this._switch(p.pulse ?? ["motion", "occupancy", "presence", "moving"].includes(this._h?.states[p.entity]?.attributes.device_class), (v) => set({ pulse: v }))));
+      }
+      if (t === "line") {
+        what(F("Direction", S([["", "Across"], ["down", "Down"], ["diagonal", "Corner to corner ↘"], ["diagonal_up", "Corner to corner ↗"]], p.direction || "", (v) => set({ direction: v || undefined }))));
+        what(F("Moves while on (a flow)", S([["", "No"], ["1", "Forward"], ["reverse", "Backward"]], p.flow === "reverse" ? "reverse" : p.flow ? "1" : "", (v) => set({ flow: v === "1" ? true : v || undefined }))));
+        what(Object.assign(document.createElement("small"), { className: "f", textContent: "With a device, the line is coloured while it is on, dashed while it is off, and red while it is down." }));
+      }
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       const look = pane("look");
       if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"]], p.look || "", (v) => set({ look: v || undefined }))));
         look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
       if (t === "icon") look(F("In a circle", yesNo("circle")));
+      if (t === "room") {
+        look(F("Shape", S([["", "Box"], ["round", "Round"]], p.shape === "round" ? "round" : "", (v) => set({ shape: v || undefined }))));
+        if ((p.color_by || "") === "temperature") look(F("Cold below", R("cold", -10, 30, 1, "°", "18 °C")), F("Warm above", R("warm", 10, 40, 1, "°", "25 °C")));
+        look(F("Colour while there is motion", this._swatches(p.motion_color, (v) => set({ motion_color: v || undefined }))));
+        look(F("Outline", yesNo("outline", true)));
+      }
+      if (t === "line") {
+        look(F("Thickness", S([["thin", "Thin"], ["", "Normal"], ["medium", "Thick"], ["thick", "A wall"]], ["thin", "medium", "thick"].includes(p.thickness) ? p.thickness : "", (v) => set({ thickness: v || undefined }))));
+        look(F("Style", S([["", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]], p.style || "", (v) => set({ style: v || undefined }))));
+      }
       if (t === "list") look(F("Lines between rows", yesNo("dividers", true)));
       if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
       if (t === "graph") { look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); }
-      if (!["part", "picture"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
-      if (!["part", "picture", "icon", "days"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 72, 1, "px", "Grows with the piece")));
+      if (!["part", "picture", "line"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (!["part", "picture", "icon", "days", "line"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 72, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
-      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" ? "Colour when on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
-      if (!["slider", "picture"].includes(t)) {
+      if (!["part", "picture"].includes(t)) look(F(t === "button" || t === "slider" || t === "spot" || t === "line" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["slider", "picture", "room", "spot", "line"].includes(t)) {
         look(F("Background", S([["", "None"], ["tile", "Soft box"], ["colour", "A colour"]], p.background === "tile" ? "tile" : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
         if (p.background && p.background !== "tile") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
@@ -1544,7 +1597,7 @@
       more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
       if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
       more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
-      if (!["picture", "part", "slider", "graph"].includes(t)) {
+      if (!["picture", "part", "slider", "graph", "line"].includes(t)) {
         more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
         more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined }))));
         more(F("Italic", yesNo("italic")), F("All capitals", yesNo("caps")));
@@ -1655,6 +1708,15 @@
     _select(opts, now, on) { const s = document.createElement("select"); for (const [v, l] of opts) s.append(new Option(l, v, false, v === now)); s.onchange = () => on(s.value); return s; }
     _text(now, on, long) { const t = document.createElement(long ? "textarea" : "input"); if (!long) t.type = "text"; t.value = now ?? ""; t.oninput = () => on(t.value); return t; }
     // The studio's own pickers, plain enough for anyone and the same on every Home Assistant version
+    // several devices: the ones picked, each with a way to take it off, and a picker to add one more
+    _multi(now, domains, on) {
+      const w = document.createElement("div"); w.className = "multi";
+      for (const id of now) { const r = document.createElement("div"); r.className = "acts";
+        r.innerHTML = `<span class="mi">${esc(this._h?.states[id]?.attributes.friendly_name || id)}</span><button type="button" class="b ic" aria-label="Take ${esc(this._h?.states[id]?.attributes.friendly_name || id)} off"><ha-icon icon="mdi:close"></ha-icon></button>`;
+        r.querySelector("button").onclick = () => on(now.filter((x) => x !== id)); w.append(r); }
+      w.append(this._entity("", domains, (v) => { if (v && !now.includes(v)) on([...now, v]); }, false, now.length ? "Add another" : "Pick a device", "mdi:plus"));
+      return w;
+    }
     _entity(now, domains, on, none = true, ask = "Pick a device", icon = "mdi:magnify") {
       const w = document.createElement("div"); w.className = "pick";
       const name = (id) => this._h?.states[id]?.attributes.friendly_name || id;
@@ -1735,9 +1797,12 @@
     // a pop-up starts with what fits the piece's device (its name is the title already); one designed before is kept
     _popupOn(p, set) { set({ tap_action: { action: "popup" }, popup: isObj(p.popup) ? p.popup : { pieces: p.entity ? cvFromEntity(this._h, p.entity, -1).slice(1) : [] } }); }
     _tapField(p, set) {
-      const a = p.tap_action, now = a?.action || (p.entity ? CV_TAP[p.type] || "none" : "none"), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
-        (v) => v === "popup" ? this._popupOn(p, set) : set({ tap_action: v === (p.entity ? CV_TAP[p.type] || "none" : "none") ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
-      if (now === "popup") f.append(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b p" data-do="popup"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design the pop-up</button>` }),
+      const def = p.type === "room" ? (p.entity || p.area || p.lights ? "popup" : "none") : !p.entity ? "none" : p.type === "spot" ? (["light", "switch", "fan", "input_boolean", "siren", "humidifier"].includes(p.entity.split(".")[0]) ? "toggle" : "more-info") : CV_TAP[p.type] || "none";
+      const a = p.tap_action, now = a?.action || def, own = p.type === "room" && now === "popup" && !isObj(p.popup), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
+        (v) => v === "popup" && p.type !== "room" ? this._popupOn(p, set) : set({ tap_action: v === def ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
+      if (own) f.append(Object.assign(document.createElement("small"), { textContent: "It opens a pop-up of its own with the room's readings, lights and devices." }),
+        Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b" data-do="roompop"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design your own instead</button>` }));
+      else if (now === "popup") f.append(Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b p" data-do="popup"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design the pop-up</button>` }),
         Object.assign(document.createElement("small"), { textContent: "You arrange it here, the same way as the card." }));
       if (now === "navigate") f.append(this._text(a?.navigation_path, (v) => set({ tap_action: { action: "navigate", navigation_path: v } }, { panel: false, group: "nav" })),
         Object.assign(document.createElement("small"), { textContent: "The end of the page's address, such as /dashboard-home/lights" }));
