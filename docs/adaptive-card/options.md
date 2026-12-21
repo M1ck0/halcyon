@@ -35,7 +35,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `ok` | `{ title, text, icon, color }` | The line shown when no alert holds |
 | `links` | list | A row each that opens a page or app, with a reading and a dot that is green while `ok` holds |
 | `lists` | list | Ranked lists with bars, from a sensor attribute or Pi-hole (`source: pihole`) |
-| `groups` | list | A box each, such as a machine with its load as bars and a dot: green on, grey off, red down |
+| `groups` | list | A box each, such as a machine with its load as bars and a dot: green on, grey off, red down. `{ name, icon, entity, text, text_entity, text_format, off_text, color_on, color_off, color_down, bars }`: `text` is the line while on and `off_text` while off or down, both can be templates; `color_*` set the dot's (and the icon's) colour per state. See [Boxes](blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | `updates` | `true` or a list | Updates waiting to install |
 | `weather` | entity (weather) | The weather entity for the Outside tile |
 | `remote` | entity (remote) | For a TV. Empty: the one on the same device |
