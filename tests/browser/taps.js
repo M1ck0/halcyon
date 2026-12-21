@@ -905,7 +905,7 @@ test("Diagram card: a list from an attribute reads names, addresses and who is o
   dgFresh();
   const el = card("diagram", { nodes: [{ name: "Devices", items_from: { entity: "sensor.temperature", attribute: "devices" } }] });
   el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Alex-s-iPhone", ip: "10.0.0.2", online: true }, { hostname: "printer", online: false }] } } } };
-  reads(el, ".list", "Alex's iPhone", "10.0.0.2", "printer"); if (el.shadowRoot.querySelectorAll(".it.down").length !== 1) fail("the printer isn't down");
+  reads(el, ".list", "Alex's iPhone", "10.0.0.2", "printer"); if (el.shadowRoot.querySelectorAll(".it.off").length !== 1) fail("the printer isn't faded as offline");
 });
 test("Diagram card: the switch shows the canvas, where each box and item is a tile with its own tap, and back", () => {
   dgFresh();
@@ -918,6 +918,14 @@ test("Diagram card: the switch shows the canvas, where each box and item is a ti
   if (localStorage.getItem(el._vk()) !== "canvas") fail("the canvas isn't kept for next time");
   tap(el, '.sw [data-v="list"]'); find(el, ".tree"); dgFresh();
   if (card("diagram", { title: "Board", nodes, view: "canvas", toggle: false }).shadowRoot.querySelector(".sw, .tree")) fail("view: canvas without the switch still shows the switch or the list");
+});
+test("Diagram card: items show their address, a list leaves out what it is told to, and a device that isn't online is faded", () => {
+  dgFresh();
+  const el = card("diagram", { nodes: [{ name: "Server", items: [{ name: "Photos", url: "http://192.168.1.10:2283/" }], items_from: { entity: "sensor.temperature", attribute: "devices", exclude: ["Router"] } }] });
+  el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Router", ip: "10.0.0.1", online: true }, { name: "Phone", ip: "10.0.0.2", online: false }] } } } };
+  reads(el, ".list", "192.168.1.10:2283", "Phone"); if (find(el, ".list").textContent.includes("Router")) fail("the router is still listed");
+  find(el, ".it.off"); if (el.shadowRoot.querySelector(".it.down")) fail("a device that is away is down");
+  if (card("diagram", { addresses: false, nodes: [{ name: "Server", items: [{ name: "Photos", url: "http://192.168.1.10:2283" }] }] }).shadowRoot.querySelector(".list small")) fail("addresses: false still shows it");
 });
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {

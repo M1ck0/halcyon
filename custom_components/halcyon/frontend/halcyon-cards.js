@@ -9502,13 +9502,17 @@
     if (!/\s/.test(name) && !/^[\d.:]+$/.test(name)) name = name.replace(/-s-/g, "'s ").replace(/[-_]+/g, " ");
     const up = pick([o.state_key, "online", "up", "connected", "state", "status"].filter(Boolean));
     return { name, text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
-      st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : "down" };
+      st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : o.offline === "down" ? "down" : "off" };
   };
+  // where a link goes, short: 192.168.1.116:8789 or vault.example.com
+  const dgHost = (u) => String(u || "").replace(/^[a-z]+:\/\//i, "").replace(/\/$/, "");
+  // how many tiles a box brings with it, so small parts are placed first and big ones move out of their way
+  const dgWeight = (n) => 1 + [...dgList(n.children), ...dgList(n.inside)].reduce((m, x) => m + (isObj(x) ? dgWeight(x) : 0), 0) + dgList(n.items).length + (isObj(n.items_from) ? 12 : 0);
   // ---------- The Diagram card's canvas: the same boxes as tiles on a board you can drag and zoom, the first box in the
   // middle and what hangs off it spread around it, joined by straight lines. Where each part goes is worked out from the
   // tree: the things with nothing under them line up in a grid ahead, the rest go to the sides, and a part that would
   // land on another is pushed out until it doesn't. A box's side: up, down, left or right puts it where you want it.
-  const DG_CW = 150, DG_CH = 140, DG_GAP = 36, DG_LANES = 5;
+  const DG_CW = 136, DG_CH = 128, DG_GAP = 36, DG_LANES = 5;
   const DG_DIR = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
   const DG_NEXT = { right: ["right", "up", "down"], left: ["left", "up", "down"], up: ["up", "left", "right"], down: ["down", "left", "right"] };
   const dgHit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
@@ -9517,7 +9521,9 @@
   // a part laid out around its own tile at 0,0: tiles { o, key, x, y, hub }, lines { a: [x, y], b: [x, y], st } and its bounds
   const dgShift = (p, dx, dy) => ({ tiles: p.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), lines: p.lines.map((l) => ({ ...l, a: [l.a[0] + dx, l.a[1] + dy], b: [l.b[0] + dx, l.b[1] + dy] })), bb: dgMove(p.bb, dx, dy) });
   class DiagramCard extends HalcyonCard {
-    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height"];
+    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses"];
+    // an item's or box's link, shown under its name when nothing else is
+    _addr(o) { return this._c.addresses === false || !/^https?:\/\//.test(o.url || "") ? "" : dgHost(o.url); }
     static getStubConfig(hass) {
       const net = stub(hass, ["binary_sensor"], (s) => s.attributes.device_class === "connectivity");
       return { type: "custom:halcyon-diagram-card", title: "Home map", icon: "mdi:sitemap-outline",
@@ -9562,8 +9568,9 @@
       const s = this._s(f.entity), raw = f.attribute ? s?.attributes?.[f.attribute] : s?.state;
       let list = Array.isArray(raw) ? raw : isObj(raw) ? Object.entries(raw).map(([k, v]) => (isObj(v) ? { name: k, ...v } : { name: k, state: v })) : [];
       list = list.map((x) => dgRow(x, f)).filter((x) => x.name);
-      if (f.only === "up") list = list.filter((x) => x.st !== "down");
-      if (f.sort !== false) list.sort((a, b) => (a.st === "down") - (b.st === "down") || a.name.localeCompare(b.name));
+      const skip = dgList(f.exclude).map((x) => String(x).toLowerCase()); if (skip.length) list = list.filter((x) => !skip.includes(x.name.toLowerCase()) && !skip.includes(String(x.text).toLowerCase()));
+      if (f.only === "up") list = list.filter((x) => x.st !== "down" && x.st !== "off");
+      const rank = { off: 1, down: 2 }; if (f.sort !== false) list.sort((a, b) => (rank[a.st] || 0) - (rank[b.st] || 0) || a.name.localeCompare(b.name));
       return [...own, ...list.slice(0, Math.min(200, Math.max(1, num(f.max, 60))))];
     }
     _info(n) {
@@ -9575,7 +9582,7 @@
     _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
     _item(x, key) {
       return `<li><div class="it${x.st ? " " + x.st : ""}"${this._tap(x, key)}><span class="ic">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : x.entity ? this._icon(x.entity) : `<ha-icon icon="mdi:circle-small"></ha-icon>`}</span>
-        <span class="t"><b>${esc(x.name)}</b>${x.text ? `<small>${esc(x.text)}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
+        <span class="t"><b>${esc(x.name)}</b>${x.text || this._addr(x) ? `<small>${esc(x.text || this._addr(x))}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
     }
     _box(n, key, nested) {
       const st = this._st(n.entity), items = this._items(n), info = this._info(n), inside = dgList(n.inside).filter(isObj);
@@ -9655,7 +9662,9 @@
       for (const k of leaves) put(own(k) || slots[0], "leaf", k);
       const free = leaves.some((k) => !own(k)) ? slots.slice(1) : slots; let r = 0;
       for (const k of hubs) put(own(k) || free[r++ % free.length], "hub", k);
-      groups.sort((a, b) => slots.indexOf(a.d) - slots.indexOf(b.d) || (a.kind === "leaf" ? -1 : 1));
+      // the rows of small things first, then the boxes, smallest first: a big part moves out of a small one's way, not the other way round
+      const wt = (g) => g.list.reduce((m, k) => m + (k.box ? dgWeight(k.o) : 1), 0);
+      groups.sort((a, b) => (a.kind === "leaf" ? 0 : 1) - (b.kind === "leaf" ? 0 : 1) || (a.kind === "leaf" ? 0 : wt(a) - wt(b)) || slots.indexOf(a.d) - slots.indexOf(b.d));
       // what is already there, tile by tile, so a part can tuck in beside another part's tiles
       const cell = (t) => ({ x1: t.x - DG_CW / 2 + 6, y1: t.y - DG_CH / 2 + 6, x2: t.x + DG_CW / 2 - 6, y2: t.y + DG_CH / 2 - 6 }), placed = [cell({ x: 0, y: 0 })];
       for (const g of groups) {
@@ -9678,7 +9687,7 @@
           // boxes with more under them: side by side across, each as far out as it needs so nothing lands on this tile
           const subs = g.list.map((k) => this._lay(k.o, k.key, g.d, true)), ext = (bb) => (v[0] ? [bb.y1, bb.y2] : [bb.x1, bb.x2]);
           let cur = 0; const offs = subs.map((p) => { const [lo, hi] = ext(p.bb), q = cur - lo; cur += hi - lo + DG_GAP / 2; return q; });
-          const mid = subs.length === 1 ? offs[0] : (cur - DG_GAP / 2) / 2; const dist = subs.map(() => A + DG_GAP / 2);
+          const mid = subs.length === 1 ? offs[0] : (cur - DG_GAP / 2) / 2; const dist = g.list.map((k) => A + DG_GAP / 2 + Math.max(0, Math.min(10, num(k.o.distance, 0))) * A);
           subs.forEach((p, i) => parts.push(dgShift(p, ...pt(dist[i], offs[i] - mid))));
           if (subs.length === 1) jun = dist[0];
           else {
@@ -9712,7 +9721,7 @@
       const lines = all.lines.filter((l) => l.a[0] !== l.b[0] || l.a[1] !== l.b[1]);
       const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines.map((l) => `<path class="${cls[l.st] || ""}" d="${d(l)}"/>`).join("")}${lines.filter((l) => l.st === "up").map((l) => `<path class="fl" d="${d(l)}"/>`).join("")}</svg>`;
       const tile = (t) => {
-        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = t.box ? this._info(o) : o.text;
+        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = (t.box ? this._info(o) : o.text) || this._addr(o);
         const icon = o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : o.entity ? this._icon(o.entity) : `<ha-icon icon="${t.hub ? "mdi:shape-outline" : "mdi:circle-small"}"></ha-icon>`;
         const sd = t.st ? ` aria-label="${esc(name)}, ${esc(say(t.st === "down" ? "offline" : t.st === "up" ? "on" : "off"))}"` : "";
         return `<div class="nd${t.hub ? " hub" : ""}${t.st ? " " + t.st : ""}" style="left:${Math.round(t.x + ox)}px;top:${Math.round(t.y + oy)}px"${this._tap(o, t.key)}${sd}><span class="sq">${icon}</span><span class="lb"><b>${esc(name)}</b>${text ? `<small>${esc(text)}</small>` : ""}</span></div>`;
@@ -9820,7 +9829,7 @@
     .mv > svg path.bad { stroke:var(--halcyon-red, var(--error-color, #db4437)); stroke-dasharray:6 5; }
     .mv > svg path.fl { stroke:var(--halcyon-green, var(--success-color, #43a047)); stroke-width:2.5; stroke-linecap:round; stroke-dasharray:0.1 18; animation:dg-flow 1.4s linear infinite; }
     @keyframes dg-flow { to { stroke-dashoffset:-18.1; } }
-    .nd { position:absolute; width:140px; margin:-30px 0 0 -70px; display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center; border-radius:calc(14px * var(--halcyon-round, 1)); }
+    .nd { position:absolute; width:128px; margin:-30px 0 0 -64px; display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center; border-radius:calc(14px * var(--halcyon-round, 1)); }
     .sq { width:56px; height:56px; display:grid; place-items:center; border-radius:calc(15px * var(--halcyon-round, 1)); --mdc-icon-size:24px; color:var(--halcyon-text, var(--primary-text-color));
       background:var(--halcyon-surface-2, var(--secondary-background-color)); box-shadow:0 0 0 1.5px var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35))); transition:transform .15s; }
     .nd.up .sq { box-shadow:0 0 0 1.5px var(--halcyon-green, var(--success-color, #43a047)); }

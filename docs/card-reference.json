@@ -644,6 +644,7 @@
     }
    },
    "more_settings": [
+    "addresses",
     "height",
     "line_color"
    ],
