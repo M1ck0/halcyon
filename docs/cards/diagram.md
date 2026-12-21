@@ -4,7 +4,7 @@
 
 Boxes in a tree, joined by lines that draw themselves. Use it for a map of your home network, with the internet, the router, a server with its machines and services, and every device. It works just as well for a house, its floors and rooms, or anything else made of parts. Each box can say whether its device is up, show a few readings, hold boxes of its own or a list of small items, and open something.
 
-<img src="../screenshots/card-diagram.webp" width="820" alt="A Diagram card called Home map: the internet with its ping, the router, and under it a Mini PC holding Umbrel with its services, media add-ons and a vault that is down in red, next to a list of devices on the network with a printer that is offline">
+<img src="../screenshots/card-diagram.webp" width="820" alt="A Diagram card called Home map: the internet with its ping, the router, and under it a Mini PC holding Umbrel with its services, media add-ons and a vault that is down in red, next to a list of devices on the network with a printer that is offline and faded">
 
 ## Basic example
 
@@ -80,14 +80,15 @@ A box or an item with an `entity` has a dot: green while it is up, grey while it
 
 ### A list from an entity
 
-`items_from` takes an entity and the `attribute` that holds the list. Each entry can be a name, or an object with keys such as `name` or `hostname`, `ip`, and `online`, `up` or `state`. `name_key`, `text_key` and `state_key` choose other keys. A network name such as `Alex-s-iPhone` reads as "Alex's iPhone", and the icon follows the name: a phone, a laptop, a TV. Devices that are down come last, unless `sort: false`.
+`items_from` takes an entity and the `attribute` that holds the list. Each entry can be a name, or an object with keys such as `name` or `hostname`, `ip`, and `online`, `up` or `state`. `name_key`, `text_key` and `state_key` choose other keys. A network name such as `Alex-s-iPhone` reads as "Alex's iPhone", and the icon follows the name: a phone, a laptop, a TV. A device that isn't online is faded, as off, and comes last, unless `sort: false`. `offline: down` shows it red and counts it as down instead, for a list of things that should always be on. `exclude` leaves out entries by name or address, such as devices that already have their own box.
 
 ```yaml
 items_from:
   entity: sensor.network_devices
   attribute: devices
   state_key: online        # true or "on": up
-  only: up                 # leave out the ones that are down
+  only: up                 # leave out the ones that aren't online
+  exclude: [Router, 192.168.1.2]
   max: 30
 ```
 
@@ -116,7 +117,7 @@ An item given as an entity ID shows its name and icon and has a dot; a tap shows
 
 The switch at the top right turns the same boxes into a canvas: each box and item is a tile on a dotted board, the first box in the middle and what hangs off it spread around it, joined by straight lines. A box with more under it is filled with the theme's accent, a tile whose device is up has a green ring, one that is down a red ring, and one that is off is faded. Lines to devices that are up carry small moving dots. Drag the board to move it, use the minus and plus buttons (or pinch, or Ctrl and the mouse wheel) to zoom, and the middle button to see the whole map again. A tap on a tile does what a tap on its box does.
 
-<img src="../screenshots/card-diagram-canvas.webp" width="820" alt="The same Home map as a canvas: the internet, the router, the Mini PC and Umbrel in a row, the media add-ons above the Mini PC and the vault below it in red, Umbrel's services in a column to its right, and the devices in a row above the router with the printer in red">
+<img src="../screenshots/card-diagram-canvas.webp" width="820" alt="A Home map as a canvas: the router in the middle with the network devices in a grid to its right, the faded ones offline; the internet and an outdoor camera above it; to its left the Mini PC with media add-ons above, a vault that is down in red and backups below, and Umbrel with its services and their addresses in a grid further left">
 
 ```yaml
 type: custom:halcyon-diagram-card
@@ -140,7 +141,15 @@ nodes:
         items_from: { entity: sensor.home_map, attribute: devices }
 ```
 
-Where each part goes is worked out from the tree. Things with nothing under them (items, and boxes with no boxes or items of their own) line up in a grid ahead of their box, at most five side by side (`lanes` changes that). Boxes with more under them go to the other sides in turn. A part that would land on another is pushed further out. `side: up`, `down`, `left` or `right` on a box puts it on that side of the box above it.
+Where each part goes is worked out from the tree. Things with nothing under them (items, and boxes with no boxes or items of their own) line up in a grid ahead of their box, at most five side by side (`lanes` changes that). Boxes with more under them go to the other sides in turn. A part that would land on another is pushed further out. Small parts are placed first, so a big one moves out of their way.
+
+To move things yourself:
+
+- `side: up`, `down`, `left` or `right` on a box puts it on that side of the box above it.
+- `distance: 1` (or 2, and so on) on a box moves it, and all that hangs off it, that many tiles further out. Use it to make room, so a box doesn't have to go far up or down to clear its neighbours.
+- `lanes` on a box sets how many of the small things under it go side by side, which makes their grid wider or longer.
+
+Each item and box shows its address (from `url`) under its name when it has no other text. `addresses: false` hides them.
 
 The look picked with the switch is kept on that screen for next time. `view: canvas` makes the canvas the look a card starts with, and `toggle: false` hides the switch, so the card always shows its `view`.
 
@@ -161,6 +170,7 @@ On a narrow card the tree becomes a list: each level sits under the one before, 
 | `view` | `list` or `canvas` | The look the card starts with. Empty: `list` |
 | `toggle` | true/false | `false` hides the Canvas and List switch. Empty: shown |
 | `height` | number | The canvas's height in pixels. Empty: as tall as the map needs, up to 680 |
+| `addresses` | true/false | `false` hides the address from a `url` under items and boxes that have no other text. Empty: shown |
 
 It also takes the [options every card shares](shared-options.md).
 
@@ -177,10 +187,11 @@ It also takes the [options every card shares](shared-options.md).
 | `inside` | list of boxes | Boxes in it, such as the machines on a server |
 | `columns` | 1 to 6 | How many boxes inside go side by side. Empty: as many as fit |
 | `items` | list of entities or `{ name, icon, entity, text, show_state, url, navigation_path, tap_action }` | Small tiles in it, such as services. `show_state: true` puts the entity's state under the name |
-| `items_from` | `{ entity, attribute, name_key, text_key, state_key, icon, only, sort, max }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
+| `items_from` | `{ entity, attribute, name_key, text_key, state_key, icon, only, sort, max, exclude, offline }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
 | `wide` | true/false | It takes more room in its row, and inside a box the whole row |
 | `side` | `up`, `down`, `left` or `right` | On the canvas: the side of the box above it where it goes. Empty: worked out |
 | `lanes` | number | On the canvas: how many of the things under it go side by side. Empty: 5 |
+| `distance` | number | On the canvas: how many tiles further out it goes. Empty: 0 |
 | `url` | https address | A tap opens it in a new tab |
 | `navigation_path` | path | A tap opens this page of your dashboards |
 | `tap_action` | action | Anything else a tap does, as on Home Assistant's own cards. Empty: the `url`, the page, or more about its entity |
