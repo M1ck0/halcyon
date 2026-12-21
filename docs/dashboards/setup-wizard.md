@@ -23,7 +23,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 | --- | --- | --- |
 | Your devices | Tap everything you have at home. What Home Assistant already knows is ticked. Untick a kind to leave it off the dashboard | Both |
 | Connect | Pick the brand and follow its questions. See [Connect your devices](#connect-your-devices) | Both |
-| Rooms | Add your rooms and pick one for each device. Not sure which light is which? Tap the lamp and it blinks. Tap the eye to leave a device off | Both |
+| Rooms | Add your rooms and pick one for each device. Not sure which light is which? Tap the lamp and it blinks. Tap the eye to leave a device off. Devices that already have a room are folded away under it | Both |
 | Home page | Change names, pick the devices on the home page and their order, and which weather, temperature, thermostat, camera and meter to show | Detailed |
 | Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
@@ -32,7 +32,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 
 ## Connect your devices
 
-What Home Assistant found on your network by itself is at the top: tap it to add it. For everything else, open a kind of device and tap its brand. A window asks that brand's questions, and tells you first what to have ready, such as the button on a Hue Bridge.
+What Home Assistant found on your network by itself is at the top: tap it to add it. Below it is what isn't connected yet: open a kind of device and tap its brand. What works already is folded away under **Already connected**, where you can add another brand. A window asks that brand's questions, and tells you first what to have ready, such as the button on a Hue Bridge.
 
 - **Your brand isn't there?** Type its name under **My brand isn't listed**. It searches everything Home Assistant can connect to.
 - **No app, or it came with a small USB stick?** Look on the box for Matter, Zigbee, Z-Wave or HomeKit, and pick that.
@@ -70,7 +70,9 @@ It also puts each device in the room you picked, sets the look for everyone at h
 
 ## Run it again
 
-New device, or a different idea? Run the setup again at any time, with your answers filled in:
+New device, or a different idea? Run the setup again at any time, with your answers filled in. You don't have to go through all of it: the first page has a button for each step, such as Rooms, Look or Layout, and **Finish now** takes you from any step to the end.
+
+To open it:
 
 - press the **palette button** at the top of your dashboard, then **Set up my dashboard**
 - or open **Settings > Devices & services > Halcyon**, open its options, and follow the link
