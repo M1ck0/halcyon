@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 
-from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
+from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -23,7 +23,7 @@ class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
         if user_input is not None:
-            return self.async_create_entry(title="Halcyon", data={})
+            return self.async_create_entry(title="Halcyon", data={CONF_NEW: True})
         return self.async_show_form(step_id="user")
 
     @staticmethod
@@ -39,7 +39,7 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             return self.async_create_entry(data=user_input)
         opts = self.config_entry.options
-        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+        return self.async_show_form(step_id="init", description_placeholders={"setup": "/halcyon-setup"}, data_schema=vol.Schema({
             vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
             vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,

@@ -6,7 +6,15 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 *A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
-## New: build your own card
+## New: let the wizard make your dashboard
+
+<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+
+New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
+
+[Open the setup wizard](dashboards/setup-wizard.md#open-it), or see [what it asks](dashboards/setup-wizard.md#what-it-asks) and [the layouts to pick from](dashboards/setup-wizard.md#pick-a-layout).
+
+## Build your own card
 
 <a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
 
@@ -17,7 +25,14 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | I want to | Go to |
 | --- | --- |
 | Install Halcyon | [Install](getting-started/install.md) |
-| Get a finished dashboard fast | [Build the Home layout](dashboards/home-layout.md) |
+| Answer a few questions and get my dashboard made for me | [The setup wizard](dashboards/setup-wizard.md) |
+| Pick between ready-made layouts for my home page | [Pick a layout](dashboards/setup-wizard.md#pick-a-layout) |
+| Connect my devices without knowing Home Assistant | [Connect your devices](dashboards/setup-wizard.md#connect-your-devices) |
+| Know what to check when a device doesn't connect | [When it doesn't connect](dashboards/setup-wizard.md#when-it-doesnt-connect) |
+| Open my dashboard on my phone | [On your phone](dashboards/setup-wizard.md#on-your-phone) |
+| Put a new device on my dashboard | [A new device later](dashboards/setup-wizard.md#a-new-device-later) |
+| Run the setup again | [Run it again](dashboards/setup-wizard.md#run-it-again) |
+| Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |

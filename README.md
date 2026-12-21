@@ -10,10 +10,26 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 *A [tablet](docs/dashboards/example-layouts.md#an-evening-tablet) and a [phone](docs/dashboards/example-layouts.md#a-phone-app) to copy. The screenshots come from a demo home with made-up devices.*
 
-**[Install](#install)** · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+**[Install](#install)** · [Setup wizard](docs/dashboards/setup-wizard.md) · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+
+## Let the wizard make your dashboard
+
+<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+
+New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
+
+- **It finds and connects your devices.** Not sure what you have? It looks for you. When one doesn't connect, it says what to check.
+- **You choose how it looks:** up to five layouts and ten themes, shown with your real devices before you finish.
+- **It makes one-tap buttons** such as Movie and Good night. Try each one for ten seconds first.
+- **It helps afterwards too,** with a code to open the dashboard on your phone, a few tips, and a question about the room when you add a device later.
+
+After you [install Halcyon](#install), open **Halcyon setup** in the menu on the left. You can run it again at any time.
+
+**[The setup wizard](docs/dashboards/setup-wizard.md)**
 
 ## What you get
 
+- **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
 - **[Ten themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
 - **[Twenty-three cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
@@ -44,13 +60,14 @@ You need Home Assistant 2026.6 or newer.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
-Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made dashboard, in about five minutes and without YAML.
+Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/dashboards/setup-wizard.md)** asks a few questions and makes your dashboard. You can also **[build the Home layout](docs/dashboards/home-layout.md)** yourself, without YAML.
 
 ## Find what you need
 
 | I want to | Go to |
 | --- | --- |
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
+| Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |

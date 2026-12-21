@@ -32,7 +32,7 @@ Open [en.json](../../custom_components/halcyon/frontend/languages/en.json) and s
 Halcyon.strings()
 ```
 
-It prints every key with the text your cards show now, yours included, ready to copy into a file.
+It prints every key with the text your cards show now, yours included, ready to copy into a file. The setup wizard's texts, which start with `wizard.`, are only in `en.json`.
 
 ## Use another language
 
@@ -57,6 +57,7 @@ Want to help others with the same language? Post your file in [Discussions](http
 - The Welcome, Weather, Room, Climate, Media, Favourites, People, Security, Light, Agenda, Vacuum, Devices, Remote and Energy cards.
 - The pop-up's own buttons, and its page for updates.
 - The glance screen on wall tablets.
+- [The setup wizard](../dashboards/setup-wizard.md), and the names it gives to pages and buttons.
 
 These are still in English, and a file can't change them yet: the Adaptive card's device panels (most pop-ups for a single device use them), the Energy page, the Network card, a few setup messages, the theme menu and the card editors.
 
