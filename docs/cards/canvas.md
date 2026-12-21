@@ -663,6 +663,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Days | `under_goal` | For a number: `true` counts a day at or under the goal, as for calories |
 | Days | `unit`, `precision` | For a number: your own unit, and decimals |
 | Days | `stats` | `false` hides the streak, average and longest (highest, for a number) |
+| Days | `stage_colors` | `true` colours each bar with the `color` of the stage its hours reached, from the card's Stages piece. Or a list of `{ from, color }` of its own |
 | Field | `entity` | An `input_number`, `input_text`, `number` or `text` |
 | Field | `placeholder` | A hint in the empty box. A template works |
 | Field | `label`, `unit` | `false` hides the name above the box, or a number's unit |

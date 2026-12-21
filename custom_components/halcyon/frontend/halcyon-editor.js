@@ -1527,6 +1527,7 @@
         if (nums) what(F("A day reaches the goal when it is", S([["", "At or over it"], ["under", "At or under it"]], p.under_goal ? "under" : "", (v) => set({ under_goal: v ? true : undefined }))));
         what(F(nums ? "Goal (a number or a helper)" : "Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
         what(F(nums ? "Streak, average and highest" : "Streak, average and longest", yesNo("stats", true)));
+        what(F("Bars in the colour of the stage reached", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined }))));
       }
       if (t === "field") {
         what(F("Name above the box", yesNo("label", true)));

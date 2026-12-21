@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Added
 
 - **Canvas card, Ring: the colour of the stage it is in.** Set `stage_colors: true` on a Ring and it, and its marks, take the `color` of the stage a Stages piece in the same card is at. A list of `{ from, color }` works too. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+- **Canvas card, Days: colours.** A Days piece takes `color` for its bars, or `stage_colors: true` to colour each bar with the stage its fast reached. Pieces with a colour behind them (`background: blue`) now keep their padding, like a soft box does. See [Beside a ring, and the days before](docs/cards/canvas.md#beside-a-ring-and-the-days-before).
 
 - **Canvas card, Stages: a colour for each stage.** Give a stage a `color` and its part of the bar, its icon and its "Now" line use it, so a fast can run from blue to green to orange. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
 
