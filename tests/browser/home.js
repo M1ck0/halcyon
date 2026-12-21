@@ -16,6 +16,7 @@ const states = () => Object.fromEntries([
   entity("lock.front_door", "locked"),
   entity("lock.back_door", "unlocked"),
   entity("cover.blinds", "open", { current_position: 60, supported_features: 15 }),
+  entity("cover.blinds_2", "open", { current_position: 80, supported_features: 15 }),
   entity("valve.garden", "closed", { supported_features: 3 }),
   entity("fan.bedroom", "on", { percentage: 50, percentage_step: 25, preset_modes: ["auto", "sleep"], supported_features: 63, oscillating: false, direction: "forward" }),
   entity("humidifier.bedroom", "on", { humidity: 45, current_humidity: 40, min_humidity: 30, max_humidity: 70, available_modes: ["auto", "sleep"], mode: "auto", supported_features: 1 }),

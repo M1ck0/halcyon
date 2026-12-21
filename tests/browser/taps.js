@@ -636,10 +636,89 @@ test("Pictures that can't load are hidden on the other cards", async () => {
   await until("hiding it", () => getComputedStyle(im).display === "none"); if (find(el, ".pic").getBoundingClientRect().height < 100) fail("its place collapsed");
 });
 
+// ---------- Covers and valves as a row (controls: true), and the Adaptive card's up, stop and down in its head (actions_inline)
+let bump = 0;
+const moved = async (el, attrs) => { const h = ha.hass, s = h.states["cover.blinds"];
+  h.states["cover.blinds"] = { ...s, ...attrs, attributes: { ...s.attributes, ...(attrs.attributes || {}) }, last_updated: new Date(Date.now() + ++bump * 1000).toISOString() }; el.hass = { ...h, states: { ...h.states } }; await wait(20); };
+for (const [kind, config] of [["room", { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
+  ["devices", { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }]]) {
+  test(`${kind} card: a cover with controls is a row with up, stop and down`, () => {
+    const el = card(kind, config), row = find(el, ".crow");
+    if (el.shadowRoot.querySelector('.tog [data-e="cover.blinds"]')) fail("the cover is still a tile as well");
+    if (!/60\s?%/.test(row.querySelector(".tx small").textContent)) fail(`the row says "${row.querySelector(".tx small").textContent}", without its position`);
+    tap(el, '.crow [data-svc="cover.open_cover"]'); called(["cover.open_cover", on("cover.blinds")]);
+  });
+  test(`${kind} card: up greys out on a cover that is fully open, down on one that is closed`, async () => {
+    const el = card(kind, config);
+    await moved(el, { state: "open", attributes: { current_position: 100 } });
+    if (!find(el, '[data-svc="cover.open_cover"]').disabled || find(el, '[data-svc="cover.close_cover"]').disabled) fail("at 100% only up should be grey");
+    await moved(el, { state: "closed", attributes: { current_position: 0 } });
+    if (find(el, '[data-svc="cover.open_cover"]').disabled || !find(el, '[data-svc="cover.close_cover"]').disabled) fail("at 0% only down should be grey");
+  });
+}
+test("Room card: stop still works while the cover waits after a tap on down", () => {
+  const el = card("room", { entities: [{ entity: "cover.blinds", controls: true }] });
+  tap(el, '[data-svc="cover.close_cover"]'); tap(el, '[data-svc="cover.stop_cover"]');
+  called(["cover.close_cover", on("cover.blinds")], ["cover.stop_cover", on("cover.blinds")]);
+});
+test("Room card: a cover without stop gets no stop button", async () => {
+  const el = card("room", { entities: [{ entity: "cover.blinds", controls: true }] });
+  await moved(el, { attributes: { supported_features: 3 } });
+  if (el.shadowRoot.querySelector('[data-svc="cover.stop_cover"]')) fail("a stop button on a cover that can't stop");
+});
+test("Room card editor: Up, stop and down sets controls on the cover, and taking it out takes it off", () => {
+  const C = customElements.get("halcyon-room-card"), old = { type: "custom:halcyon-room-card", entities: ["light.desk", { entity: "cover.blinds", name: "Blinds" }] };
+  if (!same(C.editorData(old).ed_move_rows, [])) fail("nothing has controls yet");
+  const on1 = { ...old, entities: ["light.desk", "cover.blinds"], ed_move_rows: ["cover.blinds", "light.desk"] }; C.editorSave(on1, old);
+  if (!same(on1.entities, ["light.desk", { entity: "cover.blinds", name: "Blinds", controls: true }]) || "ed_move_rows" in on1) fail(`saved ${show(on1)}`);
+  const off = { ...on1, entities: ["light.desk", "cover.blinds"], ed_move_rows: [] }; C.editorSave(off, on1);
+  if (!same(off.entities, ["light.desk", { entity: "cover.blinds", name: "Blinds" }])) fail(`saved ${show(off)}`);
+});
+test("Adaptive card: actions_inline puts up, stop and down in the head", () => {
+  const el = card("adaptive", { entity: "cover.blinds", actions_inline: true, sections: ["head", "actions"] });
+  find(el, '.hd .cbs [data-svc="cover.stop_cover"]');
+  if (el.shadowRoot.querySelector(".chips")) fail("the Move row is still there");
+  tap(el, '.hd [data-svc="cover.close_cover"]'); called(["cover.close_cover", on("cover.blinds")]);
+});
+test("Adaptive card: a valve's head buttons open and close the valve", () => {
+  const el = card("adaptive", { entity: "valve.garden", actions_inline: true });
+  const b = el.shadowRoot.querySelector('.hd [data-svc="valve.open_valve"]:not(:disabled), .hd [data-svc="valve.close_valve"]:not(:disabled)') || fail("no valve button to tap");
+  b.click(); called([b.dataset.svc, on("valve.garden")]);
+});
+
+// ---------- The Room card's climate and shade block: a thermostat line, a shutters line for all of them, windows as warnings
+const SHADE = { name: "Desk", climate: "climate.living_room", shutters: ["cover.blinds", "cover.blinds_2"], windows: [{ entity: "binary_sensor.window", name: "Door", cover: "cover.blinds_2" }] };
+test("Room card: the shutters line moves all of them at once", () => {
+  const el = card("room", SHADE);
+  tap(el, '[data-act=shade][data-op=open]'); called(["cover.open_cover", on(["cover.blinds", "cover.blinds_2"])]);
+});
+test("Room card: − on the climate line lowers the target by one step", () => {
+  const el = card("room", SHADE), t = ha.hass.states["climate.living_room"].attributes.temperature;
+  tap(el, '[data-act=temp][data-d="-1"]');
+  const got = ha.hass.calls[0]; if (got?.service !== "climate.set_temperature" || !(got.data.temperature < t)) fail(`called ${show(ha.hass.calls)}`);
+});
+test("Room card: an open door holds its shutter up, and the climate line warns while it heats", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on", "climate.living_room": "heat" });
+  await wait(20);
+  tap(el, '[data-act=shade][data-op=close]'); called(["cover.close_cover", on(["cover.blinds"])]);
+  if (!el.shadowRoot.querySelector(".shade small.warn")) fail("no warning for the open door");
+});
+test("Room card: a tap on Shutters lists each one, with down waiting for the open door", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on" });
+  tap(el, '.tx[data-act=shade-list]'); await wait(20);
+  const rows = el.shadowRoot.querySelectorAll(".crows.each .crow"); if (rows.length !== 2) fail(`${rows.length} rows`);
+  if (!find(el, '.crows.each [data-e="cover.blinds_2"][data-svc="cover.close_cover"]').disabled) fail("down isn't waiting for the open door");
+});
+test("Room card: Shade moves the shutters to its position", () => {
+  const el = card("room", { ...SHADE, shade_position: 40, windows: [] });
+  const b = [...el.shadowRoot.querySelectorAll(".pre button")].find((x) => x.dataset.p === "40") || fail("no Shade button at 40%");
+  b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
-  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }],
+  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],
@@ -648,10 +727,11 @@ const SWEEP = {
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }] }],
-  devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
+  devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
-    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
+    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity }))
+    .concat([{ entity: "cover.blinds", actions_inline: true }, { entity: "valve.garden", actions_inline: true }]),
 };
 // the rest of a tap's rules: calls is what it did, and the answer is a list of what's wrong with that
 const check = (label) => {

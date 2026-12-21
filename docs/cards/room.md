@@ -37,6 +37,55 @@ entities:
 navigation_path: /dashboard-home/kitchen
 ```
 
+### Climate and shade
+
+Temperature, shutters and windows decide the same thing: how warm and how bright the room is. So the Room card puts them in one panel under its tiles, with a line for each job:
+
+- **Climate**, from `climate`: the room's temperature, the target and what it does ("22° → 22.5° · Heating"), with − and + on the right. A tap opens the thermostat.
+- **Shutters**, from `shutters`: how many and where they stand on average ("3 · 70%"), with up, stop and down for all of them at once. Below are Open, Shade and Closed; Shade goes to `shade_position` (30% if you leave it out). A tap on Shutters lists each one with its own buttons.
+- **Windows**, from `windows`, are not a line of their own. An open one shows as an orange dot and words on the lines where it matters: "Terrace door open" on the shutters, and "Window open · heating wasted" on the climate line while it heats or cools. With no climate and no shutters, they get a line that says which ones are open.
+
+<img src="../screenshots/card-room-climate-shade.webp" width="420" alt="The Room card with a climate line with minus and plus, and a shutters line with up, stop and down and Open, Shade and Closed buttons; an orange dot says the terrace door is open">
+
+```yaml
+type: custom:halcyon-room-card
+name: Living room
+temperature: sensor.living_room_temperature
+entities: [light.living_room, fan.living_room]
+climate: climate.living_room
+shutters:
+  - cover.living_room_shutter
+  - cover.living_room_blind
+  - { entity: cover.terrace_door_shutter, name: Terrace door }
+windows:
+  - binary_sensor.living_room_window
+  - { entity: binary_sensor.terrace_door, name: Terrace door, cover: cover.terrace_door_shutter }
+shade_position: 40
+```
+
+**A door that keeps its shutter up.** `cover` links a door or window to the shutter in front of it (one, or a list). While it is open, that shutter doesn't go down: Close and the presets move the others and leave it where it is, its own down button waits, and the line says why. So the shutter can't close onto an open terrace door and lock you out. To close it anyway, open its pop-up.
+
+**Your own presets.** `shutter_presets` takes a list of `{ name, position, icon }` in place of Open, Shade and Closed, such as `[{ name: Evening, position: 20, icon: mdi:weather-sunset }]`. `shutter_presets: []` leaves them out. The presets show only when a shutter can go to a position.
+
+### Shutters and valves with up, stop and down
+
+Give a cover or a valve `controls: true` and it becomes a row under the tiles: its icon, its name and its state with the position ("Open · 70%") on the left, and up, stop and down on the right. Up greys out once it is fully open, down once it is closed. A cover that can't stop gets no stop button. A tap on the name opens its pop-up.
+
+<img src="../screenshots/card-room-shutters.webp" width="420" alt="The Room card with a light, a fan and the heating as tiles, and two shutters as rows with up, stop and down buttons">
+
+```yaml
+type: custom:halcyon-room-card
+name: Living room
+temperature: sensor.living_room_temperature
+entities:
+  - light.living_room
+  - fan.living_room
+  - { entity: cover.living_room_shutter, name: Shutter, controls: true }
+  - { entity: cover.living_room_blind, name: Blind, controls: true }
+```
+
+In the visual editor, pick them under **Up, stop and down**.
+
 ## All options
 
 | Option | Takes | What it does |
@@ -47,7 +96,21 @@ navigation_path: /dashboard-home/kitchen
 | `humidity` | entity (sensor) | The room's humidity |
 | `entities` | list of entities | The room's devices. Each gets an on and off switch. [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `navigation_path` | a page's address | Opens when the name is tapped, such as /dashboard-home/kitchen |
+| `climate` | entity (climate) | A line with the temperature, the target and − and +. See [Climate and shade](#climate-and-shade) |
+| `climate_name` | text | The climate line's name. Empty: Climate |
+| `shutters` | list of covers | One line with up, stop and down for all of them, and presets. Each can be `{ entity, name }` |
+| `windows` | list of entities (binary_sensor, input_boolean) | Contacts. An open one shows as a warning. Each can be `{ entity, name, cover }`; `cover` keeps that shutter up while it is open |
+| `shade_position` | number (0 to 100) | Where Shade moves the shutters. Empty: 30 |
+| `shutter_presets` | list of `{ name, position, icon }` | Your own buttons in place of Open, Shade and Closed. `[]` for none |
 | `colors` | true/false | `false` gives every tile that's on the theme's accent, in place of a colour for its kind |
+
+Each device in `entities` can be a plain entity, or `{ entity, name, icon, color, color_ink, controls }`:
+
+| Option | What it does |
+| --- | --- |
+| `name`, `icon` | The device's name and icon on this card |
+| `color`, `color_ink` | The tile's colour while on, and the text on it |
+| `controls` | `true` on a cover or valve: a row with up, stop and down instead of a tile. See [Shutters and valves](#shutters-and-valves-with-up-stop-and-down) |
 
 It also takes the [options every card shares](shared-options.md).
 

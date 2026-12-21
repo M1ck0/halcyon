@@ -67,7 +67,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A greeting, the date or a big clock, a summary line | `halcyon-welcome-card` | `clock: true` for a wall clock. `media` adds what's playing. |
 | The weather | `halcyon-weather-card` | `forecast: false` for one compact line. |
 | Many devices at once, with room tabs | `halcyon-devices-card` | `style: large` for big tiles with readings. Empty `entities`: every light, switch, fan, cover, lock and player. |
-| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. |
+| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. A cover or valve with `controls: true` gets a row with up, stop and down (also in the Devices card). `climate`, `shutters` and `windows` add a climate and shade panel. |
 | A thermostat or air conditioner | `halcyon-climate-card` | `dial: ticks` or `arc`. |
 | One light, large | `halcyon-light-card` | Brightness and colours. |
 | A media player | `halcyon-media-card` | `detail: true` makes a whole media page. |
