@@ -3,7 +3,7 @@
 // words, are in halcyon-wizard-build.js. It talks to Home Assistant only through the calls its own pages use, and keeps the answers
 // with the halcyon/wizard commands, so it can be run again at any time with them filled in.
 const here = new URL(import.meta.url), V = here.search;
-const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, build, markOf }
+const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, build, markOf }
   = await import(new URL(`halcyon-wizard-build.js${V}`, here).href);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -63,6 +63,7 @@ details { border-top:1px solid var(--li); } details:first-of-type { border-top:0
 .ok { color:var(--success-color, #2e7d32); } .dev { display:grid; grid-template-columns:auto minmax(0, 1fr) minmax(150px, 230px) auto; gap:10px 12px; align-items:center; padding:10px 0; border-top:1px solid var(--li); } .dev:first-of-type { border-top:0; } .dev.off { opacity:.62; }
 .dev .ib[aria-label] { background:var(--s2); } .note { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:calc(16px * var(--ro)); background:color-mix(in srgb, var(--a) 10%, var(--s)); } .note.bad { background:color-mix(in srgb, var(--error-color, #c62828) 14%, var(--s)); }
 .swatch { width:40px; height:40px; flex:none; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); }
+.lay { grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); } .lay svg { width:72px; flex:none; fill:color-mix(in srgb, currentColor 32%, transparent); } .lay [aria-checked=true] svg { fill:var(--a); }
 .pv { overflow:hidden; border-radius:calc(18px * var(--ro)); border:1px solid var(--li); background:var(--primary-background-color); position:relative; } .pv > div { transform-origin:0 0; position:absolute; top:0; left:0; padding:20px; display:grid; gap:16px; align-items:start; pointer-events:none; } .pv .sec { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:14px; align-content:start; }
 ol { margin:0; padding-left:22px; display:grid; gap:8px; } ul.do { list-style:none; margin:0; padding:0; display:grid; gap:10px; } .do li { display:flex; gap:12px; align-items:center; }
 .spin { width:22px; height:22px; flex:none; border-radius:50%; border:3px solid var(--s2); border-top-color:var(--a); animation:sp 1s linear infinite; } @keyframes sp { to { transform:rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .spin { animation-duration:4s; } .bar i, .sw i, .sw i::after, summary .ch { transition:none; } }
@@ -424,10 +425,11 @@ class HalcyonWizard extends HTMLElement {
   _finishHtml() {
     if (this._busy) return this._busyHtml();
     const a = this.a, on = pagesOn(this._h, a), detailed = a.mode === "detailed";
-    return `${this._intro("finish")}<div class="pv" role="img" aria-label="${t("wizard.finish.preview")}"><div inert></div></div>
+    const layouts = layoutsFor(this._h, a), cur = layoutOf(this._h, a);
+    return `${this._intro("finish")}${layouts.length > 1 ? `<section class="card"><div><h2 id="ly">${t("wizard.finish.layout")}</h2><p class="mu sm">${t("wizard.finish.layout_help")}</p></div><div class="grid lay" role="radiogroup" aria-labelledby="ly">${LAYOUTS.filter(([l]) => layouts.includes(l)).map(([l, boxes]) => `<button class="pick" role="radio" aria-checked="${l === cur}" data-a="layout" data-v="${l}" data-key="l-${l}"><svg viewBox="0 0 120 80" aria-hidden="true">${boxes.map(([x, y, w, hh]) => `<rect x="${x * 10 + 1.5}" y="${y * 10 + 1.5}" width="${w * 10 - 3}" height="${hh * 10 - 3}" rx="3"/>`).join("")}</svg><span><b>${t(`wizard.layout.${l}`)}</b><span class="mu sm">${t(`wizard.layout.${l}_text`)}</span></span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div></section>` : ""}<div class="pv" role="img" aria-label="${t("wizard.finish.preview")}"><div inert></div></div>
       ${this._fail ? `<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${esc(this._fail)}</div></div>` : ""}
       ${this._changed ? `<section class="card"><h2>${t("wizard.finish.changed")}</h2><div class="two" role="radiogroup">${["fresh", "replace"].map((v) => `<button class="pick" role="radio" aria-checked="${(a.remake || "fresh") === v}" data-a="remake" data-v="${v}" data-key="c-${v}"><span><b>${t(`wizard.finish.${v}`)}</b></span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div></section>` : ""}
-      <section class="card"><span class="lab">${t("wizard.finish.pages")}</span><div class="row wrap" style="gap:8px">${PAGES.filter(([p]) => on.includes(p)).map(([p, i]) => `<span class="chip">${icon(i)}${t(`wizard.page.${p}`)}</span>`).join("")}</div>${this._switch("first", a.first !== false, say("wizard.finish.first"), say("wizard.finish.first_help"))}
+      <section class="card"><span class="lab">${t("wizard.finish.pages")}</span><div class="row wrap" style="gap:8px">${PAGES.filter(([p]) => on.includes(p)).map(([p, i]) => `<span class="chip">${icon(i)}${t(`wizard.page.${p === "rooms" && cur === "rooms" ? "everything" : p}`)}</span>`).join("")}</div>${this._switch("first", a.first !== false, say("wizard.finish.first"), say("wizard.finish.first_help"))}
         ${detailed ? `<span class="lab" id="ic">${t("wizard.finish.icon")}</span><div class="row wrap" style="gap:8px" role="radiogroup" aria-labelledby="ic">${["mdi:home-variant", "mdi:home-heart", "mdi:sofa", "mdi:view-dashboard", "mdi:star", "mdi:tablet-dashboard"].map((i) => `<button class="chip ${i === (a.icon || "mdi:home-variant") ? "on" : ""}" role="radio" aria-checked="${i === (a.icon || "mdi:home-variant")}" aria-label="${i.slice(4).replace(/-/g, " ")}" data-a="icon" data-v="${i}" data-key="${i}">${icon(i)}</button>`).join("")}</div>` : ""}</section>`;
   }
   _busyHtml() { return `<div class="intro"><h1>${t("wizard.saving")}</h1></div><section class="card"><ul class="do" role="status">${this._busy.map((x) => `<li>${x.at === "done" ? icon("mdi:check-circle", "ok") : x.at === "bad" ? icon("mdi:alert-circle-outline", "err") : x.at === "now" ? '<span class="spin"></span>' : icon("mdi:circle-outline")}<span>${t(`wizard.do.${x.id}`)}</span></li>`).join("")}</ul></section>`; }
@@ -448,8 +450,8 @@ class HalcyonWizard extends HTMLElement {
   _preview() {
     const box = this._q(".pv > div"); if (!box) return; const small = this._narrow || this.clientWidth < 700, w = small ? 390 : 1280; box.style.width = `${w}px`; this._pvw = w;
     let view; try { view = build(this._h, this.a, this._stand()).views[0]; } catch (e) { console.error("Halcyon: the preview", e); return; }
-    box.style.gridTemplateColumns = small ? "1fr" : view.sections.map((s) => `minmax(0, ${s.column_span}fr)`).join(" "); this._cards = []; const hass = this._fake(this._h);
-    for (const s of view.sections) { const sec = document.createElement("div"); sec.className = "sec"; sec.style.setProperty("--n", small ? 12 : 12 * (s.column_span || 1));
+    box.style.gridTemplateColumns = small ? "1fr" : "repeat(3, minmax(0, 1fr))"; this._cards = []; const hass = this._fake(this._h);
+    for (const s of view.sections) { const sec = document.createElement("div"); sec.className = "sec"; if (!small) sec.style.gridColumn = `span ${s.column_span || 1}`; sec.style.setProperty("--n", small ? 12 : 12 * (s.column_span || 1));
       for (const c of s.cards) { const q = c.visibility?.[0]?.media_query; if (q && (q.includes("max-width") !== small)) continue;
         if (!c.type.startsWith("custom:") || !customElements.get(c.type.slice(7))) continue; const el = document.createElement(c.type.slice(7)), g = c.grid_options || {}, { visibility, grid_options, ...cfg } = c;
         try { el.setConfig(cfg); el.hass = hass; } catch { continue; } el.style.gridColumn = small || g.columns === "full" ? "1 / -1" : `span ${g.columns}`; if (typeof g.rows === "number") el.style.height = `${g.rows * 64 - 8}px`; sec.append(el); this._cards.push(el); }
@@ -494,6 +496,7 @@ class HalcyonWizard extends HTMLElement {
       case "dark": a.dark = d.v; this._paintTheme(); again(); break;
       case "everyone": a.everyone = el.checked; this._save(); break;
       case "first": a.first = el.checked; this._save(); break;
+      case "layout": a.layout = d.v; again(); break;
       case "icon": a.icon = d.v; again(); break;
       case "remake": a.remake = d.v; again(); break;
       case "make": this._make(); break;

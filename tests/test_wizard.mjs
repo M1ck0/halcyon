@@ -58,12 +58,22 @@ const tests = {
     assert.equal(find(d, "modes").length, 2); // the big one, and the slim one on phones
     assert.equal(find(d, "devices")[0].entities.length, 6); assert.equal(find(d, "room", "rooms").length, 3);
   },
+  "every layout: sound cards, whole rows, the same pages"() {
+    const h = home(FULL); assert.deepEqual(W.layoutsFor(h, {}), W.LAYOUTS.map(([l]) => l));
+    for (const [layout] of W.LAYOUTS) { const d = W.build(h, { layout }, MADE); sound(h, d); assert.deepEqual(d.views.map((v) => v.path), ["home", "rooms", "cameras", "vacuum", "media", "energy"], layout); assert.equal(find(d, "welcome").length, 1, layout); assert.ok(find(d, "modes").length, layout); }
+    assert.equal(find(W.build(h, { layout: "rooms" }, MADE), "room").length, 3); assert.equal(find(W.build(h, { layout: "rooms" }, MADE), "room", "rooms").length, 0); assert.equal(find(W.build(h, { layout: "wall" }, MADE), "welcome")[0].clock, true); assert.equal(find(W.build(h, { layout: "cameras" }, MADE), "camera")[0].live, true);
+    assert.deepEqual(W.build(h, { layout: "gone" }, MADE), W.build(h, {}, MADE)); // an unknown one is the first
+  },
+  "a layout is only offered when it has something to show"() {
+    assert.deepEqual(W.layoutsFor(home([], {}), {}), ["classic"]);
+    const h = home([["light.lamp", "on"]], {}); assert.deepEqual(W.layoutsFor(h, {}), ["classic", "simple", "wall"]); assert.deepEqual(W.build(h, { layout: "cameras" }, MADE), W.build(h, {}, MADE));
+  },
   "an empty home still gives a dashboard"() {
     const h = home([], {}), d = W.build(h, {}, {}); sound(h, d); assert.deepEqual(d.views.map((v) => v.path), ["home"]); assert.match(JSON.stringify(d), /\/halcyon-setup/);
     const only = home([["light.lamp", "on", {}, { none: true }]], {}); sound(only, W.build(only, {}, {}));
   },
   "each kind of device alone"() {
-    for (const row of FULL.filter(([, , , r]) => !r?.hidden && !r?.labels && !r?.category)) { const h = home([row]); sound(h, W.build(h, {}, MADE)); }
+    for (const row of FULL.filter(([, , , r]) => !r?.hidden && !r?.labels && !r?.category)) { const h = home([row]); for (const layout of W.layoutsFor(h, {})) { sound(h, W.build(h, { layout }, MADE)); sound(h, W.build(h, { layout, modes: { off: true } }, MADE)); } }
   },
   "devices: no settings, no second stream, nothing hidden"() {
     const ids = W.things(home(FULL)).map((t) => t.id);

@@ -268,7 +268,19 @@ export const EN = {
 
     // Finish
     "wizard.finish.title": "Ready to make your dashboard",
-    "wizard.finish.text": "This is how it will look.",
+    "wizard.finish.text": "See how it will look, then make it.",
+    "wizard.finish.layout": "Pick a layout",
+    "wizard.finish.layout_help": "Tap one to see it below with your own devices.",
+    "wizard.layout.classic": "Everything at a glance",
+    "wizard.layout.classic_text": "A bit of everything. Good for most homes",
+    "wizard.layout.rooms": "Room by room",
+    "wizard.layout.rooms_text": "A card for each room, on the first page",
+    "wizard.layout.simple": "Big buttons",
+    "wizard.layout.simple_text": "Only the main things, large and easy to tap",
+    "wizard.layout.wall": "Wall tablet",
+    "wizard.layout.wall_text": "A big clock and three columns, for a screen on the wall",
+    "wizard.layout.cameras": "Cameras first",
+    "wizard.layout.cameras_text": "Live pictures and locks at the top",
     "wizard.finish.pages": "Pages",
     "wizard.finish.first": "Open it first when I open Home Assistant",
     "wizard.finish.first_help": "For everyone at home.",
@@ -519,6 +531,16 @@ export function pagesFor(h, a) {
 }
 export const pagesOn = (h, a) => { const can = pagesFor(h, a); return PAGES.map(([p]) => p).filter((p) => p === "home" || (can[p] && (a.pages?.[p] ?? true))); };
 
+// The ways to lay out the home page. The picture is boxes on a grid of 12 by 8: x, y, width, height
+export const LAYOUTS = [["classic", [[0, 0, 8, 3], [0, 3, 8, 3], [0, 6, 4, 2], [4, 6, 4, 2], [8, 0, 4, 2], [8, 2, 4, 2], [8, 4, 4, 4]]], ["rooms", [[0, 0, 8, 2], [8, 0, 4, 2], [0, 2, 4, 3], [4, 2, 4, 3], [8, 2, 4, 3], [0, 5, 4, 3], [4, 5, 4, 3], [8, 5, 4, 3]]],
+  ["simple", [[0, 0, 12, 2], [0, 2, 3, 2], [3, 2, 3, 2], [6, 2, 3, 2], [9, 2, 3, 2], [0, 4, 4, 4], [4, 4, 4, 4], [8, 4, 4, 4]]], ["wall", [[0, 0, 4, 5], [0, 5, 4, 3], [4, 0, 4, 8], [8, 0, 4, 3], [8, 3, 4, 5]]],
+  ["cameras", [[0, 0, 8, 5], [8, 0, 4, 2], [8, 2, 4, 3], [0, 5, 4, 3], [4, 5, 4, 3], [8, 5, 4, 3]]]];
+export function layoutsFor(h, a) {
+  const P = picks(h, a), roomy = P.things.some((t) => t.area && h.areas?.[t.area] && !["camera", "alarm_control_panel"].includes(t.domain)), can = { classic: true, rooms: roomy, simple: P.tiles.length > 0, wall: P.tiles.length > 0, cameras: P.cameras.length > 0 };
+  return LAYOUTS.map(([l]) => l).filter((l) => can[l]);
+}
+export const layoutOf = (h, a) => (layoutsFor(h, a).includes(a.layout) ? a.layout : "classic");
+
 export function build(h, a = {}, made = {}) {
   const P = picks(h, a), pages = pagesOn(h, a), base = `/${made.url || "halcyon-home"}`, to = (p) => (pages.includes(p) ? `${base}/${p}` : undefined);
   const nm = (id) => nameOf(h, id, a), room = (id) => areaName(h, areaOf(h, id, a)), near = (id, test) => siblings(h, id).find((x) => dom(x) === "sensor" && test(x));
@@ -582,23 +604,42 @@ export function build(h, a = {}, made = {}) {
   if (P.calendars.length && a.have?.calendar !== false) right.push(C("agenda", { entities: P.calendars.slice(0, 3), ...size("full") }));
   const S = (cards, span) => ({ type: "grid", column_span: span, cards });
 
+  // a card for each room that has something in it
+  const rooms = () => {
+    const sections = [], order = Object.values(h.areas || {}), hide = new Set(P.hide);
+    for (const x of order) {
+      const mine = P.things.filter((t) => t.area === x.area_id && !["camera", "alarm_control_panel"].includes(t.domain)); if (!mine.length) continue;
+      const of = (cls) => Object.keys(h.states).find((id) => dom(id) === "sensor" && !hide.has(id) && shown(h, id) && areaOf(h, id, a) === x.area_id && dc(h, id) === cls && !OUTSIDE.test(nameOf(h, id)));
+      // "Kitchen lights" on the Kitchen card is "Lights"
+      const short = (t) => { const r = t.name.toLowerCase().startsWith(x.name.toLowerCase()) ? t.name.slice(x.name.length).trim() : ""; const n = r ? r[0].toUpperCase() + r.slice(1) : t.name; return n === attr(h, t.id, "friendly_name") ? t.id : { entity: t.id, name: n }; };
+      const covers = mine.filter((t) => t.domain === "cover" && !["garage", "gate", "door"].includes(dc(h, t.id))), heat = mine.find((t) => t.domain === "climate");
+      sections.push(S([C("room", { name: x.name, icon: x.icon || ROOMS.find(([k]) => x.name.toLowerCase().includes(k))?.[1] || "mdi:home-outline", temperature: of("temperature"), humidity: of("humidity"), climate: heat?.id,
+        shutters: covers.map((t) => named(t.id)), entities: mine.filter((t) => t !== heat && !covers.includes(t)).map(short), ...size("full") })], 1));
+    }
+    return sections;
+  };
+
+  // The home page, one way for each layout. Each is one column on a phone, in this order
+  const layout = layoutOf(h, a), full = size("full"), panel = modes && C("modes", { title: word("modes"), ...modes, ...full }), row = modes && C("modes", { ...modes, style: "chips", ...full }), chips = modes && { ...row, visibility: PHONE };
+  const wide = (card) => (card ? { ...card, visibility: WIDE } : null), some = (...list) => list.filter(Boolean), empty = left.find((c) => c.type === "markdown");
+  const big = (o) => (P.tiles.length ? C("devices", { title: say("wizard.page.everything"), style: "large", tabs: "phone", search: false, entities: P.tiles.map(tile), ...full, ...o }) : null);
+  const sky = (forecast) => P.weather && C("weather", { entity: P.weather, name: word("outside"), forecast, ...full }), dial = P.climate && C("climate", { entity: P.climate, name: nm(P.climate), dial: "ticks", ...full });
+  const safe = secure && C("security", { alarm: P.alarm, entities: watch, ...full }), family = tracked.length && C("people", { entities: tracked, ...full });
+  const meter = energy && C("energy", { ...energy, top: 3, name: word("energy"), ...full }), eye = (id, o) => C("camera", { entity: id, name: nm(id), title: nm(id), navigation_path: to("cameras"), ...size("full", 6), ...o });
+  const fit = (list) => { const l = list.filter((x) => x[0].length), n = l.reduce((sum, x) => sum + x[1], 0); return l.map(([c, span]) => S(c, l.length === 1 ? 3 : n < 3 && c === l[0][0] ? span + 3 - n : span)); };
+  const { player, ...clock } = { ...welcome, clock: true }; // the clock stays, also while something plays
+  const LAYOUT = {
+    classic: () => (right.length ? [S(left, 2), S(right, 1)] : [S(left, 3)]),
+    rooms: () => [...fit([[some(welcome, row), 2], [some(wide(sky(true))), 1]]), ...rooms(), ...some(P.camera && eye(P.camera), meter, safe, family).map((c) => S([c], 1))],
+    simple: () => some(S(some(welcome, wide(panel), panel && { ...panel, columns: 2, visibility: PHONE }, empty), 3), P.tiles.length && S([big({ columns: 3, rows: 2 })], 3), ...(dial && P.camera ? [S([eye(P.camera, size("full", 8))], 2), S([dial], 1)] : some(dial, P.camera && eye(P.camera)).map((c) => S([c], 1)))),
+    wall: () => fit([[some(clock, wide(sky(true)), chips, empty), 1], [some(big({ columns: 2, rows: 3 })), 1], [some(wide(panel && { ...panel, columns: 2, style: "compact" }), dial || safe), 1]]),
+    cameras: () => [...fit([[some(welcome, chips, eye(P.cameras[0], { live: true, ...size("full", 8) })), 2], [some(safe, wide(panel && { ...panel, columns: 2 }), family, wide(sky(false))), 1]]), ...P.cameras.slice(1, 7).map((id) => S([eye(id)], 1)), ...some((P.cameras.length - 1) % 3 && meter).map((c) => S([c], 1)), ...some(big({ columns: 3, rows: 2 })).map((c) => S([c], 3))],
+  };
+
   const VIEWS = {
-    home: () => (right.length ? [S(left, 2), S(right, 1)] : [S(left, 3)]),
-    rooms: () => {
-      const sections = [], order = Object.values(h.areas || {}), hide = new Set(P.hide);
-      for (const x of order) {
-        const mine = P.things.filter((t) => t.area === x.area_id && !["camera", "alarm_control_panel"].includes(t.domain)); if (!mine.length) continue;
-        const of = (cls) => Object.keys(h.states).find((id) => dom(id) === "sensor" && !hide.has(id) && shown(h, id) && areaOf(h, id, a) === x.area_id && dc(h, id) === cls && !OUTSIDE.test(nameOf(h, id)));
-        // "Kitchen lights" on the Kitchen card is "Lights"
-        const short = (t) => { const r = t.name.toLowerCase().startsWith(x.name.toLowerCase()) ? t.name.slice(x.name.length).trim() : ""; const n = r ? r[0].toUpperCase() + r.slice(1) : t.name; return n === attr(h, t.id, "friendly_name") ? t.id : { entity: t.id, name: n }; };
-        const covers = mine.filter((t) => t.domain === "cover" && !["garage", "gate", "door"].includes(dc(h, t.id))), heat = mine.find((t) => t.domain === "climate");
-        sections.push(S([C("room", { name: x.name, icon: x.icon || ROOMS.find(([k]) => x.name.toLowerCase().includes(k))?.[1] || "mdi:home-outline", temperature: of("temperature"), humidity: of("humidity"), climate: heat?.id,
-          shutters: covers.map((t) => named(t.id)), entities: mine.filter((t) => t !== heat && !covers.includes(t)).map(short), ...size("full") })], 1));
-      }
-      // no list of its own: it finds every device by itself, so one that is added later shows up here too
-      sections.push(S([C("devices", { title: say("wizard.page.everything"), tabs: true, search: true, columns: 4, rows: 4, hide: P.hide, ...size("full") })], 3));
-      return sections;
-    },
+    home: () => LAYOUT[layout](),
+    // no list of its own: it finds every device by itself, so one that is added later shows up here too
+    rooms: () => [...(layout === "rooms" ? [] : rooms()), S([C("devices", { title: say("wizard.page.everything"), tabs: true, search: true, columns: 4, rows: 4, hide: P.hide, ...size("full") })], 3)],
     cameras: () => P.cameras.map((id, i) => S([C("camera", { entity: id, name: nm(id), title: nm(id), live: i === 0 ? true : undefined, ...size("full", P.cameras.length === 1 ? 10 : 6) })], P.cameras.length === 1 ? 3 : 1)),
     vacuum: () => P.vacuums.map((id) => {
       const map = siblings(h, id).find((x) => ["image", "camera"].includes(dom(x)) && !reg(h, x)?.hidden);
@@ -614,7 +655,7 @@ export function build(h, a = {}, made = {}) {
       ...(N.gauges.length ? [S([made.ready?.("halcyon-server-page") || C("adaptive", { entity: N.gauges[0], ...size("full") })], 3)] : []),
       ...(N.more.length ? [S([C("security", { entities: N.more, ...size("full") })], 1)] : [])]; },
   };
-  const views = pages.map((p) => ({ title: say(`wizard.page.${p}`), path: p, icon: PAGES.find((x) => x[0] === p)[1], type: "sections", max_columns: 3, ...(p === "home" ? {} : { dense_section_placement: true }), sections: VIEWS[p]() })).filter((v) => v.sections.length);
+  const views = pages.map((p) => ({ title: say(p === "rooms" && layout === "rooms" ? "wizard.page.everything" : `wizard.page.${p}`), path: p, icon: PAGES.find((x) => x[0] === p)[1], type: "sections", max_columns: 3, ...(p === "home" && layout === "classic" ? {} : { dense_section_placement: true }), sections: VIEWS[p]() })).filter((v) => v.sections.length);
   return { title: a.title || say("wizard.page.home"), halcyon: { phone_nav: views.slice(0, 5).map((v) => v.path) }, views };
 }
 

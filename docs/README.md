@@ -18,6 +18,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | --- | --- |
 | Install Halcyon | [Install](getting-started/install.md) |
 | Answer a few questions and get my dashboard made for me | [The setup wizard](dashboards/setup-wizard.md) |
+| Pick between ready-made layouts for my home page | [Pick a layout](dashboards/setup-wizard.md#pick-a-layout) |
 | Connect my devices without knowing Home Assistant | [Connect your devices](dashboards/setup-wizard.md#connect-your-devices) |
 | Run the setup again after I add a device | [Run it again](dashboards/setup-wizard.md#run-it-again) |
 | Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |

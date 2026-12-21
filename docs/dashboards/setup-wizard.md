@@ -28,7 +28,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 | Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
 | Look | Tap one of [the ten themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
-| Finish | See a preview of your home page with your real devices, then press **Make my dashboard** | Both |
+| Finish | Pick [a layout](#pick-a-layout), see it with your real devices, then press **Make my dashboard** | Both |
 
 ## Connect your devices
 
@@ -40,6 +40,22 @@ What Home Assistant found on your network by itself is at the top: tap it to add
 - **Phones** need the Home Assistant app and a sign-in for each person. The wizard shows the steps.
 
 You can skip any of them and come back later.
+
+## Pick a layout
+
+The last step has up to five layouts for the home page. Tap one and the preview below changes at once.
+
+<img src="../screenshots/setup-wizard-layouts.webp" width="820" alt="Five layouts to pick from, each with a small drawing: Everything at a glance, Room by room, Big buttons, Wall tablet and Cameras first">
+
+| Layout | What it puts first | Good for |
+| --- | --- | --- |
+| Everything at a glance | The greeting, your main devices, energy and a camera, with the weather, modes and climate beside them | Most homes |
+| Room by room | A card for each room. The Rooms page becomes All devices | Homes with devices in many rooms |
+| Big buttons | The mode buttons and your main devices, large, with one camera and the thermostat | Children, guests and anyone who wants less |
+| Wall tablet | A big clock, your main devices, modes and the thermostat in three columns | [A tablet on the wall](wall-tablets.md) |
+| Cameras first | A live camera, locks and the alarm at the top, then the other cameras | Keeping an eye on the home |
+
+A layout you have nothing for isn't shown: Room by room needs a device in a room, and Cameras first needs a camera. The other pages are the same in every layout. To change to another one later, [run the setup again](#run-it-again).
 
 ## What you get
 
