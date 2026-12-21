@@ -2,6 +2,12 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## Unreleased
+
+### Added
+
+- **Adaptive card: your own colours for a box.** A box in `groups` takes `color_on`, `color_off` and `color_down`, the colour of its dot (and its icon) while on, off and down. A window contact can now be green while closed and orange while open, like the Security card. Its line under the name already followed the state with `text` and `off_text`, which can be templates. See [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity).
+
 ## 1.9.0 (2026-12-20)
 
 ### Added

@@ -6052,6 +6052,8 @@
     // with its load; text is a line under the name with {value} from text_entity (formatted with text_format).
     // The dot: green while on, grey while simply off (a closed valve, a switched-off washer), red only while it's down:
     // unavailable, unknown, or a connectivity sensor that's off. off_text is the line while off or down.
+    // color_on, color_off and color_down change the dot's colour in that state and tint the icon with it, such as a window
+    // contact that is green while closed (off) and orange while open (on).
     _groupsBlock() {
       const G = (this._c.groups || []).filter(Boolean); if (!G.length) return "";
       return `${this._c.groups_title ? `<h3 class="sh">${esc(this._c.groups_title)}</h3>` : ""}<div class="grps">${G.map((g) => {
@@ -6065,9 +6067,10 @@
           const warn = (x.warn_below != null && n < num(x.warn_below)) || (x.warn_above != null && n > num(x.warn_above));
           return `<button class="rb ${warn ? "warn" : ""}" data-act="more" data-e="${esc(x.entity)}"><span>${esc(this._name(x.entity, x.name))}</span>
             <span class="br"><em style="width:${Number.isFinite(n) ? Math.max(2, pct).toFixed(1) : 0}%${x.color && !warn ? `;background:${esc(x.color)}` : ""}"></em></span><b>${esc(r.v + r.u)}</b></button>`; }).join("");
+        const gc = down ? g.color_down : on ? g.color_on : g.color_off, cs = gc ? ` style="--gc:${esc(gc)}"` : "", cc = gc ? " c" : "";
         const line = on ? text : down ? (g.off_text || "Not responding") : g.off_text != null ? String(this._text(g.off_text)) : this._state(st);
-        return `<div class="grp ${down ? "down" : on ? "" : "off"}"><button class="gh" ${st ? `data-act="more" data-e="${esc(g.entity)}"` : ""}><span class="ic"><ha-icon icon="${esc(g.icon || "mdi:server")}"></ha-icon></span>
-          <span class="tx"><b>${esc(g.name || (st ? this._name(g.entity) : ""))}</b><small class="muted">${esc(line)}</small></span>${st ? `<i class="dot ${down ? "bad" : on ? "ok" : "idle"}"></i>` : ""}</button>
+        return `<div class="grp ${down ? "down" : on ? "" : "off"}"><button class="gh" ${st ? `data-act="more" data-e="${esc(g.entity)}"` : ""}><span class="ic${cc}"${cs}><ha-icon icon="${esc(g.icon || "mdi:server")}"></ha-icon></span>
+          <span class="tx"><b>${esc(g.name || (st ? this._name(g.entity) : ""))}</b><small class="muted">${esc(line)}</small></span>${st ? `<i class="dot ${down ? "bad" : on ? "ok" : "idle"}${cc}"${cs}></i>` : ""}</button>
           ${bars ? `<div class="rbars slim">${bars}</div>` : ""}</div>`; }).join("")}</div>`;
     }
     // rows from your own list, or from the device: each dropdown its own row, switches together under Options
@@ -6877,6 +6880,7 @@
     .gh .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 9%, transparent); --mdc-icon-size:20px; }
     .gh .tx { flex:1; min-width:0; display:flex; flex-direction:column; } .gh b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .gh small { font-size:12.5px; }
     .gh .dot { width:8px; height:8px; border-radius:50%; flex:none; } .gh .dot.ok { background:var(--success-color, #3ec46d); box-shadow:0 0 0 3px color-mix(in srgb, var(--success-color, #3ec46d) 25%, transparent); } .gh .dot.bad { background:#ff7a90; } .gh .dot.idle { background:color-mix(in srgb, currentColor 30%, transparent); }
+    .gh .dot.c { background:var(--gc); box-shadow:0 0 0 3px color-mix(in srgb, var(--gc) 25%, transparent); } .gh .ic.c { color:var(--gc); background:color-mix(in srgb, var(--gc) 16%, transparent); }
     .grp .rb { background:none; padding:4px 2px; }
     .lk { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; box-sizing:border-box; text-align:left; border-radius:calc(14px * var(--halcyon-round, 1));
       background:color-mix(in srgb, currentColor 5%, transparent); }
