@@ -6,7 +6,15 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 *A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
-## New: build your own card
+## New: let the wizard make your dashboard
+
+<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+
+New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
+
+[Open the setup wizard](dashboards/setup-wizard.md#open-it), or see [what it asks](dashboards/setup-wizard.md#what-it-asks) and [the layouts to pick from](dashboards/setup-wizard.md#pick-a-layout).
+
+## Build your own card
 
 <a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
 
