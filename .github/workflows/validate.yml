@@ -66,6 +66,8 @@ jobs:
         run: node tests/camera_states.mjs
       - name: Energy tips rules
         run: node tests/test_energy_tips.mjs
+      - name: What the setup wizard makes of a home
+        run: node tests/test_wizard.mjs
       - name: Docs match the code
         # every link and anchor works, every YAML example loads in the real cards, and the card reference is current
         run: python3 tests/check_docs.py

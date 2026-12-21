@@ -150,6 +150,11 @@ class HalcyonThemeMenu extends HTMLElement {
     this._p.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b || !this._hs()) return;
+      if (b.classList.contains("wiz")) {
+        if (this._p.classList.contains("old")) this._p.classList.remove("show"); else this._p.hidePopover();
+        history.pushState(null, "", "/halcyon-setup"); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        return;
+      }
       if (b.classList.contains("hide")) { this._fold(true); return; }
       if (b.dataset.mode) {
         const m = b.dataset.mode;
@@ -206,7 +211,9 @@ class HalcyonThemeMenu extends HTMLElement {
       <div class="note">Yours on every device you sign in on</div>
       <div class="h">Simple mode</div><div class="seg" role="radiogroup">${SIMPLES.map(([k, l]) =>
       `<button class="${k === simple() ? "on" : ""}" role="radio" aria-checked="${k === simple()}" data-simple="${k}">${l}</button>`).join("")}</div>
-      <div class="note">For family and guests: hides editing, search and settings</div>${this.parentElement?.classList.contains("action-items") ? `
+      <div class="note">For family and guests: hides editing, search and settings</div>${this._hs()?.panels?.["halcyon-setup"] && simple() === "off" ? `
+      <button class="hide wiz"><ha-icon icon="mdi:creation-outline"></ha-icon>Set up my dashboard</button>
+      <div class="note">Answer a few questions and your dashboard is made, or made again.</div>` : ""}${this.parentElement?.classList.contains("action-items") ? `
       <div class="h">Glance screen when idle</div><div class="seg four" role="radiogroup">${WAITS.map(([k, l]) => { const on = k === (localStorage.getItem(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0"));
         return `<button class="${on ? "on" : ""}" role="radio" aria-checked="${on}" data-glance="${k}">${l}</button>`; }).join("")}</div>
       <div class="note">For wall tablets: time, weather and what needs a look. Only on this device.</div>

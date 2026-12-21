@@ -41,6 +41,10 @@ halcyon-home=match
 
 Then it uses the person's Halcyon theme, or the Halcyon theme with the same style name as a theme from another set.
 
+## Run the setup again
+
+The link **Set up my dashboard** at the top of the options opens [the setup wizard](../dashboards/setup-wizard.md) with your last answers filled in.
+
 ## Turn off the page styling for everyone
 
 If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** and refresh. Home Assistant's pages go back to their own layout on every device, in the theme's colours. Turn it on again after the next Halcyon release.

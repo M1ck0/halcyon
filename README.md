@@ -19,6 +19,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
+- **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.
 - **[Home Assistant's own pages](docs/themes/home-assistant-pages.md)** in the same style: the sidebar, Settings, History, dialogs and menus.
 - **A theme menu** in the header of Halcyon's own dashboards (every dashboard, if you turn on **Style every dashboard**). Each person picks their own style, and it follows them to every device.
@@ -44,13 +45,14 @@ You need Home Assistant 2026.6 or newer.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
-Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made dashboard, in about five minutes and without YAML.
+Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/dashboards/setup-wizard.md)** asks a few questions and makes your dashboard. You can also **[build the Home layout](docs/dashboards/home-layout.md)** yourself, without YAML.
 
 ## Find what you need
 
 | I want to | Go to |
 | --- | --- |
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
+| Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |

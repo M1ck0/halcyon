@@ -43,5 +43,6 @@ node tests/test_languages.mjs
 node tests/test_cards.mjs
 node tests/camera_states.mjs
 node tests/test_energy_tips.mjs
+node tests/test_wizard.mjs
 python3 tests/check_docs.py
 ```

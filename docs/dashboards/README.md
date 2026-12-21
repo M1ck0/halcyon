@@ -2,12 +2,13 @@
 
 # Dashboards
 
-Start from a ready-made dashboard, copy an example, or build your own card by card.
+Let [the setup wizard](setup-wizard.md) make it for you, start from a ready-made dashboard, copy an example, or build your own card by card.
 
 ## Pages in this section
 
 | Page | What it answers |
 | --- | --- |
+| [The setup wizard](setup-wizard.md) | Can Halcyon ask me a few questions and make the dashboard for me? |
 | [Build the Home layout](home-layout.md) | How do I make the dashboard from the readme, step by step, without YAML? |
 | [Dashboard options](dashboard-options.md) | What can I set on a ready-made dashboard, in the form and in YAML? |
 | [Example layouts](example-layouts.md) | Is there a whole dashboard I can copy? Tablets, phones, a column per room, energy and cameras |

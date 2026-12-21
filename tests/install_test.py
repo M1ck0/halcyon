@@ -62,7 +62,7 @@ async def main():
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "fonts/figtree/figtree-latin.woff2"):
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
@@ -98,6 +98,25 @@ async def main():
         got = await ask(3, "fr")
         check("a broken text file is named, not fatal", got and not got["texts"] and len(got["problems"]) == 1, str(got))
 
+    # the setup wizard: a page for administrators, in the sidebar until it is finished, with answers that are kept
+    def page():
+        found = hass.data["frontend_panels"].get("halcyon-setup")
+        return found and found.to_response()
+
+    now = page()
+    check("setup wizard offered to a new install", now and now["require_admin"] and now["title"] == "Halcyon setup" and "halcyon-wizard.js?v=" in now["config"]["_panel_custom"]["module_url"], str(now))
+    for group, allowed in (("system-users", False), ("system-admin", True)):
+        user = await hass.auth.async_create_user(group, group_ids=[group])
+        token = hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, "http://127.0.0.1/"))
+        async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{PORT}/api/websocket") as ws:
+            await ws.receive_json()
+            await ws.send_json({"type": "auth", "access_token": token})
+            await ws.receive_json()
+            await ws.send_json({"id": 1, "type": "halcyon/wizard/save", "state": {"answers": {"mode": "simple"}, "step": "rooms", "done": True, "other": 1}})
+            got = await ws.receive_json(timeout=10)
+            check(f"setup wizard's answers: {group}", got["success"] == allowed and (not allowed or (got["result"]["done"] and "other" not in got["result"])), str(got))
+    check("setup wizard leaves the sidebar when it is finished", page() and page()["title"] is None, str(page()))
+
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass", "mode": "dark"}, blocking=True)
@@ -131,8 +150,10 @@ async def main():
     await hass.config_entries.async_unload(entry.entry_id)
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("unload removes the page scripts", not any("halcyon" in u for u in urls), str(urls))
+    check("unload removes the setup wizard", page() is None, str(page()))
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
+    check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
     check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
 
     # an edited script shows after a reload of the entry, without a restart: new address, new gzip copy

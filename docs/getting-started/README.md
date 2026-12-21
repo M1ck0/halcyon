@@ -2,9 +2,14 @@
 
 # Getting started
 
-From nothing to a finished dashboard in five steps. You don't write any YAML.
+From nothing to a finished dashboard in two steps. You don't write any YAML, and you don't need to know Home Assistant.
 
 1. **[Install Halcyon](install.md)** from the Marketplace, with HACS or by hand.
+2. **[Open Halcyon setup](../dashboards/setup-wizard.md)** in the menu on the left. It asks what you have, connects it, puts it in rooms and makes your dashboard. You can run it again at any time.
+
+## Prefer to do it yourself?
+
+1. Install Halcyon, as above.
 2. **Pick a theme** from the theme menu in any dashboard's header. [The ten themes](../themes/README.md) shows them all.
 3. **Put your devices in areas** under **Settings > Areas, labels & zones**. Each area becomes a room on your dashboard.
 4. **[Build the Home layout](../dashboards/home-layout.md)**. It fills itself in from your areas and devices, in about five minutes.

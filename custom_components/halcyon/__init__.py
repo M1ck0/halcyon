@@ -3,6 +3,7 @@
 What this integration does, all in memory (Home Assistant's own files are never changed):
 - serves the Halcyon front-end files at /halcyon_static and loads them on every page,
 - adds the Halcyon themes (no configuration.yaml edits), and keeps them after "Reload themes",
+- adds the setup wizard's page at /halcyon-setup (wizard.py),
 - paints the loading screen in the theme's colours, so a light theme does not flash dark on refresh.
 
 Everything here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
@@ -30,8 +31,9 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
+from . import wizard
 from .pihole import async_register as _pihole_ws
-from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION
+from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, URL_BASE, VERSION, WIZARD
 from .slim import SLIM, slim_css, slim_js
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
@@ -90,6 +92,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         loaded = [late + quote(url, safe="/?=") for url in urls]
     for url in loaded:
         frontend.add_extra_js_url(hass, url)
+
+    await wizard.async_setup(hass, entry, f"{URL_BASE}/{WIZARD}?v={VERSION}-{hashes.get(WIZARD, '')}")
 
     themes = await hass.async_add_executor_job(load_yaml_dict, str(THEMES_FILE))
     unsub = await _async_setup_themes(hass, themes)
@@ -172,10 +176,10 @@ def _compress(folder: Path) -> dict[str, str]:
             tmp.replace(dst)
         except OSError:
             _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
-    # the cards load the editor at their own ?v=, so a change to either gives both a new address
-    if "halcyon-cards.js" in hashes and "halcyon-editor.js" in hashes:
-        both = hashes["halcyon-cards.js"] + hashes["halcyon-editor.js"]
-        hashes["halcyon-cards.js"] = hashlib.sha256(both.encode()).hexdigest()[:8]
+    # the cards load the editor at their own ?v=, and the wizard its other half, so a change to either gives both a new address
+    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), (WIZARD, "halcyon-wizard-build.js")):
+        if first in hashes and second in hashes:
+            hashes[first] = hashlib.sha256((hashes[first] + hashes[second]).encode()).hexdigest()[:8]
     return hashes
 
 
@@ -188,7 +192,13 @@ def _mark(path: Path) -> str:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload Halcyon. Its themes stay until the next restart or "Reload themes"."""
+    wizard.async_unload(hass)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Halcyon was removed: the setup wizard's saved answers go too."""
+    await wizard.async_remove(hass)
 
 
 async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any]):
