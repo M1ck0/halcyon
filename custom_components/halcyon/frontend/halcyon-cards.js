@@ -8812,6 +8812,13 @@
     // change what the device's list shows
     _choices(p, s) {
       const ok = (x) => isObj(x) && x.hide !== true;
+      // options_template: pills from a template that answers a JSON list of { name, icon, data }. A tap runs the piece's
+      // tap_action with each pill's own data added to the action's data
+      if (p.options_template != null) {
+        const t = this._text(String(p.options_template)); let j = null; try { j = /^\s*\[/.test(t) ? JSON.parse(t) : null; } catch { j = null; }
+        return (Array.isArray(j) ? j : []).filter((o) => isObj(o) || typeof o === "string").map((o) => { const x = isObj(o) ? o : { name: o };
+          return { name: String(x.name ?? ""), icon: x.icon || "", on: false, run: () => (p.tap_action ? this._hassAction({ ...p.tap_action, data: { ...(p.tap_action.data || {}), ...(isObj(x.data) ? x.data : {}) }, entity: p.tap_action.entity || p.entity }) : null) }; });
+      }
       if (Array.isArray(p.options)) return p.options.filter(ok).map((o) => {
         const a = o.active; let on = false;
         if (a != null && a !== false) try { on = a === true || meets(Array.isArray(a) ? a : [a], { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: o.entity || p.entity }); } catch { on = false; }
@@ -8833,7 +8840,7 @@
       this._fire("haptic", "light"); this._call(`${s.entity_id.split(".")[0]}.${svc}`, { entity_id: s.entity_id, [field]: v }); }
     // a row or grid of pills, or a drop-down, with the one picked now in the piece's colour
     _choiceBox(p, i, s, name) {
-      const all = this._choices(p, s), lay = ["grid", "dropdown"].includes(p.layout) ? p.layout : "row", dead = this._studio || (p.entity && (!s || s.state === "unavailable") && !Array.isArray(p.options));
+      const all = this._choices(p, s), lay = ["grid", "dropdown"].includes(p.layout) ? p.layout : "row", dead = this._studio || (p.entity && (!s || s.state === "unavailable") && !Array.isArray(p.options) && p.options_template == null);
       const lab = p.label === true && name ? `<span class="cl muted">${name}</span>` : "";
       if (!all.length) return `<div class="chw">${lab}<span class="muted cn">${esc(say("canvas.choice_none"))}</span></div>`;
       if (lay === "dropdown") { const cur = all.findIndex((o) => o.on);

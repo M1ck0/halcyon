@@ -6,6 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Canvas card, Choice: pills from a template.** `options_template` makes the pills from a template that answers a JSON list of `{ name, icon, data }`, so they can follow your data, such as the foods you eat often. A tap runs the piece's `tap_action` with the pill's `data` added. See [Pills made from a template](docs/cards/canvas.md#pills-made-from-a-template).
+
 - **Canvas card: colour steps as a percent of the goal.** A Ring or Days piece with `stage_colors: [{ percent: 0, color: green }, { percent: 80, color: orange }, { percent: 100, color: red }]` changes colour as it fills, whatever the goal is, and the bars of a number such as calories take the same steps. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
 
 - **Canvas card, Ring: the colour of the stage it is in.** Set `stage_colors: true` on a Ring and it, and its marks, take the `color` of the stage a Stages piece in the same card is at. A list of `{ from, color }` works too. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
