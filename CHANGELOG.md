@@ -6,6 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Canvas card: colour steps as a percent of the goal.** A Ring or Days piece with `stage_colors: [{ percent: 0, color: green }, { percent: 80, color: orange }, { percent: 100, color: red }]` changes colour as it fills, whatever the goal is, and the bars of a number such as calories take the same steps. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+
 - **Canvas card, Ring: the colour of the stage it is in.** Set `stage_colors: true` on a Ring and it, and its marks, take the `color` of the stage a Stages piece in the same card is at. A list of `{ from, color }` works too. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
 - **Canvas card, Days: colours.** A Days piece takes `color` for its bars, or `stage_colors: true` to colour each bar with the stage its fast reached. Pieces with a colour behind them (`background: blue`) now keep their padding, like a soft box does. See [Beside a ring, and the days before](docs/cards/canvas.md#beside-a-ring-and-the-days-before).
 

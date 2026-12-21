@@ -8683,10 +8683,16 @@
     // what changes the drawing of a timed piece, as opposed to its numbers: running or not, the goal reached, the stage
     // stage_colors on a ring: the colour of the stage it is in. true takes the stages of the card's first Stages piece that
     // has colours; a list of stages ({ from, color }) takes those
+    // the colour steps of a piece: its own list of { from, color }, or { percent, color } for a percent of the goal, or the
+    // stages of the card's first Stages piece that has colours
+    _steps(p, goal) {
+      const own = Array.isArray(p.stage_colors) ? p.stage_colors.filter(isObj).map((x) => ({ ...x, from: x.percent != null ? (num(x.percent) / 100) * num(goal) : x.from })) : null;
+      return own ? cvStages({ stages: own }) : cvStages((this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {});
+    }
     _ringStage(p) {
       if (!p.stage_colors) return null;
-      const list = Array.isArray(p.stage_colors) ? cvStages({ stages: p.stage_colors }) : cvStages((this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {});
-      if (!list.length) return null; const g = this._prog(p); if (g.idle) return null;
+      const g = this._prog(p); if (g.idle) return null; const list = this._steps(p, g.goal);
+      if (!list.length) return null;
       let k = 0; list.forEach((x, n) => { if (g.v >= num(x.from)) k = n; }); return { k, color: list[k].color };
     }
     _coarse() {
@@ -8757,7 +8763,7 @@
       let streak = 0; for (let k = bars.length - 1; k >= 0; k--) { if (bars[k].hit) streak++; else if (k === bars.length - 1) continue; else break; }
       const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`;
       // stage_colors: a bar takes the colour of the stage its hours reached, from the card's first Stages piece with colours
-      const sl = p.stage_colors ? cvStages(Array.isArray(p.stage_colors) ? { stages: p.stage_colors } : (this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {}) : [], bc = (h) => { let c = ""; if (h > 0) sl.forEach((x) => { if (h >= num(x.from) && x.color) c = cvColor(x.color); }); return c; };
+      const sl = p.stage_colors ? this._steps(p, goal) : [], bc = (h) => { let c = ""; if (h > 0) sl.forEach((x) => { if (h >= num(x.from) && x.color) c = cvColor(x.color); }); return c; };
       return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.h ? cvDur(b.h * 36e5) : say("canvas.days_nothing");
         return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}${bc(b.h) ? " bc" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%${bc(b.h) ? `; --bc:${esc(bc(b.h))}` : ""}"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
         ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? hrs(done.reduce((a, b) => a + b.h, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done.map((b) => b.h))) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
@@ -8784,8 +8790,9 @@
       const done = bars.filter((b) => b.v != null && !b.live);
       let streak = 0; for (let k = bars.length - 1; k >= 0; k--) { if (bars[k].hit) streak++; else if (k === bars.length - 1) continue; else break; }
       const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`, none = say("canvas.days_none");
+      const sl = p.stage_colors ? this._steps(p, goal) : [], bc = (v) => { let c = ""; if (v > 0) sl.forEach((x) => { if (v >= num(x.from) && x.color) c = cvColor(x.color); }); return c; };
       return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.v != null ? say1(b.v) : say("canvas.days_nothing");
-        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.hit ? "hit" : b.live ? "now" : ""}" style="height:${b.v != null ? ((Math.max(0, b.v) / top) * 100).toFixed(1) : 0}%"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
+        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.hit ? "hit" : b.live ? "now" : ""}${bc(b.v) ? " bc bf" : ""}" style="height:${b.v != null ? ((Math.max(0, b.v) / top) * 100).toFixed(1) : 0}%${bc(b.v) ? `; --bc:${esc(bc(b.v))}` : ""}"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
         ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? say1(done.reduce((a, b) => a + b.v, 0) / done.length) : none, say("canvas.days_average"))}${stat(vals.length ? say1(Math.max(...vals)) : none, say("canvas.days_highest"))}</div>`}</div>`;
     }
     // a field: a box to type a number or words into, which sets an input_number, number, input_text or text when you press
@@ -9418,6 +9425,7 @@
     .db i { position:absolute; inset:auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
     .db i.hit { background:var(--halcyon-accent, var(--primary-color)); }
     .db i.bc { background:color-mix(in srgb, var(--bc) 55%, var(--halcyon-surface-2, rgba(127,127,127,.2))); } .db i.bc.hit { background:var(--bc); }
+    .db i.bf { background:var(--bc); } .db i.bf.now { background:color-mix(in srgb, var(--bc) 80%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
     .db i.bc.live { background:repeating-linear-gradient(135deg, var(--bc) 0 5px, color-mix(in srgb, var(--bc) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
     .db i.live { background:repeating-linear-gradient(135deg, var(--halcyon-accent, var(--primary-color)) 0 5px, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
     .gl .db::after { content:""; position:absolute; inset:auto 0 var(--gl); height:2px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 45%, transparent); }
