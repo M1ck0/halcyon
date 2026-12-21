@@ -1675,6 +1675,7 @@
     }
     // a choice: the device's own list (which list, which options show, their names) or options of your own, and its layout
     _choiceFields(p, i, set) {
+      if (p.options_template != null) return [this._field("Pills from a template", Object.assign(this._text(String(p.options_template), (v) => set({ options_template: v || undefined }, { panel: false, group: "ot" + i }), true), { placeholder: "[{ name: Oats, data: { food: Oats, amount: 350 } }]" }))];
       const F = (l, ...e) => this._field(l, ...e), out = [], s = this._h?.states[p.entity], own = Array.isArray(p.options), small = (t) => Object.assign(document.createElement("small"), { textContent: t });
       out.push(F("Options", this._seg([["", "The device's list"], ["own", "My own"]], own ? "own" : "", (v) => set(v ? { options: [{ name: "Option 1", icon: "mdi:numeric-1-circle-outline" }, { name: "Option 2", icon: "mdi:numeric-2-circle-outline" }], hide: undefined, names: undefined, icons: undefined } : { options: undefined }))));
       if (!own) {

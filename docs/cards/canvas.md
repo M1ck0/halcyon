@@ -299,6 +299,27 @@ With `options` instead, the pills are your own. Each has a `name` and an `icon`,
   at: [0, 3, 12, 1]
 ```
 
+### Pills made from a template
+
+With `options_template` the pills are made by a template, so they can follow your data. It answers a JSON list, each pill with a `name`, an `icon` and `data`. A tap runs the piece's one `tap_action` with the pill's `data` added, so one script call serves every pill. This one turns the foods logged today into buttons that add the same food again:
+
+```yaml
+- type: choice
+  options_template: >-
+    {% set ns = namespace(r=[]) %}
+    {% for e in states('input_text.food_log').split() | reverse %}
+    {% set p = e.split(':') %}
+    {% if p[0] not in ns.r | map(attribute='name') | list %}
+    {% set ns.r = ns.r + [{'name': p[0], 'data': {'food': p[0], 'amount': p[1] | int}}] %}
+    {% endif %}
+    {% endfor %}
+    {{ ns.r[:6] | tojson }}
+  layout: grid
+  columns: 3
+  tap_action: { action: perform-action, perform_action: script.add_food }
+  at: [0, 0, 12, 2]
+```
+
 ### Your own words for a state, and chips
 
 A reading and a button take `states`, your own word for each state: `states: { "on": Camera on, "off": Camera off }`. A word can be a template. `background: chip` makes a name, text, reading, clock or button a small, fully rounded pill, as wide as what it says.
@@ -678,6 +699,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Choice | `entity` | A `select`, `input_select`, `climate`, `fan`, `humidifier` or `water_heater` |
 | Choice | `attribute` | Which list of a thermostat: `hvac_modes`, `fan_modes`, `swing_modes` or `preset_modes`. Empty: its modes |
 | Choice | `options` | Pills of your own instead: each with `name`, `icon`, `tap_action` and `active` (a condition that lights it), or `option` (a value of the device's list to pick) |
+| Choice | `options_template` | Pills from a template that answers a JSON list of `{ name, icon, data }`. A tap runs the piece's `tap_action`, with each pill's `data` added to its `data`. For pills that come from your own history, such as foods you eat often |
 | Choice | `hide` | Options of the device to leave out, such as `[heat_cool]` |
 | Choice | `names`, `icons` | Your own name or icon for an option, such as `{ fan_only: Fan }` |
 | Choice | `layout` | `row`, `grid` or `dropdown`. Empty: row |

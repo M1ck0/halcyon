@@ -1121,6 +1121,11 @@ test("Canvas card: days of a number take colour steps as a percent of the goal",
   const bars = [...el.shadowRoot.querySelectorAll(".db i.bc")].map((x) => x.getAttribute("style") || "");
   if (!bars.some((b) => b.includes("--halcyon-green")) || !bars.some((b) => b.includes("--halcyon-yellow")) || !bars.some((b) => b.includes("--halcyon-red"))) fail(`the bars are ${show(bars)}`);
 });
+test("Canvas card: a Choice can make its pills from a template, each with its own data", () => {
+  const el = canvas([{ type: "choice", options_template: '[{"name":"Oats","data":{"food":"Oats","amount":350}},{"name":"Soup","icon":"mdi:pot","data":{"food":"Soup","amount":200}}]', tap_action: { action: "perform-action", perform_action: "light.turn_on", target: { entity_id: "light.desk" }, data: { brightness: 10 } } }]);
+  const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim()); if (show(pills) !== show(["Oats", "Soup"])) fail(`the pills are ${show(pills)}`);
+  tap(el, '[data-c="1"]'); called(["light.turn_on", { entity_id: "light.desk", brightness: 10, food: "Soup", amount: 200 }]);
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
