@@ -125,6 +125,20 @@
     "count_on": "{n} on",
     "open_count": "{n} open",
     "all_off": "All off",
+    // The Room card's climate and shade block
+    "shutters": "Shutters",
+    "climate.line": "Climate",
+    "shutters.pos": "{n} · {pos}%",
+    "shutters.open": "{n} of {all} open",
+    "shade": "Shade",
+    "window.open": "{name} open",
+    "windows.open": "{n} windows open",
+    "windows": "Windows",
+    "windows.closed": "All closed",
+    "window.stays": "{name} open · down waits",
+    "window.heating": "Window open · heating wasted",
+    "window.cooling": "Window open · cooling wasted",
+    "door.waits": "{name} is open, so it stays up",
     "tap_to_open": "Tap to open",
     "tap_again": "Tap again to confirm",
     "show_all": "Show all",
@@ -2308,20 +2322,22 @@
   const MOVES = ["cover", "valve"];
   const moveText = (card, s) => { const p = s?.attributes?.current_position;
     return p == null || ["unavailable", "unknown"].includes(s.state) ? card._state(s) : `${card._state(s)} · ${fmt(num(p), 0)}%`; };
-  const moveButtons = (card, id) => {
+  // lock: the name of an open door or window linked to this cover: down waits until it is closed
+  const moveButtons = (card, id, lock = "") => {
     const s = card._s(id); if (!s) return "";
     const d = id.split(".")[0], v = d === "valve" ? "valve" : "cover", a = s.attributes, f = num(a.supported_features, 0), p = a.current_position == null ? null : num(a.current_position);
     const gone = ["unavailable", "unknown"].includes(s.state);
     const top = s.state === "opening" || (p != null ? p >= 100 : s.state === "open"), bottom = s.state === "closing" || (p != null ? p <= 0 : s.state === "closed");
     return [["open", "mdi:arrow-up", 1, top], ["stop", "mdi:stop", 8, false], ["close", "mdi:arrow-down", 2, bottom]]
       .filter(([, , bit]) => (f ? f & bit : bit !== 8))
-      .map(([k, icon, , end]) => `<button class="mvb" data-act="call" data-svc="${d}.${k}_${v}" data-e="${esc(id)}" aria-label="${esc(say(k))}" title="${esc(say(k))}"${end || gone ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`).join("");
+      .map(([k, icon, , end]) => { const wait = k === "close" && lock ? say("door.waits", { name: lock }) : "";
+        return `<button class="mvb" data-act="call" data-svc="${d}.${k}_${v}" data-e="${esc(id)}" aria-label="${esc(wait || say(k))}" title="${esc(wait || say(k))}"${end || gone || wait ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`; }).join("");
   };
-  const moveRow = (card, x, room) => { const s = card._s(x.entity), nm = card._name(x.entity, x.name), on = card._isOn(s);
+  const moveRow = (card, x, room, lock = "") => { const s = card._s(x.entity), nm = card._name(x.entity, x.name), on = card._isOn(s);
     return `<div class="crow k-${esc(x.entity.split(".")[0])}${on ? " on" : ""}" role="group" aria-label="${esc(nm)}">
       <button class="bubble" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(nm)}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : card._icon(x.entity)}</button>
-      <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="muted">${esc(moveText(card, s))}</small></button>
-      <div class="cbs">${moveButtons(card, x.entity)}</div></div>`; };
+      <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="${lock ? "warn" : "muted"}">${esc(lock ? say("window.stays", { name: lock }) : moveText(card, s))}</small></button>
+      <div class="cbs">${moveButtons(card, x.entity, lock)}</div></div>`; };
   // the editor's "Up, stop and down" field: the covers and valves of entities that have controls: true
   const MOVE_HELP = "Covers and valves shown as a row with up, stop and down on the right, instead of a switch.";
   const MOVE_FIELD = { name: "ed_move_rows", selector: { entity: { multiple: true, domain: MOVES } } };
@@ -2346,6 +2362,8 @@
     .mvb:disabled { opacity:.35; cursor:default; }
   `;
   const MOVE_CSS = `
+    .crow .tx small.warn { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.3; color:color-mix(in srgb, #ff8a3d 62%, var(--halcyon-text, var(--primary-text-color))); }
+    .crow .tx small.warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#ff8a3d; vertical-align:1px; }
     @container style(--halcyon-style: tactile) { .crow { box-shadow:var(--halcyon-well-shadow, none); } }
     .crows { display:flex; flex-direction:column; gap:8px; }
     .crow { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 8px 8px 10px; box-sizing:border-box; min-width:0;
@@ -2373,22 +2391,106 @@
           { name: "humidity", selector: { entity: { domain: "sensor", device_class: "humidity" } } }] },
         { name: "entities", selector: { entity: { multiple: true } } },
         MOVE_FIELD,
+        { type: "expandable", name: "", title: "Climate and shade", icon: "mdi:window-shutter-cog", schema: [
+          { type: "grid", name: "", schema: [{ name: "climate", selector: { entity: { domain: "climate" } } }, { name: "climate_name", selector: { text: {} } }] },
+          { name: "shutters", selector: { entity: { multiple: true, domain: "cover" } } },
+          { name: "windows", selector: { entity: { multiple: true, domain: ["binary_sensor", "input_boolean"] } } },
+          { name: "shade_position", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+          { name: "shutter_presets", selector: { object: {} } },
+        ] },
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
-        ed_move_rows: "Up, stop and down", navigation_path: "Page to open" })[s.name],
-      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen." })[s.name] };
+        ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
+        shutter_presets: "Presets", navigation_path: "Page to open" })[s.name],
+      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
+        climate: "A line with the room and target temperature, and − and +. Tap it for the thermostat.",
+        shutters: "One line with up, stop and down for all of them. Tap its name to see each one.",
+        windows: "Contacts. An open one shows on the lines, and warns while it heats or cools. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
+        shade_position: "Where the Shade button moves the shutters. Empty: 30%.",
+        shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML." })[s.name] };
     }
     static editorData(c) { return moveData(c); }
     static editorSave(config, old) { moveSave(config, old); }
     getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6 }; }
-    _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities)]; }
+    _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities), this._c.climate, ...ids(this._c.shutters), ...ids(this._c.windows)]; }
+    _extra() { return this._shadeOpen ? "1" : ""; }
+    // ---- climate and shade: the windows and doors that are open, and the shutters each of them holds up
+    _wins() { return (Array.isArray(this._c.windows) ? this._c.windows : []).map(item).filter((x) => x.entity && ["on", "open"].includes(this._s(x.entity)?.state)); }
+    _locks() { const m = new Map(); for (const w of this._wins()) for (const c of [].concat(w.cover || [])) if (!m.has(c)) m.set(c, this._name(w.entity, w.name)); return m; }
+    _shutters() { return (Array.isArray(this._c.shutters) ? this._c.shutters : []).map(item).filter((x) => x.entity && this._s(x.entity)); }
+    _presets() {
+      if (Array.isArray(this._c.shutter_presets)) return this._c.shutter_presets.filter(plain).map((x) => ({ name: x.name ?? `${x.position}%`, icon: x.icon, p: num(x.position) })).filter((x) => Number.isFinite(x.p));
+      if (!this._shutters().some((x) => num(this._s(x.entity).attributes.supported_features, 0) & 4)) return [];
+      return [{ name: say("open"), icon: "mdi:arrow-collapse-up", p: 100 }, { name: say("shade"), icon: "mdi:weather-sunny-off", p: Math.min(100, Math.max(0, num(this._c.shade_position, 30))) }, { name: say("close"), icon: "mdi:arrow-collapse-down", p: 0 }];
+    }
+    _act(act, el) {
+      if (act === "shade-list") { this._shadeOpen = !this._shadeOpen; return this._redraw(); }
+      if (act === "temp") {
+        const id = this._c.climate, s = this._s(id); if (!s) return;
+        const a = s.attributes, step = num(a.target_temp_step, this._h.config.unit_system.temperature === "°F" ? 1 : 0.5), d = num(el.dataset.d) * step;
+        const lim = (v) => Math.min(num(a.max_temp, 99), Math.max(num(a.min_temp, -99), v));
+        if (a.temperature != null) return this._call("climate.set_temperature", { entity_id: id, temperature: lim(num(a.temperature) + d) });
+        if (a.target_temp_low != null) return this._call("climate.set_temperature", { entity_id: id, target_temp_low: lim(num(a.target_temp_low) + d), target_temp_high: lim(num(a.target_temp_high) + d) });
+        return;
+      }
+      if (act !== "shade") return;
+      // all the shutters at once; one held up by an open door stays where it is on the way down
+      const op = el.dataset.op, lock = this._locks(), all = this._shutters().map((x) => x.entity), pos = (id) => num(this._s(id).attributes.current_position, NaN);
+      if (op === "open" || op === "stop") return this._call(`cover.${op}_cover`, { entity_id: all });
+      if (op === "close") { const l = all.filter((id) => !lock.has(id)); return l.length && this._call("cover.close_cover", { entity_id: l }); }
+      const p = num(el.dataset.p), ok = all.filter((id) => !(lock.has(id) && !(pos(id) <= p))).filter((id) => num(this._s(id).attributes.supported_features, 0) & 4 || p >= 100 || p <= 0);
+      if (!ok.length) return;
+      if (p >= 100 && !ok.some((id) => num(this._s(id).attributes.supported_features, 0) & 4)) return this._call("cover.open_cover", { entity_id: ok });
+      if (p <= 0 && !ok.some((id) => num(this._s(id).attributes.supported_features, 0) & 4)) return this._call("cover.close_cover", { entity_id: ok });
+      return this._call("cover.set_cover_position", { entity_id: ok, position: p });
+    }
+    _climateLine(wins) {
+      const id = this._c.climate, s = this._s(id); if (!s) return "";
+      const a = s.attributes, off = ["off", "unavailable", "unknown"].includes(s.state), t = (v) => `${fmt(num(v), Number.isInteger(num(v)) ? 0 : 1)}°`;
+      const act = a.hvac_action, heat = act ? act === "heating" : ["heat", "heat_cool", "auto"].includes(s.state), cool = act ? act === "cooling" : s.state === "cool";
+      let how = this._state(s); if (act && !off) try { how = this._h.formatEntityAttributeValue(s, "hvac_action") || how; } catch { how = act; }
+      const target = a.temperature != null ? t(a.temperature) : a.target_temp_low != null ? `${t(a.target_temp_low)}–${t(a.target_temp_high)}` : "";
+      const now = a.current_temperature != null ? t(a.current_temperature) : "";
+      const waste = wins.length && !off && (heat || cool) ? say(heat ? "window.heating" : "window.cooling") : "";
+      const line = waste || [now && target && !off ? `${now} → ${target}` : now || target, how].filter(Boolean).join(" · ");
+      const can = !off && target;
+      return `<div class="crow in${!off ? " on" : ""}" role="group" aria-label="${esc(this._name(id))}">
+        <button class="bubble" data-act="more" data-e="${esc(id)}" aria-label="${esc(this._name(id))}">${this._icon(id)}</button>
+        <button class="tx" data-act="more" data-e="${esc(id)}"><b>${esc(this._c.climate_name || say("climate.line"))}</b><small class="${waste ? "warn" : "muted"}">${esc(line)}</small></button>
+        <div class="cbs"><button class="mvb" data-act="temp" data-d="-1" aria-label="${say("lower")}" title="${say("lower")}"${can ? "" : " disabled"}><ha-icon icon="mdi:minus"></ha-icon></button>
+          <button class="mvb" data-act="temp" data-d="1" aria-label="${say("raise")}" title="${say("raise")}"${can ? "" : " disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
+    }
+    _shadeLines(wins) {
+      const list = this._shutters(), lock = this._locks();
+      const winNote = wins.length ? (wins.length === 1 ? say("window.open", { name: this._name(wins[0].entity, wins[0].name) }) : say("windows.open", { n: wins.length })) : "";
+      if (!list.length) return (this._c.windows || []).length && !this._c.climate ? `<div class="crow in" role="group" aria-label="${say("windows")}"><span class="bubble"><ha-icon icon="mdi:window-closed-variant"></ha-icon></span>
+        <span class="tx"><b>${say("windows")}</b><small class="${winNote ? "warn" : "muted"}">${esc(winNote || say("windows.closed"))}</small></span></div>` : "";
+      const st = list.map((x) => this._s(x.entity)), ps = st.map((x) => x.attributes.current_position).filter((v) => v != null).map(num);
+      const f = st.reduce((m, x) => m | (num(x.attributes.supported_features, 0) || 11), 0), anyOpen = st.some((x) => x.state !== "closed");
+      const top = st.every((x) => x.state === "opening" || (x.attributes.current_position != null ? num(x.attributes.current_position) >= 100 : x.state === "open"));
+      const down = st.filter((x) => !lock.has(x.entity_id)), bottom = !down.length || down.every((x) => x.state === "closing" || (x.attributes.current_position != null ? num(x.attributes.current_position) <= 0 : x.state === "closed"));
+      const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
+      const sub = avg != null ? say("shutters.pos", { n: list.length, pos: fmt(avg, 0) }) : say("shutters.open", { n: st.filter((x) => x.state !== "closed").length, all: list.length });
+      const held = [...lock.keys()].find((c) => list.some((x) => x.entity === c)), note = held ? say("window.stays", { name: lock.get(held) }) : winNote;
+      const b = (op, icon, word, off, why) => `<button class="mvb" data-act="shade" data-op="${op}" aria-label="${esc(why || word)}" title="${esc(why || word)}"${off ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const pre = this._presets(), cur = (p) => st.every((x) => x.attributes.current_position != null && num(x.attributes.current_position) === p);
+      return `<div class="crow in${anyOpen ? " on" : ""}" role="group" aria-label="${say("shutters")}">
+        <button class="bubble" data-act="shade-list" aria-expanded="${!!this._shadeOpen}" aria-label="${say("shutters")}"><ha-icon icon="mdi:window-shutter${anyOpen ? "-open" : ""}"></ha-icon></button>
+        <button class="tx" data-act="shade-list" aria-expanded="${!!this._shadeOpen}"><b>${say("shutters")}<ha-icon class="chev${this._shadeOpen ? " up" : ""}" icon="mdi:chevron-down"></ha-icon></b>
+          <small class="${note ? "warn" : "muted"}">${esc(note ? `${sub} · ${note}` : sub)}</small></button>
+        <div class="cbs">${b("open", "mdi:arrow-up", say("open"), top)}${f & 8 ? b("stop", "mdi:stop", say("stop")) : ""}${b("close", "mdi:arrow-down", say("close"), bottom, held && bottom && down.length < list.length ? say("door.waits", { name: lock.get(held) }) : "")}</div></div>
+        ${pre.length ? `<div class="pre">${pre.map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>` : ""}
+        ${this._shadeOpen ? `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` : ""}`;
+    }
     _html() {
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
       const on = list.filter((x) => this._isOn(this._s(x.entity))).length;
       const t = this._s(this._c.temperature), hu = this._s(this._c.humidity);
       const sub = [t ? `${fmt(num(t.state), 1)}°` : "", hu ? `${fmt(num(hu.state), 0)}%` : ""].filter(Boolean).join(" · ");
       const head = this._c.navigation_path ? `data-act="nav" data-path="${esc(this._c.navigation_path)}"` : this._c.temperature ? `data-act="more" data-e="${esc(this._c.temperature)}"` : "";
-      const rows = list.filter(isRow).map((x) => moveRow(this, x, this._c.name)).join("");
+      const lock = this._locks(), wins = this._wins(), rows = list.filter(isRow).map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("");
+      const cl = this._climateLine(wins), sh = this._shadeLines(wins);
+      const block = cl || sh ? `<div class="shade">${cl}${cl && sh ? '<hr>' : ""}${sh}</div>` : "";
       const tiles = list.filter((x) => !isRow(x)).map((x) => { const s = this._s(x.entity); return `
         <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
@@ -2397,10 +2499,23 @@
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
           <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
           <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
-        ${tiles ? `<div class="grid">${tiles}</div>` : ""}${rows ? `<div class="crows">${rows}</div>` : ""}</div>`;
+        ${tiles ? `<div class="grid">${tiles}</div>` : ""}${rows ? `<div class="crows">${rows}</div>` : ""}${block}</div>`;
     }
   }
   RoomCard.css = `${MOVE_CSS}
+    ha-card { container:card / inline-size; }
+    /* climate and shade: a thermostat line and a shutters line in one panel */
+    .shade { display:flex; flex-direction:column; padding:4px; border-radius:calc(26px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); }
+    .shade .crow.in { background:none; box-shadow:none; }
+    .shade hr { border:0; height:var(--halcyon-line-width, 1px); margin:0 14px; background:var(--halcyon-line, rgba(127,127,127,.2)); }
+    .shade .tx b { display:flex; align-items:center; gap:2px; } .chev { --mdc-icon-size:18px; opacity:.6; transition:transform .2s; } .chev.up { transform:rotate(180deg); }
+    .pre { display:flex; flex-wrap:wrap; gap:6px; padding:0 10px 10px 66px; }
+    .pre button { display:flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; font-size:13.5px; --mdc-icon-size:16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1));
+      background:var(--halcyon-surface, rgba(127,127,127,.14)); color:var(--halcyon-text-2, var(--primary-text-color)); }
+    .pre button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .crows.each { padding:0 6px 6px; }
+    @container card (max-width:380px) { .pre { padding-left:10px; } }
+    @media (prefers-reduced-motion: reduce) { .chev { transition:none; } }
     .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
     .wrap.lit { background:radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--halcyon-on, var(--state-active-color, #ffc107)) 16%, transparent), transparent 60%); }
     .head { display:flex; align-items:center; gap:12px; width:100%; }

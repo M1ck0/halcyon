@@ -686,10 +686,39 @@ test("Adaptive card: a valve's head buttons open and close the valve", () => {
   b.click(); called([b.dataset.svc, on("valve.garden")]);
 });
 
+// ---------- The Room card's climate and shade block: a thermostat line, a shutters line for all of them, windows as warnings
+const SHADE = { name: "Desk", climate: "climate.living_room", shutters: ["cover.blinds", "cover.blinds_2"], windows: [{ entity: "binary_sensor.window", name: "Door", cover: "cover.blinds_2" }] };
+test("Room card: the shutters line moves all of them at once", () => {
+  const el = card("room", SHADE);
+  tap(el, '[data-act=shade][data-op=open]'); called(["cover.open_cover", on(["cover.blinds", "cover.blinds_2"])]);
+});
+test("Room card: − on the climate line lowers the target by one step", () => {
+  const el = card("room", SHADE), t = ha.hass.states["climate.living_room"].attributes.temperature;
+  tap(el, '[data-act=temp][data-d="-1"]');
+  const got = ha.hass.calls[0]; if (got?.service !== "climate.set_temperature" || !(got.data.temperature < t)) fail(`called ${show(ha.hass.calls)}`);
+});
+test("Room card: an open door holds its shutter up, and the climate line warns while it heats", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on", "climate.living_room": "heat" });
+  await wait(20);
+  tap(el, '[data-act=shade][data-op=close]'); called(["cover.close_cover", on(["cover.blinds"])]);
+  if (!el.shadowRoot.querySelector(".shade small.warn")) fail("no warning for the open door");
+});
+test("Room card: a tap on Shutters lists each one, with down waiting for the open door", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on" });
+  tap(el, '.tx[data-act=shade-list]'); await wait(20);
+  const rows = el.shadowRoot.querySelectorAll(".crows.each .crow"); if (rows.length !== 2) fail(`${rows.length} rows`);
+  if (!find(el, '.crows.each [data-e="cover.blinds_2"][data-svc="cover.close_cover"]').disabled) fail("down isn't waiting for the open door");
+});
+test("Room card: Shade moves the shutters to its position", () => {
+  const el = card("room", { ...SHADE, shade_position: 40, windows: [] });
+  const b = [...el.shadowRoot.querySelectorAll(".pre button")].find((x) => x.dataset.p === "40") || fail("no Shade button at 40%");
+  b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
-  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }],
+  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],
