@@ -652,7 +652,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Ring | `idle_text` | The line under the number while it isn't running |
 | Ring | `gradient` | `false` draws the line in one colour instead of two |
 | Ring | `precision` | With a number: decimals |
-| Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only) and `source` (the link's name) |
+| Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only), `source` (the link's name) and `color` (the stage's colour on the bar, and for its icon and "Now" line, such as `cyan` or `#ff8800`; empty: the piece's colour) |
 | Stages | `note` | A line under the bar, such as where the facts come from |
 | Stages | `view` | `now` shows only the stage it is in and when the next one starts |
 | Days | `entity` | What was on: a switch, a helper, a binary sensor. Or a number: a sensor, a number helper, a counter |
