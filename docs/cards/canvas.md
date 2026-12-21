@@ -652,6 +652,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Ring | `idle_text` | The line under the number while it isn't running |
 | Ring | `gradient` | `false` draws the line in one colour instead of two |
 | Ring | `precision` | With a number: decimals |
+| Ring | `stage_colors` | `true` colours the ring with the `color` of the stage it is in, taken from the card's Stages piece. Or a list of `{ from, color }` of its own. It stays the `color_done` colour once it reaches the goal |
 | Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only), `source` (the link's name) and `color` (the stage's colour on the bar, and for its icon and "Now" line, such as `cyan` or `#ff8800`; empty: the piece's colour) |
 | Stages | `note` | A line under the bar, such as where the facts come from |
 | Stages | `view` | `now` shows only the stage it is in and when the next one starts |
@@ -662,6 +663,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Days | `under_goal` | For a number: `true` counts a day at or under the goal, as for calories |
 | Days | `unit`, `precision` | For a number: your own unit, and decimals |
 | Days | `stats` | `false` hides the streak, average and longest (highest, for a number) |
+| Days | `stage_colors` | `true` colours each bar with the `color` of the stage its hours reached, from the card's Stages piece. Or a list of `{ from, color }` of its own |
 | Field | `entity` | An `input_number`, `input_text`, `number` or `text` |
 | Field | `placeholder` | A hint in the empty box. A template works |
 | Field | `label`, `unit` | `false` hides the name above the box, or a number's unit |

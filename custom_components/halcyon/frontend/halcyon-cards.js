@@ -8681,9 +8681,17 @@
     }
     _timed() { return (this._c?.pieces || []).map((p, i) => [p, i]).filter(([p]) => (p?.type === "ring" || p?.type === "stages") && p.since != null); }
     // what changes the drawing of a timed piece, as opposed to its numbers: running or not, the goal reached, the stage
+    // stage_colors on a ring: the colour of the stage it is in. true takes the stages of the card's first Stages piece that
+    // has colours; a list of stages ({ from, color }) takes those
+    _ringStage(p) {
+      if (!p.stage_colors) return null;
+      const list = Array.isArray(p.stage_colors) ? cvStages({ stages: p.stage_colors }) : cvStages((this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {});
+      if (!list.length) return null; const g = this._prog(p); if (g.idle) return null;
+      let k = 0; list.forEach((x, n) => { if (g.v >= num(x.from)) k = n; }); return { k, color: list[k].color };
+    }
     _coarse() {
       return this._ck = this._timed().map(([p, i]) => { const g = this._prog(p);
-        return g.idle ? "i" : p.type === "ring" ? (g.v >= g.goal ? "d" : "r") : cvStages(p).reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0) + "/" + (this._spick?.[i] ?? ""); }).join();
+        return g.idle ? "i" : p.type === "ring" ? (g.v >= g.goal ? "d" : "r") + (this._ringStage(p)?.k ?? "") : cvStages(p).reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0) + "/" + (this._spick?.[i] ?? ""); }).join();
     }
     // the numbers of the timed pieces, without drawing the card again
     _live() {
@@ -8717,11 +8725,11 @@
       return b == null ? (g.v >= a ? 100 : 0) : Math.round(Math.min(1, Math.max(0, (g.v - a) / (b - a))) * 1000) / 10; }
     _ring(p, i, name) {
       const n = this._ringNow(p); if (n.done && p.name_done) name = esc(this._text(p.name_done)); else if (n.idle && p.name_idle) name = esc(this._text(p.name_idle));
-      const goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
+      const sc = this._ringStage(p), goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
       const marks = (Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m : { at: m })).filter((m) => num(m.at) > 0 && num(m.at) / goal < 0.97).map((m) => {
         const a = (num(m.at) / goal) * 2 * Math.PI, past = !n.idle && this._prog(p).v >= num(m.at);
         return `<span class="mk${past ? " in" : ""}" style="left:${(50 + Math.sin(a) * 42).toFixed(2)}%; top:${(50 - Math.cos(a) * 42).toFixed(2)}%"${m.name ? ` title="${esc(m.name)}"` : ""}>${m.icon ? `<ha-icon icon="${esc(m.icon)}"></ha-icon>` : ""}</span>`; }).join("");
-      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}${p.gradient === false ? " solid" : ""}" style="--done:${esc(done)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
+      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}${p.gradient === false ? " solid" : ""}" style="--done:${esc(done)}${sc && !n.done ? `; --on:${esc(cvColor(sc.color))}${cvInk(sc.color) ? `; --halcyon-on-ink:${esc(cvInk(sc.color))}` : ""}` : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
         <defs><linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop class="g1" offset="0"/><stop class="g2" offset="1"/></linearGradient></defs>
         <circle class="ar" style="stroke:url(#rg${i})" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/></svg>${marks}
         <div class="rc">${name ? `<span class="rl">${name}</span>` : ""}<b class="rv" role="timer" data-v="${esc(n.main + n.small)}">${esc(n.main)}${n.small ? `<small>${esc(n.small)}</small>` : ""}</b><span class="rs">${esc(n.sub)}</span></div></div>`;
@@ -8748,8 +8756,10 @@
       const done = bars.filter((b) => b.h > 0 && !b.live);
       let streak = 0; for (let k = bars.length - 1; k >= 0; k--) { if (bars[k].hit) streak++; else if (k === bars.length - 1) continue; else break; }
       const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`;
+      // stage_colors: a bar takes the colour of the stage its hours reached, from the card's first Stages piece with colours
+      const sl = p.stage_colors ? cvStages(Array.isArray(p.stage_colors) ? { stages: p.stage_colors } : (this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {}) : [], bc = (h) => { let c = ""; if (h > 0) sl.forEach((x) => { if (h >= num(x.from) && x.color) c = cvColor(x.color); }); return c; };
       return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.h ? cvDur(b.h * 36e5) : say("canvas.days_nothing");
-        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
+        return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}${bc(b.h) ? " bc" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%${bc(b.h) ? `; --bc:${esc(bc(b.h))}` : ""}"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
         ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? hrs(done.reduce((a, b) => a + b.h, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done.map((b) => b.h))) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
     }
     // days of a number: each day's last, highest or lowest value, such as the calories eaten or a weight. Today's bar is its
@@ -8919,7 +8929,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars", "days"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -9236,6 +9246,7 @@
     .cv { position:relative; isolation:isolate; } .cbg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .cbg img { width:100%; height:100%; display:block; }
     /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
     .pc.onpic:is(.k-name, .k-text, .k-reading, .k-clock):not(.tile) { padding-inline:12px; }
+    .pc[style*="background:color-mix"]:is(.k-name, .k-text, .k-reading, .k-clock, .k-icon) { padding-inline:calc(12px * var(--halcyon-pad, 1)); }
     .cv.hasbg .pc:not(.k-part, .k-card), .pc.onpic:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .46); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
     /* where the picture fades into a light card, white text needs a darker edge to stay readable */
     .cv.hasbg.faint .pc:not(.k-part, .k-card) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
@@ -9406,6 +9417,8 @@
     .db { position:relative; width:100%; max-width:34px; min-height:0; border-radius:calc(10px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 9%, transparent); overflow:hidden; }
     .db i { position:absolute; inset:auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
     .db i.hit { background:var(--halcyon-accent, var(--primary-color)); }
+    .db i.bc { background:color-mix(in srgb, var(--bc) 55%, var(--halcyon-surface-2, rgba(127,127,127,.2))); } .db i.bc.hit { background:var(--bc); }
+    .db i.bc.live { background:repeating-linear-gradient(135deg, var(--bc) 0 5px, color-mix(in srgb, var(--bc) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
     .db i.live { background:repeating-linear-gradient(135deg, var(--halcyon-accent, var(--primary-color)) 0 5px, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
     .gl .db::after { content:""; position:absolute; inset:auto 0 var(--gl); height:2px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 45%, transparent); }
     .dst { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:10px; flex:none; } .dst div { display:grid; gap:2px; min-width:0; }

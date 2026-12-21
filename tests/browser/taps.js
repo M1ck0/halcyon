@@ -1079,6 +1079,31 @@ test("Canvas card: each stage can have its own colour on the bar and for the sta
   if (!col(".sm").includes("--halcyon-green")) fail("the stage shown isn't green");
   tap(el, '[data-s="2"]'); if (!col(".sm").includes("--halcyon-red")) fail("a tapped stage doesn't show its colour");
 });
+test("Canvas card: a ring takes the colour of the stage it is in", () => {
+  const stages = [{ from: 0, name: "Cold", color: "blue" }, { from: 20, name: "Nice", color: "green" }, { from: 25, name: "Hot", color: "red" }];
+  const el = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: true }, { type: "stages", entity: "sensor.temperature", stages }]);
+  if (!(find(el, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-green)")) fail("the ring isn't green");
+  const own = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: [{ from: 0, color: "teal" }, { from: 25, color: "red" }] }]);
+  if (!(find(own, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-teal)")) fail("the ring isn't teal");
+  if ((find(canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10 }]), ".rg").getAttribute("style") || "").includes("--on:")) fail("a ring without it takes a colour");
+});
+test("Canvas card: days take the colour of the stage each fast reached", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => d0.getTime() - n * 864e5 + h * 36e5, hist = [];
+  for (const [n, len] of [[2, 6], [1, 15]]) hist.push({ s: "on", lu: day(n + 1, 20) / 1000 }, { s: "off", lu: (day(n + 1, 20) + len * 36e5) / 1000 });
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_boolean.guests": hist } : {});
+  hass.states["input_boolean.guests"] = { ...hass.states["input_boolean.guests"], state: "off" };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_boolean.guests", stage_colors: [{ from: 0, color: "blue" }, { from: 12, color: "green" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const bars = [...el.shadowRoot.querySelectorAll(".db i.bc")].map((x) => x.getAttribute("style") || "");
+  if (bars.length !== 2 || !bars[0].includes("--halcyon-blue") || !bars[1].includes("--halcyon-green")) fail(`the bars are ${show(bars)}`);
+});
+test("Canvas card: a piece with a colour behind it keeps its padding", () => {
+  const el = canvas([{ type: "reading", entity: "sensor.temperature", background: "blue" }, { type: "reading", entity: "sensor.temperature", background: "blue", padding: 3 }]);
+  const css = [...el.shadowRoot.querySelectorAll(".pc")].map((x) => getComputedStyle(x).paddingLeft);
+  if (css[0] === "0px") fail("it has no padding"); if (css[1] !== "3px") fail(`its own padding is ${css[1]}, not 3px`);
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
