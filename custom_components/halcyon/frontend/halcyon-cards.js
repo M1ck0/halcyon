@@ -533,6 +533,7 @@
     "canvas.choice_none": "Nothing to choose from",
     "canvas.choice_pick": "Choose…",
     "canvas.no_forecast": "No forecast yet",
+    "canvas.bars_none": "Pick the readings to compare",
     "canvas.rain_chance": "{n}% chance of rain",
     // The pop-up, and the one for updates
     "popup.all_settings": "All settings",
@@ -8407,7 +8408,7 @@
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
       let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3 })[p?.type] || 1;
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
       at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
       out.push(at); taken.push(at);
@@ -8460,7 +8461,7 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { weather: "more-info", button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
+  const CV_TAP = { bars: "none", weather: "more-info", button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
   // ----- Home map pieces. A room is a shape that colours with its lights, its temperature or a state, and shows motion; given
   // an area it finds its own lights, motion sensors and temperature. A spot is one device on the map, and a line joins
   // pieces or draws a wall, and can follow a state too (a network link that is down)
@@ -8527,6 +8528,16 @@
   const CV_CHOICE_OF = { select: "options", input_select: "options", climate: "hvac_modes", fan: "preset_modes", humidifier: "available_modes", water_heater: "operation_list" };
   const cvChoiceList = (p, s) => { const d = String(p?.entity || "").split(".")[0], a = CV_CHOICE[p?.attribute] && p.attribute !== "options" ? p.attribute : CV_CHOICE_OF[d];
     return a && (a !== "options" || d === "select" || d === "input_select") && Array.isArray(s?.attributes?.[a]) ? a : null; };
+  // Several lines in one graph, and bars: each line or bar as { entity, name, color }, from entities (IDs or objects),
+  // or the piece's one entity. Lines without a colour of their own take these in turn
+  const CV_LINES = ["accent", "orange", "green", "purple", "cyan", "red", "yellow", "teal", "blue"];
+  const cvSeries = (p) => { const list = Array.isArray(p?.entities) && p.entities.length ? p.entities : p?.entity ? [p.entity] : [];
+    return list.map((x) => (typeof x === "string" ? { entity: x } : isObj(x) ? x : null)).filter((x) => x && typeof x.entity === "string" && /^[a-z_]+\.\w+$/.test(x.entity)); };
+  // bars from long-term statistics: how long each period is, how many of them by default, and the start of the one now
+  const CV_PERIOD = { hour: [36e5, 24], day: [864e5, 7], week: [7 * 864e5, 8], month: [30 * 864e5, 12] };
+  const cvPeriodStart = (period, t = Date.now()) => { const d = new Date(t); d.setMinutes(0, 0, 0); if (period === "hour") return d;
+    d.setHours(0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
+  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setHours(x.getHours() - n); return x; };
   // a field writes to these, with their own set_value
   const CV_FIELD = ["input_number", "number", "input_text", "text"];
   // a list's rows: "text | value" in a line of text, or an object with a name and a value
@@ -8579,17 +8590,22 @@
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
+      ...((p?.type === "graph" || p?.type === "bars") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
-      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
       super.hass = h;
       // graphs load their history every five minutes; a clock looks again every 20 s
       const t = Date.now(), ids = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.entity).map((p) => `${p.entity}|${num(p.hours, 24)}`))];
       if (ids.join() !== this._gk || !this._gat || t - this._gat > 300000) { this._gk = ids.join(); this._gat = t; for (const k of ids) this._load(k); }
+      // graphs with several lines load each line's history with its times; bars load long-term statistics
+      const sk = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.style !== "bars" && Array.isArray(p.entities) && p.entities.length).flatMap((p) => cvSeries(p).map((x) => `${x.entity}|${num(p.hours, 24)}`)))];
+      const bk = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.style === "bars").map((p) => this._statKey(p)).filter(Boolean))];
+      if ([...sk, ...bk].join() !== this._sk || !this._sat || t - this._sat > 300000) { this._sk = [...sk, ...bk].join(); this._sat = t; for (const k of sk) this._loadT(k); for (const k of bk) this._loadStats(k); }
       // days load their history again when their entity changes, and every five minutes
       const dp = (this._c?.pieces || []).filter((p) => p?.type === "days" && p.entity), dk = dp.map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
       // (a number's today is its state now, so it needs no new history each time it changes)
@@ -8609,6 +8625,25 @@
         const r = await this._h.callWS({ type: "history/history_during_period", start_time: start, entity_ids: [id], minimal_response: true, no_attributes: true });
         (this._pts ||= {})[k] = (r[id] || []).map((x) => num(x.s)).filter(Number.isFinite);
       } catch { (this._pts ||= {})[k] = []; }
+      this._paint();
+    }
+    // a line's history with its times, as [time, value]
+    async _loadT(k) {
+      const [id, hours] = k.split("|"); if (!this._h?.callWS) return;
+      try {
+        const r = await this._h.callWS({ type: "history/history_during_period", start_time: new Date(Date.now() - hours * 3600e3).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true });
+        (this._ser ||= {})[k] = (r[id] || []).map((x) => [(x.lu ?? x.lc) * 1000, num(x.s)]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+      } catch { (this._ser ||= {})[k] = []; }
+      this._paint();
+    }
+    // bars: what to ask the recorder for: the entities, the period and how many periods
+    _statKey(p) { const ids = cvSeries(p).map((x) => x.entity); if (!ids.length) return ""; const per = CV_PERIOD[p.period] ? p.period : "day";
+      return `${ids.join(",")}|${per}|${Math.min(60, Math.max(2, Math.round(num(p.count, CV_PERIOD[per][1]))))}`; }
+    async _loadStats(k) {
+      const [ids, period, n] = k.split("|"); if (!this._h?.callWS) return;
+      const start = cvPeriodBack(cvPeriodStart(period), period, +n - 1);
+      try { (this._stats ||= {})[k] = await this._h.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: ids.split(","), period, types: ["change", "mean", "max", "min", "sum", "state"] }) || {}; }
+      catch { (this._stats ||= {})[k] = {}; }
       this._paint();
     }
     disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null;
@@ -8883,7 +8918,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -8894,7 +8929,7 @@
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice"].includes(t);
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
@@ -8921,6 +8956,8 @@
         body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}>
           <span class="sn">${name}</span><span class="sv">${esc(fmt(v, step % 1 ? 1 : 0))}${esc(unit)}</span></label>`;
       }
+      else if (t === "graph" && (p.style === "bars" || (Array.isArray(p.entities) && p.entities.length))) body = p.style === "bars" ? this._graphBars(p, name) : this._graphLines(p, name);
+      else if (t === "bars") body = this._bars(p);
       else if (t === "graph") {
         const pts = [...(this._pts?.[`${p.entity}|${num(p.hours, 24)}`] || []), num(s?.state)].filter(Number.isFinite);
         let path = "";
@@ -8952,6 +8989,52 @@
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+    }
+    // a line's or bar's colour, and its name
+    _serColor(x, n, p) { return cvColor(x.color) || (n === 0 && p.color ? cvColor(p.color) : cvColor(CV_LINES[n % CV_LINES.length])); }
+    _serName(x) { return x.name != null ? this._text(String(x.name)) : this._name(x.entity); }
+    // the names, with a dot of each line's colour and its value now
+    _legend(p, list, vals) { return p.label === false ? "" : `<span class="gl gk">${list.map((x, n) => `<span class="gki"><i style="background:${esc(this._serColor(x, n, p))}"></i><span class="muted">${esc(this._serName(x))}</span><b>${esc(vals[n])}</b></span>`).join("")}</span>`; }
+    // several lines in one graph, each over the same hours, on one scale
+    _graphLines(p, name) {
+      const list = cvSeries(p), hours = num(p.hours, 24), t1 = Date.now(), t0 = t1 - hours * 36e5;
+      const lines = list.map((x) => { const s = this._s(x.entity), now = num(s?.state), pts = [...(this._ser?.[`${x.entity}|${hours}`] || []), ...(Number.isFinite(now) ? [[t1, now]] : [])];
+        return { x, s, pts: pts.map(([t, v]) => [Math.max(t0, t), v]) }; });
+      const all = lines.flatMap((l) => l.pts.map(([, v]) => v)), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo;
+      const vals = lines.map((l) => { if (!l.s) return "–"; const r = this._value(l.s, p); return `${r.v}${r.u || ""}`; });
+      const paths = lines.map((l, n) => l.pts.length > 1 ? `<path class="ln" style="stroke:${esc(this._serColor(l.x, n, p))}" d="${l.pts.map(([t, v], j) => `${j ? "L" : "M"}${(((t - t0) / (t1 - t0)) * 100).toFixed(2)} ${(sp ? 36 - ((v - lo) / sp) * 30 - 3 : 20).toFixed(2)}`).join(" ")}" vector-effect="non-scaling-stroke"/>` : "").join("");
+      return `<div class="gr nofill lw-${esc(p.line || "m")}">${this._legend(p, list, vals)}${paths ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>` : `<span class="muted gw">${say("canvas.no_history")}</span>`}</div>`;
+    }
+    // bars of a reading per hour, day, week or month from long-term statistics: the change in a total (sum), or the average or
+    // highest. Several entities stand side by side in each period
+    _graphBars(p, name) {
+      const list = cvSeries(p), k = this._statKey(p), data = this._stats?.[k], per = CV_PERIOD[p.period] ? p.period : "day";
+      const n = Math.min(60, Math.max(2, Math.round(num(p.count, CV_PERIOD[per][1])))), lang = this._h?.locale?.language || undefined;
+      const starts = []; for (let j = n - 1; j >= 0; j--) starts.push(cvPeriodBack(cvPeriodStart(per), per, j).getTime());
+      const pick = (x, row) => { const sc = this._s(x.entity)?.attributes?.state_class, stat = ["sum", "mean", "max"].includes(p.stat) ? p.stat : /^total/.test(sc || "") ? "sum" : "mean";
+        const v = stat === "sum" ? (row.change ?? null) : row[stat]; return v == null ? null : num(v); };
+      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return Math.abs(s0 - t0) < 36e5 * 2 || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
+      const vals = cols.flat().filter((v) => v != null), span = Math.max(0, ...vals) || 1;
+      const unit = (x) => String(this._s(x.entity)?.attributes?.unit_of_measurement || ""), say1 = (v, x) => (v == null ? "–" : `${fmt(v, num(p.precision, Math.abs(v) < 10 && v % 1 ? 1 : 0))}${unit(x) ? ` ${unit(x)}` : ""}`);
+      const label = (t) => per === "hour" ? new Date(t).toLocaleTimeString(lang, { hour: "numeric" }) : per === "month" ? new Date(t).toLocaleDateString(lang, { month: "short" })
+        : per === "week" ? new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }) : new Date(t).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" });
+      const legend = this._legend(p, list, list.map((x, j) => say1(cols.at(-1)[j], x)));
+      if (!data) return `<div class="gr">${legend}<span class="muted gw">${say("canvas.no_history")}</span></div>`;
+      return `<div class="gr">${legend}<div class="gb" style="--n:${n}">${cols.map((c, j) => `<div class="gbc${j === n - 1 ? " now" : ""}" title="${esc(label(starts[j]))}"><div class="gbb">${c.map((v, m) =>
+        `<i role="img" aria-label="${esc(`${this._serName(list[m])}, ${label(starts[j])}: ${say1(v, list[m])}`)}" style="background:${esc(this._serColor(list[m], m, p))}; height:${v == null || v <= 0 ? 0 : ((v / span) * 100).toFixed(1)}%"></i>`).join("")}</div>${p.labels === false ? "" : `<small>${esc(label(starts[j]))}</small>`}</div>`).join("")}</div></div>`;
+    }
+    // several readings as bars across, with their name and value, sorted, against the largest or a maximum. One reading is a
+    // meter (a CPU at 45%)
+    _bars(p) {
+      const list = cvSeries(p); if (!list.length) return `<span class="muted gw">${say("canvas.bars_none")}</span>`;
+      let rows = list.map((x, n) => { const s = this._s(x.entity), v = num(s?.state), r = s ? this._value(s, p) : { v: "–", u: "" }; return { x, n, s, v: Number.isFinite(v) ? v : null, txt: `${r.v}${r.u || ""}` }; });
+      if (p.sort === "desc" || p.sort === "asc") rows = rows.sort((a, b) => (a.v == null) - (b.v == null) || (p.sort === "asc" ? a.v - b.v : b.v - a.v));
+      const most = Math.round(num(p.count, 0)); if (most > 0) rows = rows.slice(0, most);
+      const u = String(rows[0]?.s?.attributes?.unit_of_measurement || "");
+      const max = Number.isFinite(this._n(p.max)) && this._n(p.max) > 0 ? this._n(p.max) : u === "%" ? 100 : rows.length === 1 && Number.isFinite(num(rows[0].s?.attributes?.max)) ? num(rows[0].s.attributes.max) : Math.max(0, ...rows.map((r) => r.v ?? 0));
+      const one = rows.length === 1;
+      return `<ul class="bz${one ? " one" : ""}" style="--n:${rows.length}">${rows.map((r) => { const pc = max > 0 && r.v != null ? Math.min(100, Math.max(0, (r.v / max) * 100)) : 0;
+        return `<li data-e="${esc(r.x.entity)}">${p.label === false ? "" : `<span class="bzn">${r.x.icon ? `<ha-icon icon="${esc(r.x.icon)}"></ha-icon>` : ""}${esc(this._serName(r.x))}</span>`}<b class="bzv">${esc(r.txt)}</b><span class="bzb" role="meter" aria-label="${esc(this._serName(r.x))}" aria-valuenow="${r.v ?? 0}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${pc.toFixed(1)}%${r.x.color ? `; background:${esc(cvColor(r.x.color))}` : ""}"></i></span></li>`; }).join("")}</ul>`;
     }
     // weather: the sky's icon, the temperature now and the sky in words (with today's high and low), or a strip of the
     // next hours or days from Home Assistant's forecast, with the same icons as the Weather card
@@ -9052,7 +9135,7 @@
         if (!pop) { if (p.type === "room" && p.entity) this._hassAction({ action: "more-info", entity: p.entity }); return; }
         this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(pop, cvPopTitle(pop === p.popup ? p : { ...p, name: pop.title }, this._h)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
-      this._hassAction({ ...a, entity: a.entity || p.entity || p.since });
+      this._hassAction({ ...a, entity: a.entity || p.entity || p.since || cvSeries(p)[0]?.entity });
     }
     constructor() {
       super();
@@ -9200,6 +9283,23 @@
     .chd { position:relative; flex:1; min-height:0; display:flex; } .chd ha-icon { position:absolute; right:12px; top:50%; translate:0 -50%; pointer-events:none; --mdc-icon-size:20px; opacity:.7; }
     .chd select { -webkit-appearance:none; appearance:none; width:100%; height:100%; max-height:52px; margin:auto 0; padding:0 40px 0 14px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); font:inherit; color:inherit; cursor:pointer;
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:var(--fs, calc(min(15px, 36cqh) * var(--k))); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
+    /* several lines: a legend with each line's colour and value; bars by period, side by side */
+    .gk { flex-wrap:wrap; justify-content:flex-start; gap:2px 14px; } .gki { display:inline-flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
+    .gki i { width:8px; height:8px; border-radius:50%; flex:none; } .gki b { font-variant-numeric:tabular-nums; }
+    .gb { flex:1; min-height:0; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:max(2px, min(6px, 1.2cqw)); padding-top:6px; }
+    .gbc { display:flex; flex-direction:column; min-width:0; min-height:0; gap:3px; }
+    .gbb { flex:1; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:2px; }
+    .gbb i { flex:1; max-width:28px; min-height:0; border-radius:calc(4px * var(--halcyon-round, 1)) calc(4px * var(--halcyon-round, 1)) 1px 1px; background:var(--halcyon-accent, var(--primary-color)); opacity:.8; transition:height .3s; }
+    .gbc.now .gbb i { opacity:1; } .gbc small { font-size:calc(min(11px, 9cqh) * var(--k)); text-align:center; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; }
+    @container (max-height:90px) { .gbc small { display:none; } }
+    /* bars: a reading a row, its name and value over a bar */
+    .bz { list-style:none; margin:0; padding:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-evenly; gap:4px; min-width:0; overflow:auto; scrollbar-width:none; }
+    .bz li { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:2px 10px; min-width:0; }
+    .bzn { display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs, calc(min(14px, 9cqh * 4 / max(var(--n), 2)) * var(--k))); --mdc-icon-size:1.2em; }
+    .bzv { font-size:var(--fs, calc(min(14px, 9cqh * 4 / max(var(--n), 2)) * var(--k))); font-variant-numeric:tabular-nums; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; }
+    .bzb { grid-column:1 / -1; height:max(4px, min(10px, 5cqh * 4 / max(var(--n), 2))); border-radius:99px; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); overflow:hidden; }
+    .bzb i { display:block; height:100%; border-radius:inherit; background:var(--halcyon-on, var(--halcyon-accent, var(--primary-color))); transition:width .3s; }
+    .bz.one { justify-content:center; } .bz.one .bzn, .bz.one .bzv { font-size:var(--fs, calc(min(16px, 24cqh) * var(--k))); } .bz.one .bzb { height:max(6px, min(14px, 18cqh)); }
     /* weather: now, or a strip of hours or days */
     .wx { display:flex; align-items:center; justify-content:var(--al, flex-start); gap:min(14px, 6cqw); width:100%; height:100%; min-width:0; }
     .wxi { flex:none; --mdc-icon-size:calc(min(64cqh, 30cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
@@ -9340,7 +9440,7 @@
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList };
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,

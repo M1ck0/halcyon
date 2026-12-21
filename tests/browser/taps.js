@@ -1024,6 +1024,34 @@ test("Canvas card: weather shows the sky now with today's high and low, and a st
   const rain = [...el.shadowRoot.querySelectorAll(".p2 .wxr:not([aria-hidden])")].map((x) => x.textContent); if (!same(rain, ["40%", "80%"])) fail(`rain ${show(rain)}`);
   tap(el, ".p0"); await wait(20); if (!opened()) fail("a tap shows nothing more"); called();
 });
+test("Canvas card: a graph with several lines draws one for each, with their names and values", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), t = Date.now() / 1000;
+  hass.states["sensor.humidity"] = { entity_id: "sensor.humidity", state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Humidity" }, last_changed: "", last_updated: "" };
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { [q.entity_ids[0]]: [{ s: "18", lu: t - 7200 }, { s: "21", lu: t - 3600 }] } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entities: ["sensor.temperature", { entity: "sensor.humidity", name: "Damp", color: "blue" }], at: [0, 0, 12, 3] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (el.shadowRoot.querySelectorAll(".gr path.ln").length !== 2) fail("not two lines");
+  reads(el, ".gk", "Damp");
+});
+test("Canvas card: bars from statistics show the change of a total per day, and the bars piece sorts readings", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); let asked = null;
+  hass.states["sensor.humidity"] = { entity_id: "sensor.humidity", state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Humidity" }, last_changed: "", last_updated: "" };
+  hass.states["sensor.energy_today"] = { entity_id: "sensor.energy_today", state: "1200", attributes: { unit_of_measurement: "kWh", state_class: "total_increasing", friendly_name: "Energy" }, last_changed: "", last_updated: "" };
+  hass.callWS = async (q) => { if (q.type !== "recorder/statistics_during_period") return {}; asked = q;
+    return { "sensor.energy_today": [2, 1, 0].map((n) => ({ start: d0.getTime() - n * 864e5, end: d0.getTime() - (n - 1) * 864e5, change: 10 + n, mean: 500 })) }; };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entity: "sensor.energy_today", style: "bars", period: "day", count: 3, at: [0, 0, 12, 4] },
+    { type: "bars", entities: ["sensor.temperature", "sensor.humidity"], sort: "desc", at: [0, 4, 12, 3] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (asked?.period !== "day" || asked.statistic_ids[0] !== "sensor.energy_today") fail(`it asked for ${show(asked)}`);
+  const bars = [...el.shadowRoot.querySelectorAll(".gbb i")].map((x) => x.getAttribute("aria-label")); if (bars.length !== 3 || !/12 kWh/.test(bars[0]) || !/10 kWh/.test(bars[2])) fail(`bars ${show(bars)}`);
+  const rows = [...el.shadowRoot.querySelectorAll(".bz li")].map((x) => x.dataset.e), vals = [hass.states["sensor.temperature"].state, hass.states["sensor.humidity"].state].map(Number);
+  if (rows[0] !== (vals[0] >= vals[1] ? "sensor.temperature" : "sensor.humidity")) fail(`order ${show(rows)}`);
+  const one = canvas([{ type: "bars", entity: "sensor.temperature" }]); if (!find(one, ".bz.one .bzb i").style.width) fail("a single reading has no meter");
+});
 test("Canvas card: your own words for a state, and a chip", () => {
   reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
   const el = canvas([{ type: "reading", entity: "input_boolean.guests", states: { on: "Guests here", off: "No guests" }, background: "chip" }]);
