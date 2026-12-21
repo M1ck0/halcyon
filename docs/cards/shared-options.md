@@ -118,6 +118,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Network | 6 × 4; with `detail`, full × auto | 6 × 3 |
 | Page | full × auto | |
 | Canvas | 12 × auto | 3 wide |
+| Diagram | 12 × auto | 6 wide |
 
 To make two sections side by side end level, give the cards in each the same total of rows, as [Build the Home layout](../dashboards/home-layout.md#rebuild-the-layout-by-hand) does. A card with a `detail: true` page belongs in a view of its own with `type: panel`, or in a section on its own at full width.
 

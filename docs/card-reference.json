@@ -607,6 +607,74 @@
     "rows": 3
    }
   },
+  "custom:halcyon-diagram-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "kind": "icon"
+    },
+    "subtitle": {
+     "label": "Line under the title",
+     "kind": "text"
+    },
+    "view": {
+     "label": "Starts as",
+     "kind": "select",
+     "choices": [
+      "list",
+      "canvas"
+     ]
+    },
+    "toggle": {
+     "label": "Canvas and List switch (default on)",
+     "kind": "boolean"
+    },
+    "summary": {
+     "label": "Say how many are up or down (default on)",
+     "kind": "boolean"
+    },
+    "nodes": {
+     "label": "Boxes (YAML)",
+     "help": "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples.",
+     "kind": "object"
+    }
+   },
+   "more_settings": [
+    "height",
+    "line_color"
+   ],
+   "example": {
+    "type": "custom:halcyon-diagram-card",
+    "title": "Home map",
+    "icon": "mdi:sitemap-outline",
+    "nodes": [
+     {
+      "name": "Internet",
+      "icon": "mdi:web",
+      "children": [
+       {
+        "name": "Router",
+        "icon": "mdi:router-wireless",
+        "children": [
+         {
+          "name": "Server",
+          "icon": "mdi:server"
+         },
+         {
+          "name": "Devices",
+          "icon": "mdi:devices"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
   "custom:halcyon-energy-card": {
    "options": {
     "entity": {

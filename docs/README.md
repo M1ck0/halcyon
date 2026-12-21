@@ -32,6 +32,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](cards/canvas.md#pick-a-mode-or-an-option) |
 | Show "Camera on" instead of "on", or a reading as a small pill | [Your own words for a state, and chips](cards/canvas.md#your-own-words-for-a-state-and-chips) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
+| Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |

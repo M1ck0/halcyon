@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Diagram card.** Boxes in a tree, joined by lines that draw themselves: a map of your home network (the internet, the router, a server with its machines and services, and every device), your house, or anything made of parts. A box can show whether its device is up, off or down (the line to it turns red and dashed when it is down), readings such as CPU and memory, boxes inside it, and a list of items, from your own list or from an entity's attribute. A tap opens its address, a page or more about it. On a phone it becomes a list. A switch turns it into a canvas: the boxes as tiles on a board you can drag and zoom, spread around the first box, with moving dots on the lines to devices that are up. See [Diagram card](docs/cards/diagram.md).
 - **Canvas card, Choice: pills from a template.** `options_template` makes the pills from a template that answers a JSON list of `{ name, icon, data }`, so they can follow your data, such as the foods you eat often. A tap runs the piece's `tap_action` with the pill's `data` added. See [Pills made from a template](docs/cards/canvas.md#pills-made-from-a-template).
 
 - **Canvas card: colour steps as a percent of the goal.** A Ring or Days piece with `stage_colors: [{ percent: 0, color: green }, { percent: 80, color: orange }, { percent: 100, color: red }]` changes colour as it fills, whatever the goal is, and the bars of a number such as calories take the same steps. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).

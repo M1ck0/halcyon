@@ -726,6 +726,7 @@ const SWEEP = {
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
+  diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
   canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
@@ -889,6 +890,34 @@ test("Canvas card: a room, spot and line that follow a device show when it is do
   const el = card("canvas", { pieces: [{ type: "room", entity: "switch.kettle", name: "Kettle" }, { type: "spot", entity: "switch.kettle" }, { type: "line", entity: "switch.kettle" }] }, { "switch.kettle": "unavailable" });
   find(el, ".rm.bad"); find(el, ".sp.bad"); if (!find(el, ".lnb").getAttribute("style").includes("red")) fail("a line to a device that is down isn't red");
   find(canvas([{ type: "line", entity: "switch.kettle" }]), ".lnb.ls-dashed");
+});
+// the look picked with the Diagram card's switch is kept on this screen: each test starts from the card's own
+const dgFresh = () => { for (const k of Object.keys(localStorage)) if (k.startsWith("halcyon-diagram:")) localStorage.removeItem(k); };
+test("Diagram card: a box opens more about its device, an item its own tap, and a box that is down is counted", () => {
+  dgFresh();
+  const nodes = [{ name: "Hub", entity: "switch.kettle", children: [{ name: "Desk", entity: "light.desk", items: [{ name: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }] }] }];
+  const el = card("diagram", { title: "Map", nodes }, { "switch.kettle": "unavailable" });
+  reads(el, ".hd", "1 of 2 down"); find(el, ".box.down"); find(el, ".dot.up");
+  tap(el, ".it"); called(["scene.turn_on", on("scene.movie")]);
+  tap(el, ".kids .bh"); called(["scene.turn_on", on("scene.movie")]);
+});
+test("Diagram card: a list from an attribute reads names, addresses and who is online", () => {
+  dgFresh();
+  const el = card("diagram", { nodes: [{ name: "Devices", items_from: { entity: "sensor.temperature", attribute: "devices" } }] });
+  el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Alex-s-iPhone", ip: "10.0.0.2", online: true }, { hostname: "printer", online: false }] } } } };
+  reads(el, ".list", "Alex's iPhone", "10.0.0.2", "printer"); if (el.shadowRoot.querySelectorAll(".it.down").length !== 1) fail("the printer isn't down");
+});
+test("Diagram card: the switch shows the canvas, where each box and item is a tile with its own tap, and back", () => {
+  dgFresh();
+  const nodes = [{ name: "Hub", entity: "switch.kettle", children: [{ name: "Desk", entity: "light.desk", items: [{ name: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }] }] }];
+  const el = card("diagram", { title: "Board", nodes }, { "switch.kettle": "unavailable" });
+  tap(el, '.sw [data-v="canvas"]'); find(el, ".cvs"); reads(el, ".hd", "1 of 2 down"); find(el, ".nd.hub.down");
+  if (el.shadowRoot.querySelectorAll(".nd").length !== 3) fail("not every box and item is a tile");
+  tap(el, '.nd[data-k="n0.0/0"]'); called(["scene.turn_on", on("scene.movie")]);
+  tap(el, '[data-z="in"]'); tap(el, '[data-z="out"]'); tap(el, '[data-z="fit"]'); called(["scene.turn_on", on("scene.movie")]);
+  if (localStorage.getItem(el._vk()) !== "canvas") fail("the canvas isn't kept for next time");
+  tap(el, '.sw [data-v="list"]'); find(el, ".tree"); dgFresh();
+  if (card("diagram", { title: "Board", nodes, view: "canvas", toggle: false }).shadowRoot.querySelector(".sw, .tree")) fail("view: canvas without the switch still shows the switch or the list");
 });
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
