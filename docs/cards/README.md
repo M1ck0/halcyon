@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-three cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -21,7 +21,7 @@ Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |
-| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them |
+| **Your own design** | **[Canvas](canvas.md)** | A card you arrange yourself: drag readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day, boxes to type in and lists where you want them |
 | **Music and TV** | | |
 | A player | [Media](media.md) | Artwork, title, progress, controls and volume |
 | Your favourite music | [Favourites](favorites.md) | Playlists, stations and albums as pictures. A tap asks which speaker plays it |
@@ -32,6 +32,7 @@ Halcyon has twenty-two cards. Add one from **Add card** by typing "Halcyon", and
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
+| A map of your network or your house | [Diagram](diagram.md) | Boxes in a tree joined by lines: what is up and what is down, readings, and lists such as services and devices |
 | **The house as a whole** | | |
 | Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
 | A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |

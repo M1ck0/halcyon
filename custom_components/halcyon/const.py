@@ -1,13 +1,16 @@
 """Constants for Halcyon."""
 
 DOMAIN = "halcyon"
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 URL_BASE = "/halcyon_static"
 # Loaded on every page: the dashboard strategies (a small file, so they are registered within Home Assistant's
 # 5 seconds), the UI layer (styles Home Assistant's own pages), the theme menu in the dashboard header,
 # and the Halcyon cards (they appear in "Add card")
+WIZARD = "halcyon-wizard.js"  # the setup wizard's page, loaded only when it is opened (wizard.py)
 MODULES = ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")
 
+# In the entry's data: added with the setup wizard on board, so it is offered until it is finished
+CONF_NEW = "new"
 # Option: open the Halcyon pop-up instead of Home Assistant's for every card
 CONF_POPUPS = "popups_everywhere"
 # Option: style Home Assistant's own pages. Off leaves halcyon-ui.js out for everyone, for when a new Home Assistant version

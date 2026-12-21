@@ -636,10 +636,89 @@ test("Pictures that can't load are hidden on the other cards", async () => {
   await until("hiding it", () => getComputedStyle(im).display === "none"); if (find(el, ".pic").getBoundingClientRect().height < 100) fail("its place collapsed");
 });
 
+// ---------- Covers and valves as a row (controls: true), and the Adaptive card's up, stop and down in its head (actions_inline)
+let bump = 0;
+const moved = async (el, attrs) => { const h = ha.hass, s = h.states["cover.blinds"];
+  h.states["cover.blinds"] = { ...s, ...attrs, attributes: { ...s.attributes, ...(attrs.attributes || {}) }, last_updated: new Date(Date.now() + ++bump * 1000).toISOString() }; el.hass = { ...h, states: { ...h.states } }; await wait(20); };
+for (const [kind, config] of [["room", { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
+  ["devices", { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }]]) {
+  test(`${kind} card: a cover with controls is a row with up, stop and down`, () => {
+    const el = card(kind, config), row = find(el, ".crow");
+    if (el.shadowRoot.querySelector('.tog [data-e="cover.blinds"]')) fail("the cover is still a tile as well");
+    if (!/60\s?%/.test(row.querySelector(".tx small").textContent)) fail(`the row says "${row.querySelector(".tx small").textContent}", without its position`);
+    tap(el, '.crow [data-svc="cover.open_cover"]'); called(["cover.open_cover", on("cover.blinds")]);
+  });
+  test(`${kind} card: up greys out on a cover that is fully open, down on one that is closed`, async () => {
+    const el = card(kind, config);
+    await moved(el, { state: "open", attributes: { current_position: 100 } });
+    if (!find(el, '[data-svc="cover.open_cover"]').disabled || find(el, '[data-svc="cover.close_cover"]').disabled) fail("at 100% only up should be grey");
+    await moved(el, { state: "closed", attributes: { current_position: 0 } });
+    if (find(el, '[data-svc="cover.open_cover"]').disabled || !find(el, '[data-svc="cover.close_cover"]').disabled) fail("at 0% only down should be grey");
+  });
+}
+test("Room card: stop still works while the cover waits after a tap on down", () => {
+  const el = card("room", { entities: [{ entity: "cover.blinds", controls: true }] });
+  tap(el, '[data-svc="cover.close_cover"]'); tap(el, '[data-svc="cover.stop_cover"]');
+  called(["cover.close_cover", on("cover.blinds")], ["cover.stop_cover", on("cover.blinds")]);
+});
+test("Room card: a cover without stop gets no stop button", async () => {
+  const el = card("room", { entities: [{ entity: "cover.blinds", controls: true }] });
+  await moved(el, { attributes: { supported_features: 3 } });
+  if (el.shadowRoot.querySelector('[data-svc="cover.stop_cover"]')) fail("a stop button on a cover that can't stop");
+});
+test("Room card editor: Up, stop and down sets controls on the cover, and taking it out takes it off", () => {
+  const C = customElements.get("halcyon-room-card"), old = { type: "custom:halcyon-room-card", entities: ["light.desk", { entity: "cover.blinds", name: "Blinds" }] };
+  if (!same(C.editorData(old).ed_move_rows, [])) fail("nothing has controls yet");
+  const on1 = { ...old, entities: ["light.desk", "cover.blinds"], ed_move_rows: ["cover.blinds", "light.desk"] }; C.editorSave(on1, old);
+  if (!same(on1.entities, ["light.desk", { entity: "cover.blinds", name: "Blinds", controls: true }]) || "ed_move_rows" in on1) fail(`saved ${show(on1)}`);
+  const off = { ...on1, entities: ["light.desk", "cover.blinds"], ed_move_rows: [] }; C.editorSave(off, on1);
+  if (!same(off.entities, ["light.desk", { entity: "cover.blinds", name: "Blinds" }])) fail(`saved ${show(off)}`);
+});
+test("Adaptive card: actions_inline puts up, stop and down in the head", () => {
+  const el = card("adaptive", { entity: "cover.blinds", actions_inline: true, sections: ["head", "actions"] });
+  find(el, '.hd .cbs [data-svc="cover.stop_cover"]');
+  if (el.shadowRoot.querySelector(".chips")) fail("the Move row is still there");
+  tap(el, '.hd [data-svc="cover.close_cover"]'); called(["cover.close_cover", on("cover.blinds")]);
+});
+test("Adaptive card: a valve's head buttons open and close the valve", () => {
+  const el = card("adaptive", { entity: "valve.garden", actions_inline: true });
+  const b = el.shadowRoot.querySelector('.hd [data-svc="valve.open_valve"]:not(:disabled), .hd [data-svc="valve.close_valve"]:not(:disabled)') || fail("no valve button to tap");
+  b.click(); called([b.dataset.svc, on("valve.garden")]);
+});
+
+// ---------- The Room card's climate and shade block: a thermostat line, a shutters line for all of them, windows as warnings
+const SHADE = { name: "Desk", climate: "climate.living_room", shutters: ["cover.blinds", "cover.blinds_2"], windows: [{ entity: "binary_sensor.window", name: "Door", cover: "cover.blinds_2" }] };
+test("Room card: the shutters line moves all of them at once", () => {
+  const el = card("room", SHADE);
+  tap(el, '[data-act=shade][data-op=open]'); called(["cover.open_cover", on(["cover.blinds", "cover.blinds_2"])]);
+});
+test("Room card: − on the climate line lowers the target by one step", () => {
+  const el = card("room", SHADE), t = ha.hass.states["climate.living_room"].attributes.temperature;
+  tap(el, '[data-act=temp][data-d="-1"]');
+  const got = ha.hass.calls[0]; if (got?.service !== "climate.set_temperature" || !(got.data.temperature < t)) fail(`called ${show(ha.hass.calls)}`);
+});
+test("Room card: an open door holds its shutter up, and the climate line warns while it heats", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on", "climate.living_room": "heat" });
+  await wait(20);
+  tap(el, '[data-act=shade][data-op=close]'); called(["cover.close_cover", on(["cover.blinds"])]);
+  if (!el.shadowRoot.querySelector(".shade small.warn")) fail("no warning for the open door");
+});
+test("Room card: a tap on Shutters lists each one, with down waiting for the open door", async () => {
+  const el = card("room", SHADE, { "binary_sensor.window": "on" });
+  tap(el, '.tx[data-act=shade-list]'); await wait(20);
+  const rows = el.shadowRoot.querySelectorAll(".crows.each .crow"); if (rows.length !== 2) fail(`${rows.length} rows`);
+  if (!find(el, '.crows.each [data-e="cover.blinds_2"][data-svc="cover.close_cover"]').disabled) fail("down isn't waiting for the open door");
+});
+test("Room card: Shade moves the shutters to its position", () => {
+  const el = card("room", { ...SHADE, shade_position: 40, windows: [] });
+  const b = [...el.shadowRoot.querySelectorAll(".pre button")].find((x) => x.dataset.p === "40") || fail("no Shade button at 40%");
+  b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
-  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }],
+  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],
@@ -647,11 +726,13 @@ const SWEEP = {
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
-  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }] }],
-  devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }],
+  diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
+  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
+  devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
-    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity })),
+    "media_player.speaker", "media_player.bath", "media_player.tv", "media_player.lg", "remote.tv_adb", "vacuum.robot", "vacuum.upstairs"].map((entity) => ({ entity }))
+    .concat([{ entity: "cover.blinds", actions_inline: true }, { entity: "valve.garden", actions_inline: true }]),
 };
 // the rest of a tap's rules: calls is what it did, and the answer is a list of what's wrong with that
 const check = (label) => {
@@ -792,6 +873,60 @@ test("Canvas card: a piece opens the pop-up designed for it, and its buttons wor
   called(); const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Desk");
   tap(pop.shadowRoot.querySelector("halcyon-canvas-card"), ".k-button"); called(["light.toggle", on("light.hall")]);
 });
+test("Canvas card: a spot on a light switches it, and one on a lock only shows more", () => {
+  tap(canvas([{ type: "spot", entity: "light.desk" }]), ".k-spot"); called(["light.toggle", on("light.desk")]);
+  tap(canvas([{ type: "spot", entity: "lock.front_door" }]), ".k-spot"); called();
+});
+test("Canvas card: a room is lit by its lights and opens a pop-up with them", async () => {
+  const el = canvas([{ type: "room", name: "Study", lights: ["light.desk", "light.hall"], temperature: "sensor.temperature" }]);
+  if (!find(el, ".rm").getAttribute("style")?.includes("--fill")) fail("a room with a light on isn't lit");
+  reads(el, ".rh", "Study");
+  tap(el, ".k-room"); await wait(60); called();
+  const pop = document.querySelector("halcyon-popup") || fail("no pop-up opened"); reads(pop, "header", "Study");
+  const btns = pop.shadowRoot.querySelector("halcyon-canvas-card").shadowRoot.querySelectorAll(".k-button"); if (btns.length !== 2) fail(`the pop-up has ${btns.length} buttons, expected 2`);
+  btns[1].click(); called(["light.toggle", on("light.hall")]); pop.shadowRoot.querySelector("dialog")?.close();
+});
+test("Canvas card: a room, spot and line that follow a device show when it is down or off", () => {
+  const el = card("canvas", { pieces: [{ type: "room", entity: "switch.kettle", name: "Kettle" }, { type: "spot", entity: "switch.kettle" }, { type: "line", entity: "switch.kettle" }] }, { "switch.kettle": "unavailable" });
+  find(el, ".rm.bad"); find(el, ".sp.bad"); if (!find(el, ".lnb").getAttribute("style").includes("red")) fail("a line to a device that is down isn't red");
+  find(canvas([{ type: "line", entity: "switch.kettle" }]), ".lnb.ls-dashed");
+});
+// the look picked with the Diagram card's switch is kept on this screen: each test starts from the card's own
+const dgFresh = () => { for (const k of Object.keys(localStorage)) if (k.startsWith("halcyon-diagram:")) localStorage.removeItem(k); };
+test("Diagram card: a box opens more about its device, an item its own tap, and a box that is down is counted", () => {
+  dgFresh();
+  const nodes = [{ name: "Hub", entity: "switch.kettle", children: [{ name: "Desk", entity: "light.desk", items: [{ name: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }] }] }];
+  const el = card("diagram", { title: "Map", nodes }, { "switch.kettle": "unavailable" });
+  reads(el, ".hd", "1 of 2 down"); find(el, ".box.down"); find(el, ".dot.up");
+  tap(el, ".it"); called(["scene.turn_on", on("scene.movie")]);
+  tap(el, ".kids .bh"); called(["scene.turn_on", on("scene.movie")]);
+});
+test("Diagram card: a list from an attribute reads names, addresses and who is online", () => {
+  dgFresh();
+  const el = card("diagram", { nodes: [{ name: "Devices", items_from: { entity: "sensor.temperature", attribute: "devices" } }] });
+  el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Alex-s-iPhone", ip: "10.0.0.2", online: true }, { hostname: "printer", online: false }] } } } };
+  reads(el, ".list", "Alex's iPhone", "10.0.0.2", "printer"); if (el.shadowRoot.querySelectorAll(".it.off").length !== 1) fail("the printer isn't faded as offline");
+});
+test("Diagram card: the switch shows the canvas, where each box and item is a tile with its own tap, and back", () => {
+  dgFresh();
+  const nodes = [{ name: "Hub", entity: "switch.kettle", children: [{ name: "Desk", entity: "light.desk", items: [{ name: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } }] }] }];
+  const el = card("diagram", { title: "Board", nodes }, { "switch.kettle": "unavailable" });
+  tap(el, '.sw [data-v="canvas"]'); find(el, ".cvs"); reads(el, ".hd", "1 of 2 down"); find(el, ".nd.hub.down");
+  if (el.shadowRoot.querySelectorAll(".nd").length !== 3) fail("not every box and item is a tile");
+  tap(el, '.nd[data-k="n0.0/0"]'); called(["scene.turn_on", on("scene.movie")]);
+  tap(el, '[data-z="in"]'); tap(el, '[data-z="out"]'); tap(el, '[data-z="fit"]'); called(["scene.turn_on", on("scene.movie")]);
+  if (localStorage.getItem(el._vk()) !== "canvas") fail("the canvas isn't kept for next time");
+  tap(el, '.sw [data-v="list"]'); find(el, ".tree"); dgFresh();
+  if (card("diagram", { title: "Board", nodes, view: "canvas", toggle: false }).shadowRoot.querySelector(".sw, .tree")) fail("view: canvas without the switch still shows the switch or the list");
+});
+test("Diagram card: items show their address, a list leaves out what it is told to, and a device that isn't online is faded", () => {
+  dgFresh();
+  const el = card("diagram", { nodes: [{ name: "Server", items: [{ name: "Photos", url: "http://192.168.1.10:2283/" }], items_from: { entity: "sensor.temperature", attribute: "devices", exclude: ["Router"] } }] });
+  el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Router", ip: "10.0.0.1", online: true }, { name: "Phone", ip: "10.0.0.2", online: false }] } } } };
+  reads(el, ".list", "192.168.1.10:2283", "Phone"); if (find(el, ".list").textContent.includes("Router")) fail("the router is still listed");
+  find(el, ".it.off"); if (el.shadowRoot.querySelector(".it.down")) fail("a device that is away is down");
+  if (card("diagram", { addresses: false, nodes: [{ name: "Server", items: [{ name: "Photos", url: "http://192.168.1.10:2283" }] }] }).shadowRoot.querySelector(".list small")) fail("addresses: false still shows it");
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
@@ -851,6 +986,182 @@ test("Canvas card: days show a bar a day from history, with a goal, streak, aver
   if (el.shadowRoot.querySelectorAll(".dd").length !== 7) fail("not 7 days");
   if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 2) fail("not 2 days at the goal");
   reads(el, ".dst", "2 days", "Streak", "16 h", "Average", "17 h", "Longest");
+});
+const typeIn = (el, value, key) => { const f = find(el, "input.fi"); f.focus(); f.value = value; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  if (key) f.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true })); else f.dispatchEvent(new Event("change", { bubbles: true, composed: true })); return f; };
+test("Canvas card: a field sets a number on Enter, kept inside the helper's range", () => {
+  const el = canvas([{ type: "field", entity: "input_number.amount" }]);
+  if (find(el, "input.fi").value !== "300") fail(`the box shows ${find(el, "input.fi").value}, not 300`); reads(el, ".fb", "kcal");
+  typeIn(el, "450", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 450 })]);
+  ha.hass.calls.length = 0; typeIn(el, "5000", "Enter"); called(["input_number.set_value", on("input_number.amount", { value: 1000 })]);
+});
+test("Canvas card: a field sets words when you leave it, then runs its enter_action, and can empty itself", async () => {
+  const el = canvas([{ type: "field", entity: "input_text.note", clear: true, enter_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.good_night" } } }]);
+  if (find(el, "input.fi").value !== "") fail("a field that empties itself shows the state");
+  const f = typeIn(el, "Soup"); await wait(0); called(["input_text.set_value", on("input_text.note", { value: "Soup" })], ["script.turn_on", on("script.good_night")]);
+  if (f.value !== "") fail("the box wasn't emptied");
+});
+test("Canvas card: what is typed in a field stays while the card draws again", () => {
+  const el = canvas([{ type: "field", entity: "input_text.note" }, { type: "button", entity: "light.desk" }]); typeIn(el, "Half", null);
+  ha.hass.calls.length = 0; find(el, "input.fi").focus();
+  const f = find(el, "input.fi"); f.value = "Half typ"; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state: "off", last_updated: new Date().toISOString() } } };
+  const now = find(el, "input.fi"); if (now.value !== "Half typ") fail(`it shows "${now.value}" after a new draw`); if (el.shadowRoot.activeElement !== now) fail("it lost the focus"); called();
+});
+test("Canvas card: a field's send button sets it", () => {
+  const el = canvas([{ type: "field", entity: "input_number.amount", send: true }]); const f = find(el, "input.fi"); f.value = "120"; f.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  tap(el, ".fs"); called(["input_number.set_value", on("input_number.amount", { value: 120 })]);
+});
+test("Canvas card: a list shows rows with their values, newest first, and only as many as asked", () => {
+  const el = canvas([{ type: "list", items: ["Oats | 350", "Soup | 420", { text: "Apple", value: 95, icon: "mdi:food-apple" }], reverse: true, max: 2 }]);
+  const rows = [...el.shadowRoot.querySelectorAll(".ls li")].map((x) => x.textContent.replace(/\s+/g, " ").trim());
+  if (!same(rows, ["Apple95", "Soup420"])) fail(`rows ${show(rows)}`);
+  reads(canvas([{ type: "list", items: [], empty: "Nothing eaten yet" }]), ".ls", "Nothing eaten yet");
+  const r = canvas([{ type: "list", entity: "sensor.recent", attribute: "items" }]); reads(r, ".ls li", "A film");
+});
+test("Canvas card: a button's background fills the button, and a text size stays the same", () => {
+  const el = canvas([{ type: "button", entity: "light.hall", background: "#e5484d", background_strength: 100 }, { type: "text", text: "Hi", text_size: 18, at: [0, 2, 12, 6] }]);
+  const bt = getComputedStyle(find(el, ".k-button .bt")).backgroundColor; if (/rgba\(0, 0, 0, 0\)/.test(bt) || bt === getComputedStyle(find(canvas([{ type: "button", entity: "light.hall" }]), ".k-button .bt")).backgroundColor) fail(`the button is ${bt}`);
+  const fs = getComputedStyle(find(canvas([{ type: "text", text: "Hi", text_size: 18, at: [0, 0, 12, 6] }]), ".k-text .tx")).fontSize; if (fs !== "18px") fail(`the text is ${fs}`);
+});
+test("Canvas card: a choice shows a thermostat's modes with the one now lit, and a tap sets another", () => {
+  const el = canvas([{ type: "choice", entity: "climate.living_room", hide: ["heat_cool"], names: { off: "Stop" } }]);
+  const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim());
+  if (!same(pills, ["Stop", "Heat", "Cool"])) fail(`pills ${show(pills)}`);
+  if (find(el, ".co.on").textContent.trim() !== "Heat") fail("the mode it is in isn't lit");
+  tap(el, '.co[data-c="2"]'); called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]);
+});
+test("Canvas card: a choice picks an option of a mode helper, a fan's preset, and from a drop-down", () => {
+  tap(canvas([{ type: "choice", entity: "input_select.mode" }]), '.co[data-c="1"]'); called(["input_select.select_option", on("input_select.mode", { option: "Night" })]);
+  ha.hass.calls.length = 0; tap(canvas([{ type: "choice", entity: "fan.bedroom" }]), '.co[data-c="1"]'); called(["fan.set_preset_mode", on("fan.bedroom", { preset_mode: "sleep" })]);
+  ha.hass.calls.length = 0; const s = find(canvas([{ type: "choice", entity: "climate.living_room", layout: "dropdown" }]), "select[data-choice]");
+  if (s.value !== "1") fail(`the drop-down shows ${s.value}`); s.value = "0"; s.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+  called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "off" })]);
+});
+test("Canvas card: a choice of your own runs each option's action and lights the one whose condition holds", () => {
+  const el = canvas([{ type: "choice", options: [{ name: "Movie", icon: "mdi:movie", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.movie" } } },
+    { name: "Guests", active: { condition: "state", entity: "light.hall", state: "on" } }] }]);
+  if (el.shadowRoot.querySelector(".co.on")) fail("an option is lit while its condition fails");
+  tap(el, '.co[data-c="0"]'); called(["scene.turn_on", on("scene.movie")]);
+  find(card("canvas", { pieces: [{ type: "choice", options: [{ name: "A" }, { name: "Guests", active: { condition: "state", entity: "light.hall", state: "on" } }] }] }, { "light.hall": "on" }), '.co.on[data-c="1"]');
+});
+test("Canvas card: weather shows the sky now with today's high and low, and a strip of the next days or hours", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(), asked = []; d0.setHours(12, 0, 0, 0);
+  const days = [["rainy", 14, 8], ["sunny", 18, 9], ["cloudy", 16, 10], ["pouring", 12, 7]].map(([condition, temperature, templow], n) => ({ datetime: new Date(d0.getTime() + n * 864e5).toISOString(), condition, temperature, templow }));
+  const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "cloudy", temperature: 11 + n, precipitation_probability: n * 40 }));
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", at: [0, 0, 6, 2] }, { type: "weather", entity: "weather.home", show: "days", count: 3, at: [0, 2, 12, 3] },
+    { type: "weather", entity: "weather.home", show: "hours", count: 3, at: [0, 5, 12, 3] }] }); el.hass = hass; document.body.append(el); el.hass = { ...hass };
+  await wait(40);
+  if (!same([...new Set(asked)].sort(), ["weather.home|daily", "weather.home|hourly"])) fail(`it asked for ${show(asked)}`);
+  reads(el, ".wx", "12°", "H 14° · L 8°");
+  const strip = [...el.shadowRoot.querySelectorAll(".p1 .wxd b")].map((x) => x.textContent); if (!same(strip, ["14°", "18°", "16°"])) fail(`days ${show(strip)}`);
+  const rain = [...el.shadowRoot.querySelectorAll(".p2 .wxr:not([aria-hidden])")].map((x) => x.textContent); if (!same(rain, ["40%", "80%"])) fail(`rain ${show(rain)}`);
+  tap(el, ".p0"); await wait(20); if (!opened()) fail("a tap shows nothing more"); called();
+});
+test("Canvas card: a graph with several lines draws one for each, with their names and values", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), t = Date.now() / 1000;
+  hass.states["sensor.humidity"] = { entity_id: "sensor.humidity", state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Humidity" }, last_changed: "", last_updated: "" };
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { [q.entity_ids[0]]: [{ s: "18", lu: t - 7200 }, { s: "21", lu: t - 3600 }] } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entities: ["sensor.temperature", { entity: "sensor.humidity", name: "Damp", color: "blue" }], at: [0, 0, 12, 3] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (el.shadowRoot.querySelectorAll(".gr path.ln").length !== 2) fail("not two lines");
+  reads(el, ".gk", "Damp");
+});
+test("Canvas card: bars from statistics show the change of a total per day, and the bars piece sorts readings", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); let asked = null;
+  hass.states["sensor.humidity"] = { entity_id: "sensor.humidity", state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Humidity" }, last_changed: "", last_updated: "" };
+  hass.states["sensor.energy_today"] = { entity_id: "sensor.energy_today", state: "1200", attributes: { unit_of_measurement: "kWh", state_class: "total_increasing", friendly_name: "Energy" }, last_changed: "", last_updated: "" };
+  hass.callWS = async (q) => { if (q.type !== "recorder/statistics_during_period") return {}; asked = q;
+    return { "sensor.energy_today": [2, 1, 0].map((n) => ({ start: d0.getTime() - n * 864e5, end: d0.getTime() - (n - 1) * 864e5, change: 10 + n, mean: 500 })) }; };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entity: "sensor.energy_today", style: "bars", period: "day", count: 3, at: [0, 0, 12, 4] },
+    { type: "bars", entities: ["sensor.temperature", "sensor.humidity"], sort: "desc", at: [0, 4, 12, 3] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  if (asked?.period !== "day" || asked.statistic_ids[0] !== "sensor.energy_today") fail(`it asked for ${show(asked)}`);
+  const bars = [...el.shadowRoot.querySelectorAll(".gbb i")].map((x) => x.getAttribute("aria-label")); if (bars.length !== 3 || !/12 kWh/.test(bars[0]) || !/10 kWh/.test(bars[2])) fail(`bars ${show(bars)}`);
+  const rows = [...el.shadowRoot.querySelectorAll(".bz li")].map((x) => x.dataset.e), vals = [hass.states["sensor.temperature"].state, hass.states["sensor.humidity"].state].map(Number);
+  if (rows[0] !== (vals[0] >= vals[1] ? "sensor.temperature" : "sensor.humidity")) fail(`order ${show(rows)}`);
+  const one = canvas([{ type: "bars", entity: "sensor.temperature" }]); if (!find(one, ".bz.one .bzb i").style.width) fail("a single reading has no meter");
+});
+test("Canvas card: your own words for a state, and a chip", () => {
+  reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
+  const el = canvas([{ type: "reading", entity: "input_boolean.guests", states: { on: "Guests here", off: "No guests" }, background: "chip" }]);
+  find(el, ".pc.chip"); reads(el, ".rd .v", "Guests here");
+});
+test("Canvas card: days of a number show each day's last value, with a goal to stay under", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => (d0.getTime() - n * 864e5 + h * 36e5) / 1000;
+  // 1800 three days ago, 2600 two days ago, 1900 yesterday, each back to 0 at midnight; 300 so far today
+  const hist = [{ s: "0", lu: day(4, 0) }, ...[[3, 1800], [2, 2600], [1, 1900]].flatMap(([n, v]) => [{ s: String(v / 2), lu: day(n, 9) }, { s: String(v), lu: day(n, 20) }, { s: "0", lu: day(n - 1, 0) + 1 }])];
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_number.amount": hist } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_number.amount", goal: 2000, under_goal: true }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const labels = [...el.shadowRoot.querySelectorAll(".dd")].map((x) => x.title);
+  if (!same(labels.slice(-4), ["1,800 kcal", "2,600 kcal", "1,900 kcal", "300 kcal"])) fail(`days ${show(labels)}`);
+  if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 3) fail("not 3 days under the goal");
+  reads(el, ".dst", "2 days", "Streak", "Average", "2,600 kcal", "Highest");
+});
+test("Canvas card: each stage can have its own colour on the bar and for the stage shown", () => {
+  const stages = [{ from: 0, name: "Cold", color: "blue" }, { from: 20, name: "Nice", color: "green" }, { from: 25, name: "Hot", color: "red" }];
+  const el = canvas([{ type: "stages", entity: "sensor.temperature", stages }]);
+  const col = (sel) => (find(el, sel).getAttribute("style") || "");
+  if (!col('[data-s="0"]').includes("--halcyon-blue") || !col('[data-s="2"]').includes("--halcyon-red")) fail("the bar's stages don't have their colours");
+  if (!col(".sm").includes("--halcyon-green")) fail("the stage shown isn't green");
+  tap(el, '[data-s="2"]'); if (!col(".sm").includes("--halcyon-red")) fail("a tapped stage doesn't show its colour");
+});
+test("Canvas card: a ring takes the colour of the stage it is in", () => {
+  const stages = [{ from: 0, name: "Cold", color: "blue" }, { from: 20, name: "Nice", color: "green" }, { from: 25, name: "Hot", color: "red" }];
+  const el = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: true }, { type: "stages", entity: "sensor.temperature", stages }]);
+  if (!(find(el, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-green)")) fail("the ring isn't green");
+  const own = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: [{ from: 0, color: "teal" }, { from: 25, color: "red" }] }]);
+  if (!(find(own, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-teal)")) fail("the ring isn't teal");
+  if ((find(canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10 }]), ".rg").getAttribute("style") || "").includes("--on:")) fail("a ring without it takes a colour");
+});
+test("Canvas card: days take the colour of the stage each fast reached", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = (n, h) => d0.getTime() - n * 864e5 + h * 36e5, hist = [];
+  for (const [n, len] of [[2, 6], [1, 15]]) hist.push({ s: "on", lu: day(n + 1, 20) / 1000 }, { s: "off", lu: (day(n + 1, 20) + len * 36e5) / 1000 });
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "input_boolean.guests": hist } : {});
+  hass.states["input_boolean.guests"] = { ...hass.states["input_boolean.guests"], state: "off" };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "input_boolean.guests", stage_colors: [{ from: 0, color: "blue" }, { from: 12, color: "green" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const bars = [...el.shadowRoot.querySelectorAll(".db i.bc")].map((x) => x.getAttribute("style") || "");
+  if (bars.length !== 2 || !bars[0].includes("--halcyon-blue") || !bars[1].includes("--halcyon-green")) fail(`the bars are ${show(bars)}`);
+});
+test("Canvas card: a piece with a colour behind it keeps its padding", () => {
+  const el = canvas([{ type: "reading", entity: "sensor.temperature", background: "blue" }, { type: "reading", entity: "sensor.temperature", background: "blue", padding: 3 }]);
+  const css = [...el.shadowRoot.querySelectorAll(".pc")].map((x) => getComputedStyle(x).paddingLeft);
+  if (css[0] === "0px") fail("it has no padding"); if (css[1] !== "3px") fail(`its own padding is ${css[1]}, not 3px`);
+});
+test("Canvas card: a ring's colour steps can be a percent of its goal", () => {
+  const steps = [{ percent: 0, color: "green" }, { percent: 70, color: "yellow" }, { percent: 90, color: "red" }];
+  const at = (goal) => (find(canvas([{ type: "ring", entity: "sensor.temperature", goal, min: 0, stage_colors: steps }]), ".rg").getAttribute("style") || "");
+  if (!at(100).includes("--on:var(--halcyon-green)")) fail("21 of 100 isn't green");
+  if (!at(30).includes("--on:var(--halcyon-yellow)")) fail("21 of 30 (70%) isn't yellow");
+  if (!at(23).includes("--on:var(--halcyon-red)")) fail("21 of 23 (91%) isn't red");
+});
+test("Canvas card: days of a number take colour steps as a percent of the goal", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const at = (n, h) => d0.getTime() - n * 864e5 + h * 36e5;
+  hass.callWS = async (q) => (q.type === "history/history_during_period" ? { "sensor.temperature": [{ s: "10", lu: at(3, 8) / 1000 }, { s: "18", lu: at(2, 8) / 1000 }, { s: "25", lu: at(1, 8) / 1000 }] } : {});
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "days", entity: "sensor.temperature", goal: 20, stage_colors: [{ percent: 0, color: "green" }, { percent: 80, color: "yellow" }, { percent: 100, color: "red" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const bars = [...el.shadowRoot.querySelectorAll(".db i.bc")].map((x) => x.getAttribute("style") || "");
+  if (!bars.some((b) => b.includes("--halcyon-green")) || !bars.some((b) => b.includes("--halcyon-yellow")) || !bars.some((b) => b.includes("--halcyon-red"))) fail(`the bars are ${show(bars)}`);
+});
+test("Canvas card: a Choice can make its pills from a template, each with its own data", () => {
+  const el = canvas([{ type: "choice", options_template: '[{"name":"Oats","data":{"food":"Oats","amount":350}},{"name":"Soup","icon":"mdi:pot","data":{"food":"Soup","amount":200}}]', tap_action: { action: "perform-action", perform_action: "light.turn_on", target: { entity_id: "light.desk" }, data: { brightness: 10 } } }]);
+  const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim()); if (show(pills) !== show(["Oats", "Soup"])) fail(`the pills are ${show(pills)}`);
+  tap(el, '[data-c="1"]'); called(["light.turn_on", { entity_id: "light.desk", brightness: 10, food: "Soup", amount: 200 }]);
 });
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 

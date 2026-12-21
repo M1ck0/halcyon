@@ -41,7 +41,7 @@ You don't need a GitHub account for this one.
 
 Choose a Halcyon theme from the theme menu in a dashboard's header, or in your profile. The themes and the restyled pages only apply while a Halcyon theme is selected. With any other theme Home Assistant looks stock, and the cards still work.
 
-Next: [build your first dashboard](../dashboards/home-layout.md).
+Next: open **Halcyon setup** in the menu on the left. [The setup wizard](../dashboards/setup-wizard.md) asks a few questions and makes your dashboard. Rather do it yourself? [Build the Home layout](../dashboards/home-layout.md).
 
 ## Update it
 

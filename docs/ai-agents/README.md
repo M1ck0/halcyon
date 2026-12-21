@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.9.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.10.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -31,7 +31,7 @@ Written for Halcyon 1.9.0 and Home Assistant 2026.12. Each card's options are in
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds three things you work with:
 
-- **Twenty-two cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-three cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
@@ -67,7 +67,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A greeting, the date or a big clock, a summary line | `halcyon-welcome-card` | `clock: true` for a wall clock. `media` adds what's playing. |
 | The weather | `halcyon-weather-card` | `forecast: false` for one compact line. |
 | Many devices at once, with room tabs | `halcyon-devices-card` | `style: large` for big tiles with readings. Empty `entities`: every light, switch, fan, cover, lock and player. |
-| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. |
+| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. A cover or valve with `controls: true` gets a row with up, stop and down (also in the Devices card). `climate`, `shutters` and `windows` add a climate and shade panel. |
 | A thermostat or air conditioner | `halcyon-climate-card` | `dial: ticks` or `arc`. |
 | One light, large | `halcyon-light-card` | Brightness and colours. |
 | A media player | `halcyon-media-card` | `detail: true` makes a whole media page. |
@@ -75,7 +75,8 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
 | Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
-| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. A `ring` piece shows progress toward a goal or a timer since a start; a `stages` piece shows text by stage (`view: now` for just the current one and the next); a `days` piece draws a bar a day of how long an entity was on, from history, with a `goal`. A reading takes a template `value` and `format: time`; any piece takes `confirm: twice`. |
+| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. A `ring` piece shows progress toward a goal or a timer since a start; a `stages` piece shows text by stage (`view: now` for just the current one and the next); a `days` piece draws a bar a day of how long an entity was on, or of a number's value (`under_goal: true` for a limit such as calories), from history, with a `goal`; a `field` piece is a box that sets an `input_number` or `input_text` (`clear`, `send`, `enter_action`); a `list` piece shows `words | value` rows from `items`, a `template` or an `attribute`; a `choice` piece is a row of pills for a `select`, `input_select`, a thermostat's modes (`attribute: preset_modes` and so on) or a fan's presets, or your own `options` with a `tap_action` and an `active` condition (`layout: grid` or `dropdown`); a `weather` piece shows a weather entity now, or `show: hours` / `days` with a `count`; a `graph` takes `entities` for several lines, or `style: bars` with `period: hour|day|week|month` and `stat` from long-term statistics; a `bars` piece shows readings as bars across (`sort: desc`, `max`, `count`), or one as a meter. A reading or button takes `states: { "on": Camera on }`; `background: chip` makes a small pill. `text_size` fixes a piece's text in pixels. A button's `background` fills it. A reading takes a template `value` and `format: time`; any piece takes `confirm: twice`. For a home map (a floor plan or a network map): a `room` piece with an `area` finds its lights, motion and temperature and lights up (`color_by: temperature` or `state` with an `entity`, `shape` for an L), a `spot` piece marks one device, a `line` piece joins pieces or draws a wall and follows an `entity` (`flow: true`); use `columns: 24` and `rows: compact`. |
+| A map of a network or a house: boxes joined by lines, with what is up and down | `halcyon-diagram-card` | `nodes`, a tree of boxes: each takes `name`, `icon`, `entity` (up, off or down), `info` (readings such as CPU), `children` (the row under it, joined by lines), `inside` (boxes in it, with `columns`), `items` (small tiles such as services, with `url`) or `items_from: { entity, attribute }` (a list such as network devices), `wide`, `url`, `navigation_path`, `tap_action`, and on the canvas `side` and `lanes`. `view: canvas` starts as a map to drag and zoom, `toggle: false` hides the Canvas and List switch. |
 | Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
@@ -163,6 +164,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-energy-card` | [Energy card](../cards/energy.md#all-options) |
 | `halcyon-energy-tips-card` | [Energy tips card](../cards/energy-tips.md#all-options) |
 | `halcyon-canvas-card` | [Canvas card](../cards/canvas.md#all-options) |
+| `halcyon-diagram-card` | [Diagram card](../cards/diagram.md#all-options) |
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |

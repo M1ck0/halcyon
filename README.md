@@ -10,12 +10,28 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 *A [tablet](docs/dashboards/example-layouts.md#an-evening-tablet) and a [phone](docs/dashboards/example-layouts.md#a-phone-app) to copy. The screenshots come from a demo home with made-up devices.*
 
-**[Install](#install)** · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+**[Install](#install)** · [Setup wizard](docs/dashboards/setup-wizard.md) · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+
+## Let the wizard make your dashboard
+
+<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+
+New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
+
+- **It finds and connects your devices.** Not sure what you have? It looks for you. When one doesn't connect, it says what to check.
+- **You choose how it looks:** up to five layouts and ten themes, shown with your real devices before you finish.
+- **It makes one-tap buttons** such as Movie and Good night. Try each one for ten seconds first.
+- **It helps afterwards too,** with a code to open the dashboard on your phone, a few tips, and a question about the room when you add a device later.
+
+After you [install Halcyon](#install), open **Halcyon setup** in the menu on the left. You can run it again at any time.
+
+**[The setup wizard](docs/dashboards/setup-wizard.md)**
 
 ## What you get
 
+- **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
 - **[Ten themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
-- **[Twenty-two cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
+- **[Twenty-three cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
@@ -30,7 +46,7 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 <a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
 
-Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
+Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them, or build a map of your home from rooms, spots and lines. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
 **[The Canvas card](docs/cards/canvas.md)**
 
@@ -44,17 +60,26 @@ You need Home Assistant 2026.6 or newer.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
-Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made dashboard, in about five minutes and without YAML.
+Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/dashboards/setup-wizard.md)** asks a few questions and makes your dashboard. You can also **[build the Home layout](docs/dashboards/home-layout.md)** yourself, without YAML.
 
 ## Find what you need
 
 | I want to | Go to |
 | --- | --- |
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
+| Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
+| Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |
+| Show several readings in one graph, energy per day as bars, or each device's power side by side | [Graphs and bars on a Canvas card](docs/cards/canvas.md#graphs-with-several-lines-and-bars) |
+| Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](docs/cards/canvas.md#days-of-a-number) |
+| Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
+| Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
+| Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](docs/cards/canvas.md#pick-a-mode-or-an-option) |
+| Build a map of my home: rooms that light up, or my network with what is down | [A home map](docs/cards/canvas.md#a-home-map) |
+| Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](docs/cards/diagram.md) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
@@ -104,7 +129,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and N
 | The top of a page | [Welcome](docs/cards/welcome.md), [Weather](docs/cards/weather.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md) |
 | Devices and rooms | [Devices](docs/cards/devices.md), [Room](docs/cards/room.md), [Light](docs/cards/light.md), [Climate](docs/cards/climate.md), [Vacuum](docs/cards/vacuum.md), [Camera](docs/cards/camera.md), and the [Adaptive card](docs/adaptive-card/README.md) for anything else |
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
-| Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md) |
+| Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Diagram](docs/cards/diagram.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md) |
 | The house as a whole | [Modes](docs/cards/modes.md), [Page](docs/cards/page.md) |
 | Your own design | [Canvas](docs/cards/canvas.md) |
 

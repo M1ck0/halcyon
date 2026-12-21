@@ -34,7 +34,7 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 - **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Size**.
 - **At the top** you switch between **Big screens** and **Phones**, and undo or redo.
 
-An empty card offers a quick start with a light, a thermostat, a camera or any device. **Whole device** on the left adds a device's name, reading and controls in one go.
+An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
 
 Nothing on your dashboard changes until you save. If you close the editor with changes you haven't kept, it asks first.
 
@@ -69,14 +69,22 @@ On a Mac, use ⌘ for Ctrl.
 | **Button** | `button` | A device you can switch, or anything else a tap can do |
 | **Slider** | `slider` | Brightness, volume, a fan's speed, how far a blind is open, a target temperature or humidity, or a number helper |
 | **Icon** | `icon` | Just an icon, in the device's colour |
-| **Graph** | `graph` | A reading over the last hours or days |
+| **Graph** | `graph` | A reading over the last hours or days, several readings as lines in one graph, or bars by hour, day, week or month. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
+| **Bars** | `bars` | Readings side by side as bars across, such as the power of each device, or one meter such as a CPU at 45%. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
 | **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
+| **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
-| **Days** | `days` | A bar a day of how long something was on, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
+| **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
+| **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
+| **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
+| **Choice** | `choice` | A row of pills to pick a thermostat's mode, a fan's preset or a select's option, or pills of your own that each do something. See [Pick a mode or an option](#pick-a-mode-or-an-option) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
+| **Room** | `room` | A room on a home map: a shape lit by its lights, or coloured by its temperature or a device, with motion. See [A home map](#a-home-map) |
+| **Spot** | `spot` | One device on a home map: a round marker that lights up while on and turns red when down. See [A home map](#a-home-map) |
+| **Line** | `line` | A line that joins pieces or draws a wall, and can follow a device. See [A home map](#a-home-map) |
 
 In YAML there is one more, `card`, which holds a whole card of any kind. See [Another card as a piece](#another-card-as-a-piece).
 
@@ -189,6 +197,256 @@ pieces:
   - { type: days, entity: input_boolean.fasting, goal: input_number.fasting_goal, at: [0, 8, 12, 4] }
 ```
 
+### Days of a number
+
+Give a **Days** piece a number instead, such as a sensor, a number helper or a counter, and each bar is that day's last value, from its history: the calories eaten that day, the steps walked, a weight. `per_day: max` takes the day's highest instead, and `per_day: min` its lowest. Today's bar is the value now. With a `goal` in the number's own unit it draws a line at the goal; a day reaches it at or over the goal, or with `under_goal: true` at or under it (and above 0), as for calories. Under the bars are the streak, the average and the highest.
+
+```yaml
+- type: days
+  entity: sensor.calories_today
+  goal: input_number.calorie_goal
+  under_goal: true
+  at: [0, 0, 12, 4]
+```
+
+## Type in a number or words
+
+A **Field** is a box to type into. It sets a number helper (`input_number`), a text helper (`input_text`), or a `number` or `text` entity when you press Enter or leave the box. A number stays inside the helper's lowest and highest. What you type isn't lost when the card draws again, and Escape puts back what the helper says.
+
+With `clear: true` the box is empty again once it is set, ready for the next one. `send: true` adds a button that sets it, for a phone where Enter is hard to find. `enter_action` runs an action right after it is set, such as a script that adds the number to a total.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: field
+    entity: input_number.amount_to_add
+    name: Add
+    placeholder: "250"
+    clear: true
+    send: mdi:plus
+    enter_action:
+      action: perform-action
+      perform_action: script.add_amount
+    at: [0, 0, 6, 2]
+  - { type: field, entity: input_text.note, name: Note, placeholder: "What was it?", at: [6, 0, 6, 2] }
+```
+
+## A list
+
+A **List** shows rows of words, with a value on the right, and scrolls when there are more than fit. The rows come from one of three places:
+
+- `items`: your own rows. Each is a line such as `Oats | 350`, where the part after ` | ` is the value, or `{ text: Oats, value: 350, icon: mdi:bowl }`. A template works in each.
+- `template`: a template whose answer has a row a line, in the same `words | value` form, or is a JSON list.
+- `entity` and `attribute`: an attribute that holds a list, of words or of objects with a `name` (or `text` or `title`) and a `value` (or `state`). An attribute with words split by `;` works too.
+
+`reverse: true` puts the last row on top, `max` shows only that many rows, `icon` puts the same icon on every row, and `empty` is what it says when there are none.
+
+```yaml
+- type: list
+  template: >-
+    {% for e in states('input_text.food_log').split(';') if e %}{{ e.split(':')[0] }} | {{ e.split(':')[1] }} kcal
+    {% endfor %}
+  reverse: true
+  max: 6
+  empty: Nothing eaten yet today
+  at: [0, 0, 12, 4]
+```
+
+## Pick a mode or an option
+
+A **Choice** is a row of pills, one for each option a device has. The one it is on now is lit in the piece's colour, and a tap picks another.
+
+<img src="../screenshots/canvas-choice.webp" width="820" alt="A Canvas card with Choice pieces: a row of an air conditioner's modes with Cool lit, its fan speeds under a name, its presets as a grid of four with Eco lit in green, a drop-down for the house mode, a row of three pills of your own, and a chip that says Camera on">
+
+- A **select** or a **dropdown helper** (`input_select`): its options.
+- A **thermostat**: its modes (Off, Heat, Cool and so on). `attribute` picks another of its lists: `fan_modes`, `swing_modes` or `preset_modes`.
+- A **fan**: its presets. A **humidifier**: its modes. A **water heater**: its operation modes.
+
+`hide` leaves options out, `names` and `icons` give an option your own name or icon, and `layout` makes it a `grid` or a `dropdown` instead of a row. A narrow pill shows only its name, and a very narrow one only its icon.
+
+```yaml
+- type: choice
+  entity: climate.living_room_ac
+  hide: [heat_cool]
+  names: { fan_only: Fan }
+  at: [0, 0, 12, 1]
+- type: choice
+  entity: climate.living_room_ac
+  attribute: preset_modes
+  layout: grid
+  columns: 2
+  color: green
+  at: [0, 1, 6, 2]
+- type: choice
+  entity: input_select.house_mode
+  layout: dropdown
+  label: true
+  at: [6, 1, 6, 2]
+```
+
+With `options` instead, the pills are your own. Each has a `name` and an `icon`, a `tap_action`, and an `active` condition that lights it while it holds, in the same form as [`visibility`](#show-a-piece-only-sometimes). With a device, an option can instead pick one of its values with `option`.
+
+```yaml
+- type: choice
+  options:
+    - name: Movie
+      icon: mdi:movie-open-outline
+      tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.movie } }
+      active: { condition: state, entity: input_boolean.movie_mode, state: "on" }
+    - name: Dinner
+      icon: mdi:silverware-fork-knife
+      tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.dinner } }
+  at: [0, 3, 12, 1]
+```
+
+### Pills made from a template
+
+With `options_template` the pills are made by a template, so they can follow your data. It answers a JSON list, each pill with a `name`, an `icon` and `data`. A tap runs the piece's one `tap_action` with the pill's `data` added, so one script call serves every pill. This one turns the foods logged today into buttons that add the same food again:
+
+```yaml
+- type: choice
+  options_template: >-
+    {% set ns = namespace(r=[]) %}
+    {% for e in states('input_text.food_log').split() | reverse %}
+    {% set p = e.split(':') %}
+    {% if p[0] not in ns.r | map(attribute='name') | list %}
+    {% set ns.r = ns.r + [{'name': p[0], 'data': {'food': p[0], 'amount': p[1] | int}}] %}
+    {% endif %}
+    {% endfor %}
+    {{ ns.r[:6] | tojson }}
+  layout: grid
+  columns: 3
+  tap_action: { action: perform-action, perform_action: script.add_food }
+  at: [0, 0, 12, 2]
+```
+
+### Your own words for a state, and chips
+
+A reading and a button take `states`, your own word for each state: `states: { "on": Camera on, "off": Camera off }`. A word can be a template. `background: chip` makes a name, text, reading, clock or button a small, fully rounded pill, as wide as what it says.
+
+```yaml
+- type: reading
+  entity: switch.garden_camera
+  states: { "on": Camera on, "off": Camera off }
+  label: false
+  with_icon: true
+  background: chip
+  align: right
+  at: [6, 0, 6, 1]
+```
+
+In the editor, the words are under **Content**, and the chip is under **Look** > **Background**.
+
+## A home map
+
+Three pieces build a map of your home: a floor plan with rooms that light up, or a map of your network with what is up and what is down.
+
+<img src="../screenshots/canvas-home-map.webp" width="820" alt="Two Canvas cards. A floor plan: the living room and kitchen lit yellow by their lights, the bedroom green and the L-shaped office orange by their temperature, and spots for lamps, motion, a lock and a temperature. A network map: the internet and the router joined by a moving line, a NAS that is down in red with a red dashed line to it, and a phone at home on the Wi-Fi">
+
+- A **Room** is a box (or a circle, or any shape) with its name, its temperature and how many lights are on. Give it an `area` and it finds its own lights, motion sensors and temperature. It lights up in yellow while its lights are on, stronger the more are on, and gets a coloured outline while there is motion. A tap opens a pop-up with the room's readings and a button for each light and device in it.
+- A **Spot** is one device on the map, as a round marker. It fills with colour while the device is on, pulses while a motion sensor sees something, shows a sensor's number inside, and turns red when the device is down.
+- A **Line** goes across its space, down it or corner to corner. Make it thick for a wall. With a device, it is coloured while the device is on, dashed while it is off and red while it is down, and with `flow` it moves, like data or power going along it.
+
+Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away. A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
+
+### Start from your rooms
+
+On an empty card, select **A map of my rooms**. The editor puts a room for each of your areas on the card, on 24 columns with small rows, so they are easy to place. Drag each one to where it is in your home and pull its corners to its size. Then add a **Spot** for a lamp, a lock or a sensor, and drop it on its room.
+
+To trace a drawing of your home, put it behind everything (the whole card's **Picture** tab) and lay the rooms on it.
+
+### A floor plan
+
+```yaml
+type: custom:halcyon-canvas-card
+columns: 24
+rows: compact
+pieces:
+  - { type: room, area: living_room, corners: 6, at: [0, 0, 11, 8] }
+  - { type: room, area: kitchen, corners: 6, at: [11, 0, 7, 5] }
+  - { type: room, area: hall, corners: 6, at: [11, 5, 7, 3] }
+  - { type: room, area: bedroom, color_by: temperature, corners: 6, at: [18, 0, 6, 8] }
+  - type: room
+    area: office
+    color_by: temperature
+    shape: [[0, 0], [100, 0], [100, 100], [45, 100], [45, 55], [0, 55]]   # an L, in percent of its space
+    at: [0, 8, 14, 6]
+  - { type: room, area: bathroom, corners: 6, at: [14, 8, 10, 6] }
+  - { type: spot, entity: light.sofa_lamp, at: [2, 4, 2, 2] }
+  - { type: spot, entity: binary_sensor.living_room_motion, icon: mdi:motion-sensor, at: [8, 1, 2, 2] }
+  - { type: spot, entity: lock.front_door, at: [15, 6, 2, 2] }
+  - { type: spot, entity: sensor.office_temperature, at: [10, 11, 3, 3] }
+```
+
+Without an `area`, give a room its own `lights`, `motion` and `temperature`. `color_by: temperature` colours it blue below 18 °C, green up to 25 °C, then orange and red (`cold` and `warm` move those). `shape` takes `round`, or a list of corners in percent for a room that isn't a box.
+
+### A network map
+
+A room with a device, such as a connectivity sensor from your router or a ping sensor, is coloured while the device is on and turns red when it is down.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: room, entity: binary_sensor.internet, name: Internet, icon: mdi:web, at: [4, 0, 4, 2] }
+  - { type: spot, entity: sensor.internet_ping, show: value, at: [8, 0, 2, 2] }
+  - { type: line, entity: binary_sensor.internet, direction: down, flow: true, at: [5, 2, 2, 1] }
+  - { type: room, entity: binary_sensor.router, name: Router, icon: mdi:router-wireless, at: [4, 3, 4, 2] }
+  - { type: line, entity: binary_sensor.nas, direction: diagonal_up, at: [2, 5, 3, 1] }
+  - { type: line, entity: binary_sensor.home_server, direction: down, at: [5, 5, 2, 1] }
+  - { type: line, entity: binary_sensor.access_point, direction: diagonal, at: [7, 5, 3, 1] }
+  - { type: room, entity: binary_sensor.nas, name: NAS, icon: mdi:nas, at: [0, 6, 4, 2] }
+  - { type: room, entity: binary_sensor.home_server, name: Home server, icon: mdi:server, at: [4, 6, 4, 4] }
+  - { type: room, entity: binary_sensor.access_point, name: Wi-Fi, icon: mdi:wifi, at: [8, 6, 4, 4] }
+  - { type: spot, entity: device_tracker.phone, icon: mdi:cellphone, label: true, at: [8, 8, 2, 2] }
+  - { type: spot, entity: device_tracker.laptop, icon: mdi:laptop, label: true, at: [10, 8, 2, 2] }
+```
+
+A device counts as down when it is unavailable, when a connectivity sensor is off, or when a problem sensor is on.
+
+## Graphs with several lines, and bars
+
+Give a **Graph** piece `entities` instead of an `entity` and it draws a line for each, on one scale over the same hours, with each one's name, colour and value now on top. Each can be an entity ID or `{ entity, name, color }`; a line without a colour takes the next one in turn.
+
+With `style: bars` a graph draws a bar for each hour, day, week or month (`period`) from Home Assistant's long-term statistics, `count` of them, the one now last. For a meter that counts up, such as energy, a bar is how much it went up in that period; for anything else it is the average. `stat: sum`, `mean` or `max` chooses for you. Several entities stand side by side in each period.
+
+A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
+
+<img src="../screenshots/canvas-graphs.webp" width="820" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: graph
+    entities: [sensor.living_room_temperature, sensor.bedroom_temperature, { entity: sensor.outside_temperature, name: Outdoors }]
+    at: [0, 0, 12, 4]
+  - type: graph
+    entities: [sensor.grid_energy, { entity: sensor.solar_energy, color: yellow }]
+    style: bars
+    period: day
+    at: [0, 4, 12, 4]
+  - { type: bars, entities: [sensor.tv_power, sensor.fridge_power, sensor.desk_power, sensor.washer_power], sort: desc, at: [0, 8, 8, 4] }
+  - { type: bars, entity: sensor.cpu_usage, at: [8, 8, 4, 2] }
+```
+
+Bars by period need the sensor in long-term statistics: it needs a `state_class`. In the editor, **Style** switches a graph between a line and bars, and **More lines** adds a reading to it.
+
+## Weather
+
+A **Weather** piece shows a weather entity. On its own it is the sky's icon, the temperature now and the sky in words, with today's high and low. With `show: hours` or `show: days` it is a strip of the next hours or days from Home Assistant's forecast instead, `count` of them, with the same icons as the [Weather card](weather.md), each day's low, and the chance of rain where it is 30% or more.
+
+<img src="../screenshots/canvas-weather.webp" width="820" alt="A Canvas card named Outside: a rain cloud with 12° and Rain, H 14°, L 8°, a strip of the next six hours with their icons, temperatures and chance of rain, and under it a strip of the next seven days with highs and lows">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: name, text: Outside, at: [0, 0, 6, 1] }
+  - { type: weather, entity: weather.home, at: [0, 1, 6, 3] }
+  - { type: weather, entity: weather.home, show: hours, count: 6, label: true, name: Next hours, at: [6, 0, 6, 4] }
+  - { type: weather, entity: weather.home, show: days, count: 7, at: [0, 4, 12, 3] }
+```
+
+A tap shows more about the weather. Not every weather integration has a forecast by the hour; when it has none, the strip says so.
+
 ## Pictures
 
 ### A picture behind everything
@@ -293,7 +551,7 @@ pieces:
 
 ## On a phone
 
-On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it.
+On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller.
 
 To arrange it yourself, select **Phones** at the top of the editor and move a piece. From then on the phone has its own layout, and the big screen keeps the other. **Let pieces stack by themselves** goes back.
 
@@ -346,9 +604,10 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
+| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
-| `background` | `tile`, or a colour | A soft box, or a colour behind it |
+| `background` | `tile`, `chip`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
 | `padding` | 0 to 60 | Space inside, in pixels |
@@ -372,6 +631,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Reading | `value` | A template to show instead of the device's state |
 | Reading | `format` | `time` says a date and time as "9:00 PM", "Tomorrow 1:00 PM" or the weekday |
 | Reading | `label_icon` | A small icon after the name, such as `mdi:pencil-outline` to say a tap edits it |
+| Reading, button | `states` | Your own word for each state, such as `{ "on": Camera on, "off": Camera off }`. A template works |
 | Button, icon, reading | `icon` | Your own icon, such as `mdi:lamp` |
 | Button | `look` | `filled`, `outline`, `plain` or `round` |
 | Button | `layout` | `stack` puts the icon above the name |
@@ -380,9 +640,25 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Slider | `direction` | `up` makes it stand |
 | Slider | `thin`, `values` | A thinner bar; `values: false` hides the name and value |
 | Graph | `hours` | How far back it goes. Empty: 24 |
+| Graph, Bars | `entities` | Several readings: entity IDs, or `{ entity, name, color }` each. A graph draws a line for each |
+| Graph | `style` | `bars`: a bar for each `period` from long-term statistics |
+| Graph | `period` | With bars: `hour`, `day`, `week` or `month`. Empty: `day` |
+| Graph | `count` | With bars: how many periods (2 to 60). Empty: 24 hours, 7 days, 8 weeks or 12 months |
+| Graph | `stat` | With bars: `sum` (how much a total went up), `mean` or `max`. Empty: `sum` for a meter that counts up, else `mean` |
+| Graph | `labels` | With bars: `false` leaves out the times under them |
 | Graph | `fill`, `label` | `false` takes away the fill, or the name and value on top |
 | Graph | `line` | `s`, `m` or `l`: how thick the line is |
 | Clock | `show` | `time` or `date`. Empty: both |
+| Bars | `sort` | `desc` (largest first) or `asc`. Empty: as listed |
+| Bars | `max` | What a full bar is: a number or an entity. Empty: the largest, 100 for %, or for one number helper its own maximum |
+| Bars | `count` | How many rows at most |
+| Bars | `label` | `false` leaves out the names |
+| Weather | `entity` | A `weather` entity |
+| Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
+| Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |
+| Weather | `high_low` | `false` leaves today's high and low out of the weather now |
+| Weather | `rain` | `false` leaves out the chance of rain |
+| Weather | `label`, `precision` | `true` puts the name above it; decimals of the temperatures |
 | Clock | `hours24` | `true` for 24 hours, `false` for 12. Empty: as your system |
 | Ring, stages | `since` | Counts the hours since this entity's time: a date and time helper, a timestamp sensor, or when anything else last changed. Instead of `entity` |
 | Ring, stages | `running` | With `since`: counts only while this entity is on |
@@ -397,14 +673,39 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Ring | `idle_text` | The line under the number while it isn't running |
 | Ring | `gradient` | `false` draws the line in one colour instead of two |
 | Ring | `precision` | With a number: decimals |
-| Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only) and `source` (the link's name) |
+| Ring | `stage_colors` | `true` colours the ring with the `color` of the stage it is in, taken from the card's Stages piece. Or a list of `{ from, color }` of its own, or `{ percent, color }` for a percent of the goal, such as green, then orange from 80 and red from 100. It stays the `color_done` colour once it reaches the goal |
+| Stages | `stages` | The list. Each has `from` (where it starts, in hours with `since`), and any of `name`, `icon`, `text`, `url` (a source, `https://` only), `source` (the link's name) and `color` (the stage's colour on the bar, and for its icon and "Now" line, such as `cyan` or `#ff8800`; empty: the piece's colour) |
 | Stages | `note` | A line under the bar, such as where the facts come from |
 | Stages | `view` | `now` shows only the stage it is in and when the next one starts |
-| Days | `entity` | What was on: a switch, a helper, a binary sensor |
+| Days | `entity` | What was on: a switch, a helper, a binary sensor. Or a number: a sensor, a number helper, a counter |
 | Days | `days` | How many days, 3 to 31. Empty: 7 |
-| Days | `per_day` | `total` adds up all the time on in a day. Empty: the longest stretch that ended that day |
-| Days | `goal` | Hours: a number or a number entity. Draws a line, fills the bars that reach it and counts a streak |
-| Days | `stats` | `false` hides the streak, average and longest |
+| Days | `per_day` | `total` adds up all the time on in a day. Empty: the longest stretch that ended that day. For a number: `max` or `min`. Empty: the day's last value |
+| Days | `goal` | Hours, or for a number its own unit: a number or a number entity. Draws a line, fills the bars that reach it and counts a streak |
+| Days | `under_goal` | For a number: `true` counts a day at or under the goal, as for calories |
+| Days | `unit`, `precision` | For a number: your own unit, and decimals |
+| Days | `stats` | `false` hides the streak, average and longest (highest, for a number) |
+| Days | `stage_colors` | `true` colours each bar with the `color` of the stage its hours reached, from the card's Stages piece. Or a list of `{ from, color }` of its own, or `{ percent, color }` for a percent of the goal, which also colours the bars of a number such as calories |
+| Field | `entity` | An `input_number`, `input_text`, `number` or `text` |
+| Field | `placeholder` | A hint in the empty box. A template works |
+| Field | `label`, `unit` | `false` hides the name above the box, or a number's unit |
+| Field | `clear` | `true` empties the box once it is set |
+| Field | `send` | `true`, or an icon such as `mdi:plus`: a button that sets it |
+| Field | `enter_action` | An action to run right after it is set |
+| List | `items` | Your own rows: `words \| value` lines, or `{ text, value, icon }` |
+| List | `template` | A template with a row a line, or a JSON list |
+| List | `entity`, `attribute` | An attribute that holds a list |
+| List | `reverse`, `max` | The last row on top; only this many rows |
+| List | `icon`, `empty`, `dividers` | An icon on every row; what it says when there are none; `false` takes away the lines between rows |
+| Choice | `entity` | A `select`, `input_select`, `climate`, `fan`, `humidifier` or `water_heater` |
+| Choice | `attribute` | Which list of a thermostat: `hvac_modes`, `fan_modes`, `swing_modes` or `preset_modes`. Empty: its modes |
+| Choice | `options` | Pills of your own instead: each with `name`, `icon`, `tap_action` and `active` (a condition that lights it), or `option` (a value of the device's list to pick) |
+| Choice | `options_template` | Pills from a template that answers a JSON list of `{ name, icon, data }`. A tap runs the piece's `tap_action`, with each pill's `data` added to its `data`. For pills that come from your own history, such as foods you eat often |
+| Choice | `hide` | Options of the device to leave out, such as `[heat_cool]` |
+| Choice | `names`, `icons` | Your own name or icon for an option, such as `{ fan_only: Fan }` |
+| Choice | `layout` | `row`, `grid` or `dropdown`. Empty: row |
+| Choice | `columns` | With `layout: grid`: how many pills to a row. Empty: up to 3 |
+| Choice | `label` | `true` puts the name above the pills |
+| Choice | `show_icon`, `show_names` | `false` hides the icons, or the names (a pill with an icon only) |
 | Device panel | `part` | The block: `head`, `target`, `tiles`, `modes`, `presets`, `speed`, `actions`, `now`, `remote`, `apps`, `speakers`, `chart`, `options`, `alert`, `status` or `hint`. See [Blocks](../adaptive-card/blocks.md#all-blocks) |
 | Card | `card` | The whole card's configuration |
 | Picture | `image` | The address of your own picture, instead of `entity` |
@@ -414,6 +715,27 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Picture | `card_background` | `true` puts it behind the whole card |
 | Background picture | `fade` | Fades it into the card: `bottom`, `top`, `left`, `right` or `edges` |
 | Background picture | `tint`, `blend` | A colour over it, and how it mixes: `multiply`, `screen`, `overlay`, `soft-light` or `luminosity` |
+| Room | `area` | An area, by its ID or name. The room finds its lights, motion sensors and temperature in it, and takes its name |
+| Room | `lights`, `motion`, `temperature` | Its own lights and motion sensors (lists), and temperature sensor, instead of the area's |
+| Room | `entity` | A device that colours it while on and turns it red while down, such as a connectivity sensor |
+| Room | `color_by` | `lights`, `temperature`, `state` (its `entity`) or `none`. Empty: its lights if it has any, else its `entity` |
+| Room | `color`, `fill_strength` | The colour while lit or on (empty: yellow for lights, the accent for a device), and how strong, 5 to 100 |
+| Room | `cold`, `warm` | With `color_by: temperature`: blue below `cold`, orange and red above `warm`. Empty: 18 and 25 °C (64 and 77 °F) |
+| Room | `motion_color` | The outline's colour while there is motion. Empty: the accent |
+| Room | `show` | What it says, a list of `name`, `temperature`, `lights` and `motion`. Empty: all four |
+| Room | `shape` | `round`, or a list of corners in percent of its space, such as `[[0, 0], [100, 0], [100, 100], [0, 60]]`. Empty: a box |
+| Room | `icon` | An icon before its name, such as `mdi:router-wireless` |
+| Room | `outline`, `precision` | `false` takes away the outline; decimals of the temperature |
+| Room | `tap_action` | Empty: a pop-up with its readings and a button for each light and device in it |
+| Spot | `show` | `icon`, `value` (a number inside) or `dot`. Empty: a sensor's number, else its icon |
+| Spot | `label` | `true` puts its name under it |
+| Spot | `pulse` | `true` pulses while it is on. Empty: only a motion, occupancy or presence sensor |
+| Spot | `color`, `icon`, `precision` | The colour while on (empty: yellow for a light, else the accent), its own icon, and decimals |
+| Line | `direction` | `across`, `down`, `diagonal` (top left to bottom right) or `diagonal_up` (bottom left to top right). Empty: across |
+| Line | `thickness` | `thin`, `medium`, `thick` (a wall), or pixels. Empty: 3 |
+| Line | `style` | `solid`, `dashed` or `dotted`. Empty: solid, or dashed while its device is off |
+| Line | `entity`, `color` | A device it follows: coloured while on, dashed while off, red while down; the colour while on |
+| Line | `flow` | `true` moves along it while on, `reverse` the other way |
 
 ## When something doesn't work
 
@@ -422,10 +744,13 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 - **A device panel is empty.** That device has nothing for the part you picked. Pick another one under **Which part**.
 - **The card is taller than its pieces.** Open the whole card's **Size** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
 - **On a phone it isn't the layout you made.** A phone has its own arrangement. Select **Phones** at the top of the editor to change it.
+- **A room doesn't light up or has no temperature.** With an `area`, it only finds lights, motion sensors and temperature sensors that are in that area, or on a device in it, and not hidden. Check the area in Settings > Areas, or list them in `lights`, `motion` and `temperature`.
+- **A Spot stays grey.** Only a device that can be on lights it up, such as a light, a switch, a motion sensor or a person at home. A sensor shows its number instead.
 
 ## Related
 
 - [The Adaptive card](../adaptive-card/README.md): a whole panel for one device that builds itself
 - [Your own pop-ups](../popups/your-own.md): change what opens from every other card
+- [Your own picture](../adaptive-card/picture.md): readings pinned on a picture, such as a floor plan, on the Adaptive card
 - [Example layouts](../dashboards/example-layouts.md): whole dashboards to copy
 - [The visual editor](../dashboards/visual-editor.md): how the other cards are edited

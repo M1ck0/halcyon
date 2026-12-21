@@ -117,6 +117,21 @@ grid_options:
   columns: full
 ```
 
+### Shutters as rows
+
+A cover or valve with `controls: true` gets a row of its own under the tiles, with up, stop and down. Up greys out once it is fully open, down once it is closed. In the visual editor, pick them under **Up, stop and down**; it works for the devices you list in **Devices**.
+
+```yaml
+type: custom:halcyon-devices-card
+title: Shutters
+tabs: false
+search: false
+entities:
+  - { entity: cover.living_room_shutter, controls: true }
+  - { entity: cover.kitchen_blind, controls: true }
+  - light.living_room
+```
+
 ### Give a device a richer pop-up
 
 A tap on a tile opens the device's pop-up; the switch turns it on or off. Add `popups` for a TV remote with your apps, or a camera with its live picture:
@@ -210,6 +225,7 @@ It also takes the [options every card shares](shared-options.md).
 | `alert` | `{ entity, state }`: while that entity is in that state and `status` says something, the tile takes the warning colour. The ad-blocking tile above turns orange when blocking is paused |
 | `hold_action` | What holding this tile does. See [Hold a tile](#hold-a-tile) |
 | `popup` | The options of this device's own pop-up. See [Your own pop-ups](../popups/your-own.md) |
+| `controls` | `true` on a cover or valve: a row under the tiles with its state and position, and up, stop and down on the right, instead of a tile. Room tabs and search work on the rows too. See [Shutters as rows](#shutters-as-rows) |
 
 A climate device that is on adds its set point to the line by itself, as in "Heat · 28° · Living room".
 

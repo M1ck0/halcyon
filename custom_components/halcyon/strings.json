@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Halcyon",
-        "description": "Adds the Halcyon themes and restyles Home Assistant's own pages to match. Pick a Halcyon theme in your profile afterwards."
+        "description": "Adds the Halcyon themes and restyles Home Assistant's own pages to match. Afterwards, open Halcyon setup in the menu on the left: it asks a few questions and makes your dashboard."
       }
     },
     "abort": {
@@ -14,7 +14,7 @@
     "step": {
       "init": {
         "title": "Halcyon",
-        "description": "Refresh your browser after saving.",
+        "description": "[Set up my dashboard]({setup}): answer a few questions and get a finished dashboard, or run it again to change it.\n\nThe options below are for the details. Refresh your browser after saving.",
         "data": {
           "popups_everywhere": "Use Halcyon pop-ups everywhere",
           "dashboard_themes": "Dashboards with a theme of their own",

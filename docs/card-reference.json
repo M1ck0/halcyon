@@ -244,6 +244,12 @@
       "more"
      ]
     },
+    "actions_inline": {
+     "label": "Up, stop and down in the head",
+     "help": "Covers and valves: the buttons sit on the right of the name, in place of the Move row. With only the head, the card is one row.",
+     "group": "Blocks",
+     "kind": "boolean"
+    },
     "buttons": {
      "label": "Buttons",
      "help": "Any action, with a name and an icon.",
@@ -599,6 +605,75 @@
     "search": true,
     "columns": 3,
     "rows": 3
+   }
+  },
+  "custom:halcyon-diagram-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "kind": "icon"
+    },
+    "subtitle": {
+     "label": "Line under the title",
+     "kind": "text"
+    },
+    "view": {
+     "label": "Starts as",
+     "kind": "select",
+     "choices": [
+      "list",
+      "canvas"
+     ]
+    },
+    "toggle": {
+     "label": "Canvas and List switch (default on)",
+     "kind": "boolean"
+    },
+    "summary": {
+     "label": "Say how many are up or down (default on)",
+     "kind": "boolean"
+    },
+    "nodes": {
+     "label": "Boxes (YAML)",
+     "help": "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples.",
+     "kind": "object"
+    }
+   },
+   "more_settings": [
+    "addresses",
+    "height",
+    "line_color"
+   ],
+   "example": {
+    "type": "custom:halcyon-diagram-card",
+    "title": "Home map",
+    "icon": "mdi:sitemap-outline",
+    "nodes": [
+     {
+      "name": "Internet",
+      "icon": "mdi:web",
+      "children": [
+       {
+        "name": "Router",
+        "icon": "mdi:router-wireless",
+        "children": [
+         {
+          "name": "Server",
+          "icon": "mdi:server"
+         },
+         {
+          "name": "Devices",
+          "icon": "mdi:devices"
+         }
+        ]
+       }
+      ]
+     }
+    ]
    }
   },
   "custom:halcyon-energy-card": {
@@ -1286,6 +1361,57 @@
      "help": "Each gets an on and off switch.",
      "kind": "entity",
      "multiple": true
+    },
+    "climate": {
+     "label": "Thermostat",
+     "help": "A line with the room and target temperature, and − and +. Tap it for the thermostat.",
+     "group": "Climate and shade",
+     "kind": "entity",
+     "domains": [
+      "climate"
+     ]
+    },
+    "climate_name": {
+     "label": "Its name on the card",
+     "group": "Climate and shade",
+     "kind": "text"
+    },
+    "shutters": {
+     "label": "Shutters, moved together",
+     "help": "One line with up, stop and down for all of them. Tap its name to see each one.",
+     "group": "Climate and shade",
+     "kind": "entity",
+     "domains": [
+      "cover"
+     ],
+     "multiple": true
+    },
+    "windows": {
+     "label": "Windows and doors",
+     "help": "Contacts. An open one shows on the lines, and warns while it heats or cools. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
+     "group": "Climate and shade",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor",
+      "input_boolean"
+     ],
+     "multiple": true
+    },
+    "shade_position": {
+     "label": "Shade",
+     "help": "Where the Shade button moves the shutters. Empty: 30%.",
+     "group": "Climate and shade",
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "step": 5,
+     "unit_of_measurement": "%"
+    },
+    "shutter_presets": {
+     "label": "Presets",
+     "help": "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML.",
+     "group": "Climate and shade",
+     "kind": "object"
     },
     "navigation_path": {
      "label": "Page to open",

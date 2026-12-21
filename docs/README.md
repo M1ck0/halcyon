@@ -6,7 +6,15 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 *A [tablet](dashboards/example-layouts.md#an-evening-tablet) and a [phone](dashboards/example-layouts.md#a-phone-app) from a demo home with made-up devices. Both are there to copy.*
 
-## New: build your own card
+## New: let the wizard make your dashboard
+
+<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+
+New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
+
+[Open the setup wizard](dashboards/setup-wizard.md#open-it), or see [what it asks](dashboards/setup-wizard.md#what-it-asks) and [the layouts to pick from](dashboards/setup-wizard.md#pick-a-layout).
+
+## Build your own card
 
 <a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
 
@@ -17,17 +25,35 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | I want to | Go to |
 | --- | --- |
 | Install Halcyon | [Install](getting-started/install.md) |
-| Get a finished dashboard fast | [Build the Home layout](dashboards/home-layout.md) |
+| Answer a few questions and get my dashboard made for me | [The setup wizard](dashboards/setup-wizard.md) |
+| Pick between ready-made layouts for my home page | [Pick a layout](dashboards/setup-wizard.md#pick-a-layout) |
+| Connect my devices without knowing Home Assistant | [Connect your devices](dashboards/setup-wizard.md#connect-your-devices) |
+| Know what to check when a device doesn't connect | [When it doesn't connect](dashboards/setup-wizard.md#when-it-doesnt-connect) |
+| Open my dashboard on my phone | [On your phone](dashboards/setup-wizard.md#on-your-phone) |
+| Put a new device on my dashboard | [A new device later](dashboards/setup-wizard.md#a-new-device-later) |
+| Run the setup again | [Run it again](dashboards/setup-wizard.md#run-it-again) |
+| Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
 | Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Show a timer or progress toward a goal, such as a fast, with what each stage means | [Rings and stages](cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](cards/canvas.md#beside-a-ring-and-the-days-before) |
+| Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](cards/canvas.md#weather) |
+| Show several readings in one graph, energy per day as bars, or each device's power side by side | [Graphs and bars on a Canvas card](cards/canvas.md#graphs-with-several-lines-and-bars) |
+| Show a number by day, such as calories eaten, with a goal to stay under | [Days of a number](cards/canvas.md#days-of-a-number) |
+| Type a number or words into a helper from a card | [Field](cards/canvas.md#type-in-a-number-or-words) |
+| Show a list of rows, such as what was logged today | [List](cards/canvas.md#a-list) |
+| Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](cards/canvas.md#pick-a-mode-or-an-option) |
+| Show "Camera on" instead of "on", or a reading as a small pill | [Your own words for a state, and chips](cards/canvas.md#your-own-words-for-a-state-and-chips) |
+| Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
+| Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
+| Put my thermostat, shutters and windows in a room, with up, stop and down | [Climate and shade](cards/room.md#climate-and-shade) |
+| Give one shutter its own row with up, stop and down | [Shutters and valves](cards/room.md#shutters-and-valves-with-up-stop-and-down) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |

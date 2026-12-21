@@ -1,7 +1,8 @@
-"""Checks the words on the cards: the English table in halcyon-cards.js and its copy, frontend/languages/en.json.
+"""Checks the words on the cards and in the setup wizard: the English tables in halcyon-cards.js and halcyon-wizard-build.js, and
+their copy, frontend/languages/en.json.
 
-Fails when a card asks for a key the table doesn't have, the table has a key no card uses, a text has characters that would
-break a card's HTML, or en.json isn't the same as the table. en.json is there for people to start their own file from:
+Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
+break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
 --write updates it. Halcyon comes in English only. test_texts.py and test_languages.mjs test people's own files. Run from the
 repository root.
 """
@@ -51,6 +52,31 @@ for key in sorted(k for k in keys - used if not any(k.startswith(g) for g in gro
     problems.append(f"English table: no card uses {key}")
 for key, text in english.items():
     check_text("English table", key, text)
+
+# the setup wizard's table: the same rules, and every key starts with wizard.
+build = (FRONTEND / "halcyon-wizard-build.js").read_text(encoding="utf-8")
+at = build.index("export const EN = {\n")
+stop = build.index("\n};", at)
+table, rest = build[at:stop], build[stop:]
+lines = [x for x in table.split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+wizard = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', table, re.M)}
+if len(lines) != len(wizard):
+    problems.append("the wizard's table: one \"key\": \"text\", per line, and no key twice")
+code = re.sub(r"^\s*//.*$", "", rest + (FRONTEND / "halcyon-wizard.js").read_text(encoding="utf-8") + (FRONTEND / "halcyon-wizard-after.js").read_text(encoding="utf-8"), flags=re.M)
+needs = {f"wizard.need.{x}" for x in re.findall(r'\bB\("\w+", "[^"]+", "(\w+)"\)', code)}
+used = set(re.findall(r'"(wizard\.[\w.]*\w)"', code)) | needs
+# `wizard.kind.${k.id}` uses every wizard.kind. key, and `wizard.${step}.title` the title of every step
+shapes = [re.compile(r"\w+".join(re.escape(p) for p in re.split(r"\$\{[^}]*\}", x))) for x in set(re.findall(r"`(wizard\.[^`]*\$\{[^`]*)`", code)) if not x.startswith("wizard.need.")]
+stems = {k.rpartition(".")[0] if k.rpartition(".")[2] in PLURALS and f"{k.rpartition('.')[0]}.other" in wizard else k for k in wizard}
+for key in sorted(used - stems):
+    problems.append(f"the wizard: \"{key}\" is not in its table")
+for key in sorted(k for k in stems - used if not any(x.fullmatch(k) for x in shapes)):
+    problems.append(f"the wizard's table: nothing uses {key}")
+for key, text in wizard.items():
+    check_text("the wizard's table", key, text)
+    if not key.startswith("wizard."):
+        problems.append(f"the wizard's table: {key} has to start with wizard.")
+english |= wizard
 
 copy, text_en = FRONTEND / "languages" / "en.json", json.dumps(english, ensure_ascii=False, indent=2) + "\n"
 if "--write" in sys.argv:

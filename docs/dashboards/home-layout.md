@@ -8,6 +8,9 @@ In about five minutes you'll have the dashboard below, filled in with your own d
 
 It has three rows: a big greeting with what's playing beside the weather and modes, your devices beside the thermostat, and energy, the camera and security in the last row. Each row has the same height on both sides, so the edges line up.
 
+> [!TIP]
+> [The setup wizard](setup-wizard.md) makes a dashboard like this one from a few questions, with the pages and the mode buttons too.
+
 ## Before you start
 
 - [Install Halcyon](../getting-started/install.md) and add the integration.
