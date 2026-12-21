@@ -113,7 +113,34 @@ updates: true
 - **Alerts** with one `entity` need a rule: `state`, `above` or `below`. With `entities` you get one line for all that hold, with `{names}` (joined with "and"), `{value}` and `{count}`. `ok` is a line for when none holds.
 - **Bars** run from `min` to `max` (0 and 100 when not given), and change colour at `warn_below` and `warn_above`.
 
+- **Boxes** (`groups`) each take `{ name, icon, entity, text, text_entity, text_format, off_text, color_on, color_off, color_down, bars }`. The `entity` drives the dot and the line under the name. See [Boxes](#boxes-a-line-and-a-dot-that-follow-an-entity).
+
 Every option for every block is in [All options](options.md).
+
+## Boxes: a line and a dot that follow an entity
+
+A box's `entity` decides whether it is on, off or down. `text` is the line under the name while it is on, and `off_text` the line while it is off or down. Both can be templates, so one box can say "Window open" or "Window closed". Without them the line is the entity's state.
+
+The dot is green while on, grey while off and red while down. To pick your own colours, give the box `color_on`, `color_off` and `color_down`, each a colour name or any CSS colour (`orange`, `#f5a524`, `var(--warning-color)`). A colour you set also tints the box's icon; a state without one keeps the default.
+
+A window contact is `on` while the window is open, so closed is the box's `off` state. To look like the [Security card](../cards/security.md), green while closed and orange while open:
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: climate.bathroom
+sections: [head, groups]
+groups:
+  - name: Bathroom
+    icon: mdi:shower
+    entity: binary_sensor.bathroom_window
+    text: Window open
+    off_text: Window closed
+    color_on: orange
+    color_off: "#3ec46d"
+    bars:
+      - { entity: sensor.bathroom_temperature, name: Temperature, min: 10, max: 30 }
+      - { entity: sensor.bathroom_humidity, name: Humidity }
+```
 
 ## In the visual editor
 

@@ -56,6 +56,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
+| Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |

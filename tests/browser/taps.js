@@ -880,3 +880,14 @@ for (const [name, run] of Object.entries(tests)) {
   results.push({ name, problem });
 }
 await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });
+// ---------- The Adaptive card's boxes: a colour per state for the dot, and a line per state
+test("Adaptive card: a box takes its own colours and lines for open and closed", () => {
+  const G = { name: "Bath", entity: "binary_sensor.window", text: "Window open", off_text: "Window closed", color_on: "orange", color_off: "#3ec46d" };
+  const seen = (el) => [find(el, ".grp .dot").getAttribute("style"), find(el, ".grp .tx small").textContent];
+  const open = seen(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [G] }));
+  if (!same(open, ["--gc:orange", "Window open"])) fail(`open shows ${show(open)}`);
+  const shut = seen(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [G] }, { "binary_sensor.window": "off" }));
+  if (!same(shut, ["--gc:#3ec46d", "Window closed"])) fail(`closed shows ${show(shut)}`);
+  const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
+  if (plain.getAttribute("style")) fail("a state without a colour got one");
+});
