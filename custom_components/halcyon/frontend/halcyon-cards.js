@@ -8873,10 +8873,11 @@
       // view: now, only the stage it is in and what comes next, for beside a ring
       if (p.view === "now") { const c = list[Math.max(0, cur)], n2 = list[Math.max(0, cur) + 1];
         return `<div class="sx sv1" aria-live="polite"><b>${esc(c.name || "")}</b><p>${n2 ? esc(say("canvas.stage_next", { from: at(n2.from), name: String(n2.name || "").toLowerCase() })) : esc(say("canvas.stage_last"))}</p></div>`; }
-      return `<div class="sx"><div class="sm"><span class="si${now ? " now" : ""}"><ha-icon icon="${esc(s.icon || "mdi:circle-medium")}"></ha-icon></span>
+      const sc = (x) => { const c = cvColor(x?.color); return c ? ` style="--sc:${esc(c)}${cvInk(x.color) ? `; --halcyon-on-ink:${esc(cvInk(x.color))}` : ""}"` : ""; };
+      return `<div class="sx"><div class="sm"${sc(s)}><span class="si${now ? " now" : ""}"><ha-icon icon="${esc(s.icon || "mdi:circle-medium")}"></ha-icon></span>
         <div class="stx" aria-live="polite"><span class="sw${now ? " now" : ""}"${now && g.time ? " data-now" : ""}>${esc(when)}</span>${s.name ? `<b>${esc(s.name)}</b>` : ""}${s.text ? `<p>${esc(this._text(s.text))}</p>` : ""}</div>
         ${this._spick?.[i] != null && cur >= 0 ? `<button class="sbk" data-act="stage" data-s="now">${say("canvas.stage_back")}</button>` : ""}</div>
-        <div class="sb" style="--n:${list.length}">${list.map((x, n) => `<button data-act="stage" data-s="${n}" aria-pressed="${n === k}" title="${esc(x.name || "")}" class="${n === cur ? "cur" : ""}${n === k ? " sel" : ""}"><i><u style="width:${this._fill(g, list, n)}%"></u></i><small>${esc(fmt(num(x.from), num(x.from) % 1 ? 1 : 0))}<span class="su">${u ? `${u === "%" ? "" : " "}${esc(u)}` : ""}</span></small></button>`).join("")}</div>
+        <div class="sb" style="--n:${list.length}">${list.map((x, n) => `<button data-act="stage" data-s="${n}" aria-pressed="${n === k}" title="${esc(x.name || "")}" class="${n === cur ? "cur" : ""}${n === k ? " sel" : ""}"${sc(x)}><i><u style="width:${this._fill(g, list, n)}%"></u></i><small>${esc(fmt(num(x.from), num(x.from) % 1 ? 1 : 0))}<span class="su">${u ? `${u === "%" ? "" : " "}${esc(u)}` : ""}</span></small></button>`).join("")}</div>
         ${src || note ? `<p class="sn2">${src ? `${say("canvas.stage_source")}: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(src)}</a>` : esc(src)}. ` : ""}${esc(note)}</p>` : ""}</div>`;
     }
     // a click on the card in Home Assistant's edit dialog opens the studio at that piece
@@ -9379,14 +9380,14 @@
     .sx { display:flex; flex-direction:column; gap:12px; width:100%; height:100%; min-height:0; }
     .sm { display:flex; gap:14px; align-items:flex-start; flex:1; min-height:0; overflow:auto; scrollbar-width:none; }
     .si { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; }
-    .si.now { background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
-    .stx { display:grid; gap:4px; min-width:0; flex:1; } .sw { font-size:calc(14px * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); } .sw.now { color:var(--halcyon-accent, var(--primary-color)); font-weight:calc(560 + var(--halcyon-weight-shift, 0)); }
+    .sm { --sc:var(--halcyon-accent, var(--primary-color)); } .si.now { background:var(--sc, var(--halcyon-on, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .stx { display:grid; gap:4px; min-width:0; flex:1; } .sw { font-size:calc(14px * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); } .sw.now { color:var(--sc, var(--halcyon-accent, var(--primary-color))); font-weight:calc(560 + var(--halcyon-weight-shift, 0)); }
     .stx b { font-size:calc(20px * var(--k)); line-height:1.25; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); } .stx p { margin:0; font-size:calc(15px * var(--k)); line-height:1.5; max-width:64ch; text-wrap:pretty; }
     .sbk { flex:none; font:inherit; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0; cursor:pointer; }
     .sb { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:5px; flex:none; }
     .sb button { font:inherit; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0 0; display:grid; gap:7px; justify-items:center; min-height:40px; cursor:pointer; border-radius:8px; }
     .sb i { position:relative; display:block; width:100%; height:7px; border-radius:99px; overflow:hidden; background:color-mix(in srgb, currentColor 22%, transparent); }
-    .sb u { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 50%, transparent); } .sb .cur u { background:var(--halcyon-accent, var(--primary-color)); }
+    .sb button { --sc:var(--halcyon-accent, var(--primary-color)); } .sb u { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:color-mix(in srgb, var(--sc) 50%, transparent); } .sb .cur u { background:var(--sc); }
     .sb small { font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; } .sb .sel small { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(640 + var(--halcyon-weight-shift, 0)); }
     .sb button:focus-visible, .sbk:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     .sn2 { margin:0; flex:none; font-size:12.5px; line-height:1.5; color:var(--halcyon-muted, var(--secondary-text-color)); } .sn2 a { color:inherit; text-underline-offset:3px; }

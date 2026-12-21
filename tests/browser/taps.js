@@ -1071,6 +1071,14 @@ test("Canvas card: days of a number show each day's last value, with a goal to s
   if (el.shadowRoot.querySelectorAll(".db i.hit").length !== 3) fail("not 3 days under the goal");
   reads(el, ".dst", "2 days", "Streak", "Average", "2,600 kcal", "Highest");
 });
+test("Canvas card: each stage can have its own colour on the bar and for the stage shown", () => {
+  const stages = [{ from: 0, name: "Cold", color: "blue" }, { from: 20, name: "Nice", color: "green" }, { from: 25, name: "Hot", color: "red" }];
+  const el = canvas([{ type: "stages", entity: "sensor.temperature", stages }]);
+  const col = (sel) => (find(el, sel).getAttribute("style") || "");
+  if (!col('[data-s="0"]').includes("--halcyon-blue") || !col('[data-s="2"]').includes("--halcyon-red")) fail("the bar's stages don't have their colours");
+  if (!col(".sm").includes("--halcyon-green")) fail("the stage shown isn't green");
+  tap(el, '[data-s="2"]'); if (!col(".sm").includes("--halcyon-red")) fail("a tapped stage doesn't show its colour");
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them

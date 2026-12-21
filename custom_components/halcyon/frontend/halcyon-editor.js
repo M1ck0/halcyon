@@ -1736,7 +1736,7 @@
         const from = Object.assign(this._text(x.from == null ? "" : String(x.from), (v) => put(n, { from: v.trim() === "" ? undefined : Number(v) }, "sfrom")), { inputMode: "decimal" });
         const del = Object.assign(document.createElement("button"), { type: "button", className: "lnk", textContent: "Remove" }); del.onclick = () => set({ stages: list.filter((_, j) => j !== n) });
         box.append(F(`Stage ${n + 1} starts at`, from, del), F("Name", this._text(x.name, (v) => put(n, { name: v }, "sname"))), F("Icon", this._icon(x.icon, (v) => put(n, { icon: v || undefined }))),
-          F("What it says", this._text(x.text, (v) => put(n, { text: v }, "stext"), true)), F("Source link (https://…)", this._text(x.url, (v) => put(n, { url: v }, "surl"))));
+          F("What it says", this._text(x.text, (v) => put(n, { text: v }, "stext"), true)), F("Source link (https://…)", this._text(x.url, (v) => put(n, { url: v }, "surl"))), F("Colour", this._swatches(x.color, (v) => put(n, { color: v || undefined }))));
         out.push(box);
       });
       const add = Object.assign(document.createElement("button"), { type: "button", className: "b", innerHTML: '<ha-icon icon="mdi:plus"></ha-icon>Add a stage' });
