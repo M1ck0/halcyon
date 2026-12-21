@@ -6,6 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Canvas card, Ring: the colour of the stage it is in.** Set `stage_colors: true` on a Ring and it, and its marks, take the `color` of the stage a Stages piece in the same card is at. A list of `{ from, color }` works too. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
+
 - **Canvas card, Stages: a colour for each stage.** Give a stage a `color` and its part of the bar, its icon and its "Now" line use it, so a fast can run from blue to green to orange. See [Rings and stages](docs/cards/canvas.md#rings-and-stages).
 
 - **Canvas card: a Choice piece, your own words for a state, and chips.** A **Choice** is a row of pills for the options of a select or a dropdown helper, a thermostat's modes, fan speeds, swing or presets, a fan's presets, a humidifier's modes or a water heater's modes. The one it is on now is lit in the piece's colour and a tap picks another. It can be a grid or a drop-down, leave options out (`hide`) and rename them (`names`, `icons`). With `options` the pills are your own, each with its own tap action and an `active` condition that lights it. A reading or a button takes `states`, your own word for each state such as "Camera on", and `background: chip` makes a name, text, reading, clock or button a small, fully rounded pill. All three are in the editor. See [Pick a mode or an option](docs/cards/canvas.md#pick-a-mode-or-an-option).

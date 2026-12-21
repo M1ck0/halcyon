@@ -8681,9 +8681,17 @@
     }
     _timed() { return (this._c?.pieces || []).map((p, i) => [p, i]).filter(([p]) => (p?.type === "ring" || p?.type === "stages") && p.since != null); }
     // what changes the drawing of a timed piece, as opposed to its numbers: running or not, the goal reached, the stage
+    // stage_colors on a ring: the colour of the stage it is in. true takes the stages of the card's first Stages piece that
+    // has colours; a list of stages ({ from, color }) takes those
+    _ringStage(p) {
+      if (!p.stage_colors) return null;
+      const list = Array.isArray(p.stage_colors) ? cvStages({ stages: p.stage_colors }) : cvStages((this._c.pieces || []).find((q) => q?.type === "stages" && (q.stages || []).some((x) => x?.color)) || {});
+      if (!list.length) return null; const g = this._prog(p); if (g.idle) return null;
+      let k = 0; list.forEach((x, n) => { if (g.v >= num(x.from)) k = n; }); return { k, color: list[k].color };
+    }
     _coarse() {
       return this._ck = this._timed().map(([p, i]) => { const g = this._prog(p);
-        return g.idle ? "i" : p.type === "ring" ? (g.v >= g.goal ? "d" : "r") : cvStages(p).reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0) + "/" + (this._spick?.[i] ?? ""); }).join();
+        return g.idle ? "i" : p.type === "ring" ? (g.v >= g.goal ? "d" : "r") + (this._ringStage(p)?.k ?? "") : cvStages(p).reduce((a, x, n) => (g.v >= num(x.from) ? n : a), 0) + "/" + (this._spick?.[i] ?? ""); }).join();
     }
     // the numbers of the timed pieces, without drawing the card again
     _live() {
@@ -8717,11 +8725,11 @@
       return b == null ? (g.v >= a ? 100 : 0) : Math.round(Math.min(1, Math.max(0, (g.v - a) / (b - a))) * 1000) / 10; }
     _ring(p, i, name) {
       const n = this._ringNow(p); if (n.done && p.name_done) name = esc(this._text(p.name_done)); else if (n.idle && p.name_idle) name = esc(this._text(p.name_idle));
-      const goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
+      const sc = this._ringStage(p), goal = this._prog(p).goal > 0 ? this._prog(p).goal : p.since != null ? 16 : 100, done = cvColor(p.color_done) || "var(--halcyon-green, #4caf50)";
       const marks = (Array.isArray(p.marks) ? p.marks : []).map((m) => (isObj(m) ? m : { at: m })).filter((m) => num(m.at) > 0 && num(m.at) / goal < 0.97).map((m) => {
         const a = (num(m.at) / goal) * 2 * Math.PI, past = !n.idle && this._prog(p).v >= num(m.at);
         return `<span class="mk${past ? " in" : ""}" style="left:${(50 + Math.sin(a) * 42).toFixed(2)}%; top:${(50 - Math.cos(a) * 42).toFixed(2)}%"${m.name ? ` title="${esc(m.name)}"` : ""}>${m.icon ? `<ha-icon icon="${esc(m.icon)}"></ha-icon>` : ""}</span>`; }).join("");
-      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}${p.gradient === false ? " solid" : ""}" style="--done:${esc(done)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
+      return `<div class="rg${n.done ? " done" : ""}${n.idle ? " idle" : ""}${p.gradient === false ? " solid" : ""}" style="--done:${esc(done)}${sc && !n.done ? `; --on:${esc(cvColor(sc.color))}${cvInk(sc.color) ? `; --halcyon-on-ink:${esc(cvInk(sc.color))}` : ""}` : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="42"/>
         <defs><linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop class="g1" offset="0"/><stop class="g2" offset="1"/></linearGradient></defs>
         <circle class="ar" style="stroke:url(#rg${i})" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/></svg>${marks}
         <div class="rc">${name ? `<span class="rl">${name}</span>` : ""}<b class="rv" role="timer" data-v="${esc(n.main + n.small)}">${esc(n.main)}${n.small ? `<small>${esc(n.small)}</small>` : ""}</b><span class="rs">${esc(n.sub)}</span></div></div>`;

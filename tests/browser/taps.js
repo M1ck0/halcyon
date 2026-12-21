@@ -1079,6 +1079,14 @@ test("Canvas card: each stage can have its own colour on the bar and for the sta
   if (!col(".sm").includes("--halcyon-green")) fail("the stage shown isn't green");
   tap(el, '[data-s="2"]'); if (!col(".sm").includes("--halcyon-red")) fail("a tapped stage doesn't show its colour");
 });
+test("Canvas card: a ring takes the colour of the stage it is in", () => {
+  const stages = [{ from: 0, name: "Cold", color: "blue" }, { from: 20, name: "Nice", color: "green" }, { from: 25, name: "Hot", color: "red" }];
+  const el = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: true }, { type: "stages", entity: "sensor.temperature", stages }]);
+  if (!(find(el, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-green)")) fail("the ring isn't green");
+  const own = canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10, stage_colors: [{ from: 0, color: "teal" }, { from: 25, color: "red" }] }]);
+  if (!(find(own, ".rg").getAttribute("style") || "").includes("--on:var(--halcyon-teal)")) fail("the ring isn't teal");
+  if ((find(canvas([{ type: "ring", entity: "sensor.temperature", goal: 30, min: 10 }]), ".rg").getAttribute("style") || "").includes("--on:")) fail("a ring without it takes a colour");
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them
