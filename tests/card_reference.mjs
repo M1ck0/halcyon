@@ -28,8 +28,8 @@ export function reference() {
     const field = (f, group) => clean({ label: f.label || text(form.computeLabel, f.name), help: f.helper || text(form.computeHelper, f.name), group: group || undefined, required: f.required || undefined, ...selector(f.selector) });
     const walk = (schema, group) => {
       for (const f of schema || []) {
-        // fields the editor uses for itself, such as the picture's pins (pn_...), aren't options
-        if (f.name && /^pn_/.test(f.name)) continue;
+        // fields the editor uses for itself, such as the picture's pins (pn_...) and the covers shown as rows (ed_...), aren't options
+        if (f.name && /^(pn|ed)_/.test(f.name)) continue;
         // a fold-out with a name is one option saved as an object, with its fields inside
         if (f.schema && f.name) { options[f.name] ??= clean({ label: f.title, group: group || undefined, kind: "group", fields: Object.fromEntries(f.schema.filter((x) => x.name).map((x) => [x.name, field(x)])) }); continue; }
         if (f.name && !options[f.name]) options[f.name] = field(f, group);

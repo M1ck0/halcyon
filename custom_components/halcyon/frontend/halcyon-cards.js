@@ -712,7 +712,7 @@
       background:color-mix(in srgb, var(--halcyon-surface, var(--card-background-color, #fff)) 58%, transparent); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
     .hx-wait i { width:26px; height:26px; box-sizing:border-box; border-radius:50%; border:3px solid color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 16%, transparent);
       border-top-color:var(--halcyon-accent, var(--primary-color)); animation:hx-spin .8s linear infinite; }
-    .m .hx-wait i, .pill .hx-wait i, .wide .hx-wait i { width:20px; height:20px; border-width:2.5px; }
+    .m .hx-wait i, .pill .hx-wait i, .wide .hx-wait i, .mvb .hx-wait i { width:20px; height:20px; border-width:2.5px; }
     @keyframes hx-spin { to { transform:rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .hx-wait i { animation-duration:2.4s; } }
     /* a picture that failed to load (see noBroken) */
@@ -1495,7 +1495,7 @@
       this._waiting = false;
       for (const el of r.querySelectorAll("[data-act]")) {
         const id = this._busyId(el); if (!id || !WAIT.has(id)) continue;
-        const box = el.closest(".tog, .m, .pill, .wide") || r.querySelector("ha-card"); if (!box) continue;
+        const box = el.closest(".mvb, .tog, .m, .pill, .wide") || r.querySelector("ha-card"); if (!box) continue; // .mvb: one move button, so Stop stays free
         this._waiting = true;
         if (box.querySelector(":scope > .hx-wait")) continue;
         box.classList.add("hx-busy"); box.setAttribute("aria-busy", "true");
@@ -2302,6 +2302,65 @@
     :host(:not([one-color])) .tog.on.k-cover { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 26%, var(--halcyon-surface-2, rgba(127,127,127,.12))); color:inherit; }
   `;
 
+  // ---------- A cover or valve as a row: its icon, name and "Open · 70%" on the left, up, stop and down on the right.
+  // controls: true on a device of the Room or Devices card. Only the buttons it can do (open 1, close 2, stop 8 in its
+  // supported features); up greys out once it is fully open or while it opens, down once it is closed or while it closes.
+  const MOVES = ["cover", "valve"];
+  const moveText = (card, s) => { const p = s?.attributes?.current_position;
+    return p == null || ["unavailable", "unknown"].includes(s.state) ? card._state(s) : `${card._state(s)} · ${fmt(num(p), 0)}%`; };
+  const moveButtons = (card, id) => {
+    const s = card._s(id); if (!s) return "";
+    const d = id.split(".")[0], v = d === "valve" ? "valve" : "cover", a = s.attributes, f = num(a.supported_features, 0), p = a.current_position == null ? null : num(a.current_position);
+    const gone = ["unavailable", "unknown"].includes(s.state);
+    const top = s.state === "opening" || (p != null ? p >= 100 : s.state === "open"), bottom = s.state === "closing" || (p != null ? p <= 0 : s.state === "closed");
+    return [["open", "mdi:arrow-up", 1, top], ["stop", "mdi:stop", 8, false], ["close", "mdi:arrow-down", 2, bottom]]
+      .filter(([, , bit]) => (f ? f & bit : bit !== 8))
+      .map(([k, icon, , end]) => `<button class="mvb" data-act="call" data-svc="${d}.${k}_${v}" data-e="${esc(id)}" aria-label="${esc(say(k))}" title="${esc(say(k))}"${end || gone ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`).join("");
+  };
+  const moveRow = (card, x, room) => { const s = card._s(x.entity), nm = card._name(x.entity, x.name), on = card._isOn(s);
+    return `<div class="crow k-${esc(x.entity.split(".")[0])}${on ? " on" : ""}" role="group" aria-label="${esc(nm)}">
+      <button class="bubble" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(nm)}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : card._icon(x.entity)}</button>
+      <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="muted">${esc(moveText(card, s))}</small></button>
+      <div class="cbs">${moveButtons(card, x.entity)}</div></div>`; };
+  // the editor's "Up, stop and down" field: the covers and valves of entities that have controls: true
+  const MOVE_HELP = "Covers and valves shown as a row with up, stop and down on the right, instead of a switch.";
+  const MOVE_FIELD = { name: "ed_move_rows", selector: { entity: { multiple: true, domain: MOVES } } };
+  const moveData = (c) => ({ ed_move_rows: (Array.isArray(c.entities) ? c.entities : []).map(item).filter((x) => x.entity && x.controls === true).map((x) => x.entity) });
+  const moveSave = (config, old) => {
+    if (!("ed_move_rows" in config)) return;
+    const want = new Set(ids(config.ed_move_rows)), was = (Array.isArray(old?.entities) ? old.entities : []).map(item); delete config.ed_move_rows;
+    if (!Array.isArray(config.entities)) return;
+    config.entities = config.entities.map((x) => { const id = typeof x === "string" ? x : x?.entity; if (!id) return x;
+      const o = { ...(typeof x === "object" ? x : was.find((w) => w.entity === id) || { entity: id }) }, on = want.has(id) && MOVES.includes(id.split(".")[0]);
+      if (on === (o.controls === true)) return x; // unchanged: the editor puts back what it had
+      if (on) o.controls = true; else delete o.controls;
+      return o; });
+  };
+  const isRow = (x) => x.controls === true && MOVES.includes(x.entity.split(".")[0]);
+  // the up, stop and down buttons, also in the Adaptive card's head (actions_inline)
+  const MOVE_BTN_CSS = `
+    .cbs { display:flex; gap:4px; flex:none; }
+    .mvb { width:44px; height:44px; display:grid; place-items:center; --mdc-icon-size:24px; border-radius:var(--halcyon-circle, 50%); color:var(--halcyon-text, var(--primary-text-color)); transition:background .2s; }
+    .mvb:hover:not(:disabled) { background:color-mix(in srgb, currentColor 10%, transparent); }
+    .mvb:active:not(:disabled) { background:color-mix(in srgb, currentColor 16%, transparent); }
+    .mvb:disabled { opacity:.35; cursor:default; }
+  `;
+  const MOVE_CSS = `
+    @container style(--halcyon-style: tactile) { .crow { box-shadow:var(--halcyon-well-shadow, none); } }
+    .crows { display:flex; flex-direction:column; gap:8px; }
+    .crow { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 8px 8px 10px; box-sizing:border-box; min-width:0;
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); }
+    .crow .bubble { width:44px; height:44px; --mdc-icon-size:22px; background:var(--halcyon-surface, rgba(127,127,127,.14)); }
+    .crow.on .bubble { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); color:var(--halcyon-accent, var(--primary-color)); }
+    .crow { container:crow / inline-size; } .crow > * { flex-shrink:0; } .crow > .tx { flex-shrink:1; }
+    /* a narrow card: smaller buttons, then no icon, so up, stop and down always fit */
+    @container crow (max-width:300px) { .crow .mvb { width:36px; height:36px; --mdc-icon-size:22px; } .crow .cbs { gap:0; } }
+    @container crow (max-width:230px) { .crow > .bubble { display:none; } }
+    .crow .tx { flex:1; min-width:0; text-align:left; display:flex; flex-direction:column; }
+    .crow .tx b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .crow .tx small { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+  ` + MOVE_BTN_CSS;
+
   class RoomCard extends HalcyonCard {
     static getStubConfig(hass) {
       return { type: "custom:halcyon-room-card", name: "Living room", icon: "mdi:sofa-outline", temperature: stub(hass, ["sensor"], isTemp)[0],
@@ -2313,11 +2372,14 @@
         { type: "grid", name: "", schema: [{ name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
           { name: "humidity", selector: { entity: { domain: "sensor", device_class: "humidity" } } }] },
         { name: "entities", selector: { entity: { multiple: true } } },
+        MOVE_FIELD,
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
-        navigation_path: "Page to open" })[s.name],
-      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen." })[s.name] };
+        ed_move_rows: "Up, stop and down", navigation_path: "Page to open" })[s.name],
+      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen." })[s.name] };
     }
+    static editorData(c) { return moveData(c); }
+    static editorSave(config, old) { moveSave(config, old); }
     getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6 }; }
     _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities)]; }
     _html() {
@@ -2326,7 +2388,8 @@
       const t = this._s(this._c.temperature), hu = this._s(this._c.humidity);
       const sub = [t ? `${fmt(num(t.state), 1)}°` : "", hu ? `${fmt(num(hu.state), 0)}%` : ""].filter(Boolean).join(" · ");
       const head = this._c.navigation_path ? `data-act="nav" data-path="${esc(this._c.navigation_path)}"` : this._c.temperature ? `data-act="more" data-e="${esc(this._c.temperature)}"` : "";
-      const tiles = list.map((x) => { const s = this._s(x.entity); return `
+      const rows = list.filter(isRow).map((x) => moveRow(this, x, this._c.name)).join("");
+      const tiles = list.filter((x) => !isRow(x)).map((x) => { const s = this._s(x.entity); return `
         <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
@@ -2334,10 +2397,10 @@
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
           <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
           <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
-        <div class="grid">${tiles}</div></div>`;
+        ${tiles ? `<div class="grid">${tiles}</div>` : ""}${rows ? `<div class="crows">${rows}</div>` : ""}</div>`;
     }
   }
-  RoomCard.css = `
+  RoomCard.css = `${MOVE_CSS}
     .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
     .wrap.lit { background:radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--halcyon-on, var(--state-active-color, #ffc107)) 16%, transparent), transparent 60%); }
     .head { display:flex; align-items:center; gap:12px; width:100%; }
@@ -4617,6 +4680,7 @@
       return { schema: [
         { name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true } } },
+        MOVE_FIELD,
         { name: "hide", selector: { entity: { multiple: true } } },
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "compact", label: "Compact tiles" }, { value: "large", label: "Large tiles with a switch and readings" }] } } },
         { name: "tabs", selector: { select: { mode: "dropdown", options: [{ value: "always", label: "Always" }, { value: "phone", label: "Only on a phone" }, { value: "never", label: "Never" }] } }, values: { always: undefined, phone: "phone", never: false } },
@@ -4624,10 +4688,12 @@
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
         { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
+    static editorData(c) { return moveData(c); }
+    static editorSave(config, old) { moveSave(config, old); }
     getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
     getCardSize() { return 6; }
     _list() {
@@ -4697,10 +4763,12 @@
         `<button class="tab ${r.id === (this._room || "") ? "on" : ""}" role="tab" data-act="room" data-room="${esc(r.id)}">${esc(r.name)}</button>`).join("")}</nav>` : "";
       const search = this._c.search !== false ? `<label class="sb"><ha-icon icon="mdi:magnify"></ha-icon><input class="q" type="search" placeholder="${say("devices.search")}" value="${esc(this._q || "")}"></label>` : "";
       const cols = Math.max(2, Math.min(6, num(this._c.columns) || 3)), rows = this._c.rows === 0 ? 0 : num(this._c.rows) || 3;
-      const cap = rows && !q && !this._all && shown.length > cols * rows ? cols * rows - 1 : shown.length;
-      const more = cap < shown.length ? `<button class="more" data-act="all"><b>${say("show_all")}</b><small class="muted">${say("devices.count", { n: shown.length })}</small></button>`
+      // a cover or valve with controls: true is a row with up, stop and down, under the tiles
+      const lines = shown.filter(isRow).map((x) => moveRow(this, x)).join(""), tl = shown.filter((x) => !isRow(x));
+      const cap = rows && !q && !this._all && tl.length > cols * rows ? cols * rows - 1 : tl.length;
+      const more = cap < tl.length ? `<button class="more" data-act="all"><b>${say("show_all")}</b><small class="muted">${say("devices.count", { n: tl.length })}</small></button>`
         : this._all ? `<button class="more" data-act="all"><b>${say("show_fewer")}</b></button>` : "";
-      const tiles = shown.slice(0, cap).map((x) => {
+      const tiles = tl.slice(0, cap).map((x) => {
         const s = this._s(x.entity), d = x.entity.split(".")[0], isOn = this._isOn(s), gone = !s || s.state === "unavailable";
         let icon = x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity);
         // a player shows what it plays; media: [other players] lends the title of one that plays on the same screen (a cast or app player)
@@ -4737,7 +4805,7 @@
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
         <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
-        ${tabs}<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div></div>`;
+        ${tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
     }
     constructor() {
       super();
@@ -4749,7 +4817,8 @@
         return a && !(a.action === "toggle" && tile.classList.contains("hx-busy")) ? () => this._hassAction(a) : null; });
     }
   }
-  DevicesCard.css = `
+  DevicesCard.css = `${MOVE_CSS}
+    .large .crows { flex:none; }
     ha-card { container:card / inline-size; }
     .wrap { height:100%; box-sizing:border-box; padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
     .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -5351,6 +5420,7 @@
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
           { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
             .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
+          { name: "actions_inline", label: "Up, stop and down in the head", helper: "Covers and valves: the buttons sit on the right of the name, in place of the Move row. With only the head, the card is one row.", selector: { boolean: {} } },
         ] },
         { type: "expandable", name: "", title: "Your own blocks", icon: "mdi:view-grid-plus-outline", schema: [
           ROW("buttons", "Buttons", BLOCK.buttons, "Any action, with a name and an icon."), ROW("buttons_title", "Buttons heading", TXT, "Empty: Actions."),
@@ -5789,7 +5859,7 @@
     }
 
     // ---- blocks
-    _head(icon, on, sub, power, pill) {
+    _head(icon, on, sub, power, pill, extra = "") {
       // icon and status: your own, for any kind of device (status can be a template)
       if (this._c.icon) icon = this._c.icon; if (this._c.status != null) sub = this._text(this._c.status);
       // head_action: what the round button does (a Home Assistant tap action); head_action_on: what it does while the device is on,
@@ -5804,13 +5874,13 @@
         power = ""; pill = "";
         return `<header class="hd"><span class="ap ${lit ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
-        <button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head"${at >= 0 ? ` data-i="${at}"` : ""} data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
+        ${extra}<button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head"${at >= 0 ? ` data-i="${at}"` : ""} data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
         ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
       }
       return `<header class="hd"><span class="ap ${on ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
         ${power ? `<button class="pw ${on ? "on" : ""}" ${power} aria-label="Power" title="Power"><ha-icon icon="mdi:power"></ha-icon></button>` : ""}
-        ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? "On" : "Off"}</button>` : ""}
+        ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? "On" : "Off"}</button>` : ""}${extra}
         ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
     }
     _hint(t) { return t ? `<div class="tip" style="--c:${t[3]}"><span><ha-icon icon="${esc(t[2])}"></ha-icon></span><div><b>${esc(t[0])}</b>${t[1] ? `<small>${esc(t[1])}</small>` : ""}</div></div>` : ""; }
@@ -6433,8 +6503,10 @@
       return { head: this._head(PROFILES[P.profile]?.icon || "mdi:devices", false, this._c.status != null ? this._text(this._c.status) : [dv?.manufacturer, dv?.model].filter(Boolean).join(" "), ""),
         tiles: this._tiles(this._userTiles() || this._autoTiles()) }; }
     // covers and valves: open, stop and close; locks: lock and unlock
-    _coverBlocks(s) { const d = this._dom(), on = /^open/.test(s.state), a = s.attributes, v = d === "valve" ? "valve" : "cover";
-      return { head: this._head(a.icon || (d === "valve" ? "mdi:valve" : "mdi:window-shutter"), on, this._state(s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
+    // actions_inline: true puts up, stop and down in the head, on the right, in place of the Move row
+    _coverBlocks(s) { const d = this._dom(), on = /^open/.test(s.state), a = s.attributes, v = d === "valve" ? "valve" : "cover", icon = a.icon || (d === "valve" ? "mdi:valve" : "mdi:window-shutter");
+      if (this._c.actions_inline === true) return { head: this._head(icon, on, moveText(this, s), "", "", `<div class="cbs">${moveButtons(this, s.entity_id)}</div>`), tiles: this._tiles(this._userTiles() || this._autoTiles()), actions: "" };
+      return { head: this._head(icon, on, moveText(this, s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
         // (only what it can do: open 1, close 2, stop 8 in its supported features)
         actions: this._chips(d === "valve" ? "Valve" : "Move", [["open", "Open", "mdi:arrow-up", 1], ["stop", "Stop", "mdi:stop", 8], ["close", "Close", "mdi:arrow-down", 2]]
           .filter(([, , , bit]) => (num(a.supported_features, 0) ? num(a.supported_features, 0) & bit : bit !== 8))
@@ -6762,7 +6834,7 @@
   for (const k of ["_nowItem", "_nowPos", "_nowSeek", "_nowCall", "_nowLen"]) AdaptiveCard.prototype[k] = WelcomeCard.prototype[k];
   for (const k of ["_favs", "_favTiles", "_img", "_on", "_play"]) AdaptiveCard.prototype[k] = FavoritesCard.prototype[k];
   AdaptiveCard.options.push("favorites", "favorites_title");
-  AdaptiveCard.css = `
+  AdaptiveCard.css = `${MOVE_BTN_CSS}
     ${JOIN_CSS}
     ${FAV_CSS}
     .intro { display:flex; flex-direction:column; gap:14px; padding:18px; }

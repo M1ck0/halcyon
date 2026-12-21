@@ -244,6 +244,12 @@
       "more"
      ]
     },
+    "actions_inline": {
+     "label": "Up, stop and down in the head",
+     "help": "Covers and valves: the buttons sit on the right of the name, in place of the Move row. With only the head, the card is one row.",
+     "group": "Blocks",
+     "kind": "boolean"
+    },
     "buttons": {
      "label": "Buttons",
      "help": "Any action, with a name and an icon.",

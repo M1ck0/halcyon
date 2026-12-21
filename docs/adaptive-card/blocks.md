@@ -42,7 +42,7 @@ In the visual editor you can also [drag the blocks in the preview](../dashboards
 | `modes`, `fan`, `swing`, `presets` | A row of buttons for each | climate, humidifiers |
 | `speed` | Fan speed | fans and purifiers |
 | `actions`, `suction` | Clean, pause, dock, find, and the suction power | vacuums |
-| `actions` | Open, stop and close, or lock and unlock | covers, valves, locks |
+| `actions` | Open, stop and close, or lock and unlock. With `actions_inline: true`, up, stop and down sit in the head instead | covers, valves, locks |
 | `options` | Your `rows`, or the device's own dropdowns, numbers and switches | all |
 | `now`, `apps`, `remote` | What's playing, app buttons, and the remote | TVs and players |
 | `speakers` | The speakers that can play in step with this one. See [Group speakers](../popups/tv.md#group-speakers) | players that can be grouped |
@@ -62,6 +62,22 @@ In the visual editor you can also [drag the blocks in the preview](../dashboards
 
 A vacuum, a TV, a room's temperature and an energy meter have a few blocks of their own. See [Kinds of device it knows](kinds-of-device.md).
 
+
+## Up, stop and down in the head
+
+For a shutter, a blind or a valve, `actions_inline: true` puts up, stop and down on the right of the name, where the power button would be, and the line under the name says the state and the position ("Open · 70%"). With only the head, the card is one row, to put beside a room or in a stack:
+
+<img src="../screenshots/adaptive-cover-row.webp" width="420" alt="The Adaptive card as one row: a shutter's icon, its name, Open · 70%, and up, stop and down buttons">
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: cover.living_room_shutter
+name: Shutter
+actions_inline: true
+sections: [head]
+```
+
+Up greys out once it is fully open, down once it is closed, and a cover that can't stop gets no stop button. The Room and Devices cards can show a cover the same way, as a row among the other devices: see [Shutters and valves](../cards/room.md#shutters-and-valves-with-up-stop-and-down).
 ## Panels for things that aren't one appliance
 
 Your own blocks make a panel for things that are not one appliance, such as a server or ad blocking:
