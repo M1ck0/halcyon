@@ -59,6 +59,7 @@ Next: **[build the Home layout](docs/dashboards/home-layout.md)**, a ready-made 
 | Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
 | Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
+| Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
