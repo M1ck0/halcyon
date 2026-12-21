@@ -9726,7 +9726,7 @@
         const sd = t.st ? ` aria-label="${esc(name)}, ${esc(say(t.st === "down" ? "offline" : t.st === "up" ? "on" : "off"))}"` : "";
         return `<div class="nd${t.hub ? " hub" : ""}${t.st ? " " + t.st : ""}" style="left:${Math.round(t.x + ox)}px;top:${Math.round(t.y + oy)}px"${this._tap(o, t.key)}${sd}><span class="sq">${icon}</span><span class="lb"><b>${esc(name)}</b>${text ? `<small>${esc(text)}</small>` : ""}</span></div>`;
       };
-      const k = this._cam, tf = k ? ` style="transform:translate(${k.x}px, ${k.y}px) scale(${k.s})"` : ' style="visibility:hidden"';
+      const k = this._cam, tf = k ? ` style="transform:translate(${k.x}px, ${k.y}px) scale(${k.s})${this._dgSeen ? "" : ";visibility:hidden"}"` : ' style="visibility:hidden"';
       return `<div class="stage" style="width:${W}px;height:${H}px"><div class="mv"${tf}>${svg}${all.tiles.map(tile).join("")}</div></div>`;
     }
     // the board's height, and the whole map in view until you move it yourself
@@ -9737,9 +9737,15 @@
       const want = num(this._c.height, 0) || Math.max(240, Math.min(680, Math.round(H * Math.min(1, (w - 24) / W)) + 24));
       if (cv.style.height !== want + "px") cv.style.height = want + "px";
       if (!this._cam?.own) { const s = Math.min(1, (w - 24) / W, (want - 24) / H); this._cam = { s, x: (w - W * s) / 2, y: (want - H * s) / 2 }; }
-      this._aim();
+      // the first time, the map shows only once the card has kept its width for a few frames: a dashboard often lays a card
+      // out narrow first and then wider, and the map would draw small and then jump to its size
+      if (!this._dgSeen && typeof requestAnimationFrame === "function") {
+        const now = Date.now(); if (this._dgW !== w) { this._dgW = w; this._dgSince = now; this._dgT0 ??= now; }
+        if (now - this._dgSince < 150 && now - this._dgT0 < 1500) { this._aim(true); if (!this._dgRaf) this._dgRaf = requestAnimationFrame(() => { this._dgRaf = 0; this._place(); }); return; }
+      }
+      this._dgSeen = true; this._aim();
     }
-    _aim() { const mv = this.shadowRoot?.querySelector(".cvs .mv"), k = this._cam; if (!mv || !k) return; mv.style.transform = `translate(${k.x}px, ${k.y}px) scale(${k.s})`; mv.style.visibility = ""; }
+    _aim(hide) { const mv = this.shadowRoot?.querySelector(".cvs .mv"), k = this._cam; if (!mv || !k) return; mv.style.transform = `translate(${k.x}px, ${k.y}px) scale(${k.s})`; mv.style.visibility = hide ? "hidden" : ""; }
     _zoomBy(f, px, py) {
       const k = this._cam, cv = this.shadowRoot?.querySelector(".cvs"); if (!k || !cv) return;
       if (px == null) { px = cv.clientWidth / 2; py = cv.clientHeight / 2; }
