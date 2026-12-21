@@ -34,7 +34,7 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 - **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Size**.
 - **At the top** you switch between **Big screens** and **Phones**, and undo or redo.
 
-An empty card offers a quick start with a light, a thermostat, a camera or any device. **Whole device** on the left adds a device's name, reading and controls in one go.
+An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
 
 Nothing on your dashboard changes until you save. If you close the editor with changes you haven't kept, it asks first.
 
@@ -79,6 +79,9 @@ On a Mac, use ⌘ for Ctrl.
 | **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
 | **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
+| **Room** | `room` | A room on a home map: a shape lit by its lights, or coloured by its temperature or a device, with motion. See [A home map](#a-home-map) |
+| **Spot** | `spot` | One device on a home map: a round marker that lights up while on and turns red when down. See [A home map](#a-home-map) |
+| **Line** | `line` | A line that joins pieces or draws a wall, and can follow a device. See [A home map](#a-home-map) |
 
 In YAML there is one more, `card`, which holds a whole card of any kind. See [Another card as a piece](#another-card-as-a-piece).
 
@@ -246,6 +249,72 @@ A **List** shows rows of words, with a value on the right, and scrolls when ther
   at: [0, 0, 12, 4]
 ```
 
+## A home map
+
+Three pieces build a map of your home: a floor plan with rooms that light up, or a map of your network with what is up and what is down.
+
+<img src="../screenshots/canvas-home-map.webp" width="820" alt="Two Canvas cards. A floor plan: the living room and kitchen lit yellow by their lights, the bedroom green and the L-shaped office orange by their temperature, and spots for lamps, motion, a lock and a temperature. A network map: the internet and the router joined by a moving line, a NAS that is down in red with a red dashed line to it, and a phone at home on the Wi-Fi">
+
+- A **Room** is a box (or a circle, or any shape) with its name, its temperature and how many lights are on. Give it an `area` and it finds its own lights, motion sensors and temperature. It lights up in yellow while its lights are on, stronger the more are on, and gets a coloured outline while there is motion. A tap opens a pop-up with the room's readings and a button for each light and device in it.
+- A **Spot** is one device on the map, as a round marker. It fills with colour while the device is on, pulses while a motion sensor sees something, shows a sensor's number inside, and turns red when the device is down.
+- A **Line** goes across its space, down it or corner to corner. Make it thick for a wall. With a device, it is coloured while the device is on, dashed while it is off and red while it is down, and with `flow` it moves, like data or power going along it.
+
+Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away. A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
+
+### Start from your rooms
+
+On an empty card, select **A map of my rooms**. The editor puts a room for each of your areas on the card, on 24 columns with small rows, so they are easy to place. Drag each one to where it is in your home and pull its corners to its size. Then add a **Spot** for a lamp, a lock or a sensor, and drop it on its room.
+
+To trace a drawing of your home, put it behind everything (the whole card's **Picture** tab) and lay the rooms on it.
+
+### A floor plan
+
+```yaml
+type: custom:halcyon-canvas-card
+columns: 24
+rows: compact
+pieces:
+  - { type: room, area: living_room, corners: 6, at: [0, 0, 11, 8] }
+  - { type: room, area: kitchen, corners: 6, at: [11, 0, 7, 5] }
+  - { type: room, area: hall, corners: 6, at: [11, 5, 7, 3] }
+  - { type: room, area: bedroom, color_by: temperature, corners: 6, at: [18, 0, 6, 8] }
+  - type: room
+    area: office
+    color_by: temperature
+    shape: [[0, 0], [100, 0], [100, 100], [45, 100], [45, 55], [0, 55]]   # an L, in percent of its space
+    at: [0, 8, 14, 6]
+  - { type: room, area: bathroom, corners: 6, at: [14, 8, 10, 6] }
+  - { type: spot, entity: light.sofa_lamp, at: [2, 4, 2, 2] }
+  - { type: spot, entity: binary_sensor.living_room_motion, icon: mdi:motion-sensor, at: [8, 1, 2, 2] }
+  - { type: spot, entity: lock.front_door, at: [15, 6, 2, 2] }
+  - { type: spot, entity: sensor.office_temperature, at: [10, 11, 3, 3] }
+```
+
+Without an `area`, give a room its own `lights`, `motion` and `temperature`. `color_by: temperature` colours it blue below 18 °C, green up to 25 °C, then orange and red (`cold` and `warm` move those). `shape` takes `round`, or a list of corners in percent for a room that isn't a box.
+
+### A network map
+
+A room with a device, such as a connectivity sensor from your router or a ping sensor, is coloured while the device is on and turns red when it is down.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: room, entity: binary_sensor.internet, name: Internet, icon: mdi:web, at: [4, 0, 4, 2] }
+  - { type: spot, entity: sensor.internet_ping, show: value, at: [8, 0, 2, 2] }
+  - { type: line, entity: binary_sensor.internet, direction: down, flow: true, at: [5, 2, 2, 1] }
+  - { type: room, entity: binary_sensor.router, name: Router, icon: mdi:router-wireless, at: [4, 3, 4, 2] }
+  - { type: line, entity: binary_sensor.nas, direction: diagonal_up, at: [2, 5, 3, 1] }
+  - { type: line, entity: binary_sensor.home_server, direction: down, at: [5, 5, 2, 1] }
+  - { type: line, entity: binary_sensor.access_point, direction: diagonal, at: [7, 5, 3, 1] }
+  - { type: room, entity: binary_sensor.nas, name: NAS, icon: mdi:nas, at: [0, 6, 4, 2] }
+  - { type: room, entity: binary_sensor.home_server, name: Home server, icon: mdi:server, at: [4, 6, 4, 4] }
+  - { type: room, entity: binary_sensor.access_point, name: Wi-Fi, icon: mdi:wifi, at: [8, 6, 4, 4] }
+  - { type: spot, entity: device_tracker.phone, icon: mdi:cellphone, label: true, at: [8, 8, 2, 2] }
+  - { type: spot, entity: device_tracker.laptop, icon: mdi:laptop, label: true, at: [10, 8, 2, 2] }
+```
+
+A device counts as down when it is unavailable, when a connectivity sensor is off, or when a problem sensor is on.
+
 ## Pictures
 
 ### A picture behind everything
@@ -350,7 +419,7 @@ pieces:
 
 ## On a phone
 
-On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it.
+On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller.
 
 To arrange it yourself, select **Phones** at the top of the editor and move a piece. From then on the phone has its own layout, and the big screen keeps the other. **Let pieces stack by themselves** goes back.
 
@@ -485,6 +554,27 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Picture | `card_background` | `true` puts it behind the whole card |
 | Background picture | `fade` | Fades it into the card: `bottom`, `top`, `left`, `right` or `edges` |
 | Background picture | `tint`, `blend` | A colour over it, and how it mixes: `multiply`, `screen`, `overlay`, `soft-light` or `luminosity` |
+| Room | `area` | An area, by its ID or name. The room finds its lights, motion sensors and temperature in it, and takes its name |
+| Room | `lights`, `motion`, `temperature` | Its own lights and motion sensors (lists), and temperature sensor, instead of the area's |
+| Room | `entity` | A device that colours it while on and turns it red while down, such as a connectivity sensor |
+| Room | `color_by` | `lights`, `temperature`, `state` (its `entity`) or `none`. Empty: its lights if it has any, else its `entity` |
+| Room | `color`, `fill_strength` | The colour while lit or on (empty: yellow for lights, the accent for a device), and how strong, 5 to 100 |
+| Room | `cold`, `warm` | With `color_by: temperature`: blue below `cold`, orange and red above `warm`. Empty: 18 and 25 °C (64 and 77 °F) |
+| Room | `motion_color` | The outline's colour while there is motion. Empty: the accent |
+| Room | `show` | What it says, a list of `name`, `temperature`, `lights` and `motion`. Empty: all four |
+| Room | `shape` | `round`, or a list of corners in percent of its space, such as `[[0, 0], [100, 0], [100, 100], [0, 60]]`. Empty: a box |
+| Room | `icon` | An icon before its name, such as `mdi:router-wireless` |
+| Room | `outline`, `precision` | `false` takes away the outline; decimals of the temperature |
+| Room | `tap_action` | Empty: a pop-up with its readings and a button for each light and device in it |
+| Spot | `show` | `icon`, `value` (a number inside) or `dot`. Empty: a sensor's number, else its icon |
+| Spot | `label` | `true` puts its name under it |
+| Spot | `pulse` | `true` pulses while it is on. Empty: only a motion, occupancy or presence sensor |
+| Spot | `color`, `icon`, `precision` | The colour while on (empty: yellow for a light, else the accent), its own icon, and decimals |
+| Line | `direction` | `across`, `down`, `diagonal` (top left to bottom right) or `diagonal_up` (bottom left to top right). Empty: across |
+| Line | `thickness` | `thin`, `medium`, `thick` (a wall), or pixels. Empty: 3 |
+| Line | `style` | `solid`, `dashed` or `dotted`. Empty: solid, or dashed while its device is off |
+| Line | `entity`, `color` | A device it follows: coloured while on, dashed while off, red while down; the colour while on |
+| Line | `flow` | `true` moves along it while on, `reverse` the other way |
 
 ## When something doesn't work
 
@@ -493,10 +583,13 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 - **A device panel is empty.** That device has nothing for the part you picked. Pick another one under **Which part**.
 - **The card is taller than its pieces.** Open the whole card's **Size** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
 - **On a phone it isn't the layout you made.** A phone has its own arrangement. Select **Phones** at the top of the editor to change it.
+- **A room doesn't light up or has no temperature.** With an `area`, it only finds lights, motion sensors and temperature sensors that are in that area, or on a device in it, and not hidden. Check the area in Settings > Areas, or list them in `lights`, `motion` and `temperature`.
+- **A Spot stays grey.** Only a device that can be on lights it up, such as a light, a switch, a motion sensor or a person at home. A sensor shows its number instead.
 
 ## Related
 
 - [The Adaptive card](../adaptive-card/README.md): a whole panel for one device that builds itself
 - [Your own pop-ups](../popups/your-own.md): change what opens from every other card
+- [Your own picture](../adaptive-card/picture.md): readings pinned on a picture, such as a floor plan, on the Adaptive card
 - [Example layouts](../dashboards/example-layouts.md): whole dashboards to copy
 - [The visual editor](../dashboards/visual-editor.md): how the other cards are edited
