@@ -176,8 +176,9 @@ def _compress(folder: Path) -> dict[str, str]:
             tmp.replace(dst)
         except OSError:
             _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
-    # the cards load the editor at their own ?v=, and the wizard its other half, so a change to either gives both a new address
-    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), (WIZARD, "halcyon-wizard-build.js")):
+    # a file that loads another one does so at its own ?v=, so a change to either gives both a new address
+    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), (WIZARD, "halcyon-wizard-build.js"),
+                          ("halcyon-theme-menu.js", "halcyon-wizard-after.js"), ("halcyon-theme-menu.js", "halcyon-wizard-build.js")):
         if first in hashes and second in hashes:
             hashes[first] = hashlib.sha256((hashes[first] + hashes[second]).encode()).hexdigest()[:8]
     return hashes

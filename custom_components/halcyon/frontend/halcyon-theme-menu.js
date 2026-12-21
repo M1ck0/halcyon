@@ -223,6 +223,7 @@ class HalcyonThemeMenu extends HTMLElement {
 }
 if (!customElements.get("halcyon-theme-menu")) customElements.define("halcyon-theme-menu", HalcyonThemeMenu);
 
+let after; // halcyon-wizard-after.js, loaded only for a dashboard the setup wizard made
 // Put the button first in the dashboard header's action buttons, after each header render.
 customElements.whenDefined("hui-root").then(() => {
   const proto = customElements.get("hui-root").prototype;
@@ -233,6 +234,8 @@ customElements.whenDefined("hui-root").then(() => {
     updated?.call(this, ch);
     const box = this.shadowRoot?.querySelector(".action-items");
     if (!box) return;
+    // a dashboard the setup wizard made: its tips the first time, and a note when there is a new device
+    if (this.lovelace?.config?.halcyon?.setup && !this.lovelace.editMode) (after ||= import(new URL(`halcyon-wizard-after.js${new URL(import.meta.url).search}`, import.meta.url).href)).then((x) => x.visit(this)).catch(() => {});
     let m = box.querySelector("halcyon-theme-menu");
     // Another theme menu in the header (an older Halcyon-style setup): with one of its themes on, keep only that one, so a
     // header never shows two palette buttons that list the same style names. With a Halcyon theme on, both stay.

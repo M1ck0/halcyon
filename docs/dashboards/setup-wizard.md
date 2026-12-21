@@ -21,11 +21,11 @@ You can switch between them at the top of the page at any moment. Your answers a
 
 | Step | What you do | Form |
 | --- | --- | --- |
-| Your devices | Tap everything you have at home. What Home Assistant already knows is ticked. Untick a kind to leave it off the dashboard | Both |
+| Your devices | Tap everything you have at home. What Home Assistant already knows is ticked. Untick a kind to leave it off the dashboard. Not sure? Press **I don't know, look for me** and it ticks what it finds on your network | Both |
 | Connect | Pick the brand and follow its questions. See [Connect your devices](#connect-your-devices) | Both |
-| Rooms | Add your rooms and pick one for each device. Not sure which light is which? Tap the lamp and it blinks. Tap the eye to leave a device off. Devices that already have a room are folded away under it | Both |
+| Rooms | Add your rooms and pick one for each device. Not sure which light is which? Tap the lamp and it blinks. Tap the eye to leave a device off. Devices that already have a room are folded away under it. Long names with a brand or model in them get [a shorter one](#shorter-names) if you like | Both |
 | Home page | Change names, pick the devices on the home page and their order, and which weather, temperature, thermostat, camera and meter to show | Detailed |
-| Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. Detailed also asks what each one switches | Both |
+| Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. **Try it** switches your devices for 10 seconds and puts them back. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
 | Look | Tap one of [the ten themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
 | Finish | Pick [a layout](#pick-a-layout), see it with your real devices, then press **Make my dashboard** | Both |
@@ -40,6 +40,18 @@ What Home Assistant found on your network by itself is at the top: tap it to add
 - **Phones** need the Home Assistant app and a sign-in for each person. The wizard shows the steps.
 
 You can skip any of them and come back later.
+
+### When it doesn't connect
+
+The window then shows what to check for that brand, such as the Wi-Fi, the button on the bridge or which password it wants. Try again, or press **Skip, remind me later**. The brand then waits at the top of the Connect step, and when you finish you also get a reminder in Home Assistant's notifications.
+
+## Shorter names
+
+Some devices arrive with a name like "Hue Color + White A19 4F2C". On the Rooms step, open **names could be shorter** to see a plain name for each, such as "Kitchen light". Switch on the ones you like, or press **Use all of them**. Only your dashboard uses these names. The names in Home Assistant and in the devices' own apps stay as they are.
+
+## Try a button
+
+**Try it** on the Modes step really switches the devices of that button. After 10 seconds they go back to how they were, also if you close the page. A film or song that was playing may not start again by itself. Smart plugs are never switched.
 
 ## Pick a layout
 
@@ -67,6 +79,27 @@ A layout you have nothing for isn't shown: Room by room needs a device in a room
 If you already have a dropdown helper with "mode" in its name, the wizard offers to use yours.
 
 It also puts each device in the room you picked, sets the look for everyone at home, and makes the dashboard the first page when Home Assistant opens. You can turn off those last two.
+
+## On your phone
+
+The last page shows a square to scan with your phone's camera. It opens your dashboard there, and you sign in with your own name and password. The phone has to be on your Wi-Fi, unless you opened Home Assistant at an address that also works outside. For every day, get the app called Home Assistant from the App Store or Google Play.
+
+## The first time you open it
+
+Up to four short tips point at the main parts of your new dashboard: your devices, the mode buttons, the pages and the palette button. Each person sees them once. To see them again, open the setup and press **Show the tips again**.
+
+<img src="../screenshots/setup-wizard-tips.webp" width="420" alt="A tip under the Modes card: One tap for the whole home">
+
+## A new device later
+
+When you connect something new, your dashboard asks which room it is in. Pick one and press **Add it**:
+
+- It goes on the card of that room. A camera or player goes on its own page too.
+- Nothing else on the dashboard changes, also if you changed the dashboard yourself.
+- **Leave it off** keeps it off the dashboard. The cross asks again tomorrow.
+- With more than four new devices it opens the Rooms step of the setup instead.
+
+Only administrators see this, and not in simple mode or on a wall tablet in kiosk mode.
 
 ## Run it again
 

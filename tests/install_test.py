@@ -62,7 +62,7 @@ async def main():
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "fonts/figtree/figtree-latin.woff2"):
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")

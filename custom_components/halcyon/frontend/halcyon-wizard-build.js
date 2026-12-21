@@ -47,6 +47,7 @@ export const EN = {
     "wizard.start.detailed": "The same questions, and you also choose what goes on each page and what each button does.",
     "wizard.start.one": "Or change just one thing",
     "wizard.start.layout": "Layout",
+    "wizard.start.tips": "Show the tips again",
     "wizard.start.switch": "You can switch between Simple and Detailed at any moment, at the top of the page.",
     "wizard.start.go": "Start",
     "wizard.start.resume": "Carry on where I stopped",
@@ -58,6 +59,10 @@ export const EN = {
     // Your devices
     "wizard.have.title": "What do you have at home?",
     "wizard.have.text": "Tap everything you have. Don't worry if it isn't connected yet, that is the next step.",
+    "wizard.have.scan": "I don't know, look for me",
+    "wizard.have.scanning": "Looking around your home",
+    "wizard.have.scan_found": "Found on your network: {names}. We ticked what we could, so check the list below.",
+    "wizard.have.scan_none": "Nothing new showed up on your network. That's normal for many devices. Tick what you have yourself.",
     "wizard.have.found.one": "{n} already here",
     "wizard.have.found.other": "{n} already here",
     "wizard.kind.lights": "Lights",
@@ -86,6 +91,9 @@ export const EN = {
     "wizard.connect.done": "Already connected",
     "wizard.connect.done_text": "Open one to add another brand.",
     "wizard.connect.all_set": "Everything you picked is connected. You can go on.",
+    "wizard.connect.later": "Saved for later",
+    "wizard.connect.later_text": "These didn't connect last time. Tap one to try again.",
+    "wizard.connect.forget": "Forget {name}",
     "wizard.connect.which": "Which brand?",
     "wizard.connect.here.one": "{n} here already",
     "wizard.connect.here.other": "{n} here already",
@@ -120,6 +128,7 @@ export const EN = {
     "wizard.flow.none_found": "Nothing was found. Check that it is switched on and on the same Wi-Fi as Home Assistant, then try again.",
     "wizard.flow.needs_keys": "{name} asks for a developer key first. That takes a few more steps, which Home Assistant's own page walks you through.",
     "wizard.flow.gone": "This took too long, so Home Assistant stopped it. Start again.",
+    "wizard.flow.later": "Skip, remind me later",
     "wizard.flow.required": "Fill in the fields marked with a star.",
     "wizard.flow.in_ha": "Do this in Home Assistant's settings",
     "wizard.flow.unsupported": "This one has a question that only Home Assistant's own page can ask.",
@@ -142,6 +151,24 @@ export const EN = {
     "wizard.need.pi_hole": "The address of your Pi-hole and its app password.",
     "wizard.need.co2signal": "A free key from the Electricity Maps website.",
 
+    // What to check when connecting fails, by what the brand needs
+    "wizard.help.title": "Check these, then try again",
+    "wizard.help.wifi": "It is on, and on the same Wi-Fi as Home Assistant. A guest network doesn't count.",
+    "wizard.help.restart": "Unplug it for ten seconds, plug it in again and wait a minute.",
+    "wizard.help.general": "The name, password and address are typed exactly as in its app or on its label.",
+    "wizard.help.account": "The same email and password work in the {name} app on your phone. If you sign in there with Google or Apple, set a password in that app first.",
+    "wizard.help.hue": "You press the round button on the bridge first, and continue within 30 seconds.",
+    "wizard.help.tradfri": "The security code is the one printed under the gateway, with capitals and small letters as shown.",
+    "wizard.help.homekit_controller": "It isn't in Apple Home or another app any more. It can only be connected to one at a time.",
+    "wizard.help.zha": "The USB stick is plugged in, and no other program is using it.",
+    "wizard.help.zwave_js": "The USB stick is plugged in, and the Z-Wave server is running.",
+    "wizard.help.matter": "The Matter server is running, and the device is new or was reset, so it is ready to pair.",
+    "wizard.help.tuya": "The User Code is from the same app you scan with, and you scan the picture within a few minutes.",
+    "wizard.help.tv": "The TV is really on, not in standby, and you accept the question that shows on its screen.",
+    "wizard.help.camera": "The address opens in a browser, and the name and password are the camera's own, not those of its app.",
+    "wizard.help.pi_hole": "The password is the app password from the Pi-hole settings, not the one you sign in with.",
+    "wizard.help.co2signal": "The key is copied whole, without spaces before or after it.",
+
     // Rooms
     "wizard.rooms.title": "Where is everything?",
     "wizard.rooms.text": "Add your rooms, then pick a room for each device.",
@@ -154,6 +181,21 @@ export const EN = {
     "wizard.rooms.count.one": "{n} device",
     "wizard.rooms.count.other": "{n} devices",
     "wizard.rooms.devices": "Your devices",
+    "wizard.rooms.names.one": "{n} name could be shorter",
+    "wizard.rooms.names.other": "{n} names could be shorter",
+    "wizard.rooms.names_text": "Only on your dashboard. The names in Home Assistant and in the devices' own apps stay as they are.",
+    "wizard.rooms.names_all": "Use all of them",
+    "wizard.rooms.names_was": "Now: {name}",
+    "wizard.name.in": "{room} {thing}",
+    "wizard.name.light": "light",
+    "wizard.name.switch": "plug",
+    "wizard.name.climate": "thermostat",
+    "wizard.name.fan": "fan",
+    "wizard.name.media_player": "speaker",
+    "wizard.name.camera": "camera",
+    "wizard.name.cover": "blind",
+    "wizard.name.lock": "lock",
+    "wizard.name.vacuum": "vacuum",
     "wizard.rooms.pick": "Room of {name}",
     "wizard.rooms.choose": "Choose a room",
     "wizard.rooms.whole": "The whole home",
@@ -205,6 +247,11 @@ export const EN = {
     "wizard.modes.nothing": "These buttons switch lights, TVs and heating. You have none connected yet, so we leave them out for now.",
     "wizard.modes.existing": "You already have buttons for this: {name}. Use those",
     "wizard.modes.safe": "Smart plugs are never switched, so a fridge or a computer stays on.",
+    "wizard.modes.try": "Try it",
+    "wizard.modes.try_name": "Try {name}",
+    "wizard.modes.trying": "Look around. Everything goes back in 10 seconds.",
+    "wizard.modes.tried": "Everything is back as it was.",
+    "wizard.modes.try_help": "Try it really switches your devices for 10 seconds. A film or song that was playing may not start again by itself.",
     "wizard.mode.home": "Home",
     "wizard.mode.movie": "Movie",
     "wizard.mode.good_night": "Good night",
@@ -314,8 +361,44 @@ export const EN = {
     "wizard.done.empty": "There is nothing on it yet. Connect a device and run this setup again, and it fills itself in.",
     "wizard.done.part": "Your dashboard is ready, but one part didn't work",
     "wizard.done.open": "Open my dashboard",
+    "wizard.done.phone": "Put it on your phone",
+    "wizard.done.phone_scan": "Open the phone's camera, point it at the square and tap the link. The phone has to be on your Wi-Fi.",
+    "wizard.done.phone_type": "Or type this address on the phone:",
+    "wizard.done.phone_sign": "Sign in with that person's own name and password.",
+    "wizard.done.phone_app": "Use it every day? Get the app called Home Assistant from the App Store or Google Play. It finds your home by itself, and it can also tell who is home.",
+    "wizard.done.later": "Still to connect",
+    "wizard.done.later_text": "We put a reminder in Home Assistant's notifications too.",
     "wizard.done.again": "New device or a different idea? Run this setup again whenever you want. It is under the palette button at the top of your dashboard.",
     "wizard.done.sidebar": "Keep this setup in the menu on the left too",
+    "wizard.later.note": "Still to connect: {names}.",
+    "wizard.later.go": "Carry on",
+
+    // The tips on the new dashboard, and the note about a new device
+    "wizard.tour.count": "Tip {n} of {all}",
+    "wizard.tour.skip": "Skip the tips",
+    "wizard.tour.next": "Next",
+    "wizard.tour.end": "Got it",
+    "wizard.tour.devices": "Your devices",
+    "wizard.tour.devices_text": "Tap a tile to open the device. Its switch turns it on or off right here.",
+    "wizard.tour.modes": "One tap for the whole home",
+    "wizard.tour.modes_text": "Movie, Good night and the others each switch several things at once.",
+    "wizard.tour.pages": "More pages",
+    "wizard.tour.pages_text": "Rooms, cameras and the rest each have their own page here.",
+    "wizard.tour.look": "Change how it looks",
+    "wizard.tour.look_text": "Colours, light and dark are under this button.",
+    "wizard.tour.look_setup": "Colours, light and dark are under this button. So is the setup, for when you want to change something.",
+    "wizard.new.title": "New: {name}",
+    "wizard.new.text": "Which room is it in?",
+    "wizard.new.add": "Add it",
+    "wizard.new.off": "Leave it off",
+    "wizard.new.later": "Ask me later",
+    "wizard.new.many": "{n} new devices",
+    "wizard.new.many_text": "Give them a room in the setup, then update your dashboard.",
+    "wizard.new.many_go": "Open the setup",
+    "wizard.new.in_room": "{name} is on the {room} card now.",
+    "wizard.new.on_page": "{name} is on the {page} page now.",
+    "wizard.new.saved": "Saved. To give {name} a bigger place, run the setup again.",
+    "wizard.new.hidden": "{name} stays off your dashboard.",
     "wizard.done.modes_simple": "The mode buttons light up, but they don't switch anything yet: Home Assistant didn't accept the scripts."
 };
 
@@ -435,6 +518,65 @@ export function guessRoom(h, name) {
   const plain = (s) => ` ${String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `, n = plain(name);
   const hit = Object.values(h.areas || {}).filter((x) => plain(x.name).trim() && n.includes(plain(x.name))).sort((x, y) => y.name.length - x.name.length)[0];
   return hit?.area_id || null;
+}
+
+// A short, plain name for one that came with its brand, model or number in it: "Hue Color + White A19 4F2C" in the Kitchen is
+// "Kitchen light". Only a suggestion, and null when the name is fine as it is
+const NOISE = [/\((?:[^()]*)\)/g, /\b(?:signify|philips|hue|ikea|tr[aå]dfri|tp-?link|tapo|kasa|tuya|shelly|wiz|govee|lifx|nanoleaf|yeelight|sonoff|aqara|xiaomi|roborock|reolink|switchbot|esphome|meross)\b/gi,
+  /\bcolou?r\s*(?:\+|&|and)\s*white\b/gi, /\b(?:rgb(?:w{1,2}|cct)?|cct|led|a19|a60|e27|e14|gu10|br30|zigbee|z-?wave|wi-?fi|bluetooth|ble|smart|ambiance|gen ?\d)\b/gi,
+  /\b(?:0x)?(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{4,16}\b/gi, /\b\d{5,}\b/g];
+const plainOf = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export function tidyName(h, id, a) {
+  const now = nameOf(h, id), dev = devOf(h, id), room = areaName(h, areaOf(h, id, a)), d = dom(id); let s = now.replace(/_/g, " ");
+  for (const x of [dev?.model, dev?.model_id, dev?.manufacturer]) if (x && String(x).length > 3 && plainOf(s) !== plainOf(x)) s = s.split(new RegExp(String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join(" ");
+  for (const x of NOISE) s = s.replace(x, " ");
+  let w = s.replace(/(^|\s)[-+&,.:/]+(?=\s|$)/g, " ").trim().split(/\s+/).filter(Boolean); w = w.filter((x, i) => !i || x.toLowerCase() !== w[i - 1].toLowerCase());
+  const half = w.length / 2; if (Number.isInteger(half) && half && w.slice(0, half).join(" ").toLowerCase() === w.slice(half).join(" ").toLowerCase()) w = w.slice(0, half);
+  s = w.join(" "); const thing = EN[`wizard.name.${d}`] ? (d === "media_player" && dc(h, id) === "tv" ? "TV" : say(`wizard.name.${d}`)) : "";
+  const bare = !s || /^(?:lights?|lamps?|bulbs?|plugs?|switch|outlet|sockets?|\d+)$/i.test(s); // nothing left that says which one
+  if (bare && plainOf(s) !== plainOf(now)) s = !thing ? "" : room ? say("wizard.name.in", { room, thing }) : s || thing;
+  if (!s || plainOf(s) === plainOf(now)) return null;
+  return s[0].toUpperCase() + s.slice(1);
+}
+// the suggestions for this home, each a name nothing else has. One the person typed themselves isn't touched
+export function tidyNames(h, a = {}) {
+  const T = things(h, a), taken = new Set(T.map((t) => t.name.toLowerCase())), out = [];
+  for (const t of T) {
+    const now = nameOf(h, t.id), base = tidyName(h, t.id, a), own = a.names?.[t.id]; if (!base) continue;
+    if (own && own !== base && !(own.startsWith(`${base} `) && /^\d+$/.test(own.slice(base.length + 1)))) continue;
+    let to = own || base; if (!own) for (let i = 2; taken.has(to.toLowerCase()); i++) to = `${base} ${i}`;
+    taken.add(to.toLowerCase()); out.push({ id: t.id, now, to, on: !!own });
+  }
+  return out;
+}
+
+// What Home Assistant found on the network: the kinds of device those brands make. A brand that makes several counts for its first
+export const kindsOf = (domains) => [...new Set(domains.map((d) => KINDS.find((k) => k.brands.some((b) => b.d === d))?.id).filter(Boolean))];
+
+// ---------- A device that is connected after the setup. Known: every device and entity that was here when the dashboard was made
+export const knownNow = (h) => [...new Set([...Object.keys(h.devices || {}), ...Object.keys(h.states).filter((id) => MAIN.includes(dom(id)) && !reg(h, id)?.device_id)])];
+// the new ones, one for each device
+export function newThings(h, a, known) {
+  const old = new Set(known), hide = new Set(a?.hide || []), out = new Map();
+  for (const t of things(h, a)) { const key = t.device || t.id; if (!old.has(key) && !hide.has(t.id) && !out.has(key) && t.kind !== "network") out.set(key, { ...t, key }); }
+  return [...out.values()];
+}
+const everyCard = (config, fn) => { const walk = (x, view) => { if (Array.isArray(x)) x.forEach((y) => walk(y, view)); else if (x && typeof x === "object") { if (typeof x.type === "string" && x.type.startsWith("custom:halcyon-")) fn(x, view); for (const v of Object.values(x)) walk(v, view); } }; for (const v of config.views || []) walk(v.sections || v.cards || [], v); };
+// Puts one device on a dashboard the wizard made, changing nothing else on it: on its room's card, or as a card on the page for
+// its kind. where says which, or "" when there is no place for it but the list of every device
+export function addThing(h, config, id, a = {}) {
+  const out = JSON.parse(JSON.stringify(config)), d = dom(id), area = areaOf(h, id, a), name = nameOf(h, id, a), room = areaName(h, area); let where = "";
+  const page = { camera: "cameras", media_player: "media" }[d], view = page && out.views.find((v) => v.path === page && Array.isArray(v.sections));
+  if (view) { view.sections.push({ type: "grid", column_span: 1, cards: [d === "camera" ? C("camera", { entity: id, name, title: name, ...size("full", 6) }) : C("media", { entity: id, name, ...size("full") })] }); where = "page"; }
+  if (room && !["camera", "alarm_control_panel"].includes(d)) everyCard(out, (c) => {
+    if (c.type !== "custom:halcyon-room-card" || c.name !== room) return; const has = JSON.stringify(c).includes(`"${id}"`); where = "room"; if (has) return;
+    if (d === "climate" && !c.climate) c.climate = id; else if (d === "cover" && !["garage", "gate", "door"].includes(dc(h, id))) c.shutters = [...(c.shutters || []), id]; else c.entities = [...(c.entities || []), id];
+  });
+  return { config: out, where, room, page: where === "page" ? page : "" };
+}
+// Keeps one device off it: out of the lists that find every device by themselves
+export function hideThing(config, id) {
+  const out = JSON.parse(JSON.stringify(config)); everyCard(out, (c) => { if (c.type === "custom:halcyon-devices-card" && !c.entities) c.hide = [...new Set([...(c.hide || []), id])]; }); return out;
 }
 
 // ---------- What goes where. Whatever the person picked in the detailed questions (a.pick) wins; "" there means none
@@ -669,7 +811,7 @@ export function build(h, a = {}, made = {}) {
       ...(N.more.length ? [S([C("security", { entities: N.more, ...size("full") })], 1)] : [])]; },
   };
   const views = pages.map((p) => ({ title: say(p === "rooms" && layout === "rooms" ? "wizard.page.everything" : `wizard.page.${p}`), path: p, icon: PAGES.find((x) => x[0] === p)[1], type: "sections", max_columns: 3, ...(p === "home" && layout === "classic" ? {} : { dense_section_placement: true }), sections: VIEWS[p]() })).filter((v) => v.sections.length);
-  return { title: a.title || say("wizard.page.home"), halcyon: { phone_nav: views.slice(0, 5).map((v) => v.path) }, views };
+  return { title: a.title || say("wizard.page.home"), halcyon: { setup: true, phone_nav: views.slice(0, 5).map((v) => v.path) }, views };
 }
 
 // A short mark of a configuration, to see whether a person changed it since. Home Assistant may give the keys in another order

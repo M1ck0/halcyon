@@ -62,7 +62,7 @@ lines = [x for x in table.split("\n")[1:] if x.strip() and not x.strip().startsw
 wizard = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', table, re.M)}
 if len(lines) != len(wizard):
     problems.append("the wizard's table: one \"key\": \"text\", per line, and no key twice")
-code = re.sub(r"^\s*//.*$", "", rest + (FRONTEND / "halcyon-wizard.js").read_text(encoding="utf-8"), flags=re.M)
+code = re.sub(r"^\s*//.*$", "", rest + (FRONTEND / "halcyon-wizard.js").read_text(encoding="utf-8") + (FRONTEND / "halcyon-wizard-after.js").read_text(encoding="utf-8"), flags=re.M)
 needs = {f"wizard.need.{x}" for x in re.findall(r'\bB\("\w+", "[^"]+", "(\w+)"\)', code)}
 used = set(re.findall(r'"(wizard\.[\w.]*\w)"', code)) | needs
 # `wizard.kind.${k.id}` uses every wizard.kind. key, and `wizard.${step}.title` the title of every step

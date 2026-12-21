@@ -46,6 +46,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `wizard.py` | The setup wizard's page at `/halcyon-setup`, and the answers it keeps |
 | `frontend/halcyon-wizard.js` | The setup wizard's steps, and the window that connects a device. Loaded only when that page opens |
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
+| `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
 | `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |
 | `frontend/fonts`, `frontend/weather` | Bundled fonts and the weather videos |

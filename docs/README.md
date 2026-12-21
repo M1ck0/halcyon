@@ -20,7 +20,10 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Answer a few questions and get my dashboard made for me | [The setup wizard](dashboards/setup-wizard.md) |
 | Pick between ready-made layouts for my home page | [Pick a layout](dashboards/setup-wizard.md#pick-a-layout) |
 | Connect my devices without knowing Home Assistant | [Connect your devices](dashboards/setup-wizard.md#connect-your-devices) |
-| Run the setup again after I add a device | [Run it again](dashboards/setup-wizard.md#run-it-again) |
+| Know what to check when a device doesn't connect | [When it doesn't connect](dashboards/setup-wizard.md#when-it-doesnt-connect) |
+| Open my dashboard on my phone | [On your phone](dashboards/setup-wizard.md#on-your-phone) |
+| Put a new device on my dashboard | [A new device later](dashboards/setup-wizard.md#a-new-device-later) |
+| Run the setup again | [Run it again](dashboards/setup-wizard.md#run-it-again) |
 | Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |

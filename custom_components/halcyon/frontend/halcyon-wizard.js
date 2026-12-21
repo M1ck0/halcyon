@@ -3,7 +3,7 @@
 // words, are in halcyon-wizard-build.js. It talks to Home Assistant only through the calls its own pages use, and keeps the answers
 // with the halcyon/wizard commands, so it can be run again at any time with them filled in.
 const here = new URL(import.meta.url), V = here.search;
-const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, build, markOf }
+const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, build, markOf, tidyNames, kindsOf, knownNow }
   = await import(new URL(`halcyon-wizard-build.js${V}`, here).href);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -49,7 +49,7 @@ main { flex:1; align-content:start; width:100%; max-width:900px; margin:0 auto; 
 .pick[aria-pressed=true], .pick[aria-checked=true] { border-color:var(--a); background:color-mix(in srgb, var(--a) 12%, var(--s)); } .pick .ck { opacity:0; color:var(--halcyon-accent-text, var(--primary-color)); } .pick:is([aria-pressed=true], [aria-checked=true]) .ck { opacity:1; }
 .big { flex-direction:column; align-items:flex-start; justify-content:flex-start; padding:20px; gap:10px; } .tag { display:inline-block; font-size:13px; font-weight:600; padding:3px 10px; border-radius:99px; background:var(--on); color:var(--on-ink); }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 22px; border-radius:calc(var(--halcyon-pill, 999px) * var(--ro)); border:1px solid var(--li); background:var(--s2); font-weight:600; text-decoration:none; color:inherit; }
-.btn.go { background:var(--on); color:var(--on-ink); border-color:transparent; } .btn:disabled { opacity:.5; cursor:default; } .btn.sml { min-height:44px; padding:0 16px; } .btn.flat { background:none; border-color:transparent; }
+.btn.go { background:var(--on); color:var(--on-ink); border-color:transparent; } .btn:is(:disabled, [aria-disabled=true]) { opacity:.5; cursor:default; } .btn.sml { min-height:44px; padding:0 16px; } .btn.flat { background:none; border-color:transparent; }
 .row { display:flex; align-items:center; gap:12px; } .wrap { flex-wrap:wrap; } .row > .grow { flex:1; min-width:0; } .row.wrap > .grow { flex:1 1 220px; } .row b { overflow-wrap:anywhere; }
 footer { position:sticky; bottom:0; z-index:3; background:var(--primary-background-color); border-top:1px solid var(--li); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
 footer > div { max-width:868px; margin:0 auto; display:flex; gap:12px; justify-content:space-between; }
@@ -66,6 +66,7 @@ details { border-top:1px solid var(--li); } details:first-of-type { border-top:0
 .tile { flex-direction:column; align-items:stretch; gap:8px; min-height:0; padding:8px 8px 10px; text-align:center; } .tile b { font-size:15px; }
 .looks { grid-template-columns:repeat(5, minmax(0, 1fr)); } .mini { display:grid; grid-template-columns:2fr 1fr; grid-template-rows:1fr 1fr; gap:5px; aspect-ratio:3 / 2; padding:8px; border-radius:calc(11px * var(--ro)); box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); } .mini i { border-radius:calc(6px * var(--ro)); } .mini i:first-child { grid-row:span 2; padding:7px 6px; display:grid; gap:4px; align-content:start; } .mini u { height:4px; border-radius:4px; background:currentColor; } .mini u + u { width:60%; opacity:.5; }
 .lays { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; } .lay { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(132px, 1fr); gap:10px; overflow-x:auto; scrollbar-width:none; padding:4px; margin:-4px; position:relative; } .lay svg { width:100%; fill:color-mix(in srgb, currentColor 32%, transparent); } .lay [aria-checked=true] svg { fill:var(--a); }
+.help ul { margin:6px 0 0; padding-left:20px; display:grid; gap:6px; } .phone { display:flex; gap:20px; align-items:center; flex-wrap:wrap; } .phone ol { flex:1 1 260px; } .qr { flex:none; min-width:165px; min-height:165px; padding:10px; border-radius:calc(14px * var(--ro)); background:#fff; color:#000; display:grid; place-items:center; }
 .fold { padding-block:4px; } .m2 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items:start; } .m2 .card { gap:4px; } .m2 summary { min-height:48px; font-weight:600; } .nr { display:none; } footer .end { margin-left:auto; }
 .pv { overflow:hidden; border-radius:calc(18px * var(--ro)); border:1px solid var(--li); background:var(--primary-background-color); position:relative; } .pv > div { transform-origin:0 0; position:absolute; top:0; left:0; padding:20px; display:grid; gap:16px; align-items:start; pointer-events:none; } .pv .sec { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:14px; align-content:start; }
 ol { margin:0; padding-left:22px; display:grid; gap:8px; } ul.do { list-style:none; margin:0; padding:0; display:grid; gap:10px; } .do li { display:flex; gap:12px; align-items:center; }
@@ -118,8 +119,14 @@ class Flow {
   _put(html, title, form) { this.box.setAttribute("aria-labelledby", "fh"); this.box.innerHTML = `${this._head(title)}<${form ? "form novalidate" : "div"} class="body">${html}</${form ? "form" : "div"}>`; }
   _busy(text) { this._put(`<div class="row" role="status"><span class="spin"></span><span>${esc(text)}</span></div>`); }
   _inHa() { return `<a class="btn" href="/config/integrations/dashboard/add?domain=${encodeURIComponent(this.domain)}" target="_blank">${t("wizard.flow.in_ha")}${icon("mdi:open-in-new")}</a>`; }
+  // what a person can check themselves, by what the brand needs
+  _help() {
+    const need = (brandOf(this.domain) || { need: "general" }).need, v = { name: this.name }, own = say(`wizard.help.${need}`, v), near = ["local", "usb_none", "general", "hue", "tradfri", "homekit_controller", "tv", "camera", "pi_hole"].includes(need);
+    return `<div class="help"><b>${t("wizard.help.title")}</b><ul>${[...(near ? [say("wizard.help.wifi")] : []), ...(own.startsWith("wizard.") ? [] : [own]), ...(near && need !== "pi_hole" ? [say("wizard.help.restart")] : [])].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  }
+  _late() { return `<button type="button" class="btn flat" data-f="later">${t("wizard.flow.later")}</button>`; }
   _stop(text, extra = "", again = true) {
-    this._put(`<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${text}</div></div><div class="end">${extra}<button type="button" class="btn" data-f="close">${t("wizard.close")}</button>${again ? `<button type="button" class="btn go" data-f="again">${t("wizard.retry")}</button>` : ""}</div>`, say("wizard.flow.stopped"));
+    this._put(`<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${text}</div></div>${again ? this._help() : ""}<div class="end">${this._late()}${extra}<button type="button" class="btn" data-f="close">${t("wizard.close")}</button>${again ? `<button type="button" class="btn go" data-f="again">${t("wizard.retry")}</button>` : ""}</div>`, say("wizard.flow.stopped"));
   }
   _fail(e) {
     const code = e?.status_code; this.step = null;
@@ -184,8 +191,8 @@ class Flow {
     const body = hard ? '<div class="haf"></div>' : fields.map((f) => this._field(f, [], errors)).join("");
     const base = errors.base && (this.w(`config.error.${errors.base}`) || errors.base);
     this._put(`${need && need !== "usb_none" ? `<div class="note">${icon("mdi:information-outline")}<div><b>${t("wizard.flow.before")}</b><br>${t(`wizard.need.${need}`, { name: this.name })}</div></div>` : ""}${text ? `<p>${md(text)}</p>` : ""}
-      ${base || note ? `<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${base ? md(base) : esc(note)}</div></div>` : ""}${body}
-      <div class="end"><button type="button" class="btn flat" data-f="close">${t("wizard.cancel")}</button><button class="btn go">${esc(this.w(`config.step.${step.step_id}.submit`) || say("wizard.flow.submit"))}</button></div>`, title, true);
+      ${base || note ? `<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${base ? md(base) : esc(note)}</div></div>` : ""}${base ? this._help() : ""}${body}
+      <div class="end">${base ? this._late() : `<button type="button" class="btn flat" data-f="close">${t("wizard.cancel")}</button>`}<button class="btn go">${esc(this.w(`config.step.${step.step_id}.submit`) || say("wizard.flow.submit"))}</button></div>`, title, true);
     if (hard) this._haForm(errors);
   }
   _field(f, path, errors) {
@@ -232,13 +239,14 @@ class Flow {
     if (empty(step.data_schema || [], this.data)) { this._form(title, text, {}, say("wizard.flow.required")); this.box.querySelector("[role=alert]").scrollIntoView({ block: "center" }); return; }
     const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? clean(v) : v])), data = clean(this.data);
     this.sending = true; for (const b of this.box.querySelectorAll("form .btn.go")) { b.disabled = true; b.innerHTML = `<span class="spin"></span>${t("wizard.flow.submit")}`; }
+    const slow = setTimeout(() => { if (n === this.n && this.sending) this.box.querySelector("form .end")?.insertAdjacentHTML("beforebegin", `<p class="mu" role="status">${t("wizard.flow.working")}</p>`); }, 5000); // some brands wait a minute before they give up
     try { const next = await this._api("POST", step.flow_id, data); if (n === this.n) { this.sending = false; const kept = this.data; await this._show(next); if (this.step.type === "form" && this.step.step_id === step.step_id && this.step.errors && Object.keys(this.step.errors).length) { this.data = { ...this.data, ...kept }; this._form(title, text, this.step.errors); this._focus(); } } }
     catch (e) { if (n !== this.n) return; if (e?.status_code === 400) this._form(title, text, e.body?.errors || {}, e.body?.errors ? "" : errText(e)); else this._fail(e); }
-    finally { this.sending = false; }
+    finally { clearTimeout(slow); this.sending = false; }
   }
   async _tap(b) {
     const f = b.dataset.f, n = this.n;
-    if (f === "close") this.close(); else if (f === "again") { const back = this.back; await this.open(this.domain, this.name); this.back = back; }
+    if (f === "close") this.close(); else if (f === "later") { this.p._remember(this.domain, this.name); this.close(); } else if (f === "again") { const back = this.back; await this.open(this.domain, this.name); this.back = back; }
     else if (f === "menu") { const id = this.step.flow_id; this._busy(say("wizard.loading")); try { const next = await this._api("POST", id, { next_step_id: b.dataset.v }); if (n === this.n) await this._show(next); } catch (e) { if (n === this.n) this._fail(e); } }
   }
 }
@@ -258,6 +266,7 @@ function haForm(h) {
 }
 
 // ---------- The page
+const OWN_FLOWS = ["user", "reauth", "reconfigure", "import", "system", "onboarding"]; // started by a person or by Home Assistant itself, not found
 let ended = null; // the finished screen: Home Assistant builds this page anew when its place in the sidebar changes
 class HalcyonWizard extends HTMLElement {
   constructor() {
@@ -288,11 +297,14 @@ class HalcyonWizard extends HTMLElement {
     if (own?.texts) setWords(Object.fromEntries(Object.entries(own.texts).filter(([k, v]) => k.startsWith("wizard.") && typeof v === "string")), lang);
     this.s = state.failed ? {} : state; this.a = { v: 1, ...(this.s.answers || {}) };
     this.a.prefs = await this._ws("energy/get_prefs").then((p) => ({ energy_sources: p.energy_sources, device_consumption: p.device_consumption })).catch(() => null) || undefined;
+    const to = location.hash.slice(1); if (["connect", "rooms"].includes(to)) { this._prefill(); if (this.steps.includes(to)) this.step = to; } // from a reminder, or the note about new devices
     if (ended && Date.now() - ended.left < 3000) { this._done = ended.done; this.step = "finish"; } ended = null;
-    this._draw(); this._handlers = this._h.callApi("GET", "config/config_entries/flow_handlers?type=integration").then((l) => new Set(l)).catch(() => null);
+    this._draw(); if (this.step === "connect") this._look(); this._handlers = this._h.callApi("GET", "config/config_entries/flow_handlers?type=integration").then((l) => new Set(l)).catch(() => null);
     this._can = await this._handlers;
     this._draw();
   }
+  // the first answers: the easy form, and what Home Assistant knows already is ticked
+  _prefill() { const a = this.a; a.mode ||= "simple"; if (!a.have) { const n = counts(this._h); a.have = Object.fromEntries(KINDS.filter((k) => n[k.id]).map((k) => [k.id, true])); } }
   get steps() { const kinds = this._kinds(); return STEPS[this.a.mode || "simple"].filter((s) => s !== "connect" || kinds.length); }
   _kinds() { const have = this.a.have || {}; return KINDS.filter((k) => have[k.id]); }
   // the answers are kept as they come, so a closed page or a sign-in elsewhere loses nothing
@@ -308,13 +320,14 @@ class HalcyonWizard extends HTMLElement {
   async _look() { // what Home Assistant found on the network by itself
     if (!this._h || this.step !== "connect" || document.hidden) return;
     const [flows, entries] = await Promise.all([this._ws("config_entries/flow/progress").catch(() => []), this._ws("config_entries/get").catch(() => null)]);
-    const found = flows.filter((f) => !["user", "reauth", "reconfigure", "import", "system", "onboarding"].includes(f.context?.source)), was = this._found.map((f) => f.flow_id).join();
+    const found = flows.filter((f) => !OWN_FLOWS.includes(f.context?.source)), was = this._found.map((f) => f.flow_id).join();
     if (entries) { const now = new Set(entries.filter((e) => e.source !== "ignore").map((e) => e.domain)); const grew = [...now].some((d) => !this._entries?.has(d)); this._entries = now; if (grew) this._sig = null; }
-    this._found = found; const missing = [...new Set(found.map((f) => f.handler))].filter((d) => !this._titles?.[d]);
-    if (missing.length) { const r = await this._ws("frontend/get_translations", { language: this._h.locale?.language || "en", category: "title", integration: missing }).catch(() => null); this._titles = { ...this._titles }; for (const d of missing) this._titles[d] = brandOf(d)?.n || r?.resources?.[`component.${d}.title`] || d; }
+    this._found = found; await this._learn(found.map((f) => f.handler));
     if (was !== found.map((f) => f.flow_id).join() || this._sig === null) this._tick();
   }
-  _connected(d) { this._new.add(d); (this._entries ||= new Set()).add(d); }
+  _remember(d, n) { this.a.later = { ...this.a.later, [d]: n }; this._save(); }
+  _forget(d) { if (!this.a.later?.[d]) return; const { [d]: _gone, ...rest } = this.a.later; this.a.later = Object.keys(rest).length ? rest : undefined; this._save(); }
+  _connected(d) { this._forget(d); this._new.add(d); (this._entries ||= new Set()).add(d); }
   _flowDone() { this._sig = null; this._draw(); this._look(); setTimeout(() => this._tick(), 2500); }
 
   // ---------- Drawing. A step is drawn whole; the field with the focus, open parts and the scroll place stay
@@ -326,6 +339,7 @@ class HalcyonWizard extends HTMLElement {
     main.innerHTML = this._done ? this._doneHtml() : this[`_${this.step}Html`](); this._bars(); this._sig = this._sign();
     for (const d of main.querySelectorAll("details[data-k]")) if (this._open?.[d.dataset.k] !== undefined) d.open = this._open[d.dataset.k];
     const strip = this._q(".lay"); if (strip) { const on = strip.querySelector("[aria-checked=true]"); strip.scrollLeft = x ?? 0; if (on && (x === undefined || top)) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - 16; }
+    if (this._done) this._qr();
     if (this.step === "connect") this._results(); if (this.step === "finish" && !this._done && !this._busy) this._preview();
     if (top) { scrollTo(0, 0); main.focus({ preventScroll: true }); const i = this.steps.indexOf(this.step); this._q("[aria-live]").textContent = say("wizard.step_of", { n: i, all: this.steps.length - 1, name: say(`wizard.step.${this.step}`) }); }
     else { if (key) (key[0] === "#" ? main.querySelector(`#${CSS.escape(key.slice(1))}`) : [...this.shadowRoot.querySelectorAll("[data-key]")].find((x) => x.dataset.key === key))?.focus({ preventScroll: true }); scrollTo(0, y); }
@@ -351,13 +365,24 @@ class HalcyonWizard extends HTMLElement {
       ${this._note ? `<div class="note" role="status">${icon("mdi:information-outline")}<div>${esc(this._note)}</div></div>` : ""}
       <div class="two" role="radiogroup">${card("simple", "mdi:gesture-tap")}${card("detailed", "mdi:tune-variant")}</div>
       <div class="row wrap"><button class="btn go" data-a="go" data-key="go">${t("wizard.start.go")}</button>${resume ? `<button class="btn" data-a="resume" data-key="resume">${t("wizard.start.resume")}</button>` : ""}</div>
-      ${again ? `<section class="card"><h2>${t("wizard.start.one")}</h2><div class="row wrap" style="gap:8px">${this.steps.slice(1).map((x) => `<button class="chip" data-a="jump" data-v="${x}" data-key="j-${x}">${icon(STEP_ICONS[x])}${t(x === "finish" ? "wizard.start.layout" : `wizard.step.${x}`)}</button>`).join("")}</div></section>` : ""}
+      ${again ? `<section class="card"><h2>${t("wizard.start.one")}</h2><div class="row wrap" style="gap:8px">${this.steps.slice(1).map((x) => `<button class="chip" data-a="jump" data-v="${x}" data-key="j-${x}">${icon(STEP_ICONS[x])}${t(x === "finish" ? "wizard.start.layout" : `wizard.step.${x}`)}</button>`).join("")}${this._mine() ? `<button class="chip" data-a="tips" data-key="tips">${icon("mdi:lightbulb-on-outline")}${t("wizard.start.tips")}</button>` : ""}</div></section>` : ""}
       <p class="mu sm">${t("wizard.start.switch")} ${t("wizard.start.safe")}</p>
       ${this.s.backup ? `<div class="card"><div class="row wrap"><p class="grow">${t("wizard.start.undo_text", { when: this._when() })}</p><button class="btn sml" data-a="undo" data-key="undo">${t("wizard.start.undo")}</button></div></div>` : ""}`;
   }
   _haveHtml() {
     const n = counts(this._h), have = this.a.have || {}, detailed = this.a.mode === "detailed";
-    return `${this._intro("have")}<div class="grid have">${KINDS.filter((k) => !k.detailed || detailed || have[k.id]).map((k) => `<button class="pick" aria-pressed="${!!have[k.id]}" data-a="have" data-v="${k.id}" data-key="h-${k.id}">${icon(k.icon)}<span><b>${t(`wizard.kind.${k.id}`)}</b>${n[k.id] ? `<span class="sm mu">${t("wizard.have.found", { n: n[k.id] })}</span>` : ""}</span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div>`;
+    return `${this._intro("have")}<div>${this._scanning ? `<div class="row" role="status"><span class="spin"></span>${t("wizard.have.scanning")}</div>` : `<button class="btn sml" data-a="scan" data-key="scan">${icon("mdi:magnify")}${t("wizard.have.scan")}</button>`}</div>${this._scanned ? `<div class="note" role="status">${icon(this._scanned.length ? "mdi:check-circle" : "mdi:information-outline", this._scanned.length ? "ok" : "")}<div>${this._scanned.length ? t("wizard.have.scan_found", { names: this._scanned.join(", ") }) : t("wizard.have.scan_none")}</div></div>` : ""}<div class="grid have">${KINDS.filter((k) => !k.detailed || detailed || have[k.id]).map((k) => `<button class="pick" aria-pressed="${!!have[k.id]}" data-a="have" data-v="${k.id}" data-key="h-${k.id}">${icon(k.icon)}<span><b>${t(`wizard.kind.${k.id}`)}</b>${n[k.id] ? `<span class="sm mu">${t("wizard.have.found", { n: n[k.id] })}</span>` : ""}</span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div>`;
+  }
+  // "I don't know what I have": what Home Assistant found by itself. Finding takes it a moment on a new install, so look a few times
+  async _scan() {
+    this._scanning = true; this._scanned = null; this._draw(); let found = [];
+    for (let i = 0; i < 4 && !found.length; i++) { if (i) await wait(1500); found = (await this._ws("config_entries/flow/progress").catch(() => [])).filter((f) => !OWN_FLOWS.includes(f.context?.source)); }
+    const domains = [...new Set(found.map((f) => f.handler))]; await this._learn(domains); this._found = found;
+    this.a.have = { ...this.a.have, ...Object.fromEntries(kindsOf(domains).map((k) => [k, true])) }; this._scanned = domains.map((d) => this._titles?.[d] || d).sort((x, y) => x.localeCompare(y)); this._scanning = false; this._save(); if (this.step === "have") this._draw();
+  }
+  async _learn(domains) { // their names
+    const missing = [...new Set(domains)].filter((d) => !this._titles?.[d]); if (!missing.length) return;
+    const r = await this._ws("frontend/get_translations", { language: this._h.locale?.language || "en", category: "title", integration: missing }).catch(() => null); this._titles = { ...this._titles }; for (const d of missing) this._titles[d] = brandOf(d)?.n || r?.resources?.[`component.${d}.title`] || d;
   }
   _brand(b, at = "") { const on = this._entries?.has(b.d) || this._new.has(b.d); return `<button class="chip ${on ? "on" : ""}" data-a="connect" data-d="${b.d}" data-n="${esc(b.n)}" data-key="${esc(`c-${at}-${b.d}-${b.n}`)}">${on ? icon("mdi:check", "ok") : ""}${esc(b.n)}${on ? `<span class="vh">${t("wizard.connect.added")}</span>` : ""}</button>`; }
   _connectHtml() {
@@ -371,7 +396,8 @@ class HalcyonWizard extends HTMLElement {
         : `<span class="lab">${t("wizard.connect.which")}</span><div class="row wrap" style="gap:8px">${head.map((b) => this._brand(b, k.id)).join("")}</div>${rest.length ? `<details data-k="more-${k.id}"><summary><span class="grow">${t("wizard.connect.more")}</span>${icon("mdi:chevron-down", "ch")}</summary><div class="in"><div class="row wrap" style="gap:8px">${rest.map((b) => this._brand(b, k.id)).join("")}</div></div></details>` : ""}
           ${sticks.length ? `<details data-k="stick-${k.id}"><summary><span class="grow">${t("wizard.connect.stick")}</span>${icon("mdi:chevron-down", "ch")}</summary><div class="in"><div class="row wrap" style="gap:8px">${sticks.map((b) => this._brand(b, k.id)).join("")}</div></div></details>` : ""}`;
       return `<details data-k="k-${k.id}" ${k.id === shut ? "open" : ""}><summary>${icon(k.icon)}<span class="grow"><b>${t(`wizard.kind.${k.id}`)}</b><br><span class="sm ${n[k.id] ? "" : "mu"}">${n[k.id] ? t("wizard.connect.here", { n: n[k.id] }) : t("wizard.connect.nothing")}</span></span>${n[k.id] ? icon("mdi:check-circle", "ok") : ""}${icon("mdi:chevron-down", "ch")}</summary><div class="in">${body}</div></details>`; }, todo = kinds.filter((k) => !n[k.id]), done = kinds.filter((k) => n[k.id]);
-    return `${this._intro("connect")}${found}${todo.length ? `<section class="card" style="gap:0">${todo.map(row).join("")}</section>` : `<div class="note">${icon("mdi:check-circle", "ok")}<div>${t("wizard.connect.all_set")}</div></div>`}
+    const later = Object.entries(this.a.later || {}), wait4 = later.length ? `<section class="card"><div><h2>${t("wizard.connect.later")}</h2><p class="mu">${t("wizard.connect.later_text")}</p></div><div class="row wrap" style="gap:8px">${later.map(([d, nm]) => `<span class="row" style="gap:0">${this._brand({ d, n: nm }, "later")}<button class="ib" data-a="forget" data-d="${esc(d)}" data-key="f-${esc(d)}" aria-label="${t("wizard.connect.forget", { name: nm })}">${icon("mdi:close")}</button></span>`).join("")}</div></section>` : "";
+    return `${this._intro("connect")}${wait4}${found}${todo.length ? `<section class="card" style="gap:0">${todo.map(row).join("")}</section>` : `<div class="note">${icon("mdi:check-circle", "ok")}<div>${t("wizard.connect.all_set")}</div></div>`}
       ${done.length ? `<section class="card fold"><details data-k="connected"><summary>${icon("mdi:check-circle", "ok")}<span class="grow"><b>${t("wizard.connect.done")} (${done.length})</b><br><span class="sm mu">${t("wizard.connect.done_text")}</span></span>${icon("mdi:chevron-down", "ch")}</summary><div class="in" style="gap:0">${done.map(row).join("")}</div></details></section>` : ""}
       <section class="card"><div><h2>${t("wizard.connect.unlisted")}</h2><p class="mu">${t("wizard.connect.unlisted_text")}</p></div><label class="vh" for="find">${t("wizard.connect.search")}</label><input id="find" type="search" data-a="find" placeholder="${t("wizard.connect.search")}" value="${esc(this._find || "")}" autocomplete="off"><div class="row wrap res" style="gap:8px" aria-live="polite"></div></section>`;
   }
@@ -397,10 +423,11 @@ class HalcyonWizard extends HTMLElement {
           <div>${detailed ? `<input id="n-${esc(x.id)}" type="text" data-a="name" data-id="${esc(x.id)}" value="${esc(x.name)}" aria-label="${t("wizard.rooms.name", nm)}" autocomplete="off">` : `<b>${esc(x.name)}</b><div class="sm mu">${t(`wizard.kind.${x.kind}`)}</div>`}</div>
           <select class="rm" id="r-${esc(x.id)}" data-a="setroom" data-id="${esc(x.id)}" aria-label="${t("wizard.rooms.pick", nm)}"><option value="">${t("wizard.rooms.choose")}</option>${areas.map((y) => `<option value="${esc(y.area_id)}" ${room(x) === y.area_id ? "selected" : ""}>${esc(y.name)}</option>`).join("")}<option value="-" ${room(x) === "-" ? "selected" : ""}>${t("wizard.rooms.whole")}</option></select>
           <button class="ib" data-a="hide" data-id="${esc(x.id)}" data-key="e-${esc(x.id)}" role="switch" aria-checked="${!off}" aria-label="${t("wizard.rooms.show", nm)}" title="${t("wizard.rooms.show", nm)}">${icon(off ? "mdi:eye-off-outline" : "mdi:eye-outline")}</button></div>`; };
+    const tidy = tidyNames(h, this.a), short = tidy.length ? `<section class="card fold"><details data-k="names"><summary>${icon("mdi:tag-text-outline")}<span class="grow"><b>${t("wizard.rooms.names", { n: tidy.length })}</b></span>${icon("mdi:chevron-down", "ch")}</summary><div class="in"><p class="mu sm">${t("wizard.rooms.names_text")}</p>${tidy.some((x) => !x.on) ? `<div><button class="btn sml" data-a="tidyall" data-key="tidyall">${t("wizard.rooms.names_all")}</button></div>` : ""}<div>${tidy.map((x) => this._switch("tidy", x.on, x.to, say("wizard.rooms.names_was", { name: x.now }), `data-id="${esc(x.id)}" data-v="${esc(x.to)}"`)).join("")}</div></div></details></section>` : "";
     return `${this._intro("rooms")}<section class="card"><h2>${t("wizard.rooms.yours")}</h2><div class="row wrap" style="gap:8px">${areas.map((x) => `<span class="chip on">${icon(x.icon || "mdi:check")}${esc(x.name)}</span>`).join("")}
         ${ROOMS.filter(([k]) => !names.has(say(`wizard.room.${k}`).toLowerCase())).map(([k, i]) => `<button class="chip" data-a="room" data-v="${k}" data-key="r-${k}">${icon("mdi:plus")}${t(`wizard.room.${k}`)}</button>`).join("")}</div>
         <div class="row"><div class="grow"><label class="vh" for="newroom">${t("wizard.rooms.new")}</label><input id="newroom" type="text" data-enter="addroom" placeholder="${t("wizard.rooms.new")}" autocomplete="off" maxlength="60"></div><button class="btn sml" data-a="addroom" data-key="addroom">${t("wizard.rooms.add")}</button></div>${this._roomErr ? `<p class="err" role="alert">${esc(this._roomErr)}</p>` : ""}</section>
-      <section class="card" style="gap:4px"><h2>${t("wizard.rooms.devices")}</h2>${all.length ? `<p class="mu sm">${guessed ? `${t("wizard.rooms.suggested")} ` : ""}${lights ? `${t("wizard.rooms.blink_help")} ` : ""}${t("wizard.rooms.eye_help")}</p>` : `<p class="mu">${t("wizard.rooms.empty")}</p>`}
+      ${short}<section class="card" style="gap:4px"><h2>${t("wizard.rooms.devices")}</h2>${all.length ? `<p class="mu sm">${guessed ? `${t("wizard.rooms.suggested")} ` : ""}${lights ? `${t("wizard.rooms.blink_help")} ` : ""}${t("wizard.rooms.eye_help")}</p>` : `<p class="mu">${t("wizard.rooms.empty")}</p>`}
         ${show.map(dev).join("")}${show.length < left.length ? `<div><button class="btn sml" data-a="more" data-key="more">${t("wizard.rooms.more", { n: left.length - show.length })}</button></div>` : ""}${all.length && !left.length ? `<div class="note">${icon("mdi:check-circle", "ok")}<div>${t("wizard.rooms.all_placed")}</div></div>` : ""}</section>
       ${placed.length ? `<section class="card" style="gap:4px"><h2>${t("wizard.rooms.placed")}</h2><div>${placed.map((x) => `<details data-k="room-${esc(x.id)}"><summary>${icon(x.ic)}<span class="grow"><b>${esc(x.name)}</b></span><span class="sm mu">${t("wizard.rooms.count", { n: x.list.length })}</span>${icon("mdi:chevron-down", "ch")}</summary><div class="in" style="gap:0">${x.list.map(dev).join("")}</div></details>`).join("")}</div></section>` : ""}`;
   }
@@ -419,7 +446,16 @@ class HalcyonWizard extends HTMLElement {
     const sel = (m, part, list) => this._choose("acts", modeActs(h, a, m)[part], list.map((v) => [v, say(`wizard.act.${v}`)]), say(`wizard.act.${part}`), "", `data-m="${m}" data-p="${part}"`);
     return `${this._intro("modes")}${mine ? `<section class="card">${this._switch("ownmodes", own, say("wizard.modes.existing", { name: mine.name }))}</section>` : ""}
       ${own ? "" : !can ? `<div class="note">${icon("mdi:information-outline")}<div>${t("wizard.modes.nothing")}</div></div>` : `<section class="two m2">${MODES.map(([m, i]) => `<div class="card"><label class="sw">${icon(i)}<span><b>${t(`wizard.mode.${m}`)}</b><br><span class="mu sm">${esc(modeText(h, a, m))}</span></span><input type="checkbox" data-a="modeon" data-v="${m}" data-key="m-${m}" ${on.includes(m) ? "checked" : ""}><i></i></label>
-        ${detailed && on.includes(m) ? `<details data-k="mode-${m}"><summary><span class="grow">${t("wizard.modes.change")}</span>${icon("mdi:chevron-down", "ch")}</summary><div class="in">${sel(m, "lights", ["leave", "on", "dim", "off"])}${modeActs(h, a, m).lights !== "leave" ? this._choose("acts", modeActs(h, a, m).where, [["", say("wizard.act.all_rooms")], ...areas.map((x) => [x.area_id, x.name])], say("wizard.act.where"), "", `data-m="${m}" data-p="where"`) : ""}${has.media ? sel(m, "media", ["leave", "on", "off"]) : ""}${has.climate ? sel(m, "climate", ["leave", "on", "off"]) : ""}${has.fans ? sel(m, "fans", ["leave", "on", "off"]) : ""}</div></details>` : ""}</div>`).join("")}</section><p class="mu sm">${t("wizard.modes.safe")}</p>`}`;
+        ${on.includes(m) && modeSteps(h, a, m).length ? `<div class="row wrap"><button class="btn sml" data-a="try" data-v="${m}" data-key="try-${m}" aria-label="${t("wizard.modes.try_name", { name: say(`wizard.mode.${m}`) })}" aria-disabled="${!!this._trying}">${icon("mdi:play-outline")}${t("wizard.modes.try")}</button><span class="sm grow" role="status">${this._trying === m ? t("wizard.modes.trying") : this._tried?.m === m ? esc(this._tried.text) : ""}</span></div>` : ""}
+        ${detailed && on.includes(m) ? `<details data-k="mode-${m}"><summary><span class="grow">${t("wizard.modes.change")}</span>${icon("mdi:chevron-down", "ch")}</summary><div class="in">${sel(m, "lights", ["leave", "on", "dim", "off"])}${modeActs(h, a, m).lights !== "leave" ? this._choose("acts", modeActs(h, a, m).where, [["", say("wizard.act.all_rooms")], ...areas.map((x) => [x.area_id, x.name])], say("wizard.act.where"), "", `data-m="${m}" data-p="where"`) : ""}${has.media ? sel(m, "media", ["leave", "on", "off"]) : ""}${has.climate ? sel(m, "climate", ["leave", "on", "off"]) : ""}${has.fans ? sel(m, "fans", ["leave", "on", "off"]) : ""}</div></details>` : ""}</div>`).join("")}</section><p class="mu sm">${t("wizard.modes.safe")} ${t("wizard.modes.try_help")}</p>`}`;
+  }
+  // Switches a mode's devices for ten seconds and puts them back. Home Assistant runs all of it, so they go back even if this page is closed
+  async _try(m) {
+    const h = this._h, steps = modeSteps(h, this.a, m), ids = [...new Set(steps.flatMap((s) => s.target.entity_id))].filter((id) => !["unavailable", "unknown"].includes(h.states[id]?.state)), scene = "scene.halcyon_try"; if (this._trying || !ids.length) return;
+    this._trying = m; this._tried = null; this._draw(); let text = say("wizard.modes.tried");
+    try { await this._ws("execute_script", { sequence: [{ action: "scene.create", data: { scene_id: "halcyon_try", snapshot_entities: ids } }, ...steps, { delay: { seconds: 10 } }, { action: "scene.turn_on", target: { entity_id: scene } }, { action: "scene.delete", target: { entity_id: scene }, continue_on_error: true }] }); }
+    catch (e) { text = say("wizard.problem", { error: errText(e) }); }
+    this._trying = null; this._tried = { m, text }; if (this.step === "modes" && !this._done) this._draw();
   }
   _pagesHtml() {
     const can = pagesFor(this._h, this.a), on = pagesOn(this._h, this.a);
@@ -449,7 +485,24 @@ class HalcyonWizard extends HTMLElement {
   _doneHtml() {
     const d = this._done;
     return `<div class="intro" style="padding-top:min(8vh, 64px)">${icon("mdi:check-circle", "ok")}<h1>${t(d.bad.length ? "wizard.done.part" : "wizard.done.title")}</h1><p class="mu">${t(things(this._h, this.a).length ? "wizard.done.text" : "wizard.done.empty")}</p></div>${d.bad.map((b) => `<div class="note bad">${icon("mdi:alert-circle-outline")}<div>${esc(b)}</div></div>`).join("")}
-      <div><a class="btn go" href="/${esc(d.url)}/home" data-a="leave">${t("wizard.done.open")}${icon("mdi:arrow-right")}</a></div><section class="card"><p>${t("wizard.done.again")}</p>${this._switch("sidebar", this.s.sidebar === true, say("wizard.done.sidebar"))}</section>`;
+      <div><a class="btn go" href="/${esc(d.url)}/home" data-a="leave">${t("wizard.done.open")}${icon("mdi:arrow-right")}</a></div>${this._phoneHtml()}${this._laterHtml()}<section class="card"><p>${t("wizard.done.again")}</p>${this._switch("sidebar", this.s.sidebar === true, say("wizard.done.sidebar"))}</section>`;
+  }
+
+  _laterHtml() { const l = Object.values(this.a.later || {}); return l.length ? `<section class="card"><h2>${t("wizard.done.later")}</h2><p>${esc(l.join(", "))}</p><p class="mu sm">${t("wizard.done.later_text")}</p></section>` : ""; }
+  // The square to scan is Home Assistant's own. On a phone there is nothing to scan: only the app is left to get
+  _phoneHtml() {
+    const here = matchMedia("(pointer: coarse)").matches && innerWidth < 700, url = this._addr; if (!here && !url) this._address();
+    return `<section class="card"><h2>${t("wizard.done.phone")}</h2>${here ? `<p>${t("wizard.done.phone_app")}</p>` : `<div class="phone"><div class="qr" aria-hidden="true"></div><ol><li>${t("wizard.done.phone_scan")}</li><li>${t("wizard.done.phone_sign")}</li><li>${t("wizard.done.phone_app")}</li></ol></div>${url ? `<p class="sm">${t("wizard.done.phone_type")} <code>${esc(url)}</code></p>` : ""}`}</section>`;
+  }
+  async _address() { // an address the phone can reach: this page's own, unless it is only this computer's
+    if (this._asking) return; this._asking = true; const only = (u) => !u || /^https?:\/\/(localhost|127\.|\[)/.test(u); let base = location.origin;
+    if (only(base)) { const n = await this._ws("network/url").catch(() => null); base = [n?.internal, n?.external, n?.cloud].find((u) => !only(u)) || "http://homeassistant.local:8123"; }
+    this._addr = `${base.replace(/\/$/, "")}/${this._done.url}/home`; this._draw();
+  }
+  async _qr() {
+    const slot = this._q(".qr"); if (!slot || !this._addr) return; if (this._qrEl?.dataset.url === this._addr) { slot.replaceChildren(this._qrEl); return; }
+    if (!await haForm(this._h)) { this._q(".qr")?.remove(); return; }
+    const f = document.createElement("ha-form"); Object.assign(f, { hass: this._h, data: {}, schema: [{ name: "qr", selector: { qr_code: { data: this._addr, scale: 5, error_correction_level: "medium" } } }], computeLabel: () => "" }); f.dataset.url = this._addr; this._qrEl = f; this._q(".qr")?.replaceChildren(f);
   }
 
   // ---------- The preview: the real cards, made small. Buttons that aren't made yet are stood in for
@@ -480,12 +533,18 @@ class HalcyonWizard extends HTMLElement {
     switch (act) {
       case "menu": this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })); break;
       case "mode": a.mode = d.v; again(); break;
-      case "go": a.mode ||= "simple"; if (!a.have) { const n = counts(this._h); a.have = Object.fromEntries(KINDS.filter((k) => n[k.id]).map((k) => [k.id, true])); } this._go("have"); break;
+      case "go": this._prefill(); this._go("have"); break;
       case "resume": this._go(S.includes(this.s.step) ? this.s.step : "have"); break;
       case "back": this._go(S[Math.max(0, i - 1)]); break;
       case "next": if (this.step === "rooms" && !await this._saveRooms(el)) break; this._go(S[i + 1]); break;
       case "jump": if (this.step === "rooms" && !await this._saveRooms(el)) break; this._go(d.v); break;
       case "undo": await this._undo(el); break;
+      case "scan": this._scan(); break;
+      case "forget": this._forget(d.d); this._draw(); break;
+      case "tips": el.disabled = true; await this._ws("frontend/set_user_data", { key: "halcyon_tips", value: null }).catch(() => {}); location.href = `/${this._mine()}/home`; break;
+      case "try": this._try(d.v); break;
+      case "tidy": { const names = { ...a.names }; if (el.checked) names[d.id] = d.v; else delete names[d.id]; a.names = names; again(); break; }
+      case "tidyall": a.names = { ...a.names, ...Object.fromEntries(tidyNames(this._h, a).map((x) => [x.id, x.to])) }; again(); break;
       case "have": a.have = { ...a.have, [d.v]: !a.have?.[d.v] }; again(); break;
       case "connect": this._flow.open(d.d, d.n); break;
       case "discovered": this._flow.open(d.d, d.n, d.id); break;
@@ -561,9 +620,14 @@ class HalcyonWizard extends HTMLElement {
       await part("dashboard", () => this._makeDashboard());
       await soft("look", () => this._makeLook());
       if (a.first !== false) await soft("first", () => this._makeFirst());
-      this._ending = { url: this._target, bad }; await this._keep({ done: true, step: "start", ...(this.s.sidebar == null ? { sidebar: false } : {}) }).catch(() => {}); this._done = this._ending;
+      this._ending = { url: this._target, bad }; const { prefs: _prefs, ...built } = a; await this._remind(); await this._keep({ done: true, step: "start", built, known: knownNow(this._h), ...(this.s.sidebar == null ? { sidebar: false } : {}) }).catch(() => {}); this._done = this._ending;
     } catch (e) { this._fail = say("wizard.problem", { error: errText(e) }); }
     this._busy = null; this._draw(true);
+  }
+  // what was put off, in Home Assistant's own notifications
+  async _remind() {
+    const names = Object.values(this.a.later || {}), go = (service, data) => this._h.callService("persistent_notification", service, { notification_id: "halcyon-later", ...data }).catch(() => {});
+    if (names.length) await go("create", { title: say("wizard.title"), message: `${say("wizard.later.note", { names: names.join(", ") })}\n\n[${say("wizard.later.go")}](/halcyon-setup#connect)` }); else await go("dismiss", {});
   }
   // A dropdown helper that holds the mode, and a script for each button. A script the person changed since is left as it is
   async _makeModes() {

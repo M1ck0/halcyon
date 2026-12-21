@@ -23,7 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 PATH = "halcyon-setup"
 STORE = f"{DOMAIN}.wizard"
 DATA = f"{DOMAIN}_wizard"
-KEYS = ("answers", "step", "done", "dashboard", "mark", "backup", "sidebar", "told")
+# built: the answers the dashboard was last made with. known: the devices that were here then, so a new one can be asked about
+KEYS = ("answers", "step", "done", "dashboard", "mark", "backup", "sidebar", "told", "built", "known")
 
 
 async def async_setup(hass: HomeAssistant, entry: ConfigEntry, url: str) -> None:
@@ -78,11 +79,12 @@ def _show(hass: HomeAssistant) -> None:
 
 
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): "halcyon/wizard/get"})
+@websocket_api.websocket_command({vol.Required("type"): "halcyon/wizard/get", vol.Optional("keys"): [str]})
 @callback
 def _ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """The wizard's saved answers."""
-    connection.send_result(msg["id"], hass.data.get(DATA, {}).get("state", {}))
+    """The wizard's saved answers, or only the parts that are asked for."""
+    state = hass.data.get(DATA, {}).get("state", {})
+    connection.send_result(msg["id"], {k: v for k, v in state.items() if "keys" not in msg or k in msg["keys"]})
 
 
 @websocket_api.require_admin

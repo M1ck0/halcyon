@@ -120,8 +120,29 @@ const tests = {
     W.setWords({ "wizard.next": "Suivant", "wizard.step_of": "{n} sur {all}" }, "fr"); assert.equal(W.say("wizard.next"), "Suivant"); assert.equal(W.say("wizard.step_of", { n: 1, all: 6 }), "1 sur 6"); assert.equal(W.say("wizard.back"), "Back");
     W.setWords({}, "fr"); assert.equal(W.say("wizard.next"), "Next");
   },
+  "shorter names: only where the name needs it"() {
+    const h = home([["light.a", "on", { friendly_name: "Hue Color + White A19 4F2C" }, { area: "kitchen" }], ["light.b", "on", { friendly_name: "Philips Hue bulb 1" }, { area: "kitchen" }], ["light.c", "on", { friendly_name: "Desk lamp" }], ["switch.d", "on", { friendly_name: "shelly_plug_a8032abe54dc" }],
+      ["light.e", "on", { friendly_name: "Night lamp Night lamp" }], ["light.f", "on", { friendly_name: "Hallway LED strip" }], ["cover.g", "open", { friendly_name: "Facade" }], ["light.k", "on", { friendly_name: "Kitchen light" }, { area: "kitchen" }], ["light.m", "on", { friendly_name: "Decade cafe lamp" }]]);
+    const got = Object.fromEntries(W.tidyNames(h, {}).map((x) => [x.id, x.to]));
+    assert.deepEqual(got, { "light.a": "Kitchen light 2", "light.b": "Bulb 1", "light.e": "Night lamp", "light.f": "Hallway strip", "switch.d": "Plug" });
+    const one = W.tidyNames(h, { names: { "light.a": "Kitchen light 2", "light.e": "Bedside" } }); assert.ok(one.find((x) => x.id === "light.a").on); assert.ok(!one.some((x) => x.id === "light.e")); // their own name stays
+    assert.equal(new Set(W.tidyNames(h, {}).map((x) => x.to)).size, 5);
+  },
+  "found on the network: the kinds of device"() {
+    assert.deepEqual(W.kindsOf(["hue", "sonos", "homekit_controller", "tplink"]), ["lights", "media"]); assert.deepEqual(W.kindsOf([]), []);
+  },
+  "a new device goes on the dashboard, and nothing else changes"() {
+    const h = home(FULL), known = W.knownNow(h), d = W.build(h, {}, MADE); assert.equal(d.halcyon.setup, true); assert.deepEqual(W.newThings(h, {}, known), []);
+    const more = home([...FULL, ["light.sofa", "on", DIM, { area: "living_room", device: "sofa" }], ["switch.sofa_night", "off", {}, { device: "sofa" }], ["camera.yard", "idle", {}, { device: "yard" }], ["cover.kitchen", "open", { current_position: 1 }, { area: "kitchen" }], ["light.shed", "on", DIM, {}]]);
+    assert.deepEqual(W.newThings(more, {}, known).map((x) => x.id).sort(), ["camera.yard", "cover.kitchen", "light.shed", "light.sofa"]); assert.ok(!W.newThings(more, { hide: ["light.shed"], have: { cameras: false } }, known).some((x) => ["light.shed", "camera.yard"].includes(x.id)));
+    const a = W.addThing(more, d, "light.sofa"); sound(more, a.config); assert.equal(a.where, "room"); assert.equal(a.room, "Living room"); assert.ok(JSON.stringify(find(a.config, "room", "rooms")[0]).includes("light.sofa")); assert.equal(JSON.stringify(a.config).length - JSON.stringify(d).length, ',"light.sofa"'.length);
+    assert.deepEqual(W.addThing(more, a.config, "light.sofa").config, a.config); // twice is once
+    const b = W.addThing(more, d, "camera.yard"); sound(more, b.config); assert.equal(b.page, "cameras"); assert.equal(find(b.config, "camera", "cameras").length, find(d, "camera", "cameras").length + 1);
+    const c = W.addThing(more, d, "cover.kitchen"); sound(more, c.config); assert.ok(find(c.config, "room", "rooms").some((x) => x.shutters?.includes("cover.kitchen")));
+    const e = W.addThing(more, d, "light.shed"); assert.equal(e.where, ""); assert.deepEqual(e.config, d); assert.ok(find(W.hideThing(d, "light.shed"), "devices", "rooms")[0].hide.includes("light.shed"));
+  },
   "every brand has what to have ready"() {
-    for (const k of W.KINDS) { assert.ok(W.EN[`wizard.kind.${k.id}`]); for (const b of k.brands) assert.ok(W.EN[`wizard.need.${b.need}`], `${b.n}: ${b.need}`); }
+    for (const k of W.KINDS) { assert.ok(W.EN[`wizard.kind.${k.id}`]); for (const b of k.brands) { assert.ok(W.EN[`wizard.need.${b.need}`], `${b.n}: ${b.need}`); assert.ok(W.EN[`wizard.help.${b.need}`] || ["local", "usb_none"].includes(b.need), b.need); } }
   },
 };
 let bad = 0;
