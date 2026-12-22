@@ -92,6 +92,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](docs/cards/right-now.md) |
 | Know whether everything still works: devices that are offline, batteries that run low | [Health card](docs/cards/health.md) |
+| Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](docs/cards/health.md#phone-alerts) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |

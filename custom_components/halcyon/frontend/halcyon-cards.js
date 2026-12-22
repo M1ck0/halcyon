@@ -7893,7 +7893,7 @@
       x.safe = x.main.filter(safe); x.guard = x.main.some(guard); x.lamp = has("light");
       x.quiet = (x.lamp || has("media_player")) && !x.safe.length && !has(...LOUD);
       x.id = x.safe[0] || x.main.find(guard) || x.main.find((id) => !["sensor", "binary_sensor", "button", "event"].includes(dom(id))) || x.main[0] || x.cells[0]; // what stands for it: its icon and its pop-up
-      if (x.dev && x.main.length) { put(entries, x.dev.primary_config_entry || x.dev.config_entries?.[0], x); put(hubs, x.dev.via_device_id, x); }
+      if (x.dev && x.main.length) { put(entries, x.dev.config_entry_id || x.dev.primary_config_entry || x.dev.config_entries?.[0], x); put(hubs, x.dev.via_device_id, x); }
     }
     // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was so
     // then has been for longer than Home Assistant can tell

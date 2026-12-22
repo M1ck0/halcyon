@@ -8,7 +8,7 @@ Settings that aren't on a card, and what you need to build on Halcyon.
 
 | Page | What it answers |
 | --- | --- |
-| [Integration options](integration-options.md) | What's under **Configure** on the Halcyon integration? |
+| [Integration options](integration-options.md) | What's under **Configure** on the Halcyon integration, also the phone alerts? |
 | [Languages](languages.md) | How do I change a text on the cards, or add my language? |
 | [JavaScript](javascript.md) | How do I open a pop-up from my own code, or get a report? |
 | [Performance](performance.md) | How fast is it on an old phone or tablet, and how do I make mine faster? |

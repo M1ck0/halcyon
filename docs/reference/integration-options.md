@@ -2,7 +2,7 @@
 
 # Integration options
 
-Six settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change. The same window has links to the [setup wizard](../dashboards/setup-wizard.md) and the [theme editor](../themes/theme-editor.md).
+Settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change. The same window has links to the [setup wizard](../dashboards/setup-wizard.md) and the [theme editor](../themes/theme-editor.md).
 
 ## All options
 
@@ -14,6 +14,14 @@ Six settings for the whole of Halcyon. Open them under **Settings > Devices & se
 | **Style every dashboard** | Off unless you turn it on. Halcyon's header and theme menu then show on every dashboard, not only Halcyon's own. See below |
 | **Dashboards that always get Halcyon's header** | Dashboard addresses, such as `wall, energy-tablet`. They get Halcyon's header and theme menu whatever their configuration holds |
 | **Dashboards that never get Halcyon's header** | Dashboard addresses. They keep Home Assistant's own header, even with Halcyon cards on them or **Style every dashboard** on |
+
+Under **Phone alerts**:
+
+| Option | What it does |
+| --- | --- |
+| **Tell me when a safety sensor or lock is offline** | Off unless you turn it on. Sends a message to your phone when a smoke, gas or leak sensor or a lock is offline. See [Phone alerts](../cards/health.md#phone-alerts) |
+| **Who gets the message** | People, on every phone where they use the Home Assistant app, or single phones and other notifiers |
+| **After how long** | How many minutes a device is offline before the message. Default 15 |
 
 ## Which dashboards get Halcyon's header
 

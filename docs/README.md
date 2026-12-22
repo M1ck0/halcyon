@@ -56,6 +56,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
 | Know whether everything still works: devices that are offline, batteries that run low | [Health card](cards/health.md) |
+| Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](cards/health.md#phone-alerts) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |

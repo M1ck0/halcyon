@@ -58,6 +58,8 @@ jobs:
           python3 tests/check_languages.py
           python3 tests/test_texts.py
           node tests/test_languages.mjs
+      - name: The Health card and the phone alerts have the same rules
+        run: python3 tests/test_health_rules.py
       - name: Taps on the cards call the right services
         # draws the cards in the runner's own Chrome, in a made-up home
         # once from the files here and once from the smaller copies browsers get

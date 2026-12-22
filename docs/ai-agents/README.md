@@ -82,6 +82,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Only what matters at this moment | `halcyon-right-now-card` | Needs no settings; give it `grid_options: { columns: full }`. Appliances with only a number of minutes left go in `entities`. |
 | What is offline or has a low battery | `halcyon-health-card` | Needs no settings; give it `grid_options: { columns: full }`. Lamps and players count only with `include: [lights, media]`. |
+| A phone message when a safety sensor or lock is offline | Not a card | An administrator turns it on under **Configure** on the Halcyon integration. No automation or blueprint is needed. See [Phone alerts](../cards/health.md#phone-alerts). |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |

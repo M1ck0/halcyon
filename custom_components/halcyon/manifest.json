@@ -1,6 +1,7 @@
 {
   "domain": "halcyon",
   "name": "Halcyon",
+  "after_dependencies": ["mobile_app"],
   "codeowners": ["@M1ck0"],
   "config_flow": true,
   "dependencies": ["http", "frontend", "websocket_api"],
