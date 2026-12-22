@@ -10,7 +10,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const t = (key, v) => esc(say(key, v));
 const icon = (i, cls = "") => `<ha-icon icon="${esc(i)}"${cls ? ` class="${cls}"` : ""} aria-hidden="true"></ha-icon>`;
 const PRE = "Halcyon ", AUTHOR = "halcyon-author", DRAFT = "halcyon-theme-draft", BIG = 512;
-const ORDER = ["Modern", "Glass", "Minimal", "Mono", "Condensed", "Tactile", "Mission", "Dot", "Monochrome", "Night"].map((n) => PRE + n);
+const ORDER = ["Modern", "Glass", "Porcelain", "Minimal", "Mono", "Condensed", "Tactile", "Mission", "Dot", "Monochrome", "Night"].map((n) => PRE + n);
 const nameOf = (key) => (has(`themes.set.${key}`) ? say(`themes.set.${key}`) : key);
 const short = (name) => (name.startsWith(PRE) ? name.slice(PRE.length) : name);
 

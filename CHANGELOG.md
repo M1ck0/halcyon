@@ -4,6 +4,20 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Halcyon Porcelain, an eleventh theme.** Pale grey panels without outlines on a white page, a navy accent and soft pastels, in light and dark. See [Themes](docs/themes/README.md).
+- **A page with photos, to copy.** Your living room with its readings on the photo, a list of rooms, the vacuum, a lamp and a speaker. See [A page with photos](docs/dashboards/example-layouts.md#a-page-with-photos).
+- **Canvas card: start with a whole card.** An empty card now offers a room with its photo, a list of rooms, a robot vacuum, lamps and a speaker, filled with your own devices. See [Start with a whole card](docs/cards/canvas.md#start-with-a-whole-card).
+- **Canvas card: four new pieces.** A **Switch**, a **Player** with its picture in a circle and a ring for the progress, a **Callout** that points at a part of a photo, and a **Device switcher** with arrows and a drop-down that the whole card follows. See [Cards with photos](docs/cards/canvas.md#cards-with-photos).
+- **Canvas card: more looks for the pieces you know.** Pictures in a circle or cut out, dimmed while the device is off (`shape`, `when_off`, `shade`), pill buttons (`look: pill`, `soft_pill`), a solid slider (`look: solid`), light chips for on a photo (`background: chip_light`), and rooms as rows of a list (`layout: row`). See [A list of rooms](docs/cards/canvas.md#a-list-of-rooms).
+- **Gradients behind a card.** Two or three colours, from the theme or your own, on the Canvas card (`gradient`) and on every other card but the camera (`look: gradient`), with text that stays readable. See [A gradient behind the card](docs/cards/canvas.md#a-gradient-behind-the-card).
+- **Page card: cards side by side with different widths.** `cards` and `widths: 2, 1, 1`; they stack on a phone. See [Cards side by side](docs/cards/page.md#cards-side-by-side).
+
+### Fixed
+
+- **Canvas card with a keyboard:** Enter and Space now work on every piece that does something when you tap it.
+
 ## 1.11.0 (2026-12-22)
 
 Make your own theme without YAML, arrange the ready-made dashboards your own way, and see at a glance what needs you. The new features were tested in desktop browsers, also at phone size, but not yet on a real phone. If something is off on yours, [report it](docs/help/report-a-problem.md).

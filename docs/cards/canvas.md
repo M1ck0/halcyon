@@ -38,6 +38,10 @@ An empty card offers a quick start with a light, a thermostat, a camera or any d
 
 Nothing on your dashboard changes until you save. If you close the editor with changes you haven't kept, it asks first.
 
+### Start with a whole card
+
+An empty card offers five that are finished, filled with your own devices: **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+
 ## Move and resize
 
 <img src="../screenshots/canvas-drag.gif" width="820" alt="Dragging a graph up the card so the buttons make room, then making a button narrower by its corner and giving it another colour">
@@ -81,6 +85,10 @@ On a Mac, use ⌘ for Ctrl.
 | **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
 | **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
 | **Choice** | `choice` | A row of pills to pick a thermostat's mode, a fan's preset or a select's option, or pills of your own that each do something. See [Pick a mode or an option](#pick-a-mode-or-an-option) |
+| **Switch** | `switch` | A name with a switch beside it. See [A switch](#a-switch) |
+| **Player** | `player` | What a player plays, in a circle with a ring for how far it is. See [A player with a ring](#a-player-with-a-ring) |
+| **Device switcher** | `switcher` | Arrows and a drop-down to go from one device to the next. The whole card follows. See [One card for several devices](#one-card-for-several-devices) |
+| **Callout** | `callout` | A label with a line to a point, such as a part of a photo. See [Labels that point at something](#labels-that-point-at-something) |
 | **Device panel** | `part` | One ready-made block of a device's panel, such as a thermostat's dial or a player's controls |
 | **Room** | `room` | A room on a home map: a shape lit by its lights, or coloured by its temperature or a device, with motion. See [A home map](#a-home-map) |
 | **Spot** | `spot` | One device on a home map: a round marker that lights up while on and turns red when down. See [A home map](#a-home-map) |
@@ -337,6 +345,109 @@ A reading and a button take `states`, your own word for each state: `states: { "
 
 In the editor, the words are under **Content**, and the chip is under **Look** > **Background**.
 
+## Cards with photos
+
+These pieces are made for cards with a photo of the room or the device. To copy a whole page of them, see [A page with photos](../dashboards/example-layouts.md#a-page-with-photos).
+
+<img src="../screenshots/canvas-photos.webp" width="820" alt="Three Canvas cards: a robot vacuum with two labels that point at it and three pill buttons, a lamp on a photo with a switcher, a switch and a solid slider, and a speaker with its picture in a circle and a ring for the progress">
+
+### Pictures in a circle or cut out
+
+A **Picture** can take another shape with `shape`:
+
+- `circle` crops it to a circle.
+- `cutout` is for a picture with a see-through background, such as a PNG of your vacuum. It has no box around it and gets a soft shadow.
+- A list of corners cuts a normal photo along your own outline, in percent of the photo: `[[10, 50], [50, 10], [90, 50], [50, 90]]`.
+
+`when_off: dim` makes a picture dark and grey while its device is off. `shade: bottom` puts a dark fade on one side, so text on it stays readable. Both work on the picture behind the whole card too.
+
+### Labels that point at something
+
+A **Callout** is a small label with a line to a point. The label sits in one of nine spots of the piece (`place`), and `point` says where the line ends, in percent from the left and the top of the piece:
+
+```yaml
+type: custom:halcyon-canvas-card
+rows: compact
+pieces:
+  - { type: picture, entity: vacuum.robot, image: /local/vacuum.png, shape: cutout, at: [0, 0, 12, 6] }
+  - { type: callout, entity: vacuum.robot, name: Status, place: top left, point: [88, 86], at: [0, 0, 6, 3] }
+  - { type: callout, entity: vacuum.robot, attribute: fan_speed, name: Suction, place: bottom right, point: [14, 14], at: [6, 3, 6, 3] }
+```
+
+A card with a callout keeps its arrangement on a phone, so the lines still point at the right spot.
+
+### A player with a ring
+
+A **Player** shows the artwork in a circle, with a ring for how far the song is, the times and what plays. `controls: true` adds previous, play and next.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: player, entity: media_player.living_room, controls: true, at: [0, 0, 12, 7] }
+```
+
+### One card for several devices
+
+Build the card for one device, then add a **Device switcher** with that device first. The arrows and the drop-down go through the list, and every piece about the first device shows the picked one instead: its name, slider, picture, buttons and conditions. Give a device its own `name` and `image` if you like.
+
+```yaml
+type: custom:halcyon-canvas-card
+rows: compact
+pieces:
+  - { type: picture, entity: light.pendants, image: /local/pendants.jpg, card_background: true, when_off: dim, shade: bottom }
+  - type: switcher
+    at: [0, 0, 12, 1]
+    phone: [0, 0, 12, 1]
+    entities:
+      - { entity: light.pendants, name: Pendants, image: /local/pendants.jpg }
+      - { entity: light.floor_lamp, name: Floor lamp, image: /local/floor-lamp.jpg }
+  - { type: switch, entity: light.pendants, name: Power, at: [0, 7, 12, 1], phone: [0, 7, 12, 1] }
+  - { type: slider, entity: light.pendants, look: solid, at: [0, 8, 12, 2], phone: [0, 8, 12, 2] }
+```
+
+What you pick is only for the screen you are on, until the page loads again.
+
+### A switch
+
+A **Switch** is the device's name with a switch at the end. `state: true` adds a second line with its state, and `label: false` leaves only the switch.
+
+### Pills, light chips and a solid slider
+
+- A **Button** with `look: pill` is fully round, in the theme's main colour. For a device it takes that colour while it is on. `soft_pill` is the quiet one for the buttons beside it.
+- `background: chip_light` is a solid light pill for a reading or a text on a photo. It is light in every theme, also in dark.
+- A **Slider** with `look: solid` is one filled bar with an icon and its value inside.
+
+## A list of rooms
+
+Give a **Room** `layout: row` and it becomes a row for a list: an icon, the name and how many lights are on. The row lights up while a light is on, and a tap opens the room.
+
+```yaml
+type: custom:halcyon-canvas-card
+rows: compact
+gradient: { colors: [accent, card, cyan], strength: 30 }
+pieces:
+  - { type: name, text: Rooms, at: [0, 0, 12, 1] }
+  - { type: room, layout: row, area: kitchen, icon: mdi:silverware-fork-knife, at: [0, 1, 12, 2] }
+  - { type: room, layout: row, area: bedroom, icon: mdi:bed-outline, at: [0, 3, 12, 2] }
+  - { type: button, look: pill, name: All rooms, icon: mdi:plus, tap_action: { action: navigate, navigation_path: /dashboard-home/rooms }, at: [0, 5, 12, 2] }
+```
+
+## A gradient behind the card
+
+`gradient` gives the card two or three colours that run into each other. In the editor it is under the whole card's **Look** tab.
+
+```yaml
+type: custom:halcyon-canvas-card
+gradient:
+  colors: [accent, card, blue]
+  direction: down
+  strength: 25
+pieces:
+  - { type: name, text: Good evening }
+```
+
+Colours by name follow the theme, in light and dark, and are mixed softly into the card's own colour. `strength` says how much. `card` is the card's own colour. A colour of your own, such as `"#ffd6a5"`, is used as it is, and the text turns dark or light when that reads better. Every other Halcyon card takes the same under `look`: see [Style one card](../themes/card-style.md).
+
 ## A home map
 
 Three pieces build a map of your home: a floor plan with rooms that light up, or a map of your network with what is up and what is down.
@@ -580,6 +691,7 @@ pieces:
 | `row_height` | 20 to 120 | Your own row height in pixels, when `rows` isn't set |
 | `min_rows` | number, up to 60 | The card is at least this many rows tall. Empty: as tall as its pieces |
 | `background` | a colour, or `none` | The card's colour. `none`: no card, only the pieces |
+| `gradient` | `colors`, `direction`, `strength`, or just a list of colours | Two or three colours behind the card. `direction`: `down`, `up`, `right`, `left`, `diagonal`, `diagonal_up` or degrees. `strength`: 5 to 100, empty is 25. See [A gradient behind the card](#a-gradient-behind-the-card) |
 | `see_through` | 0 to 95 | How much of the page shows through the card, in percent |
 | `glass` | `light`, `strong` | Frosts what shows through |
 | `outline` | true/false | `false` takes the outline and the shadow away |
@@ -607,7 +719,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
-| `background` | `tile`, `chip`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
+| `background` | `tile`, `chip`, `chip_light`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), a pill that is light in every theme for on a photo, or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
 | `padding` | 0 to 60 | Space inside, in pixels |
@@ -633,12 +745,27 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Reading | `label_icon` | A small icon after the name, such as `mdi:pencil-outline` to say a tap edits it |
 | Reading, button | `states` | Your own word for each state, such as `{ "on": Camera on, "off": Camera off }`. A template works |
 | Button, icon, reading | `icon` | Your own icon, such as `mdi:lamp` |
-| Button | `look` | `filled`, `outline`, `plain` or `round` |
+| Button | `look` | `filled`, `outline`, `plain`, `round`, `pill` (fully round, in the main colour) or `soft_pill` (fully round and quiet) |
 | Button | `layout` | `stack` puts the icon above the name |
 | Button | `state`, `show_icon` | `false` hides the state, or the icon |
 | Icon | `circle` | Puts it in a circle |
 | Slider | `direction` | `up` makes it stand |
 | Slider | `thin`, `values` | A thinner bar; `values: false` hides the name and value |
+| Slider | `look` | `solid`: one filled bar with an icon and the value inside |
+| Slider | `icon`, `show_icon` | With `look: solid`: its own icon, or `false` for none |
+| Switch | `entity`, `name` | What it switches, and its name |
+| Switch | `label`, `state` | `label: false` leaves only the switch; `state: true` adds a line with its state |
+| Switch | `with_icon`, `icon` | An icon in front, and your own icon |
+| Player | `entity`, `image` | The player, and a picture for when nothing has one |
+| Player | `label`, `times`, `controls` | `false` hides what plays, or the times; `controls: true` adds previous, play and next |
+| Player | `color` | The ring's colour. Empty: the accent |
+| Device switcher | `entities` | The devices, the first one being the one the card is built for: entity IDs, or `{ entity, name, image }` each |
+| Device switcher | `arrows` | `false` leaves only the drop-down |
+| Callout | `entity`, `attribute` | The device or reading it shows, or one of its attributes |
+| Callout | `text`, `value` | Your own words, or a template, instead of a device |
+| Callout | `label`, `unit` | `false` hides the name under it, or the unit |
+| Callout | `place` | Where the label sits: `top left`, `top`, `top right`, `left`, `center`, `right`, `bottom left`, `bottom` or `bottom right` |
+| Callout | `point` | Where the line ends: `[left, top]` in percent of the piece |
 | Graph | `hours` | How far back it goes. Empty: 24 |
 | Graph, Bars | `entities` | Several readings: entity IDs, or `{ entity, name, color }` each. A graph draws a line for each |
 | Graph | `style` | `bars`: a bar for each `period` from long-term statistics |
@@ -712,10 +839,14 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Picture | `fit` | `whole`, `stretch` or `actual`. Empty: fills the space |
 | Picture | `focus` | What stays in view: `top left`, `top`, `top right`, `left`, `center`, `right`, `bottom left`, `bottom` or `bottom right` |
 | Picture | `zoom`, `dim`, `blur`, `gray` | Zoom (100 to 400), darker (0 to 90), blurred (pixels, up to 30), black and white |
+| Picture | `shape` | `circle`, `cutout` (a see-through picture, with no box around it), or your own outline: a list of corners in percent of the picture |
+| Picture | `when_off` | `dim` makes it dark and grey while its device is off |
+| Picture | `shade` | A dark fade on one side, for text on it: `bottom`, `top`, `left` or `right` |
 | Picture | `card_background` | `true` puts it behind the whole card |
 | Background picture | `fade` | Fades it into the card: `bottom`, `top`, `left`, `right` or `edges` |
 | Background picture | `tint`, `blend` | A colour over it, and how it mixes: `multiply`, `screen`, `overlay`, `soft-light` or `luminosity` |
 | Room | `area` | An area, by its ID or name. The room finds its lights, motion sensors and temperature in it, and takes its name |
+| Room | `layout` | `row`: a row for a list, with an icon, the name and how many lights are on |
 | Room | `lights`, `motion`, `temperature` | Its own lights and motion sensors (lists), and temperature sensor, instead of the area's |
 | Room | `entity` | A device that colours it while on and turns it red while down, such as a connectivity sensor |
 | Room | `color_by` | `lights`, `temperature`, `state` (its `entity`) or `none`. Empty: its lights if it has any, else its `entity` |

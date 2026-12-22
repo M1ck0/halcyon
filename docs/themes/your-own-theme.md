@@ -18,7 +18,7 @@ Halcyon Sunset:
       halcyon-bg: "#fff4ee"      # light only
 ```
 
-1. Name it "Halcyon " and something. Then it shows up in the theme menu after the ten built-in themes, and Halcyon styles Home Assistant's pages with it.
+1. Name it "Halcyon " and something. Then it shows up in the theme menu after the eleven built-in themes, and Halcyon styles Home Assistant's pages with it.
 2. Run **Reload themes** in Developer tools, now and after every edit.
 3. Pick it from the theme menu.
 
@@ -50,7 +50,7 @@ Every Halcyon look comes from the same named settings, called tokens:
 
 ## Skies, photos, players and kinds of device
 
-The ten themes leave these out, and the cards then use their own colours. Set one to change it. `look` on a card still wins.
+Ten of the eleven themes leave these out, and the cards then use their own colours (Porcelain sets most of them). Set one to change it. `look` on a card still wins.
 
 | Tokens | What they set |
 | --- | --- |

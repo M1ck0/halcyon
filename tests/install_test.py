@@ -54,7 +54,7 @@ async def main():
 
     themes = hass.data["frontend_themes"]
     halcyon = sorted(t for t in themes if t.startswith("Halcyon "))
-    check("10 Halcyon themes added", len(halcyon) == 10, ", ".join(halcyon))
+    check("11 Halcyon themes added", len(halcyon) == 11, ", ".join(halcyon))
     check("user's own theme kept", "Mine" in themes)
     check("themes have light and dark", all("modes" in themes[t] for t in halcyon))
     sunset = themes.get("Sunset", {})
@@ -129,7 +129,7 @@ async def main():
     await hass.services.async_call("frontend", "reload_themes", {}, blocking=True)
     await hass.async_block_till_done()
     themes = hass.data["frontend_themes"]
-    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 11 and "Mine" in themes)
+    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 12 and "Mine" in themes)
     check("a theme from the theme editor is back after reload", "Halcyon Seaside" in themes)
     check("default kept after reload", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
     check("dark default kept after reload", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
@@ -239,7 +239,7 @@ async def theme_editor(hass):
             check("theme editor: a deleted theme leaves the list and the house default", got is None and "Halcyon Gone" not in themes and hass.data["frontend_default_theme"] != "Halcyon Gone", f"{got} {hass.data['frontend_default_theme']}")
             check("theme editor: a theme it didn't make can't be deleted", await ask("delete", name="Mine") == "gone" and "Mine" in themes)
             got = await ask("list")
-            check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 10 and "Mine" in got["files"], str(got)[:200])
+            check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 11 and "Mine" in got["files"], str(got)[:200])
     rest = {k: v for k, v in themes.items() if k != "Halcyon Seaside"}
     check("theme editor: every other theme is untouched", json.dumps(rest, sort_keys=True, default=str) == before)
 

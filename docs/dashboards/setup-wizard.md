@@ -27,7 +27,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 | Home page | Change names, pick the devices on the home page and their order, and which weather, temperature, thermostat, camera and meter to show | Detailed |
 | Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. **Try it** switches your devices for 10 seconds and puts them back. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
-| Look | Tap one of [the ten themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
+| Look | Tap one of [the eleven themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
 | Finish | Pick [a layout](#pick-a-layout), see it with your real devices, then press **Make my dashboard** | Both |
 
 ## Connect your devices

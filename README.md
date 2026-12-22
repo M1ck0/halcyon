@@ -10,7 +10,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 *A [tablet](docs/dashboards/example-layouts.md#an-evening-tablet) and a [phone](docs/dashboards/example-layouts.md#a-phone-app) to copy. The screenshots come from a demo home with made-up devices.*
 
-**[Install](#install)** · [Setup wizard](docs/dashboards/setup-wizard.md) · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#ten-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
+**[Install](#install)** · [Setup wizard](docs/dashboards/setup-wizard.md) · [Documentation](docs/README.md) · [Build your own card](#build-your-own-card) · [Cards](docs/cards/README.md) · [Themes](#eleven-themes) · [Example dashboards](docs/dashboards/example-layouts.md) · [Something not working?](#something-not-working)
 
 ## Let the wizard make your dashboard
 
@@ -19,7 +19,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
 
 - **It finds and connects your devices.** Not sure what you have? It looks for you. When one doesn't connect, it says what to check.
-- **You choose how it looks:** up to five layouts and ten themes, shown with your real devices before you finish.
+- **You choose how it looks:** up to five layouts and eleven themes, shown with your real devices before you finish.
 - **It makes one-tap buttons** such as Movie and Good night. Try each one for ten seconds first.
 - **It helps afterwards too,** with a code to open the dashboard on your phone, a few tips, and a question about the room when you add a device later.
 
@@ -30,7 +30,7 @@ After you [install Halcyon](#install), open **Halcyon setup** in the menu on the
 ## What you get
 
 - **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
-- **[Ten themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
+- **[Eleven themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
 - **[Twenty-four cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
@@ -80,6 +80,12 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
 | Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
 | Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](docs/cards/canvas.md#pick-a-mode-or-an-option) |
+| Copy a page with photos of my rooms and devices | [A page with photos](docs/dashboards/example-layouts.md#a-page-with-photos) |
+| Put a photo of my lamp, vacuum or speaker on a card, with labels that point at it | [Cards with photos](docs/cards/canvas.md#cards-with-photos) |
+| Go from one lamp or speaker to the next on one card | [One card for several devices](docs/cards/canvas.md#one-card-for-several-devices) |
+| Show my rooms as a list, with how many lights are on | [A list of rooms](docs/cards/canvas.md#a-list-of-rooms) |
+| Put a gradient behind a card | [A gradient behind the card](docs/cards/canvas.md#a-gradient-behind-the-card) |
+| Put cards side by side with different widths | [Cards side by side](docs/cards/page.md#cards-side-by-side) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](docs/cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](docs/cards/diagram.md) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
@@ -119,11 +125,11 @@ The cards fit any layout. All six below use only Halcyon cards and Home Assistan
 </tr>
 </table>
 
-## Ten themes
+## Eleven themes
 
 <img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all ten themes, dark">
 
-Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md).
+Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md).
 
 ## Cards
 
