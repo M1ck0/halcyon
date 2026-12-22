@@ -218,6 +218,7 @@
     "now.unlocked_for": "Unlocked for {time}",
     "now.open_heating": "Open while heating",
     "now.open_cooling": "Open while cooling",
+    "now.least": "at least {time}",
     "now.leak": "Water leak",
     "now.smoke": "Smoke",
     "now.gas": "Gas",
@@ -228,6 +229,7 @@
     "now.lights.other": "{n} lights on",
     "now.all_off": "Turn all off",
     "now.lights_title": "Lights on",
+    "now.lights_off": "These lights are off.",
     "now.playing": "Playing on {n} players",
     "now.playing_title": "Playing now",
     "now.doors_title": "Open doors and windows",
@@ -609,6 +611,7 @@
     "arrange.done": "Done",
     "arrange.loading": "Loading",
     "arrange.read_failed": "Couldn't read your arrangement. Close this and try again.",
+    "arrange.draft": "Your last changes are back. Press Done to keep them.",
     "arrange.save_failed": "Couldn't save. Check the connection and try again.",
     "arrange.block.welcome": "Welcome",
     "arrange.block.modes": "Modes",
@@ -7829,18 +7832,22 @@
         k.appliances = [...D.values()].filter((x) => x.runs.length && x.times.length);
       }
       const all = [...k.safety, ...k.climate.flatMap(([id, l]) => [id, ...l]), ...k.doors, ...k.locks, ...k.timers, ...k.lights, ...k.media, ...k.vacuum, ...k.appliances.flatMap((x) => [...x.runs, ...x.times])];
-      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)] });
+      // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was open
+      // then has been open for longer than Home Assistant can tell
+      const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
+      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], up: Date.parse(when[9]) <= up ? up : 0 });
     }
     // What shows now: { rows, lights }. Worked out again only when one of those devices changed or a minute has passed
     _items() {
       const ix = this._index(), S = this._h.states, min = Math.floor(Date.now() / 60000), words = speak(this), own = (Array.isArray(this._c.entities) ? this._c.entities : []).map(item).filter((x) => x.entity);
       const list = [...ix.ids, ...own.map((x) => x.entity)], was = this._now;
       if (was && was.ix === ix && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
-      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own) });
+      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own, ix.up) });
     }
-    _work(k, own) {
+    _work(k, own, up) {
       const S = this._h.states, t = Date.now(), wait = Math.max(0, num(this._c.open_after, 10)) * 60000, mine = new Set(own.map((x) => x.entity)), free = (id) => S[id] && !mine.has(id);
-      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"); // "2 h" stays on one line
+      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"), // "2 h" stays on one line
+        ago = (s) => { const time = span(since(s)); return Date.parse(s.last_changed) <= up ? say("now.least", { time }) : time; };
       const row = (id, value, tone = "", more = {}) => ({ id, label: this._name(id), value, tone, ...more });
       const left = (ms) => (ms < 60000 ? say("np.left_under") : say("np.left", { time: this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v }));
       const first = [], look = [], soon = [], rest = [];
@@ -7853,13 +7860,13 @@
         if (does) { seen.add(id); look.push(row(id, does === "heat" ? say("now.open_heating") : say("now.open_cooling"), "warn")); } }
       const open = [];
       for (const id of k.doors.filter(free)) { const s = S[id], ms = since(s); if (seen.has(id) || !["on", "open"].includes(s.state) || !(ms >= wait)) continue;
-        open.push(row(id, ms < 60000 ? say("open") : say("now.open_for", { time: span(ms) }), "warn", { ms })); }
+        open.push(row(id, ms < 60000 ? say("open") : say("now.open_for", { time: ago(s) }), "warn", { ms })); }
       for (const id of k.locks.filter(free)) { const s = S[id], ms = since(s);
         if (s.state === "jammed") first.push(row(id, this._state(s), "warn"));
-        else if (["unlocked", "open"].includes(s.state) && ms >= wait) look.push(row(id, ms < 60000 ? this._state(s) : say("now.unlocked_for", { time: span(ms) }), "warn")); }
+        else if (["unlocked", "open"].includes(s.state) && ms >= wait) look.push(row(id, ms < 60000 ? this._state(s) : say("now.unlocked_for", { time: ago(s) }), "warn")); }
       open.sort((a, b) => b.ms - a.ms);
       const doors = open.map(({ ms, ...r }) => r);
-      if (open.length > 3) look.push({ list: "doors", icon: "mdi:door-open", label: say("now.doors", { n: open.length }), value: open[0].ms < 60000 ? "" : say("now.longest", { time: span(open[0].ms) }), tone: "warn", of: doors.map((r) => r.id) });
+      if (open.length > 3) look.push({ list: "doors", icon: "mdi:door-open", label: say("now.doors", { n: open.length }), value: open[0].ms < 60000 ? "" : say("now.longest", { time: ago(S[open[0].id]) }), tone: "warn", of: doors.map((r) => r.id) });
       else look.push(...doors);
       const ends = (id, ms, more) => soon.push({ ms, r: row(id, left(ms), "run", more) });
       for (const id of k.timers.filter(free)) if (S[id].state === "active") { const ms = Date.parse(S[id].attributes.finishes_at) - t; if (Number.isFinite(ms)) ends(id, Math.max(0, ms)); }
@@ -7935,12 +7942,12 @@
       if (act !== "alloff") return super._act(act, el);
       const lights = this._items().lights; if (!lights.length) return;
       this._hear([]); // one sentence for all of them, not one for each
-      this._h.callService("light", "turn_off", { entity_id: lights })?.then?.(() => setTimeout(() => { const n = this._items().lights.length; this._say(n ? say("now.lights", { n }) : say("welcome.lights_off")); }, 600), () => {});
+      this._h.callService("light", "turn_off", { entity_id: lights })?.then?.(() => setTimeout(() => { const n = this._items().lights.length; this._say(n ? say("now.lights", { n }) : say("now.lights_off")); }, 600), () => {});
     }
     _html() {
       const n = this._items(), l = this._c.list;
       if (l === "lights") return n.lights.length ? `<div class="now"><button class="off" data-act="alloff"><ha-icon icon="mdi:power"></ha-icon>${say("now.all_off")}</button>
-        <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("welcome.lights_off"));
+        <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("now.lights_off"));
       const rows = l === "doors" ? n.doors : l === "media" ? n.media : n.rows;
       return rows.length ? `<div class="now"><ul>${rows.map((r) => this._row(r)).join("")}</ul></div>` : this._calm(say("now.quiet"));
     }
@@ -7993,6 +8000,16 @@
     read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) arrangeAgain(path); });
     return Promise.race([read, new Promise((r) => setTimeout(() => { late = true; r(known); }, 2000))]);
   };
+  // "Take control" writes out the page as it is on screen, for everyone. So while a ready-made dashboard's settings are open (el:
+  // its form in there), the page is the usual layout, and the person's own is back when they close
+  let USUAL = "";
+  const usualWhile = (el) => {
+    const h = document.querySelector("home-assistant")?.hass, path = location.pathname.split("/")[1]; let d = el;
+    while (d && !/^dialog-/.test(d.localName || "")) d = d.parentNode || d.host;
+    if (USUAL || !d || !ARRANGED.get(`${h?.user?.id}|${path}`) || !arrangeRoot()?.lovelace?.rawConfig?.strategy) return;
+    const shut = (e) => { if (e.detail?.dialog !== d.localName) return; window.removeEventListener("dialog-closed", shut); USUAL = ""; arrangeAgain(path); };
+    window.addEventListener("dialog-closed", shut); USUAL = path; arrangeAgain(path);
+  };
   // the longest run of blocks that are still in the layout's own order: those stayed, the others were moved
   const stayed = (order, at) => {
     const best = order.map(() => 1), from = order.map(() => -1); let end = -1;
@@ -8008,17 +8025,17 @@
     return out;
   };
   // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
-  const ROWS = { welcome: 4, modes: 2, weather: 4, climate: 6, media: 3, people: 3, security: 7, vacuum: 3, sensor: 2, energy: 5, agenda: 3, devices: 6, camera: 4, "right-now": 2 };
+  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4 };
   const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
-    return c.type === "heading" ? 1 : k === "room" ? 2 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) * 0.9 : ROWS[k] || 3; };
+    return c.type === "heading" ? 1 : k === "room" ? 1.5 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) : ROWS[k] || 3; };
   const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
   // Blocks in a person's order, as sections. Home Assistant puts sections beside each other in rows, each row as high as its
   // highest section. So the blocks, always in their order, are cut into rows of sections that fill the width and end about level:
   // of all the ways to cut them, the one with the least empty space, where cards keep about their usual width.
   const cutSections = (blocks, cols) => {
-    const n = blocks.length, MOST = cols > 3 ? 7 : 9, seen = new Map(), best = Array(n + 1).fill(null); best[n] = { cost: 0, rows: [] };
+    const n = blocks.length, MOST = 9, seen = new Map(), best = Array(n + 1).fill(null); best[n] = { cost: 0, rows: [] };
     const group = (i, j, span) => { // blocks i to j - 1 as one section: its height, and what is wrong with it
-      const key = i * 10000 + j * 10 + span; if (seen.has(key)) return seen.get(key);
+      const key = `${i} ${j} ${span}`; if (seen.has(key)) return seen.get(key);
       let high = 0, x = 0, line = 0, full = 0, cost = 0;
       for (const b of blocks.slice(i, j)) for (const c of b.cards) {
         const w = wideOf(c, span), was = wideOf(c, b.span), r = rowsOf(c);
@@ -8029,16 +8046,24 @@
       if (j < n && blocks[j - 1].section === blocks[j].section) cost += 1; // blocks that were in one section stay together when it's equal
       const out = { high, cost: cost + (span * 12 * high - full) / 12 }; seen.set(key, out); return out;
     };
+    // Row by row from the end. A row's empty space is its height times all columns, less what its sections fill, so for each place a
+    // row can have come to only the ways that are lower or better than the others are kept: quick with any number of columns
     for (let i = n - 1; i >= 0; i--) {
-      const go = (at, left, row) => {
-        if (row.length && (!left || at === n)) { // a row fills the width, except the last one
-          const top = Math.max(...row.map((g) => g.high)), cost = best[at].cost + row.reduce((t, g) => t + g.cost + (top - g.high) * g.span, 0) + left * top;
-          if (!best[i] || cost < best[i].cost - 1e-6) best[i] = { cost, rows: [...row, ...best[at].rows] };
-          return;
+      const ways = Array.from({ length: cols + 1 }, () => new Map()); ways[cols].set(i, [{ top: 0, sum: 0 }]);
+      for (let left = cols; left >= 0; left--) for (const [at, list] of ways[left]) {
+        if (left < cols && (!left || at === n)) { // a row fills the width, except the last one
+          for (const w of list) { const cost = best[at].cost + w.sum + w.top * cols; if (best[i] && cost > best[i].cost - 1e-6) continue;
+            const row = []; for (let x = w; x.g; x = x.was) row.unshift(x.g); best[i] = { cost, rows: [...row, ...best[at].rows] }; }
+          continue;
         }
-        for (let span = 1; span <= left; span++) for (let to = at + 1; to <= Math.min(n, at + MOST); to++) { const g = group(at, to, span); go(to, left - span, [...row, { from: at, to, span, ...g }]); }
-      };
-      go(i, cols, []);
+        for (let span = 1; span <= left; span++) for (let to = at + 1; to <= Math.min(n, at + MOST); to++) {
+          const g = group(at, to, span), next = ways[left - span], had = next.get(to) || [];
+          for (const w of list) { const top = Math.max(w.top, g.high), sum = w.sum + g.cost - g.high * span; if (had.some((x) => x.top <= top && x.sum <= sum)) continue;
+            for (let k = had.length; k--;) if (had[k].top >= top && had[k].sum >= sum) had.splice(k, 1);
+            had.push({ top, sum, was: w, g: { from: at, to, span } }); }
+          next.set(to, had);
+        }
+      }
     }
     return best[0].rows.map((g) => ({ type: "grid", ...(g.span > 1 ? { column_span: g.span } : {}), cards: blocks.slice(g.from, g.to).flatMap((b) => b.cards) }));
   };
@@ -8046,7 +8071,7 @@
   class HalcyonDashboardStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) {
-      const plan = this.plan(config, hass), mine = await myArrangement(hass).catch(() => null);
+      const plan = this.plan(config, hass), mine = USUAL && USUAL === arrangePath(hass) ? null : await myArrangement(hass).catch(() => null);
       return { title: plan.title, views: [{ title: plan.title, path: "home", icon: "mdi:home-outline", type: "sections", max_columns: plan.columns, dense_section_placement: true, sections: mine ? this.arrange(plan, mine, hass) : plan.sections }] };
     }
     // the sections of one person's page
@@ -8055,7 +8080,9 @@
       // a heading goes when nothing of what follows it is left
       const titled = (all, i) => { for (let j = i + 1; j < all.length && !all[j].heading && all[j].section === all[i + 1].section; j++) if (all[j].keep || !hidden.has(all[j].id)) return true; return false; };
       const order = inOrder(usual, mine.order), show = order.map((id) => by.get(id)).filter((b, i, all) => (b.keep || !hidden.has(b.id)) && (!b.heading || titled(all, i)));
-      const same = show.length === usual.length && show.every((b, i) => b.id === usual[i]), sections = same || !show.some((b) => !b.heading) ? plan.sections : cutSections(show, plan.columns);
+      const same = show.length === usual.length && show.every((b, i) => b.id === usual[i]), none = !show.some((b) => !b.heading);
+      // with everything hidden the usual page shows, unless something is pinned
+      const sections = same || (none && !pins.length) ? plan.sections : none ? [] : cutSections(show, plan.columns);
       if (!pins.length) return sections;
       return [{ type: "grid", column_span: plan.columns, cards: [{ type: "custom:halcyon-devices-card", title: say("arrange.pinned"), entities: pins, tabs: false, search: false, columns: Math.min(6, plan.columns * 2, Math.max(3, pins.length)), rows: 0, grid_options: { columns: "full", rows: "auto" } }] }, ...sections];
     }
@@ -8182,7 +8209,7 @@
         sections.push({ type: "grid", ...(span > 1 ? { column_span: span } : {}), cards: [...head, ...made].flatMap((b) => add(at, span, b)) });
       }
       if (config.extra?.length) { const at = sections.length; sections.push({ type: "grid", column_span: 2, cards: config.extra }); config.extra.forEach((c) => add(at, 2, ownBlock(c))); }
-      return { title: config.title || "Home", columns: config.columns || 3, sections, blocks, visible };
+      return { title: config.title || "Home", columns: Math.max(1, Math.round(num(config.columns, 3))), sections, blocks, visible };
     }
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
@@ -8195,7 +8222,7 @@
   // What the panel (halcyon-arrange.js) needs. blocks: the layout's blocks in the usual order, with a name to show
   const blockName = (b, h) => { const c = b.card, k = b.key && `arrange.block.${b.key}`; if (b.name) return b.name; if (k && has(k)) return say(`arrange.block.${b.key}`); const t = c?.type || b.cards[0].type || "";
     return String(c?.title || c?.name || c?.heading || h.states[c?.entity]?.attributes.friendly_name || (window.customCards || []).find((x) => `custom:${x.type}` === t)?.name?.replace(/^Halcyon | card$/g, "") || t.replace(/^custom:/, "")); };
-  window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, inOrder,
+  window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, usual: usualWhile, inOrder,
     // the strategy of the dashboard on screen, when it still makes itself; null for one with cards of its own
     strategy: (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; },
     blocks: (st, h) => HalcyonDashboardStrategy.plan(st.type === "custom:halcyon-home" ? { layout: "home", ...st } : st, h).blocks.map((b) => ({ id: b.id, name: blockName(b, h), icon: b.icon || BLOCK_ICON[b.key] || (b.heading ? "mdi:format-title" : "mdi:card-outline"), keep: b.keep })),

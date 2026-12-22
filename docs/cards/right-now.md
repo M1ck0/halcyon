@@ -80,8 +80,9 @@ It also takes the [options every card shares](shared-options.md).
 
 ## When something doesn't work
 
-- **A door that has been open for hours is missing after a restart.** Home Assistant starts counting again when it restarts, so the door is back after `open_after` minutes.
+- **A door that has been open for hours is missing after a restart, or says "at least".** Home Assistant starts counting again when it restarts. The door is back after `open_after` minutes, with "Open for at least 12 min", because nobody knows how long it was open before.
 - **A door, window or leak sensor never shows.** Check its device class: open the entity, then **Settings**, and set **Show as** to door, window or moisture.
+- **A lock that is always unlocked shows all the time.** List it under `hide`, or leave `locks` out of `show`.
 - **An automation's timer shows.** List it under `hide`, or give it the label `halcyon-hide`.
 - **A window doesn't show while the heating is on.** The window and the thermostat have to be in the same area.
 

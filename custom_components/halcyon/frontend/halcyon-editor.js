@@ -646,6 +646,7 @@
 
   // ---------- The layout's own settings in Edit dashboard: no YAML needed
   class HalcyonStrategyEditor extends HTMLElement {
+    connectedCallback() { window.__halcyonArrange?.usual(this); } // the page behind it shows the layout everyone gets, which is what Take control writes out
     setConfig(config) { this._c = { ...config }; this._render(); }
     set hass(h) { this._h = h; this._render(); }
     _render() {

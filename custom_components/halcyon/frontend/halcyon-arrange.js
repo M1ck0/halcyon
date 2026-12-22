@@ -4,6 +4,11 @@
 const A = window.__halcyonArrange;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const say = (key, v) => A.say(key, v), MOST = 30; // devices listed at once while searching
+// What was changed but not kept yet, for when the page loads again by itself: Home Assistant does that after an update, and once
+// soon after a browser's first visit. In this tab only, for an hour; closing the panel drops it
+const draft = { key: (who) => `halcyon_arrange_draft|${who}`,
+  get: (who) => { try { const d = JSON.parse(sessionStorage.getItem(draft.key(who))); return d && Date.now() - d.at < 36e5 ? d : null; } catch (e) { return null; } },
+  set: (who, d) => { try { if (d) sessionStorage.setItem(draft.key(who), JSON.stringify({ ...d, at: Date.now() })); else sessionStorage.removeItem(draft.key(who)); } catch (e) { /* no storage: nothing to come back to */ } } };
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // what was saved for things that aren't in the home now stays saved, each after the one it followed, for when they are back
 const keep = (now, was, here) => { const out = [...now]; was.forEach((id, i) => { if (here(id) || out.includes(id)) return; const j = out.indexOf(was[i - 1]); out.splice(j < 0 ? (i ? out.length : 0) : j + 1, 0, id); }); return out; };
@@ -54,7 +59,7 @@ class HalcyonArrange extends HTMLElement {
       <div class="body"></div><footer><div class="msg" role="status"></div><button class="btn" data-a="reset"></button><button class="btn go" data-a="done"></button></footer><div class="sr" role="status"></div></dialog>`;
     window.__halcyonStyle?.(this);
     const d = this._d = this._q("dialog"), back = document.activeElement;
-    d.addEventListener("close", () => { this._end?.(); this.remove(); back?.focus?.({ preventScroll: true }); });
+    d.addEventListener("close", () => { draft.set(this._who()); this._end?.(); this.remove(); back?.focus?.({ preventScroll: true }); });
     d.addEventListener("click", (e) => this._click(e));
     d.addEventListener("input", (e) => { if (e.target.localName === "input") this._found(e.target.value); });
     d.addEventListener("pointerdown", (e) => this._grab(e));
@@ -62,16 +67,18 @@ class HalcyonArrange extends HTMLElement {
     try {
       this._was = (await A.read(this._h, this._path)) || { order: [], hidden: [], pins: [] };
       this._blocks = new Map(A.blocks(this._st, this._h).map((b) => [b.id, b])); this._devs = new Map(A.devices(this._st, this._h).map((x) => [x.id, x]));
-      this._set(this._was); this._draw();
-    } catch (e) { this._q(".msg").textContent = say("arrange.read_failed"); }
+      this._set(this._was); this._first = this._now();
+      const d = draft.get(this._who()); if (d) { this._reset = d.reset; this._set(d); }
+      this._draw(); if (d && this._changed()) this._q(".msg").textContent = say("arrange.draft");
+    } catch (e) { this._order = null; this._failed = true; this._words(); }
   }
   _q(s) { return this.shadowRoot.querySelector(s); }
   // the texts around the lists; again when those of another language arrive
   _words() {
     this._q("h2").textContent = say("arrange.title"); this._q("header p").textContent = say("arrange.note"); this._q(".x").setAttribute("aria-label", say("close"));
-    this._q("[data-a=reset]").textContent = say("arrange.reset"); this._q("[data-a=done]").textContent = say("arrange.done"); this._q(".msg").textContent = "";
+    this._q("[data-a=reset]").textContent = say("arrange.reset"); this._q("[data-a=done]").textContent = say("arrange.done"); this._q(".msg").textContent = this._failed ? say("arrange.read_failed") : "";
     for (const b of this.shadowRoot.querySelectorAll("footer button")) b.disabled = !this._order;
-    if (!this._order) this._q(".body").innerHTML = `<p class="none">${say("arrange.loading")}</p>`;
+    if (!this._order) this._q(".body").innerHTML = this._failed ? "" : `<p class="none">${say("arrange.loading")}</p>`;
   }
   _redraw() { if (this._d?.open) { this._words(); if (this._order) this._draw(); } }
   _set(v) {
@@ -94,6 +101,7 @@ class HalcyonArrange extends HTMLElement {
       <h3>${say("arrange.blocks")}</h3>${list("order")}`;
     this._icons(); if (this._find) { this._q("input").value = this._text || ""; this._found(this._text || ""); }
     body.scrollTop = top;
+    draft.set(this._who(), this._changed() ? { reset: !!this._reset, order: this._order, hidden: [...this._hidden], pins: this._pins } : null);
   }
   _icons() { for (const el of this.shadowRoot.querySelectorAll("ha-state-icon")) { el.hass = this._h; el.stateObj = this._h.states[el.closest("[data-id]").dataset.id]; } }
   _found(text) {
@@ -140,7 +148,10 @@ class HalcyonArrange extends HTMLElement {
     const was = this._reset ? { order: [], hidden: [], pins: [] } : this._was, usual = [...this._blocks.keys()], block = (id) => this._blocks.has(id);
     return { order: same(this._order, usual) ? [] : keep(this._order, was.order, block), hidden: [...this._hidden, ...was.hidden.filter((id) => !block(id))], pins: keep(this._pins, was.pins, (id) => this._devs.has(id)) };
   }
-  _changed() { if (!this._order) return false; const a = this._value(), w = this._was; return !(same(a.order, w.order) && same([...a.hidden].sort(), [...w.hidden].sort()) && same(a.pins, w.pins)); }
+  _who() { return `${this._h.user?.id}|${this._path}`; }
+  _now() { return JSON.stringify([this._order, [...this._hidden].sort(), this._pins]); }
+  // whether the person changed something. A block that is new in the home is in the list too, but not a change of theirs
+  _changed() { const w = this._was; return !!this._order && (this._now() !== this._first || (!!this._reset && w.order.length + w.hidden.length + w.pins.length > 0)); }
   async _save() {
     if (!this._changed()) return this._d.close();
     const go = this._q("[data-a=done]"); go.disabled = true;
