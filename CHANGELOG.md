@@ -13,6 +13,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Setup wizard, "I don't know, look for me":** it now ticks what is already connected to Home Assistant, and says so. Before, it only looked for new devices waiting to be connected, so in a home where everything was connected it said that nothing showed up and ticked nothing.
 - **`halcyon-zoom` works.** It was in the theme files, but no card read it. It now sizes everything on Halcyon's cards. Halcyon Condensed looks as before. If your own theme is a copy of Condensed with `halcyon-zoom: "0.9"`, its cards get 10% smaller: set it to `"1"` to keep them as they were.
 
 ## 1.10.0 (2026-12-22)
