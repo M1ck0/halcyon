@@ -1778,6 +1778,18 @@ test("Health card: known stays known through a restart of Home Assistant", async
   const K = knowing({ "offline:a": { at: ago(500) } }), rest = Object.fromEntries([...Array(12)].map((x, i) => [`r${i}`, { since: 40, is: { [`sensor.r${i}`]: ["1"] } }]));
   const el = healthCard({}, { ...rest, ...plug("a", GONE, { since: 39 }) }, K.more); await wait(10); healthIs(el, "a: known, Offline for at least 39 min");
 });
+// The phone alerts have the same rules in health_rules.py: tests/test_health_rules.py tests those with the same homes
+test("Health card: finds the same offline safety sensors and locks as the phone alerts", async () => {
+  const { cases } = await (await fetch("/tests/health_cases.json")).json(), bad = [], safe = (h, id) => id.startsWith("lock.") || (id.startsWith("binary_sensor.") && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(h.states[id].attributes.device_class));
+  for (const { name, devices = {}, loose = {}, areas = {}, wait: after, known = {}, fill = 0, fill_since, expect } of cases) {
+    const K = knowing(Object.fromEntries(Object.entries(known).map(([k, min]) => [k, { at: ago(min) }]))), rest = Object.fromEntries([...Array(fill)].map((x, i) => [`fill${i}`, { since: fill_since, is: { [`sensor.fill${i}`]: ["1"] } }]));
+    const [things, more] = healthHome({ ...rest, ...devices }, { ...K.more, areas: Object.fromEntries(Object.entries(areas).map(([id, a]) => [id, { area_id: id, name: id, ...a }])) }); nowCard({}, { ...things, ...loose }, more).remove();
+    const el = document.createElement("halcyon-health-card"); el.setConfig({ type: "custom:halcyon-health-card", battery_below: 0, ...(after ? { offline_after: after } : {}) }); el.hass = ha.hass; document.body.append(el); await wait(5);
+    const n = el._items(), got = Object.fromEntries([...n.rows, ...n.known].filter((r) => n.entities.get(r.key).some((id) => safe(ha.hass, id))).map((r) => [r.key, n.known.includes(r)]).sort());
+    if (!same(got, Object.fromEntries(Object.entries(expect).sort()))) bad.push(`${name}: ${show(got)}`);
+  }
+  if (cases.length < 25 || bad.length) fail(bad.join("\n") || "too few homes");
+});
 test("Health card: works without 'I know about this' when the integration is older, and when it can't be saved it says so", async () => {
   const old = { connection: { subscribeMessage: () => Promise.reject({ code: "unknown_command" }) } }, el = healthCard({}, plug("a"), old); await wait(10); let list = await healthList(el);
   healthIs(list, "a: Offline for 30 min"); if (list.shadowRoot.querySelector("[data-act=know]")) fail("offers what can't be saved");

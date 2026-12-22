@@ -30,8 +30,27 @@
           "style_all_dashboards": "Off (the default): Halcyon's header, with its pill bar of views and round buttons, and its theme menu button show only on Halcyon's own dashboards, meaning those with a halcyon: key, a Halcyon dashboard strategy or a Halcyon card in their configuration. Any other dashboard keeps Home Assistant's own header. Turn on to give every dashboard Halcyon's header and theme menu.",
           "halcyon_dashboards": "Dashboard addresses separated by commas, such as wall, energy-tablet. The address is the part after the first / when the dashboard is open. These always get Halcyon's header and theme menu, whatever their configuration holds.",
           "plain_dashboards": "Dashboard addresses separated by commas. These never get Halcyon's header and theme menu, even if they hold Halcyon cards or Style every dashboard is on."
+        },
+        "sections": {
+          "phone_alerts": {
+            "name": "Phone alerts",
+            "description": "A message on your phone when a smoke, gas or leak sensor or a lock has been offline for a while, also when no dashboard is open. Off unless you turn it on.",
+            "data": {
+              "offline_alerts": "Tell me when a safety sensor or lock is offline",
+              "offline_alerts_to": "Who gets the message",
+              "offline_alerts_wait": "After how long"
+            },
+            "data_description": {
+              "offline_alerts": "One message for each outage. It goes by itself once the device is back, or when you press I know about this on the Health card.",
+              "offline_alerts_to": "People get it on every phone where they use the Home Assistant app. Nobody in the list? Sign in to the app on a phone first, and allow notifications.",
+              "offline_alerts_wait": "How long a device is offline before the message. Shorter tells you sooner, but also about a device that is only away for a moment."
+            }
+          }
         }
       }
+    },
+    "error": {
+      "alerts_to": "Choose at least one person or phone for the phone alerts, or turn them off."
     }
   }
 }

@@ -6,9 +6,10 @@ What this integration does, all in memory (Home Assistant's own files are never 
 - adds the setup wizard's page at /halcyon-setup (wizard.py),
 - adds the theme editor's page at /halcyon-themes, and the themes people made there (own_themes.py),
 - keeps what people said they know about on the Health card (health.py),
+- if someone turned it on: tells their phones when a smoke, gas or leak sensor or a lock is offline (alerts.py),
 - paints the loading screen in the theme's colours, so a light theme does not flash dark on refresh.
 
-Everything here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
+Everything else here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
 leaves that part stock instead of breaking startup.
 """
 from __future__ import annotations
@@ -33,9 +34,9 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
-from . import health, own_themes, wizard
+from . import alerts, health, own_themes, wizard
 from .pihole import async_register as _pihole_ws
-from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
+from .const import CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
 from .slim import SLIM, slim_css, slim_js
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
@@ -59,6 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _pihole_ws(hass)
     websocket_api.async_register_command(hass, _ws_texts)
     entry.async_on_unload(await health.async_setup(hass))
+    if stop := await alerts.async_setup(hass, bool(entry.options.get(CONF_ALERTS)), entry.options.get(CONF_ALERTS_TO, []), entry.options.get(CONF_ALERTS_WAIT, alerts.WAIT)):
+        entry.async_on_unload(stop)
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
     # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
@@ -204,10 +207,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Halcyon was removed: the setup wizard's saved answers and what was known on the Health card go too. The themes a person made stay in Home Assistant's
+    """Halcyon was removed: the setup wizard's saved answers, what was known on the Health card and which phone alerts were sent go too. The themes a person made stay in Home Assistant's
     storage, so they are back when Halcyon is."""
     await wizard.async_remove(hass)
     await health.async_remove(hass)
+    await alerts.async_remove(hass)
 
 
 async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any], own: own_themes.OwnThemes):

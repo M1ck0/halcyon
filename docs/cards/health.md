@@ -53,6 +53,35 @@ For what you know and can't fix today, such as the pool sensor in winter. Press 
 - **Count it again** on the line undoes it.
 - Only administrators can press it, because it also silences a smoke or leak sensor for everyone. In [simple mode](../dashboards/simple-mode.md) the buttons are hidden.
 
+## Phone alerts
+
+Halcyon can also tell your phone when a **smoke, gas or leak sensor or a lock** is offline, with no dashboard open. It is off until an administrator turns it on.
+
+1. Open **Settings > Devices & services > Halcyon > Configure**, and open **Phone alerts** at the bottom.
+2. Turn on **Tell me when a safety sensor or lock is offline**.
+3. Under **Who gets the message**, choose people or phones. They need the Home Assistant app, with notifications allowed.
+4. Press **Submit**.
+
+The message says which device it is, its room, since when it is offline and what to try. A tap opens the first dashboard page with this card on it; without one, the page with the [Right now card](right-now.md), or else your start page. A dashboard that is only for administrators is skipped.
+
+It goes by the same rules as this card, with these differences:
+
+| | This card | Phone alerts |
+| --- | --- | --- |
+| What | Every device, and batteries | Smoke, gas, carbon monoxide and leak sensors, and locks |
+| After | 15 minutes; 5 for smoke, gas and leak sensors | 15 minutes for all of them, or what you choose under **After how long** |
+| Leave out a device | `hide`, `hide_devices` or the label `halcyon-hide` | Only the label `halcyon-hide` |
+
+- **One message for each outage.** It isn't repeated, also not after a restart of Home Assistant. A whole hub is one message.
+- **It goes away by itself** once the device has been back for 2 minutes. A device that comes back for a moment and is gone again doesn't send a second one. A notifier that can't remove a message gets a short "is back" instead.
+- **I know about this** takes the message off the phones, and keeps them quiet until the device is back.
+- **After a restart it is quiet** for as long as you chose, and at least 5 minutes, so devices have time to come back.
+- **Do Not Disturb stays in charge.** It is an ordinary message, not a critical alert.
+
+> **This is not an alarm.** It tells you that a sensor can't be reached, not that there is smoke or water. Without internet or power the message may not arrive.
+
+Messages go through the notifications Home Assistant already uses, which reach a phone through Google's or Apple's service. They hold the names of the device and its room, and may show on the lock screen. Halcyon sends nothing else, and nothing while this is off.
+
 ## Lamps, music and TV
 
 ```yaml
@@ -97,8 +126,11 @@ It also takes the [options every card shares](shared-options.md).
 - **There is no "I know about this".** Only administrators see it, and not in simple mode. If you just updated Halcyon, restart Home Assistant.
 - **A low battery has no "since".** Home Assistant doesn't keep when a battery got low.
 
+- **No phone alert came.** The log, under **Settings > System > Logs**, has a line when a phone couldn't be reached. Check that the person is still chosen in the options, and that the app on the phone may send notifications. A device that was offline when Home Assistant started waits as long again.
+
 ## Related
 
 - [Right now card](right-now.md)
 - [Security card](security.md)
+- [Integration options](../reference/integration-options.md)
 - [Dashboard options](../dashboards/dashboard-options.md)

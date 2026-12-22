@@ -10,8 +10,11 @@ except ImportError:  # pragma: no cover
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
-from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
+from . import alerts
+from .const import ALERTS_PART, CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -36,14 +39,29 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
     """Halcyon's options; saving reloads Halcyon, then refresh the browser."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        opts, errors = self.config_entry.options, {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        opts = self.config_entry.options
-        return self.async_show_form(step_id="init", description_placeholders={"setup": "/halcyon-setup", "themes": "/halcyon-themes"}, data_schema=vol.Schema({
+            part = user_input.pop(ALERTS_PART, None)
+            if part is None:  # a form without that part leaves it as it is
+                part = {k: opts[k] for k in (CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT) if k in opts}
+            opts = {**user_input, **part}
+            if not opts.get(CONF_ALERTS) or opts.get(CONF_ALERTS_TO):
+                return self.async_create_entry(data=opts)
+            errors["base"] = "alerts_to"
+        who = alerts.choices(self.hass)
+        for gone in opts.get(CONF_ALERTS_TO, []):
+            who.setdefault(gone, f"{gone} (?)")
+        return self.async_show_form(step_id="init", errors=errors, description_placeholders={"setup": "/halcyon-setup", "themes": "/halcyon-themes"}, data_schema=vol.Schema({
             vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
             vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,
             vol.Optional(CONF_ALL_DASHBOARDS, default=opts.get(CONF_ALL_DASHBOARDS, False)): bool,
             vol.Optional(CONF_HALCYON_DASHBOARDS, default=opts.get(CONF_HALCYON_DASHBOARDS, "")): str,
             vol.Optional(CONF_PLAIN_DASHBOARDS, default=opts.get(CONF_PLAIN_DASHBOARDS, "")): str,
+            vol.Optional(ALERTS_PART): section(vol.Schema({
+                vol.Optional(CONF_ALERTS, default=opts.get(CONF_ALERTS, False)): bool,
+                vol.Optional(CONF_ALERTS_TO, default=opts.get(CONF_ALERTS_TO, [])): SelectSelector(SelectSelectorConfig(
+                    options=[SelectOptionDict(value=k, label=v) for k, v in who.items()], multiple=True, mode=SelectSelectorMode.DROPDOWN)),
+                vol.Optional(CONF_ALERTS_WAIT, default=opts.get(CONF_ALERTS_WAIT, alerts.WAIT)): NumberSelector(NumberSelectorConfig(min=1, max=1440, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)),
+            }), {"collapsed": not opts.get(CONF_ALERTS)}),
         }))

@@ -40,6 +40,7 @@ python3 tests/test_theme_file.py
 python3 tests/test_slim.py
 python3 tests/check_languages.py
 python3 tests/test_texts.py
+python3 tests/test_health_rules.py
 node tests/test_languages.mjs
 node tests/test_cards.mjs
 node tests/camera_states.mjs

@@ -6,6 +6,7 @@ Pass "restart" for the second boot, which checks that a Halcyon house default su
 import asyncio
 import gzip
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -38,6 +39,8 @@ async def main():
         check("after restart: it is still the dark default", hass.data.get("frontend_default_dark_theme") == "Halcyon Seaside", hass.data.get("frontend_default_dark_theme"))
         known = hass.data["halcyon_health"].items
         check("after restart: what someone knows about on the Health card is still known", list(known) == ["offline:kept"], str(known))
+        from homeassistant.helpers.storage import Store
+        check("after restart: which phone alerts were sent is still known", list((await Store(hass, 1, "halcyon.alerts").async_load() or {}).get("told", {})) == ["kept"])
         await hass.async_stop()
         failed = [k for k, v in results.items() if not v]
         print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
@@ -123,6 +126,7 @@ async def main():
 
     await theme_editor(hass)
     await health(hass)
+    await phone_alerts(hass, entry)
 
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
@@ -308,6 +312,264 @@ async def health(hass):
         await guest.close()
         await hass.async_block_till_done()
         check("Health card: a closed page is no longer told", not known.listeners, str(known.listeners))
+
+
+async def phone_alerts(hass, entry):
+    """The alerts about offline safety sensors and locks, with a phone that is registered as the app does it, and a push address on this computer."""
+    from aiohttp import web
+    from custom_components.halcyon import alerts
+    from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
+
+    got, slow = [], []
+
+    async def push(request):
+        got.append(await request.json())
+        if slow:
+            await asyncio.sleep(1.5)
+        return web.json_response({}, status=201)
+
+    app = web.Application()
+    app.router.add_post("/push", push)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", 8198).start()
+    owner = await hass.auth.async_create_user("Phone", group_ids=["system-users"])
+
+    async def phone(name):
+        done = await hass.config_entries.flow.async_init("mobile_app", context={"source": "registration"}, data={
+            "app_id": "test", "app_name": "Test", "app_version": "1", "device_id": name, "device_name": name, "manufacturer": "Test", "model": "Test", "os_name": "Android", "os_version": "1",
+            "supports_encryption": False, "app_data": {"push_token": name, "push_url": "http://127.0.0.1:8198/push"}, "user_id": owner.id, "webhook_id": f"hook-{name}"})
+        await hass.async_block_till_done()
+        return done["result"]
+
+    one, two = await phone("Pixel"), await phone("Tablet")
+    devs, ents = dr.async_get(hass), er.async_get(hass)
+    of = {e.entry_id: d.id for e in (one, two) for d in dr.async_entries_for_config_entry(devs, e.entry_id)}
+    tracker = next((e.entity_id for e in er.async_entries_for_config_entry(ents, one.entry_id) if e.domain == "device_tracker"), None)
+    hass.states.async_set("person.ana", "home", {"friendly_name": "Ana", "device_trackers": [tracker]})
+    hass.states.async_set("person.bo", "home", {"friendly_name": "Bo", "device_trackers": []})
+    said = []
+    hass.states.async_set("notify.old_bell", "unknown", {"friendly_name": "Old bell"})
+    who = alerts.choices(hass)
+    seen = []
+    listener = type("S", (logging.Handler,), {"emit": lambda self, r: seen.append(r.getMessage()) if "halcyon/alerts.py" in r.getMessage() else None})()
+    logging.getLogger("homeassistant.helpers.frame").addHandler(listener)  # Home Assistant says here what will stop working
+    check("phone alerts: offers people with a phone, phones and other notifiers", {"person.ana": "Ana", f"device:{of[one.entry_id]}": "Pixel", f"device:{of[two.entry_id]}": "Tablet", "notify.old_bell": "Old bell"}.items() <= who.items()
+          and "person.bo" not in who and not any(x.startswith("notify.mobile_app") for x in who), str(who))
+
+    # the devices: one that always works, so that not the whole integration is offline, a hub, and what is behind it
+    hall = ar.async_get(hass).async_create("Entrance hall").id
+
+    def device(name, *entities, via=None):
+        d = devs.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("halcyon", name)}, name=name)
+        d = devs.async_update_device(d.id, area_id=hall, via_device_id=via)
+        out = []
+        for domain, kind in entities:
+            e = ents.async_get_or_create(domain, "halcyon", f"{name}-{domain}", device_id=d.id, suggested_object_id=name.lower().replace(" ", "_"))
+            hass.states.async_set(e.entity_id, "off", {"device_class": kind} if kind else {})
+            out.append(e.entity_id)
+        return d.id, *out
+
+    device("Always on", ("switch", None))
+    smoke_key, smoke = device("Smoke detector", ("binary_sensor", "smoke"))
+    bridge, _sensor = device("Bridge", ("sensor", None))
+    lock_key, lock = device("Front door", ("lock", None), via=bridge)
+    _key, leak = device("Leak sensor", ("binary_sensor", "moisture"), via=bridge)
+    _key, plug = device("Plug", ("switch", None), via=bridge)
+    clock = {"ahead": 0.0}
+    real_now, alerts._now = alerts._now, lambda: real_now() + clock["ahead"]
+    known = hass.data["halcyon_health"]
+
+    def put(value, *entities):
+        for x in entities:
+            hass.states.async_set(x, value, dict(hass.states.get(x).attributes))
+
+    async def look(watch, minutes=0):
+        """Time goes by, and the watch looks. Returns the titles that came, and "-" for a message that was taken away."""
+        clock["ahead"] += minutes * 60
+        got.clear()
+        await watch.look()
+        await hass.async_block_till_done()
+        return sorted("-" if x["message"] == "clear_notification" else x["title"] for x in got)
+
+    async def watch(to=(f"device:{of[one.entry_id]}",), wait=15):
+        w = alerts.Alerts(hass, list(to), wait)
+        await w.load()
+        w.start()
+        return w
+
+    async def reset(w):
+        w.stop()
+        await w.store.async_remove()
+
+    w = await watch()
+    put("unavailable", smoke)
+    check("phone alerts: waits", await look(w) == [] and await look(w, 14) == [])
+    now = await look(w, 2)
+    text = got[0] if got else {}
+    check("phone alerts: says what is offline, where, since when and what to try", now == ["Smoke detector is offline"] and text["message"].startswith("Smoke detector in Entrance hall, offline since ") and "change its battery" in text["message"], str(got))
+    check("phone alerts: an ordinary message that opens a page", text.get("data", {}).get("url") == text.get("data", {}).get("clickAction") == "/" and not {"push", "priority", "ttl", "channel", "importance"} & text.get("data", {}).keys(), str(text.get("data")))
+    check("phone alerts: once for each outage", await look(w, 60) == [] and await look(w, 3000) == [])
+    put("unknown", smoke)
+    check("phone alerts: unknown isn't back", await look(w, 10) == [] and smoke_key in w.told)
+    put("off", smoke)
+    first = await look(w)
+    put("unavailable", smoke)
+    check("phone alerts: back for a moment and gone again is the same outage", first == [] and await look(w, 30) == [])
+    put("off", smoke)
+    check("phone alerts: the message goes when the device is back", await look(w) == [] and await look(w, 3) == ["-"] and got[0]["data"]["tag"] == text["data"]["tag"] and not w.told and not w.sent, str(got))
+    put("unavailable", smoke)
+    clock["ahead"] = 0
+    check("phone alerts: the next outage is told again", await look(w) == [] and await look(w, 16) == ["Smoke detector is offline"])
+
+    # a restart of Home Assistant, and a reload of Halcyon
+    w.stop()
+    w = await watch()
+    check("phone alerts: a restart or reload doesn't tell it again", list(w.told) == [smoke_key] and await look(w, 60) == [])
+    w.after = alerts._now() + 300
+    put("unavailable", lock)
+    clock["ahead"] += 200
+    early = await look(w)
+    check("phone alerts: quiet after a start", early == [] and await look(w, 20) == ["Front door is offline"] and "locked" in got[0]["message"], str(got))
+
+    # a whole hub: the lock was told already, and its message makes place for one about all of them
+    put("unavailable", leak, plug)
+    clock["ahead"] = w.after = 0
+    now = await look(w, 16)
+    check("phone alerts: a whole hub is one message", now == ["-", "Bridge is offline"] and "All 3 of its devices" in next(x for x in got if "title" in x)["message"] and "Front door" in next(x for x in got if "title" in x)["message"], str(got))
+    put("on", plug)
+    check("phone alerts: what is left of a hub isn't told again", await look(w, 60) == [])
+    put("off", lock, leak)
+    check("phone alerts: the hub's message goes when all of it is back", await look(w) == [] and await look(w, 3) == ["-"], str(w.told))
+
+    # "I know about this"
+    await known.know(f"offline:{smoke_key}", [smoke], 15)
+    check("phone alerts: 'I know about this' takes the message away", await look(w) == ["-"] and await look(w, 60) == [])
+    await known.forget({f"offline:{smoke_key}"})
+    check("phone alerts: 'Count it again' does", await look(w) == ["Smoke detector is offline"])
+    put("off", smoke, lock)
+    await look(w); await look(w, 3)
+    clock["ahead"] = 0
+    put("unavailable", lock)
+    await known.know(f"offline:{lock_key}", [lock], 15)
+    check("phone alerts: silent about what someone knows already", await look(w, 30) == [])
+    put("off", lock)
+    await hass.async_block_till_done()
+    await look(w); await look(w, 3)
+    clock["ahead"] = 0
+
+    # left out with the label, and what the alerts aren't about
+    devs.async_update_device(smoke_key, labels={lr.async_get(hass).async_create("halcyon-hide").label_id})
+    put("unavailable", smoke, plug)
+    check("phone alerts: not about what is labelled halcyon-hide, or a plug", await look(w, 60) == [])
+    devs.async_update_device(smoke_key, labels=set())
+    put("off", smoke, plug)
+    await reset(w)
+
+    # people, several phones, and one that is gone
+    clock["ahead"] = 0
+    put("unavailable", smoke)
+    w = await watch(("person.ana", f"device:{of[one.entry_id]}", f"device:{of[two.entry_id]}", "device:gone", "person.bo", "notify.old_bell"))
+    missing = []
+    handler = type("H", (logging.Handler,), {"emit": lambda self, r: missing.append(r.getMessage())})()
+    logging.getLogger("custom_components.halcyon.alerts").addHandler(handler)
+    now = await look(w, 16)
+    check("phone alerts: each phone once, also through its owner", now == ["Smoke detector is offline"] * 2, str(got))
+    check("phone alerts: one line in the log for each that is gone", sum("device:gone" in x for x in missing) == 1 and sum("person.bo" in x for x in missing) == 1, str(missing))
+    await reset(w)
+    missing.clear()
+    w = await watch(("device:gone",))
+    now = await look(w, 16)
+    check("phone alerts: nobody reached, so it is tried again later, with nothing more in the log", now == [] and not w.told and await look(w, 40) == [] and len(missing) == 1, str(missing))
+    w.to = [f"device:{of[one.entry_id]}"]
+    check("phone alerts: and told when there is a phone again", await look(w, 40) == ["Smoke detector is offline"])
+    await reset(w)
+    logging.getLogger("custom_components.halcyon.alerts").removeHandler(handler)
+
+    # a notifier that can't take a message away hears that the device is back
+    async def bell(call):
+        said.append((call.data.get("title"), call.data["message"]))
+    if hass.services.has_service("notify", "send_message"):
+        hass.services.async_remove("notify", "send_message")
+    hass.services.async_register("notify", "send_message", bell)
+    w = await watch(("notify.old_bell",))
+    clock["ahead"] = 0
+    await look(w, 16)
+    put("off", smoke)
+    await look(w); await look(w, 3)
+    check("phone alerts: another notifier gets a short message when it is back", [x[0] for x in said] == ["Smoke detector is offline", "Smoke detector is back"], str(said))
+    await reset(w)
+
+    # by itself: the timer and the changes, with a wait of a second
+    alerts._now, clock["ahead"] = real_now, 0
+    was, alerts.STEADY, alerts.SOON = (alerts.STEADY, alerts.SOON), 1, .1
+    w = await watch(wait=1 / 60)
+    await asyncio.sleep(.3)
+    got.clear()
+    put("unavailable", smoke)
+    await asyncio.sleep(2)
+    first = [x.get("title") for x in got]
+    put("off", smoke)
+    await asyncio.sleep(2)
+    check("phone alerts: work by themselves, with no page open", first == ["Smoke detector is offline"] and got[-1]["message"] == "clear_notification" and len(got) == 2, str(got))
+    check("phone alerts: follow only what they depend on", smoke in w.watched and plug in w.watched and not any(x.startswith(("sun.", "person.")) for x in w.watched), str(w.watched))
+    check("phone alerts: rest when nothing is wrong", w.timer is None)
+    # a reload while a message is on its way
+    slow.append(1)
+    got.clear()
+    put("unavailable", smoke)
+    await asyncio.sleep(1.4)
+    w.stop()
+    stop = await alerts.async_setup(hass, True, [f"device:{of[one.entry_id]}"], 1 / 60)
+    slow.clear()
+    await asyncio.sleep(2)
+    check("phone alerts: a reload while one is being sent doesn't send it twice", [x.get("title") for x in got] == ["Smoke detector is offline"], str(got))
+    stop()
+    put("off", smoke)
+    w = await watch(wait=1 / 60)
+    await asyncio.sleep(2)
+    listening = len(known.listeners)
+    put("unavailable", smoke)
+    w.stop()
+    got.clear()
+    await asyncio.sleep(1.5)
+    check("phone alerts: stop completely", not got and not w.timer and not w.unwatch and len(known.listeners) == listening - 1, str(got))
+    alerts.STEADY, alerts.SOON = was
+
+    # the options: off until someone turns them on, and never without a phone
+    broken, alerts.Alerts = alerts.Alerts, None
+    stop = await alerts.async_setup(hass, True, ["person.ana"], 15)
+    alerts.Alerts = broken
+    check("phone alerts: trouble in them doesn't stop Halcyon", stop is None)
+
+    async def options(part):
+        f = await hass.config_entries.options.async_init(entry.entry_id)
+        f = await hass.config_entries.options.async_configure(f["flow_id"], {"phone_alerts": part} if part is not None else {})
+        await hass.async_block_till_done()
+        return f
+    check("phone alerts: off by default", not known.listeners and not hass.config_entries.async_entries("halcyon")[0].options.get("offline_alerts"))
+    f = await options({"offline_alerts": True})
+    check("phone alerts: not without someone who gets them", f["type"] == "form" and f["errors"] == {"base": "alerts_to"}, str(f.get("errors")))
+    hass.config_entries.options.async_abort(f["flow_id"])
+    f = await options({"offline_alerts": True, "offline_alerts_to": ["person.ana"], "offline_alerts_wait": 20})
+    kept = dict(hass.config_entries.async_entries("halcyon")[0].options)
+    check("phone alerts: on with the options", f["type"] == "create_entry" and kept["offline_alerts"] is True and kept["offline_alerts_wait"] == 20 and len(known.listeners) == 1, str(kept))
+    await options(None)
+    kept = dict(hass.config_entries.async_entries("halcyon")[0].options)
+    check("phone alerts: a reload leaves one watch, and the other options leave them alone", kept.get("offline_alerts_to") == ["person.ana"] and len(known.listeners) == 1, str(kept))
+    await alerts.Store(hass, 1, alerts.STORE).async_save({"told": {"x": {"tag": "halcyon-x"}}, "sent": {"halcyon-x": {"to": ["action:mobile_app_pixel"], "name": "x"}}})
+    got.clear()
+    await options({"offline_alerts": False})
+    check("phone alerts: turned off, they stop and take their messages away", not known.listeners and [x["message"] for x in got] == ["clear_notification"] and await alerts.Store(hass, 1, alerts.STORE).async_load() is None, str(got))
+
+    for e in (one, two):
+        await hass.config_entries.async_remove(e.entry_id)
+    for x in (smoke, lock, leak, plug, "person.ana", "person.bo", "notify.old_bell"):
+        hass.states.async_remove(x)
+    await runner.cleanup()
+    check("phone alerts: use nothing that Home Assistant is about to remove", not seen, str(seen))
+    await alerts.Store(hass, 1, alerts.STORE).async_save({"told": {"kept": {"known": "offline:kept"}}, "sent": {}})  # for the second boot
+    hass.config_entries.async_update_entry(hass.config_entries.async_entries("halcyon")[0], options={"offline_alerts": True, "offline_alerts_to": ["person.ana"]})
 
 
 asyncio.run(main())

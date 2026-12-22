@@ -47,6 +47,8 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `wizard.py` | The setup wizard's page at `/halcyon-setup`, and the answers it keeps |
 | `health.py` | What people know about on the Health card ("I know about this"): kept in Home Assistant's storage, and forgotten once it is fixed |
+| `alerts.py` | The phone alerts: watches safety sensors and locks when someone turned it on, and sends each outage once |
+| `health_rules.py` | What counts as offline for those alerts: the Health card's rules, in plain Python |
 | `frontend/halcyon-wizard.js` | The setup wizard's steps, and the window that connects a device. Loaded only when that page opens |
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
@@ -142,6 +144,12 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 
 ```bash
 node tests/test_cards.mjs
+```
+
+What counts as offline in the phone alerts. The Health card has the same rules in JavaScript, and both are tested with the homes in `tests/browser/health_cases.json`. If you change a rule, change it in both and add a home:
+
+```bash
+python3 tests/test_health_rules.py
 ```
 
 What a camera says while it connects or fails, and when it tries again (needs Node):
