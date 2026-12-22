@@ -5,6 +5,7 @@ What this integration does, all in memory (Home Assistant's own files are never 
 - adds the Halcyon themes (no configuration.yaml edits), and keeps them after "Reload themes",
 - adds the setup wizard's page at /halcyon-setup (wizard.py),
 - adds the theme editor's page at /halcyon-themes, and the themes people made there (own_themes.py),
+- keeps what people said they know about on the Health card (health.py),
 - paints the loading screen in the theme's colours, so a light theme does not flash dark on refresh.
 
 Everything here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
@@ -32,7 +33,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
-from . import own_themes, wizard
+from . import health, own_themes, wizard
 from .pihole import async_register as _pihole_ws
 from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
 from .slim import SLIM, slim_css, slim_js
@@ -57,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set Halcyon up from its config entry."""
     _pihole_ws(hass)
     websocket_api.async_register_command(hass, _ws_texts)
+    entry.async_on_unload(await health.async_setup(hass))
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
     # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
@@ -202,9 +204,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Halcyon was removed: the setup wizard's saved answers go too. The themes a person made stay in Home Assistant's
+    """Halcyon was removed: the setup wizard's saved answers and what was known on the Health card go too. The themes a person made stay in Home Assistant's
     storage, so they are back when Halcyon is."""
     await wizard.async_remove(hass)
+    await health.async_remove(hass)
 
 
 async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any], own: own_themes.OwnThemes):

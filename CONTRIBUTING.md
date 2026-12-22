@@ -46,6 +46,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `wizard.py` | The setup wizard's page at `/halcyon-setup`, and the answers it keeps |
+| `health.py` | What people know about on the Health card ("I know about this"): kept in Home Assistant's storage, and forgotten once it is fixed |
 | `frontend/halcyon-wizard.js` | The setup wizard's steps, and the window that connects a device. Loaded only when that page opens |
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
