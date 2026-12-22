@@ -210,6 +210,27 @@
     "now.updates": "Updates",
     "now.ready": "{n} ready",
     "now.all_good": "Everything looks good",
+    // Right now card
+    "now.title": "Right now",
+    "now.quiet": "Nothing going on right now",
+    "now.and_more": "And {n} more",
+    "now.open_for": "Open for {time}",
+    "now.unlocked_for": "Unlocked for {time}",
+    "now.open_heating": "Open while heating",
+    "now.open_cooling": "Open while cooling",
+    "now.leak": "Water leak",
+    "now.smoke": "Smoke",
+    "now.gas": "Gas",
+    "now.carbon_monoxide": "Carbon monoxide",
+    "now.doors": "{n} doors and windows open",
+    "now.longest": "Longest for {time}",
+    "now.lights.one": "{n} light on",
+    "now.lights.other": "{n} lights on",
+    "now.all_off": "Turn all off",
+    "now.lights_title": "Lights on",
+    "now.playing": "Playing on {n} players",
+    "now.playing_title": "Playing now",
+    "now.doors_title": "Open doors and windows",
     "glance.label": "Glance screen. Touch to go back",
     "glance.more": "{n} more",
     // What's playing, on the Welcome card
@@ -816,6 +837,23 @@
   };
   const countAll = (h) => { byDomain(h); return IDX.n; }; // how many entities there are, counted once for all cards
   // the states of one kind of entity, such as every update
+  // What a dashboard may show of a home, for the ready-made dashboards and the Right now card: not what is hidden, a setting or a
+  // diagnostic, in hide, or labelled halcyon-hide ("Halcyon hide" too; Home Assistant makes the label's ID halcyon_hide) on the
+  // entity, its device or its area
+  const hideLabel = (x) => (x?.labels || []).some((l) => l.replace(/-/g, "_") === "halcyon_hide");
+  const finder = (h, hide = new Set()) => {
+    const reg = h.entities || {}, devs = h.devices || {};
+    const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
+    const labelled = (id) => hideLabel(reg[id]) || hideLabel(devs[reg[id]?.device_id]) || hideLabel(h.areas?.[areaOf(id)]);
+    const visible = (id) => { const e = reg[id]; return !hide.has(id) && !!h.states[id] && !(e && (e.hidden || e.entity_category)) && !labelled(id); };
+    return { areaOf, labelled, visible };
+  };
+  // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
+  const doorsOf = (h, covers, sensors) => {
+    const reg = h.entities || {}, dc = (id) => h.states[id]?.attributes.device_class;
+    const gates = covers.filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
+    return [...gates, ...sensors.filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+  };
   const statesOf = (h, domain) => (byDomain(h).get(domain) || []).map((id) => h.states[id]).filter(Boolean);
   const ADOPT = "adoptedStyleSheets" in ShadowRoot.prototype && "replaceSync" in CSSStyleSheet.prototype;
   const SHEETS = new Map(); // kind of card -> its parsed styles
@@ -7528,8 +7566,8 @@
       tick(); this._t = setInterval(tick, 400);
       d.showModal(); backCloses(d, () => shut(d));
     }
-    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }
-    openCanvas(conf, title) {
+    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }; tag: another card to show in it
+    openCanvas(conf, title, tag = "halcyon-canvas-card") {
       const ha = document.querySelector("home-assistant"); if (!ha?.hass) return;
       this._h = ha.hass; speak(this);
       if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); noBroken(this.shadowRoot); }
@@ -7537,9 +7575,9 @@
         <header>${conf.icon ? `<ha-icon class="hi" icon="${esc(conf.icon)}"></ha-icon>` : ""}<span class="tx"><b>${esc(title)}</b></span>
           <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="body"></div></div></dialog>`;
-      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement("halcyon-canvas-card");
+      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement(tag);
       if (conf.width === "wide") d.style.setProperty("--cvw", "800px");
-      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: "custom:halcyon-canvas-card" });
+      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: `custom:${tag}` });
       this.shadowRoot.querySelector(".body").append(card);
       d.addEventListener("click", (ev) => { if (ev.target === d || (!ev.composedPath().includes(card) && ev.composedPath().some((n) => n.dataset?.act === "close"))) shut(d); });
       d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });
@@ -7697,6 +7735,185 @@
     ["kind_lock", "Locks and doors", "#a5512f", "Locks and door sensors", ["lock", "binary_sensor"]],
   ];
 
+  // ---------- Right now: what matters at this moment, found by itself: what needs a look, what finishes soon, what is on
+  // Kinds come from an entity's domain, device class and unit, never from its name or brand.
+  const NOW_KINDS = [["safety", "Leaks, smoke, gas and a triggered alarm"], ["climate", "Windows open while it heats or cools"], ["doors", "Doors, windows, garage doors and gates left open"], ["locks", "Locks left unlocked"],
+    ["timers", "Timers"], ["appliances", "Appliances with a time they finish"], ["lights", "Lights that are on"], ["media", "Music and TV"], ["vacuum", "Vacuums and mowers at work"]];
+  const NOW_SAFE = { moisture: [() => say("now.leak"), "mdi:water-alert"], smoke: [() => say("now.smoke"), "mdi:smoke-detector-variant-alert"], gas: [() => say("now.gas"), "mdi:gas-cylinder"], carbon_monoxide: [() => say("now.carbon_monoxide"), "mdi:molecule-co"] };
+  const NOW_RUN = ["run", "running", "in_use"], SECS = { ms: .001, s: 1, min: 60, h: 3600, d: 86400 };
+  class RightNowCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-right-now-card", grid_options: { columns: "full" } }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { name: "show", selector: { select: { multiple: true, mode: "list", options: NOW_KINDS.map(([value, label]) => ({ value, label })) } } },
+        { type: "grid", name: "", schema: [{ name: "open_after", selector: { number: { min: 0, max: 720, mode: "box", unit_of_measurement: "min" } } }, { name: "max", selector: { number: { min: 1, max: 20, mode: "box" } } }] },
+        { name: "entities", selector: LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC], ["state", "Only while it is", TXT], ["above", "Only above", NUM], ["below", "Only below", NUM], ["attention", "Needs a look: put it first", BOOL]], "name", "entity") },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide: "Leave out", show: "What to show", open_after: "A door counts after", max: "Most items at once", entities: "Your own" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide: "Or give a device, an entity or a whole area the label halcyon-hide.", show: "Nothing ticked: all of it.",
+        open_after: "Minutes. Also for a lock left unlocked. Empty: 10.", max: "The rest is behind \"And 3 more\". Empty: 5.",
+        entities: "Such as a washing machine's time left, or a plug. Shown while it is on, runs or has time left, unless you say when." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
+    getCardSize() { return 2; }
+    connectedCallback() { timed(this); if (this._h) this._paint(); } // the times: looked at every 20 s, drawn again only when a minute shown changes
+    // Nothing here: a list of every door, lock and light would draw the card again on each change of brightness. _extra() is what
+    // it shows, so it draws only when that changes; _items() keeps what it takes to work that out small.
+    _deps() { return []; }
+    _extra() { return JSON.stringify(this._items().rows); }
+    _showing() { return this._items().rows.flatMap((r) => r.of || [r.id]); }
+    // The devices it could show, sorted by kind. Made again only when Home Assistant's registry or the number of entities
+    // changes, and every 10 minutes for a device class that came late, not when states change
+    _index() {
+      const h = this._h, c = this._c, n = countAll(h), t = Math.floor(Date.now() / 600000), was = this._ix;
+      if (was && was.c === c && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, new Set(ids(c.hide))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
+      const rooms = [].concat(c.areas || []), inRooms = rooms.length ? new Set(Object.values(h.areas || {}).filter((a) => rooms.includes(a.area_id) || rooms.includes(a.name)).map((a) => a.area_id)) : null;
+      const of = (d) => (by.get(d) || []).filter((id) => (!inRooms || inRooms.has(F.areaOf(id))) && F.visible(id)), dc = (id) => S[id].attributes.device_class;
+      const bin = of("binary_sensor"), k = { safety: [], climate: [], doors: [], locks: [], timers: [], appliances: [], lights: [], media: [], vacuum: [] };
+      if (on("safety")) k.safety = [...bin.filter((id) => NOW_SAFE[dc(id)]), ...of("alarm_control_panel")];
+      if (on("doors")) k.doors = doorsOf(h, of("cover"), bin);
+      if (on("locks")) k.locks = of("lock");
+      if (on("timers")) k.timers = of("timer");
+      if (on("lights")) k.lights = of("light");
+      if (on("media")) k.media = of("media_player");
+      if (on("vacuum")) k.vacuum = [...of("vacuum"), ...of("lawn_mower")];
+      // a window and the thermostats in its room
+      if (on("climate")) { const heat = of("climate"); k.climate = bin.filter((id) => dc(id) === "window").map((id) => { const a = F.areaOf(id); return [id, a ? heat.filter((x) => F.areaOf(x) === a) : []]; }).filter(([, l]) => l.length); }
+      // an appliance: a device that says it runs (a "running" sensor, or a status that can be run or running) and has a time
+      if (on("appliances")) {
+        const D = new Map(), add = (id, key) => { const d = reg[id]?.device_id; if (!d) return; let x = D.get(d); if (!x) D.set(d, (x = { runs: [], times: [] })); x[key].push(id); };
+        for (const id of bin) if (dc(id) === "running") add(id, "runs");
+        for (const id of of("sensor")) { const a = S[id].attributes; if (a.device_class === "timestamp") add(id, "times"); else if (a.device_class === "enum" && (a.options || []).some((o) => NOW_RUN.includes(o))) add(id, "runs"); }
+        k.appliances = [...D.values()].filter((x) => x.runs.length && x.times.length);
+      }
+      const all = [...k.safety, ...k.climate.flatMap(([id, l]) => [id, ...l]), ...k.doors, ...k.locks, ...k.timers, ...k.lights, ...k.media, ...k.vacuum, ...k.appliances.flatMap((x) => [...x.runs, ...x.times])];
+      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)] });
+    }
+    // What shows now: { rows, lights }. Worked out again only when one of those devices changed or a minute has passed
+    _items() {
+      const ix = this._index(), S = this._h.states, min = Math.floor(Date.now() / 60000), words = speak(this), own = (Array.isArray(this._c.entities) ? this._c.entities : []).map(item).filter((x) => x.entity);
+      const list = [...ix.ids, ...own.map((x) => x.entity)], was = this._now;
+      if (was && was.ix === ix && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
+      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own) });
+    }
+    _work(k, own) {
+      const S = this._h.states, t = Date.now(), wait = Math.max(0, num(this._c.open_after, 10)) * 60000, mine = new Set(own.map((x) => x.entity)), free = (id) => S[id] && !mine.has(id);
+      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"); // "2 h" stays on one line
+      const row = (id, value, tone = "", more = {}) => ({ id, label: this._name(id), value, tone, ...more });
+      const left = (ms) => (ms < 60000 ? say("np.left_under") : say("np.left", { time: this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v }));
+      const first = [], look = [], soon = [], rest = [];
+      for (const id of k.safety.filter(free)) { const s = S[id], x = NOW_SAFE[s.attributes.device_class];
+        if (id.startsWith("alarm") ? s.state === "triggered" : s.state === "on") first.push(row(id, x ? x[0]() : say("alarm.triggered"), "alert", { icon: x ? x[1] : "mdi:bell-ring" })); }
+      // a window open in a room that is heated or cooled counts at once, and not again as an open window
+      const seen = new Set();
+      for (const [id, l] of k.climate) { if (!free(id) || S[id].state !== "on") continue;
+        const does = l.map((c) => { const s = S[c], a = s?.attributes.hvac_action; return a ? { heating: "heat", preheating: "heat", cooling: "cool" }[a] : { heat: "heat", cool: "cool" }[s?.state]; }).find(Boolean);
+        if (does) { seen.add(id); look.push(row(id, does === "heat" ? say("now.open_heating") : say("now.open_cooling"), "warn")); } }
+      const open = [];
+      for (const id of k.doors.filter(free)) { const s = S[id], ms = since(s); if (seen.has(id) || !["on", "open"].includes(s.state) || !(ms >= wait)) continue;
+        open.push(row(id, ms < 60000 ? say("open") : say("now.open_for", { time: span(ms) }), "warn", { ms })); }
+      for (const id of k.locks.filter(free)) { const s = S[id], ms = since(s);
+        if (s.state === "jammed") first.push(row(id, this._state(s), "warn"));
+        else if (["unlocked", "open"].includes(s.state) && ms >= wait) look.push(row(id, ms < 60000 ? this._state(s) : say("now.unlocked_for", { time: span(ms) }), "warn")); }
+      open.sort((a, b) => b.ms - a.ms);
+      const doors = open.map(({ ms, ...r }) => r);
+      if (open.length > 3) look.push({ list: "doors", icon: "mdi:door-open", label: say("now.doors", { n: open.length }), value: open[0].ms < 60000 ? "" : say("now.longest", { time: span(open[0].ms) }), tone: "warn", of: doors.map((r) => r.id) });
+      else look.push(...doors);
+      const ends = (id, ms, more) => soon.push({ ms, r: row(id, left(ms), "run", more) });
+      for (const id of k.timers.filter(free)) if (S[id].state === "active") { const ms = Date.parse(S[id].attributes.finishes_at) - t; if (Number.isFinite(ms)) ends(id, Math.max(0, ms)); }
+      // only while it runs, and only when exactly one of its times is ahead: with two, nobody can say which is the end
+      for (const x of k.appliances) { const times = x.times.filter(free).map((id) => [id, Date.parse(S[id].state) - t]).filter(([, ms]) => ms > 0 && ms < 864e5);
+        if (times.length === 1 && x.runs.some((id) => S[id]?.state === "on" || NOW_RUN.includes(S[id]?.state))) { const [id, ms] = times[0], dev = this._h.devices?.[this._h.entities?.[id]?.device_id]; ends(id, ms, { label: dev?.name_by_user || dev?.name || this._name(id), icon: "mdi:progress-clock" }); } }
+      // your own: a time or a time left counts down; anything else shows while it is on, or while what you asked for holds
+      for (const x of own) { const s = S[x.entity]; if (!s || ["unavailable", "unknown"].includes(s.state)) continue;
+        const a = s.attributes, n = num(s.state), more = { label: this._name(x.entity, x.name), ...(x.icon ? { icon: x.icon } : {}) }, asked = x.state != null || x.above != null || x.below != null;
+        if (!asked) {
+          const unit = a.device_class === "duration" ? SECS[a.unit_of_measurement] : null;
+          const ms = x.entity.startsWith("timer.") ? (s.state === "active" ? Math.max(1, Date.parse(a.finishes_at) - t) : 0) : a.device_class === "timestamp" ? Date.parse(s.state) - t : unit ? n * unit * 1000 : null;
+          if (ms != null) { if (ms > 0) { if (x.attention) first.push(row(x.entity, left(ms), "warn", more)); else ends(x.entity, ms, more); } continue; }
+        }
+        if (asked ? (x.state != null && ![].concat(x.state).map(String).includes(s.state)) || (x.above != null && !(n > num(x.above))) || (x.below != null && !(n < num(x.below))) : !this._isOn(s)) continue;
+        const v = this._value(s); (x.attention ? first : rest).push(row(x.entity, v.v + v.u, x.attention ? "warn" : "run", more)); }
+      soon.sort((a, b) => a.ms - b.ms);
+      // lights are one item. A group of lights isn't counted beside the lights in it
+      const known = new Set(k.lights), lights = k.lights.filter((id) => free(id) && S[id].state === "on" && ![].concat(S[id].attributes.entity_id || []).some((x) => known.has(x)));
+      const on = lights.length ? [{ list: "lights", icon: "mdi:lightbulb-group", label: say("now.lights", { n: lights.length }), value: lights.map((id) => this._name(id)).join(", "), tone: "run", of: lights }] : [];
+      // speakers that play in step are one item, the one that leads them; more than three players are one item with a list
+      const media = [];
+      for (const id of k.media.filter(free)) { const s = S[id], a = s.attributes, lead = a.group_members?.[0]; if (!["playing", "buffering"].includes(s.state) || (lead && lead !== id && k.media.includes(lead) && S[lead]?.state === s.state)) continue;
+        media.push(row(id, String(a.media_title || a.app_name || this._state(s)), "run")); }
+      if (media.length > 3) rest.push({ list: "media", icon: "mdi:play-circle-outline", label: say("now.playing", { n: media.length }), value: media.map((r) => r.label).join(", "), tone: "run", of: media.map((r) => r.id) });
+      else rest.push(...media);
+      for (const id of k.vacuum.filter(free)) if (["cleaning", "mowing"].includes(S[id].state)) rest.push(row(id, this._state(S[id]), "run"));
+      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights };
+    }
+    _act(act, el) {
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), list = el.dataset.list, { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : say("now.title"), "halcyon-right-now-list");
+    }
+    // a button: opens its pop-up, or for a kind of thing its list. No tap here switches anything
+    _row(r) {
+      return `<li><button class="it ${r.tone}" ${r.list ? `data-act="list" data-list="${r.list}"` : `data-act="more" data-e="${esc(r.id)}"`} title="${esc(r.label)}">
+        <span class="bubble">${r.icon ? `<ha-icon icon="${esc(r.icon)}"></ha-icon>` : this._icon(r.id)}</span><span class="tx"><b>${esc(r.label)}</b>${r.value ? `<small>${esc(r.value)}</small>` : ""}</span></button></li>`;
+    }
+    _calm(text) { return `<div class="calm"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${text}</span></div>`; }
+    _html() {
+      // one more than the most takes the place that "And 1 more" would
+      const { rows } = this._items(), most = Math.max(1, Math.round(num(this._c.max, 5))), max = rows.length === most + 1 ? most + 1 : most, more = rows.length - max, t = this._c.title;
+      return `<div class="now" role="group" aria-label="${esc(t || say("now.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${rows.length ? `<ul>${rows.slice(0, max).map((r) => this._row(r)).join("")}
+        ${more > 0 ? `<li><button class="it" data-act="list" data-list="all"><span class="bubble"><ha-icon icon="mdi:dots-horizontal"></ha-icon></span><span class="tx"><b>${say("now.and_more", { n: more })}</b></span></button></li>` : ""}</ul>` : this._calm(say("now.quiet"))}</div>`;
+    }
+  }
+  // as many beside each other as fit, so on a wide card one item or six take the same height as the line that says nothing goes on
+  RightNowCard.css = `
+    .now { box-sizing:border-box; min-height:100%; padding:calc(10px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:center; gap:8px; }
+    h2 { margin:4px 6px 0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:8px; }
+    li { display:grid; min-width:0; }
+    .it { display:flex; align-items:center; gap:9px; min-width:0; min-height:60px; box-sizing:border-box; padding:7px 10px 7px 8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .it .bubble { width:36px; height:36px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+    .it.run .bubble { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .it.warn .bubble { background:var(--warning-color, #f5a524); color:#1f1700; }
+    .it.alert .bubble { background:color-mix(in srgb, var(--error-color, #e5484d) 24%, transparent); color:color-mix(in srgb, var(--error-color, #e5484d) 30%, var(--halcyon-text, var(--primary-text-color))); }
+    .it.alert { box-shadow:inset 0 0 0 2px var(--error-color, #e5484d); }
+    .tx { display:flex; flex-direction:column; gap:1px; min-width:0; color:var(--halcyon-text, var(--primary-text-color)); }
+    .tx b { font-size:14px; line-height:1.2; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+    .tx small { font-size:12.5px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .it.warn small, .it.alert small { white-space:normal; color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .calm { display:flex; align-items:center; gap:10px; min-height:60px; padding:0 10px; box-sizing:border-box; font-size:15px; --mdc-icon-size:22px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    @media (hover:hover) { .it:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, var(--halcyon-surface-2, rgba(127,127,127,.12))); } }
+  `;
+  // The list in its pop-up: the lights with "Turn all off", the open doors, the players, or everything the card had no room for
+  class RightNowList extends RightNowCard {
+    static options = ["list"];
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.lights.map((id) => [id, this._level(id)])]); }
+    _level(id) { const s = this._s(id), b = num(s?.attributes.brightness); return Number.isFinite(b) ? `${Math.max(1, Math.round(b / 2.55))}%` : this._state(s); }
+    _act(act, el) {
+      if (act !== "alloff") return super._act(act, el);
+      const lights = this._items().lights; if (!lights.length) return;
+      this._hear([]); // one sentence for all of them, not one for each
+      this._h.callService("light", "turn_off", { entity_id: lights })?.then?.(() => setTimeout(() => { const n = this._items().lights.length; this._say(n ? say("now.lights", { n }) : say("welcome.lights_off")); }, 600), () => {});
+    }
+    _html() {
+      const n = this._items(), l = this._c.list;
+      if (l === "lights") return n.lights.length ? `<div class="now"><button class="off" data-act="alloff"><ha-icon icon="mdi:power"></ha-icon>${say("now.all_off")}</button>
+        <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("welcome.lights_off"));
+      const rows = l === "doors" ? n.doors : l === "media" ? n.media : n.rows;
+      return rows.length ? `<div class="now"><ul>${rows.map((r) => this._row(r)).join("")}</ul></div>` : this._calm(say("now.quiet"));
+    }
+  }
+  RightNowList.css = `${RightNowCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; } ul { grid-template-columns:1fr; }
+    .off { height:48px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); display:flex; align-items:center; justify-content:center; gap:8px; --mdc-icon-size:20px; font-size:15px;
+      font-weight:calc(650 + var(--halcyon-weight-shift, 0)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+  `;
+  if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
+
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
   // Options (all optional):
@@ -7712,12 +7929,9 @@
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) {
       config = { ...config };
-      const reg = hass.entities || {}, devs = hass.devices || {}, hide = new Set(config.hide || []);
-      const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
-      // a label named halcyon-hide ("Halcyon hide" too) on an entity, its device or its area; Home Assistant makes the label's ID halcyon_hide
-      const off = (x) => (x?.labels || []).some((l) => l.replace(/-/g, "_") === "halcyon_hide");
-      for (const id of Object.keys(hass.states)) if (off(reg[id]) || off(devs[reg[id]?.device_id]) || off(hass.areas?.[areaOf(id)])) hide.add(id);
-      const visible = (id) => { const e = reg[id]; return !hide.has(id) && hass.states[id] && !(e && (e.hidden || e.entity_category)); };
+      const hide = new Set(config.hide || []);
+      const off = hideLabel, { areaOf, labelled, visible } = finder(hass, hide);
+      for (const id of Object.keys(hass.states)) if (labelled(id)) hide.add(id);
       const all = Object.keys(hass.states).filter(visible);
       const of = (...domains) => all.filter((id) => domains.includes(id.split(".")[0]));
       const dc = (id) => hass.states[id]?.attributes.device_class;
@@ -7729,9 +7943,7 @@
       const weather = of("weather")[0], climate = of("climate"), alarm = of("alarm_control_panel")[0], locks = of("lock");
       const scenes = of("scene", "script").slice(0, 6), players = of("media_player"), people = of("person");
       const vacuums = of("vacuum"), cals = of("calendar"), energy = of("sensor").find((id) => dc(id) === "energy"), power = of("sensor").find((id) => dc(id) === "power");
-      // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
-      const gates = of("cover").filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
-      const doors = [...gates, ...of("binary_sensor").filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+      const doors = doorsOf(hass, of("cover"), of("binary_sensor"));
       // the Security card shows six: up to three places are kept for garage doors and gates, however many locks there are
       const garage = doors.filter((id) => ["garage", "gate", "garage_door"].includes(dc(id))).slice(0, 3);
       const watch = [...new Set([...locks.slice(0, 6 - garage.length), ...garage, ...locks, ...doors])].slice(0, 6);
@@ -7776,6 +7988,7 @@
       // Blocks the layout is made of. config.sections picks which ones, in what order and how wide; config.cards adds options to them.
       const roomsAll = rooms;
       const B = {
+        right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
         rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length).flat(),
@@ -7812,7 +8025,10 @@
         { blocks: [{ camera: { card: { title: "Camera", ...R(7) } } }] },
         { blocks: [{ security: { card: R(7) } }] },
       ];
+      const arranged = !!config.sections;
       if (config.layout === "home" && !config.sections) config = { ...config, sections: HOME };
+      // right_now: true puts that card above the layout, over its whole width (your own sections name the block themselves)
+      if (config.right_now && !arranged) config = { ...config, sections: [{ blocks: ["right_now"], span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
       const sections = [];
       for (const sdef of config.sections || DEFAULT) {
@@ -7876,7 +8092,7 @@
       `- Browser: ${navigator.userAgent}`, `- Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x, ${matchMedia("(pointer: coarse)").matches ? "touch" : "mouse"}`,
       `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${localStorage.getItem("halcyon-ui-off") ? "yes" : "no"}`, ""];
     for (const c of cards) {
-      const ent = [...new Set(c._deps?.() || [])].filter(Boolean).slice(0, 20);
+      const ent = [...new Set((c._showing || c._deps)?.call(c) || [])].filter(Boolean).slice(0, 20);
       lines.push(`### ${c.localName}`, "", "```yaml", "# config", JSON.stringify(clean(c._c), null, 2), "# entities",
         ...ent.map(entity), "```", "");
     }
@@ -9948,6 +10164,7 @@
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
+    ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, a timer or the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],

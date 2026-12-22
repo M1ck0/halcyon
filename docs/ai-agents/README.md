@@ -80,6 +80,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A map of a network or a house: boxes joined by lines, with what is up and down | `halcyon-diagram-card` | `nodes`, a tree of boxes: each takes `name`, `icon`, `entity` (up, off or down), `info` (readings such as CPU), `children` (the row under it, joined by lines), `inside` (boxes in it, with `columns`), `items` (small tiles such as services, with `url`) or `items_from: { entity, attribute }` (a list such as network devices), `wide`, `url`, `navigation_path`, `tap_action`, and on the canvas `side` and `lanes`. `view: canvas` starts as a map to drag and zoom, `toggle: false` hides the Canvas and List switch. |
 | Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
+| Only what matters at this moment | `halcyon-right-now-card` | Needs no settings; give it `grid_options: { columns: full }`. Appliances with only a number of minutes left go in `entities`. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |
@@ -168,6 +169,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-diagram-card` | [Diagram card](../cards/diagram.md#all-options) |
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
+| `halcyon-right-now-card` | [Right now card](../cards/right-now.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |
 | `halcyon-security-card` | [Security card](../cards/security.md#all-options) |
 | `halcyon-light-card` | [Light card](../cards/light.md#all-options) |
@@ -206,7 +208,7 @@ strategy:
     - { type: custom:halcyon-sensor-card, entity: sensor.office_co2 }
 ```
 
-Blocks: `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
+Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
 
 ## Dashboard-wide settings
 

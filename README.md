@@ -83,6 +83,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](docs/cards/diagram.md) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
+| See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](docs/cards/right-now.md) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
@@ -129,7 +130,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass and N
 
 | For | Cards |
 | --- | --- |
-| The top of a page | [Welcome](docs/cards/welcome.md), [Weather](docs/cards/weather.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md) |
+| The top of a page | [Welcome](docs/cards/welcome.md), [Weather](docs/cards/weather.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md), [Right now](docs/cards/right-now.md) |
 | Devices and rooms | [Devices](docs/cards/devices.md), [Room](docs/cards/room.md), [Light](docs/cards/light.md), [Climate](docs/cards/climate.md), [Vacuum](docs/cards/vacuum.md), [Camera](docs/cards/camera.md), and the [Adaptive card](docs/adaptive-card/README.md) for anything else |
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Diagram](docs/cards/diagram.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md) |

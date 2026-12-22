@@ -1342,6 +1342,68 @@
     "type": "custom:halcyon-remote-card"
    }
   },
+  "custom:halcyon-right-now-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: no title.",
+     "kind": "text"
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home.",
+     "kind": "area"
+    },
+    "hide": {
+     "label": "Leave out",
+     "help": "Or give a device, an entity or a whole area the label halcyon-hide.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "show": {
+     "label": "What to show",
+     "help": "Nothing ticked: all of it.",
+     "kind": "select",
+     "choices": [
+      "safety",
+      "climate",
+      "doors",
+      "locks",
+      "timers",
+      "appliances",
+      "lights",
+      "media",
+      "vacuum"
+     ]
+    },
+    "open_after": {
+     "label": "A door counts after",
+     "help": "Minutes. Also for a lock left unlocked. Empty: 10.",
+     "kind": "number",
+     "min": 0,
+     "max": 720,
+     "unit_of_measurement": "min"
+    },
+    "max": {
+     "label": "Most items at once",
+     "help": "The rest is behind \"And 3 more\". Empty: 5.",
+     "kind": "number",
+     "min": 1,
+     "max": 20
+    },
+    "entities": {
+     "label": "Your own",
+     "help": "Such as a washing machine's time left, or a plug. Shown while it is on, runs or has time left, unless you say when.",
+     "kind": "object"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-right-now-card",
+    "grid_options": {
+     "columns": "full"
+    }
+   }
+  },
   "custom:halcyon-room-card": {
    "options": {
     "name": {
