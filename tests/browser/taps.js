@@ -1183,6 +1183,26 @@ for (const strategy of ["halcyon", "halcyon-home"]) for (const [what, locks, cov
   ["with two locks, everything fits", LOCKS.slice(0, 2), { "cover.terrace": "door", ...GARAGE }, [...LOCKS.slice(0, 2), "cover.garage", "cover.gate", "cover.terrace"]],
 ]) test(`Ready-made dashboard ${strategy}: ${what}`, async () => { const got = await watched(strategy, locks, covers); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); });
 
+// ---------- The theme editor: a click lands on what is on top at that spot, so nothing may lie over a control
+test("Theme editor: every control takes a click on itself, and a switch changes once", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const colours = { "halcyon-bg": "#ffffff", "halcyon-surface": "#ffffff", "halcyon-text": "#111111", "halcyon-accent": "#3344cc", "halcyon-gradients": "on" }, name = "Halcyon Modern";
+  const hass = { ...home(), themes: { default_theme: name, darkMode: false, themes: { [name]: { modes: { light: colours, dark: colours } } } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: {}, builtin: [name], files: [] } : {}) };
+  const el = document.createElement("halcyon-theme-editor"), all = (s) => [...el.shadowRoot.querySelectorAll(s)]; el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); tap(el, "[data-a=new]"); await wait(50); all("details").forEach((d) => { d.open = true; }); await wait(50);
+    const top = (x) => { x.scrollIntoView({ block: "center" }); const r = x.getBoundingClientRect(); return el.shadowRoot.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); };
+    const covered = all(".ctl :is(input, select, button)").filter((x) => x.checkVisibility({ visibilityProperty: true }) && !x.contains(top(x))).map((x) => x.id || x.className);
+    if (covered.length) fail(`something lies over ${show(covered)}`);
+    const switches = all("[role=switch]"); if (!switches.length) fail("no switches");
+    for (const x of switches) for (const [where, press] of [["switch", () => top(x).click()], ["text", () => find(el, `label[for="${x.id}"]`).click()]]) {
+      const was = x.checked, steps = el.d.past.length; press();
+      if (x.checked === was || el.d.past.length !== steps + 1) fail(`a click on the ${where} of ${x.id} made ${el.d.past.length - steps} changes`);
+    }
+  } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
+
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
   if (only && !name.toLowerCase().includes(only)) continue;
