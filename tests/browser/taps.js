@@ -1647,7 +1647,7 @@ test("Right now card: quiet for screen readers, with a name for the card and for
   if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); if (find(el, ".now").getAttribute("aria-label") !== "Right now") fail("the card has no name");
   for (const b of r.querySelectorAll("button")) if (!b.textContent.trim()) fail("a button without a name"); if ([...r.querySelectorAll("ha-icon")].some((i) => i.textContent)) fail("an icon with words");
 });
-test("Right now and Health cards: readable in all eleven themes, light and dark", async () => {
+test("Right now, Health and Today cards: readable in all eleven themes, light and dark", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = []; let checked = 0;
   const cv = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
   const lum = (d) => [0, 1, 2].reduce((n, i) => { const v = d[i] / 255; return n + (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]; }, 0);
@@ -1660,7 +1660,9 @@ test("Right now and Health cards: readable in all eleven themes, light and dark"
     const K = knowing({ "offline:k": { at: ago(0) } }), hc = healthCard({}, { ...leaky("a"), ...plug("k"), low: { area_id: "r", is: { "sensor.x": ["5", { device_class: "battery" }] } } }, { ...K.more, areas: { r: { area_id: "r", name: "Room", labels: [] } } }); await wait(0); const hl = document.createElement("halcyon-health-list"); hl.setConfig({ type: "custom:halcyon-health-list" }); hl.hass = ha.hass; hc.after(hl, el);
     hl.style.setProperty("background-color", "var(--halcyon-dialog, var(--ha-card-background, var(--card-background-color)))"); hc.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
     if (hl.shadowRoot.querySelectorAll(".pr").length !== 3) fail("the list isn't whole");
-    for (const x of [el, hc, hl].flatMap((c) => [...c.shadowRoot.querySelectorAll(".tx b, .tx small, .bubble, .pr p, .room, h3, .do button")])) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble") ? 3 : 4.5; checked++;
+    const td = document.createElement("halcyon-today-card"); td._items = () => ({ none: true, rows: [{ id: "light.a", icon: "mdi:x", t: Date.now(), n: 2, label: "A", text: "Opened", tone: "" }, { icon: "mdi:x", t: Date.now(), n: 1, label: "B", text: "Went offline", tone: "warn" }, { id: "lock.a", icon: "mdi:x", t: Date.now(), n: 1, label: "C", text: "Smoke", tone: "alert" }] });
+    td.setConfig({ type: "custom:halcyon-today-card" }); td.hass = { ...ha.hass, panels: { logbook: {} } }; hl.after(td); td.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
+    for (const x of [el, hc, hl, td].flatMap((c) => [...c.shadowRoot.querySelectorAll("time, .note, .log, h2, .tx b, .tx small, .bubble, .pr p, .room, h3, .do button")])) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble, .log") ? 3 : 4.5; checked++;
       if (r < need) bad.push(`${name} ${mode} ${x.closest(".it, .pr, .do, .now").className} ${x.localName}: ${r.toFixed(2)}`); }
     for (const [k] of set) root.style.removeProperty(`--${k}`);
   }
@@ -1671,6 +1673,156 @@ for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard $
   if (has(await make({}))) fail("it is there by itself"); const s = await make({ right_now: true, hide: ["light.desk"] });
   if (s[0].cards[0]?.type !== "custom:halcyon-right-now-card" || !same(s[0].cards[0].hide, ["light.desk"]) || s.length !== (await make({})).length + 1) fail(`first section ${show(s[0])}`);
   if (!has(await make({ sections: [["right_now"]] }))) fail("the block does nothing");
+});
+
+// ---------- Today card: what it tells from Home Assistant's history and from what changes live, and what it doesn't claim
+// Runs fn at a time of today that can be moved: clock.to("18:30"), or clock.to("00:05", 1) for tomorrow
+const clocked = async (time, fn) => {
+  const Real = Date, stamp = (x, days = 0) => { const t = new Real(); t.setDate(t.getDate() + days); t.setHours(...[...x.split(":").map(Number), 0, 0].slice(0, 3), 0); return t.getTime(); }; let now = stamp(time);
+  window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
+  try { return await fn({ to: (x, days) => { now = stamp(x, days); }, stamp }); } finally { window.Date = Real; }
+};
+// log: id -> [[time, state], ...] with "-08:00" for yesterday, its attributes and its registry entry. The last state is the one now
+async function todayCard(clock, config, log, more = {}) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const T = (x) => (x[0] === "-" ? clock.stamp(x.slice(1), -1) : clock.stamp(x)), hass = ha.hass = home(), asked = []; hass.states = {}; hass.entities = {};
+  const hist = {}, put = (id, state, t, attributes, reg) => { const iso = new Date(t).toISOString(); hass.states = { ...hass.states, [id]: { entity_id: id, state, attributes: { friendly_name: id.split(".")[1], ...(hass.states[id]?.attributes || attributes) }, last_changed: iso, last_updated: iso, context: {} } }; hass.entities[id] ??= { entity_id: id, platform: "demo", ...reg }; };
+  for (const [id, [rows, attributes = {}, reg = {}]] of Object.entries(log)) { hist[id] = rows.map(([t, s]) => ({ s, lu: T(t) / 1000 })); const [t, s] = rows[rows.length - 1]; put(id, s, T(t), attributes, reg); }
+  Object.assign(hass, { connection: {}, connected: true, config: { ...hass.config, state: "RUNNING" }, callWS: async (q) => { if (q.type !== "history/history_during_period" || !q.entity_ids.some((id) => id in hist)) return {}; asked.push(q); // (graphs of cards in earlier tests may ask too)
+    await wait(1);
+    if (more.fails?.(asked.length)) throw more.fails(asked.length);
+    const from = Date.parse(q.start_time) / 1000, out = {}; for (const id of q.entity_ids) { const l = hist[id]; if (!l || more.excluded?.includes(id)) continue; const before = l.filter((r) => r.lu < from).pop(); out[id] = [...(before ? [{ ...before, lu: from }] : []), ...l.filter((r) => r.lu >= from)]; } return out; } }, more.hass);
+  const el = document.createElement("halcyon-today-card"); el.setConfig({ type: "custom:halcyon-today-card", ...config }); el.hass = hass; document.body.append(el); await wait(15);
+  el.asked = asked; el.hist = hist; el.put = put; el.give = async (x = {}) => { ha.hass = Object.assign(hass, x); el.hass = { ...hass }; await wait(8); };
+  // a device changes now; quiet: only Home Assistant's history knows
+  el.change = async (id, state) => { (hist[id] ||= []).push({ s: state, lu: Date.now() / 1000 }); put(id, state, Date.now()); await el.give(); };
+  return el;
+}
+const told = (el) => [...el.shadowRoot.querySelectorAll("li .it")].map((b) => `${b.querySelector("time")?.textContent ?? ""} ${b.querySelector("b").textContent}: ${b.querySelector("small")?.textContent ?? ""}`.replace(/\u00a0/g, " ").trim());
+const tells = (el, ...want) => { if (!same(told(el), want)) fail(`tells ${show(told(el))}, expected ${show(want)}`); };
+const D24 = { locale: { language: "en", time_format: "24" } }, DOOR = { device_class: "door" };
+const todayIs = (name, time, fn) => test(`Today card: ${name}`, () => clocked(time, fn));
+
+todayIs("nothing to tell yet", "09:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"]], DOOR], "light.a": [[["08:00", "on"]]], "sensor.t": [[["08:00", "20"]]] }, { hass: D24 }); tells(el);
+  if (find(el, ".calm").textContent !== "Nothing to tell yet today" || find(el, "h2").textContent !== "Today at home") fail("not calm");
+});
+todayIs("what a person would mention, newest first", "18:00", async (c) => {
+  const el = await todayCard(c, { max: 20 }, {
+    "person.ana": [[["-23:00", "home"], ["08:10", "not_home"], ["09:00", "Work"], ["17:40", "home"]]], "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR],
+    "cover.garage": [[["-20:00", "closed"], ["13:00", "opening"], ["13:01", "open"], ["13:30", "closing"], ["13:31", "closed"]], { device_class: "garage" }], "cover.blind": [[["-20:00", "closed"], ["07:00", "open"]], { device_class: "blind" }],
+    "lock.side": [[["-20:00", "locked"], ["14:00", "unlocking"], ["14:01", "unlocked"], ["14:02", "locking"], ["14:03", "locked"]]], "alarm_control_panel.home": [[["-20:00", "disarmed"], ["08:12", "arming"], ["08:13", "armed_away"], ["17:41", "disarmed"]]],
+    "binary_sensor.leak": [[["-20:00", "off"], ["15:00", "on"], ["15:20", "off"]], { device_class: "moisture" }], "vacuum.robo": [[["-20:00", "docked"], ["10:00", "cleaning"], ["10:40", "returning"], ["10:45", "docked"]]],
+    "light.hall": [[["-20:00", "off"], ["16:00", "on"]]], "binary_sensor.motion": [[["-20:00", "off"], ["16:00", "on"]], { device_class: "motion" }], "media_player.tv": [[["-20:00", "off"], ["16:00", "playing"]]], "binary_sensor.window": [[["-20:00", "off"], ["16:00", "on"]], { device_class: "window" }] }, { hass: D24 });
+  tells(el, "17:41 home: Disarmed", "17:40 ana: Came home", "15:00 leak: Water leak, for 20 min", "14:01 side: Unlocked", "13:00 garage: Open for 31 min", "12:00 front: Opened", "10:45 robo: Back from cleaning", "08:13 home: Armed away", "08:10 ana: Left");
+  if (ha.hass.calls.length) fail("it called a service"); if (el.asked.length !== 1) fail(`asked for the history ${el.asked.length} times`);
+  if (el.asked[0].entity_ids.some((id) => /light|motion|media|window|blind/.test(id))) fail(`asked for ${el.asked[0].entity_ids}`); if (!el.asked[0].no_attributes) fail("asked for more than states");
+  el.setConfig({ ...el._c, show: ["windows"] }); await wait(15); tells(el, "16:00 window: Opened, still open");
+});
+todayIs("the same thing more than once is one row", "18:00", async (c) => {
+  const rows = [["-20:00", "off"]]; for (const h of ["08", "09", "10", "11", "12"]) rows.push([`${h}:00`, "on"], [`${h}:01`, "off"]); rows.push(["17:15", "on"], ["17:40", "off"]);
+  const el = await todayCard(c, {}, { "binary_sensor.front": [rows, DOOR], "person.bo": [[["-20:00", "home"], ["08:00", "not_home"], ["09:00", "home"], ["10:00", "not_home"], ["11:00", "home"]]] }, { hass: D24 });
+  tells(el, "last 17:15 front: Opened 6 times, longest 25 min", "last 11:00 bo: Came home 2 times", "last 10:00 bo: Left 2 times");
+  await el.change("binary_sensor.front", "on"); tells(el, "last 18:00 front: Opened 7 times, still open", "last 11:00 bo: Came home 2 times", "last 10:00 bo: Left 2 times"); if (el.asked.length !== 1) fail("asked again for a change it saw itself");
+});
+todayIs("several people, and left out when asked", "18:00", async (c) => {
+  const log = { "person.ana": [[["-20:00", "home"], ["08:00", "not_home"]]], "person.bo": [[["-20:00", "not_home"], ["09:00", "home"]]], "person.guest": [[["-20:00", "not_home"], ["09:30", "home"]], {}, { labels: ["halcyon_hide"] }], "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR, { area_id: "hall" }], "binary_sensor.shed": [[["-20:00", "off"], ["12:30", "on"], ["12:31", "off"]], DOOR, { area_id: "shed" }] };
+  const areas = { hall: { area_id: "hall", name: "Hall" }, shed: { area_id: "shed", name: "Shed" } }, make = (x) => todayCard(c, x, log, { hass: { ...D24, areas } });
+  tells(await make({}), "12:30 shed: Opened", "12:00 front: Opened", "09:00 bo: Came home", "08:00 ana: Left");
+  for (const x of [{ people: false }, { show: ["doors"] }]) { const el = await make(x); tells(el, "12:30 shed: Opened", "12:00 front: Opened"); if (el.asked[0].entity_ids.some((id) => id.startsWith("person"))) fail("asked for the people it leaves out"); }
+  tells(await make({ areas: ["hall"] }), "12:00 front: Opened"); tells(await make({ areas: ["hall"], people: true }), "12:00 front: Opened", "09:00 bo: Came home", "08:00 ana: Left");
+  tells(await make({ hide: ["person.ana", "binary_sensor.shed"] }), "12:00 front: Opened", "09:00 bo: Came home");
+});
+todayIs("unavailable in between is no event, and no time is made up", "18:00", async (c) => {
+  const el = await todayCard(c, { max: 20 }, { "binary_sensor.a": [[["-20:00", "off"], ["10:00", "unavailable"], ["10:05", "on"], ["11:00", "off"]], DOOR], "binary_sensor.b": [[["-20:00", "off"], ["09:00", "on"], ["10:00", "unavailable"], ["10:05", "off"]], DOOR],
+    "binary_sensor.c": [[["-20:00", "off"], ["09:00", "on"], ["10:00", "unavailable"], ["10:05", "on"], ["11:00", "off"]], DOOR], "binary_sensor.d": [[["-20:00", "off"], ["17:00", "on"], ["17:30", "unavailable"]], DOOR], "person.ana": [[["-20:00", "home"], ["10:00", "unknown"], ["10:05", "not_home"], ["12:00", "home"]]], "lock.x": [[["-20:00", "unlocked"], ["10:00", "unavailable"], ["10:05", "unlocked"]]] }, { hass: D24 });
+  tells(el, "17:00 d: Opened", "12:00 ana: Came home", "09:00 b: Opened", "09:00 c: Open for 2 h");
+});
+todayIs("a restart in the middle of the day tells nothing", "18:00", async (c) => {
+  // most come back through "unavailable"; one comes straight back, open now, and the lock too. Then a real change
+  const log = { "binary_sensor.straight": [[["-20:00", "off"], ["12:00", "on"], ["15:00", "off"], ["15:30", "on"], ["15:31", "off"]], DOOR], "lock.straight": [[["-20:00", "locked"], ["12:01", "unlocked"]]] };
+  for (let i = 0; i < 8; i++) log[`binary_sensor.d${i}`] = [[["-20:00", "off"], ["11:59", "unavailable"], ["12:00", i % 2 ? "on" : "off"]], DOOR];
+  tells(await todayCard(c, {}, log, { hass: D24 }), "15:30 straight: Opened");
+  // Home Assistant writes every state again when it restarts: a lock that comes back otherwise 2 seconds later, and a phone that
+  // reports after 15, did nothing. The same two an hour later did, and so did a door 2 minutes after it said that it is shut
+  const again = (s) => [["-20:00", s], ["10:00", s], ["14:00", s]];
+  tells(await todayCard(c, {}, { "binary_sensor.a": [[...again("off"), ["14:02", "on"], ["14:03", "off"]], DOOR], "cover.g": [again("closed"), { device_class: "garage" }], "alarm_control_panel.h": [again("disarmed")], "lock.x": [[...again("locked"), ["14:00:02", "unlocked"], ["15:00", "locked"], ["15:05", "unlocked"]]],
+    "person.ana": [[["-20:00", "home"], ["10:00", "home"], ["10:00:01", "not_home"], ["10:02", "home"], ["14:00", "home"], ["14:00:01", "not_home"], ["14:00:15", "home"], ["15:10", "not_home"]]] }, { hass: D24 }), "15:10 ana: Left", "15:05 x: Unlocked, still unlocked", "14:02 a: Opened");
+  // one device that writes its state again and again is no restart
+  tells(await todayCard(c, {}, { "binary_sensor.a": [[["-20:00", "off"], ["12:00", "off"], ["12:00:10", "on"], ["12:01", "off"]], DOOR], "lock.x": [[["-20:00", "locked"]]], "lock.y": [[["-20:00", "locked"]]] }, { hass: D24 }), "12:00 a: Opened");
+  // as it happens: Home Assistant says it isn't running yet, everything comes back, and then it runs
+  const el = await todayCard(c, {}, { "binary_sensor.a": [[["-20:00", "off"]], DOOR], "binary_sensor.b": [[["-20:00", "off"]], DOOR] }, { hass: D24 });
+  await el.give({ config: { ...ha.hass.config, state: "STARTING" } }); el.put("binary_sensor.a", "on", Date.now()); await el.give(); await el.give({ config: { ...ha.hass.config, state: "RUNNING" } }); tells(el);
+  c.to("18:05"); await el.change("binary_sensor.b", "on"); tells(el, "18:05 b: Opened, still open");
+});
+todayIs("midnight passes while the page is open", "23:50", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, { hass: D24 }); tells(el, "12:00 front: Opened");
+  for (let m = 51; m < 60; m++) { c.to(`23:${m}`); await el.give({ states: { ...ha.hass.states } }); }
+  await el.change("binary_sensor.front", "on"); tells(el, "last 23:59 front: Opened 2 times, still open"); c.to("00:00", 1); await el.give(); tells(el); await el.change("binary_sensor.front", "off"); c.to("00:01", 1); await el.change("binary_sensor.front", "on"); tells(el, "00:01 front: Opened, still open");
+  if (el.asked.length !== 1) fail(`asked ${el.asked.length} times`);
+});
+todayIs("hours looks back past midnight and says the day", "09:00", async (c) => {
+  const el = await todayCard(c, { hours: 24 }, { "binary_sensor.front": [[["-08:00", "off"], ["-22:00", "on"], ["-22:01", "off"]], DOOR], "binary_sensor.back": [[["-05:00", "off"], ["-08:00", "on"], ["-08:01", "off"]], DOOR] }, { hass: D24 });
+  const day = new Date(c.stamp("22:00", -1)).toLocaleDateString("en", { weekday: "short" }); tells(el, `${day} 22:00 front: Opened`); if (find(el, "h2").textContent !== "The last 24 hours") fail("wrong title");
+});
+todayIs("no history: it says so and tells what it sees itself", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, el = await todayCard(c, {}, log, { hass: D24, fails: () => ({ code: "unknown_command" }) }); tells(el);
+  if (!/keeps no history/.test(find(el, ".note").textContent)) fail("it doesn't say so"); await el.change("binary_sensor.front", "on"); tells(el, "18:00 front: Opened, still open"); c.to("18:10"); await el.give(); if (el.asked.length !== 1) fail("asked again");
+  // no answer once: asked again a minute later, not at once
+  const b = await todayCard(c, {}, log, { hass: D24, fails: (n) => (n === 1 ? { code: "timeout" } : null) }); await b.give(); if (b.asked.length !== 1) fail("asked again at once"); if (b.shadowRoot.querySelector(".note")) fail("says there is no history");
+  c.to("18:11"); await b.give(); await wait(10); tells(b, "12:00 front: Opened"); if (b.asked.length !== 2) fail(`asked ${b.asked.length} times`);
+  const x = await todayCard(c, {}, log, { hass: D24, excluded: ["binary_sensor.front"] }); tells(x); await x.change("binary_sensor.front", "on"); tells(x, "18:11 front: Opened, still open");
+});
+todayIs("another page for a while, or no connection: asks only for what it missed", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, el = await todayCard(c, {}, log, { hass: D24 }); c.to("18:01"); await el.give(); el.remove();
+  el.hist["binary_sensor.front"].push({ s: "on", lu: c.stamp("18:20") / 1000 }, { s: "off", lu: c.stamp("18:21") / 1000 }); c.to("18:30"); document.body.append(el); await el.give(); await wait(10);
+  tells(el, "last 18:20 front: Opened 2 times"); if (el.asked.length !== 2 || Date.parse(el.asked[1].start_time) < c.stamp("18:00")) fail(`asked ${show(el.asked.map((q) => q.start_time))}`);
+  await el.give({ connected: false }); el.hist["binary_sensor.front"].push({ s: "on", lu: c.stamp("18:31") / 1000 }, { s: "off", lu: c.stamp("18:32") / 1000 }); c.to("18:33"); await el.give(); await el.give({ connected: true }); await wait(10); tells(el, "last 18:31 front: Opened 3 times");
+  // a second card on the page asks for nothing
+  const b = document.createElement("halcyon-today-card"); b.setConfig({ type: "custom:halcyon-today-card" }); b.hass = ha.hass; document.body.append(b); await wait(10); tells(b, "last 18:31 front: Opened 3 times"); if (el.asked.length !== 3) fail("asked twice for the same");
+});
+todayIs("appliances that finish, and not those that pause", "18:00", async (c) => {
+  const st = { device_class: "enum", options: ["ready", "run", "pause", "finished", "aborting"] }, end = [[["08:00", "x"]], { device_class: "timestamp" }], devices = { w: { id: "w", name: "Washer" }, d: { id: "d", name: "Dryer" }, p: { id: "p", name: "Pump" } };
+  const el = await todayCard(c, {}, { "sensor.w": [[["-20:00", "ready"], ["10:00", "run"], ["10:30", "pause"], ["10:35", "run"], ["11:30", "finished"], ["11:40", "ready"], ["12:00", "run"], ["13:00", "aborting"], ["13:01", "ready"]], st, { device_id: "w" }], "sensor.w_end": [end[0], end[1], { device_id: "w" }],
+    "binary_sensor.d": [[["-20:00", "off"], ["14:00", "on"], ["15:20", "off"], ["16:00", "on"], ["16:01", "off"]], { device_class: "running" }, { device_id: "d" }], "sensor.d_end": [end[0], end[1], { device_id: "d" }], "binary_sensor.p": [[["-20:00", "off"], ["14:00", "on"], ["15:00", "off"]], { device_class: "running" }, { device_id: "p" }] }, { hass: { ...D24, devices } });
+  tells(el, "15:20 Dryer: Ran for 1 h 20 min", "11:30 Washer: Finished");
+});
+todayIs("the alarm: armed, triggered, and not armed again by itself", "18:00", async (c) => {
+  const id = "alarm_control_panel.home", el = await todayCard(c, {}, { [id]: [[["-20:00", "armed_night"], ["07:00", "disarmed"], ["08:00", "armed_away"], ["09:00", "pending"], ["09:01", "triggered"], ["09:05", "armed_away"], ["10:00", "disarmed"], ["11:00", "armed_custom_bypass"]]] }, { hass: D24 });
+  tells(el, "11:00 home: Armed", "last 10:00 home: Disarmed, 2 times", "09:01 home: Triggered", "08:00 home: Armed away"); c.to("18:01"); await el.change(id, "triggered"); if (find(el, ".it").className !== "it alert") fail("a triggered alarm doesn't stand out");
+});
+todayIs("devices that go offline and come back, by the Health card's rules", "18:00", async (c) => {
+  const dev = (...names) => Object.fromEntries(names.map((n) => [n, { id: n, name: n, via_device_id: /^h/.test(n) && n !== "hub" ? "hub" : null }])), sw = (n, rows, more = {}) => ({ [`switch.${n}`]: [rows, {}, { device_id: n, ...more }] }), W = ["-20:00", "on"], G = "unavailable";
+  const log = { ...sw("plug", [W, ["10:00", G], ["10:40", "on"]]), ...sw("short", [W, ["10:00", G], ["10:10", "on"]]), ...sw("still", [W, ["17:00", G]]), ...sw("fresh", [W, ["17:50", G]]), ...sw("part", [W, ["10:00", G], ["11:00", "on"]]), "sensor.part_b": [[["-20:00", "5"]], {}, { device_id: "part" }], ...sw("fine", [W]),
+    "binary_sensor.leak": [[["-20:00", "off"], ["17:53", G]], { device_class: "moisture" }, { device_id: "leak" }], "light.lamp": [[W, ["10:00", G], ["12:00", "on"]], {}, { device_id: "lamp" }], ...sw("h1", [W, ["13:00", G], ["14:00", "on"]]), ...sw("h2", [W, ["13:01", G], ["14:01", "on"]]), ...sw("old", [["-10:00", G], ["09:00", "on"]]) };
+  const el = await todayCard(c, { max: 20 }, log, { hass: { ...D24, devices: dev("plug", "short", "still", "fresh", "part", "fine", "leak", "lamp", "h1", "h2", "old", "hub") } }); await wait(15);
+  tells(el, "17:53 leak: Went offline", "17:00 still: Went offline", "14:01 hub: All 2 devices are back", "10:40 plug: Offline for 40 min, then back", "09:00 old: Back online");
+  if (el.asked.length > 2) fail(`asked ${el.asked.length} times`); if (el.asked[0].entity_ids.includes("sensor.part_b")) fail("asked for a reading when a switch tells the same"); if (!el.shadowRoot.querySelector("div.it")) fail("a hub has no pop-up, so it is no button");
+});
+todayIs("the rest behind a button, and the list with a way to Activity", "18:00", async (c) => {
+  const log = {}; for (let i = 1; i < 9; i++) log[`binary_sensor.d${i}`] = [[["-20:00", "off"], [`0${i}:00`, "on"], [`0${i}:01`, "off"]], DOOR];
+  const el = await todayCard(c, {}, log, { hass: { ...D24, panels: { logbook: {} } } }), n = told(el); if (n.length !== 6 || n[5] !== "And 3 more: ".trim()) fail(show(n));
+  tap(el, "[data-act=list]"); await wait(30); const list = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-today-list") || fail("no list"); if (told(list).length !== 8) fail(`the list has ${told(list).length}`); if (el.asked.length !== 1) fail("the list asked again");
+  let went = ""; const nav = history.pushState; history.pushState = (a, b, p) => { went = p; }; try { tap(list, "[data-act=log]"); if (went !== "/logbook") fail(`went to ${went}`); went = ""; tap(el, ".log"); if (went !== "/logbook") fail("the card's button goes nowhere"); } finally { history.pushState = nav; }
+  if (ha.hass.calls.length) fail("a tap switched something"); await el.give({ panels: {} }); el._redraw(); if (el.shadowRoot.querySelector(".log")) fail("a way to a page this person doesn't have");
+  document.documentElement.style.setProperty("--halcyon-simple", "none"); await el.give({ panels: { logbook: {} } }); el._redraw(); const seen = getComputedStyle(find(el, ".log")).display; document.documentElement.style.removeProperty("--halcyon-simple"); if (seen !== "none") fail("Activity in simple mode");
+});
+todayIs("for someone who isn't an administrator, and only what Home Assistant lets them read", "18:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR], "lock.x": [[["-20:00", "locked"], ["13:00", "unlocked"], ["13:01", "locked"]]] }, { hass: { ...D24, user: { is_admin: false } }, excluded: ["lock.x"] }); tells(el, "12:00 front: Opened");
+});
+todayIs("cheap in a home with thousands of entities", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, devices = {}; for (let i = 0; i < 5000; i++) log[`sensor.s${i}`] = [[["08:00", "1"]], { state_class: "measurement" }, i < 3000 ? { device_id: `d${i % 300}` } : {}]; for (let i = 0; i < 300; i++) devices[`d${i}`] = { id: `d${i}`, name: `d${i}` };
+  const el = await todayCard(c, {}, log, { hass: { ...D24, devices } }); if (el.asked[0].entity_ids.length > 310) fail(`asks for ${el.asked[0].entity_ids.length} entities`); const box = find(el, ".now"), ix = el._ix;
+  let worked = 0; const rows = el._rows; el._rows = function (...a) { worked++; return rows.apply(this, a); }; const t = performance.now(); for (let i = 0; i < 200; i++) { el.put(`sensor.s${i}`, String(i + 2), Date.now()); el.hass = { ...ha.hass }; } const each = (performance.now() - t) / 200;
+  if (worked || find(el, ".now") !== box || el._ix !== ix) fail(`worked it out ${worked} times for readings`); if (each > 16) fail(`${each.toFixed(1)} ms for each change`); tells(el, "12:00 front: Opened");
+});
+todayIs("quiet for screen readers, with a name for each button", "18:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, { hass: { ...D24, panels: { logbook: {} } } }), r = el.shadowRoot; if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change");
+  if (find(el, ".now").getAttribute("aria-label") !== "Today at home") fail("no name"); for (const b of r.querySelectorAll("button")) if (!(b.getAttribute("aria-label") || b.textContent).trim()) fail("a button without a name"); if (!r.querySelector("time[datetime]")) fail("a time without a date");
+});
+for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard ${strategy}: Today at home only when you ask for it`, async () => {
+  const make = async (c) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(c, home())).views[0].sections, has = (s) => show(s).includes("halcyon-today-card"); if (has(await make({}))) fail("it is there by itself");
+  const s = await make({ today: true, right_now: true, hide: ["light.desk"] }); if (!same(s[0].cards.map((x) => x.type), ["custom:halcyon-right-now-card", "custom:halcyon-today-card"]) || !same(s[0].cards[1].hide, ["light.desk"])) fail(show(s[0])); if (!has(await make({ sections: [["today"]] }))) fail("the block does nothing");
 });
 
 // ---------- Health card: what counts as offline or low, in what order, and what someone already knows about

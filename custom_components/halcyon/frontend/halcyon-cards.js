@@ -267,6 +267,46 @@
     "health.known_said": "{name} no longer counts",
     "health.unknown_said": "{name} counts again",
     "health.failed": "Couldn't save that. Check the connection and try again.",
+    "today.title": "Today at home",
+    "today.hours_title.one": "The last hour",
+    "today.hours_title.other": "The last {n} hours",
+    "today.quiet": "Nothing to tell yet today",
+    "today.quiet_hours.one": "Nothing to tell from the last hour",
+    "today.quiet_hours.other": "Nothing to tell from the last {n} hours",
+    "today.no_history": "Home Assistant keeps no history here, so this list starts when the page opens.",
+    "today.activity": "Activity",
+    "today.last": "last {time}",
+    "today.came.one": "Came home",
+    "today.came.other": "Came home {n} times",
+    "today.left.one": "Left",
+    "today.left.other": "Left {n} times",
+    "today.opened.one": "Opened",
+    "today.opened.other": "Opened {n} times",
+    "today.unlocked.one": "Unlocked",
+    "today.unlocked.other": "Unlocked {n} times",
+    "today.finished.one": "Finished",
+    "today.finished.other": "Finished {n} times",
+    "today.ran.one": "Stopped running",
+    "today.ran.other": "Ran {n} times",
+    "today.ran_for": "Ran for {time}",
+    "today.cleaned.one": "Back from cleaning",
+    "today.cleaned.other": "Back from cleaning {n} times",
+    "today.mowed.one": "Back from mowing",
+    "today.mowed.other": "Back from mowing {n} times",
+    "today.armed": "Armed",
+    "today.times": "{what}, {n} times",
+    "today.still_open": "{what}, still open",
+    "today.still_unlocked": "{what}, still unlocked",
+    "today.still": "{what}, still going on",
+    "today.longest": "{what}, longest {time}",
+    "today.lasted": "{what}, for {time}",
+    "today.gone": "Went offline",
+    "today.gone_for": "Offline for {time}, then back",
+    "today.back": "Back online",
+    "today.offline_times": "Offline {n} times",
+    "today.offline_times_back": "Offline {n} times, then back",
+    "today.hub_gone": "All {n} devices went offline",
+    "today.hub_back": "All {n} devices are back",
     "glance.label": "Glance screen. Touch to go back",
     "glance.more": "{n} more",
     // What's playing, on the Welcome card
@@ -671,6 +711,7 @@
     "arrange.block.camera": "Camera",
     "arrange.block.right_now": "Right now",
     "arrange.block.health": "Health check",
+    "arrange.block.today": "Today at home",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -8245,6 +8286,258 @@
   `;
   if (!customElements.get("halcyon-health-list")) customElements.define("halcyon-health-list", HealthList);
 
+  // ---------- Today at home: a short list of what happened, from Home Assistant's own history and then from what changes live.
+  // Kinds come from an entity's domain and device class, never from its name. It only tells what a state change itself says: not
+  // who did it, and nothing about a change that nobody saw (a device that was offline meanwhile, or Home Assistant that was off)
+  const TODAY_KINDS = [["people", "People who come home and leave"], ["doors", "Doors, garage doors and gates that open"], ["windows", "Windows that open"], ["locks", "Locks that are unlocked"], ["alarm", "The alarm: armed, disarmed, triggered"],
+    ["safety", "Leaks, smoke and gas"], ["appliances", "Appliances that finish"], ["vacuum", "Vacuums and mowers that come back"], ["offline", "Devices that go offline and come back"]];
+  const LONG = 600000; // open for this long is worth a mention
+  const OFF_WAIT = 15; // minutes a device is offline before it counts, as on the Health card
+  // What the cards on this page know: per entity its changes as [time, state], asked for once, then added to from the states as
+  // they change. A key that starts with ~ is a device's: it holds only whether that is there ("+") or not ("-")
+  let DAY = null;
+  const HOLE = 90000; // nobody looked for this long (another page was open, or the connection was gone): what happened meanwhile is asked for
+  const dayFor = (h) => { const conn = h.connection || h.callWS; if (DAY?.conn !== conn) DAY = { conn, rows: new Map(), again: new Map(), boots: [], from: new Map(), seen: new Map(), cards: new Set(), n: 0, at: 0, busy: 0, late: 0, none: false, hole: new Set(), miss: new Set() }; return DAY; };
+  const dayRow = (key, s) => (key[0] === "~" ? (s === "unavailable" ? "-" : "+") : s || "unavailable");
+  const dayAdd = (D, key, more) => {
+    const all = [...(D.rows.get(key) || []), ...more].sort((a, b) => a[0] - b[0]), out = [];
+    for (const r of all) if (out[out.length - 1]?.[1] !== r[1]) out.push(r);
+    D.rows.set(key, out); D.n++;
+  };
+  // what changed since the last look. While Home Assistant starts, everything that comes back counts as not there yet
+  const dayFeed = (h) => {
+    const D = DAY; if (!D || D.conn !== (h.connection || h.callWS)) return;
+    if (h.connected === false) { D.lost = true; return; }
+    const t = Date.now(), up = !h.config?.state || h.config.state === "RUNNING";
+    if (D.at && (t - D.at > HOLE || D.lost)) { D.since = D.hole.size ? Math.min(D.since, D.at - 10000) : D.at - 10000; D.hole = new Set(D.from.keys()); }
+    D.at = t; D.lost = false; if (D.states === h.states && D.up === up) return;
+    if (up && D.up === false) D.boots.push(t);
+    D.states = h.states; D.up = up;
+    for (const key of D.from.keys()) {
+      const id = key[0] === "~" ? key.slice(1) : key, s = up ? h.states[id] : undefined; if (D.seen.has(key) && D.seen.get(key) === s) continue;
+      const v = key[0] === "~" && !up ? null : dayRow(key, s?.state); D.seen.set(key, s); if (v == null) continue;
+      const list = D.rows.get(key), last = list?.[list.length - 1]; if (last?.[1] === v) continue;
+      dayAdd(D, key, [[Math.max(s ? Date.parse(s.last_changed) || t : t, last ? last[0] + 1 : 0), v]]);
+    }
+  };
+  const dayAsk = (h, keys, from) => {
+    const D = dayFor(h), wait = D.none || D.late > Date.now(); if (wait) for (const k of keys) if (!D.from.has(k)) { D.from.set(k, from); if (!D.none) D.miss.add(k); D.states = null; }
+    const want = wait ? [] : keys.filter((k) => D.hole.has(k) || D.miss.has(k) || !(D.from.get(k) <= from)); if (!want.length) return dayFeed(h);
+    // after a hole only from there on; otherwise from the start
+    const since = Math.min(...want.map((k) => (D.hole.has(k) && !D.miss.has(k) && D.from.get(k) <= from ? D.since : from)));
+    for (const k of want) { D.hole.delete(k); D.miss.delete(k); D.from.set(k, Math.min(from, D.from.get(k) ?? from)); }
+    D.states = null; dayFeed(h); D.busy++;
+    const by = new Map(); for (const k of want) { const id = k.replace("~", ""); by.set(id, [...(by.get(id) || []), k]); }
+    const done = () => { D.busy--; D.n++; for (const c of [...D.cards]) if (c.isConnected) c._paint(); else D.cards.delete(c); };
+    // only states, no attributes. Not "minimal_response": that leaves out the states Home Assistant writes again when it restarts
+    h.callWS({ type: "history/history_during_period", start_time: new Date(since).toISOString(), entity_ids: [...by.keys()], no_attributes: true }).then((r) => {
+      for (const [id, list] of Object.entries(r || {})) for (const k of by.get(id) || []) {
+        D.again.set(k, [...(D.again.get(k) || []), ...list.filter((x, i) => i && x.s === list[i - 1].s).map((x) => (x.lc ?? x.lu) * 1000)]);
+        dayAdd(D, k, list.map((x) => [(x.lc ?? x.lu) * 1000, dayRow(k, x.s)]).filter(([t]) => t > 0));
+      }
+      done();
+    }, (e) => { // no history at all in this Home Assistant, or no answer this time: then again in a minute
+      if (e?.code === "unknown_command") D.none = true; else { D.late = Date.now() + 60000; for (const k of want) D.miss.add(k); }
+      done(); });
+  };
+  // When Home Assistant restarted: the last time as the Health card sees it, what this page saw, and every time that many
+  // devices were written again with the state they had, or came back together
+  const bootsOf = (D, keys, up) => {
+    const out = [...D.boots, ...(up ? [up - 180000] : [])], back = [], known = keys.filter((k) => D.rows.get(k)?.length).length;
+    for (const k of keys) { for (const t of D.again.get(k) || []) back.push([t, k, 1]); const l = D.rows.get(k) || []; for (let i = 1; i < l.length; i++) if (["unavailable", "unknown", "-"].includes(l[i - 1][1])) back.push([l[i][0], k, 0]); }
+    back.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < back.length; i++) { const t = back[i][0], near = new Set(), again = new Set(); let j = i; for (; j < back.length && back[j][0] < t + 60000; j++) { near.add(back[j][1]); if (back[j][2]) again.add(back[j][1]); }
+      if (again.size >= Math.min(known, Math.max(3, known * .3)) || near.size >= Math.max(5, known * .3)) { out.push(t - 1000); i = j - 1; } }
+    return out;
+  };
+  // An entity's changes as stretches: { c: what it was, was: before that, t: since when (NaN: nobody saw it begin), end, lost: nobody saw
+  // it end }. as: a state in the words of its kind, or null for one in between, such as "arming". After a restart nothing counts
+  // for the first minute (settle), nor what an entity says first in the first three
+  const stretches = (rows, as, boots, settle = 60000, again = []) => {
+    const out = []; let gone = true, prev = -Infinity;
+    for (const [t, s] of rows || []) {
+      if (s === "unavailable" || s === "unknown") { gone = true; continue; }
+      const c = as(s), last = out[out.length - 1]; if (c == null) continue;
+      const blind = gone || boots.some((a) => t >= a && (t <= a + settle || (t <= a + 180000 && prev < a && !again.some((x) => x >= a && x < t)))); prev = t; gone = false;
+      if (last?.c === c) continue;
+      if (last) { if (blind) last.lost = true; else last.end = t; }
+      out.push({ c, was: last && !blind ? last.c : null, from: last && !blind ? last.t : NaN, t: last && !blind ? t : NaN });
+    }
+    if (gone && out.length) out[out.length - 1].lost = true; // it is offline now
+    return out;
+  };
+  const APPLIANCE = (s) => (NOW_RUN.includes(s) ? "run" : /paus|hold|interrupt|delay|wait|action/.test(s) ? null : /abort|cancel|fail|error/.test(s) ? "stop" : "done");
+  class TodayCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-today-card" }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "people", default: true, selector: { boolean: {} } },
+        { name: "show", selector: { select: { multiple: true, mode: "list", options: TODAY_KINDS.map(([value, label]) => ({ value, label })) } } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { type: "grid", name: "", schema: [{ name: "hours", selector: { number: { min: 1, max: 72, mode: "box", unit_of_measurement: "h" } } }, { name: "max", selector: { number: { min: 1, max: 20, mode: "box" } } }] },
+      ], computeLabel: (s) => ({ title: "Title", people: "Show who comes home and leaves", show: "What to show", areas: "Rooms", hide: "Leave out", hours: "How far back", max: "Most rows at once" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: Today at home.", people: "Turn off for a screen that guests can see.", show: "Nothing ticked: all of it but windows.", areas: "Empty: the whole home. With rooms chosen, people are left out: they belong to no room.",
+        hide: "Or give a device, an entity or a whole area the label halcyon-hide.", hours: "Empty: since midnight.", max: "The rest is behind \"And 3 more\". Empty: 5." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 2 }; }
+    getCardSize() { return 5; }
+    connectedCallback() { timed(this); if (this._h) { dayFeed(this._realH); this._paint(); } }
+    // also while the card is off the screen and doesn't draw, so nothing is missed
+    set hass(h) { if (DAY) dayFeed(h); super.hass = h; }
+    get hass() { return this._h; }
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.wait, n.none]); }
+    _start() { const n = num(this._c.hours); if (n > 0) return Date.now() - Math.min(72, n) * 3600000;
+      return this._h.locale?.time_zone === "server" ? Math.round((Date.now() / 1000 - clockNow(this._h).secs) / 60) * 60000 : new Date().setHours(0, 0, 0, 0); }
+    // The devices it follows, by kind. Made again only when Home Assistant's registry or the number of entities changes
+    _index() {
+      const h = this._h, c = this._c, H = healthIndex(h), was = this._ix; if (was && was.c === c && was.H === H) return was;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), hide = new Set(ids(c.hide)), F = finder(h, hide), want = new Set([].concat(c.show || [])), rooms = roomSet(h, c.areas), dc = (id) => S[id].attributes.device_class;
+      const on = (k) => (want.size ? want.has(k) : k !== "windows");
+      // (a group says the same as the devices in it)
+      const of = (d) => (by.get(d) || []).filter((id) => F.visible(id) && reg[id]?.platform !== "group" && (d === "person" || (!Array.isArray(S[id].attributes.entity_id) && (!rooms || rooms.has(F.areaOf(id))))));
+      const bin = of("binary_sensor"), list = [], add = (kind, l, more) => { for (const id of l) list.push({ kind, id, ...more }); };
+      if (on("people") && c.people !== false && (!rooms || c.people === true)) add("people", of("person"));
+      const doors = doorsOf(h, of("cover"), bin), window = (id) => dc(id) === "window"; if (on("doors")) add("doors", doors.filter((id) => !window(id))); if (on("windows")) add("doors", doors.filter(window));
+      if (on("locks")) add("locks", of("lock")); if (on("alarm")) add("alarm", of("alarm_control_panel")); if (on("safety")) add("safety", bin.filter((id) => NOW_SAFE[dc(id)]));
+      if (on("vacuum")) add("vacuum", [...of("vacuum"), ...of("lawn_mower")]);
+      // an appliance, as on the Right now card: it says that it runs, and has a time. Its status says more than a sensor that is on or off
+      if (on("appliances")) {
+        const D = new Map(), put = (id, k) => { const d = reg[id]?.device_id; if (!d) return; let x = D.get(d); if (!x) D.set(d, (x = {})); x[k] ||= id; };
+        for (const id of bin) if (dc(id) === "running") put(id, "bin");
+        for (const id of of("sensor")) { const a = S[id].attributes; if (a.device_class === "timestamp") put(id, "time"); else if (a.device_class === "enum" && (a.options || []).some((o) => NOW_RUN.includes(o))) put(id, "status"); }
+        for (const [d, x] of D) if (x.time && (x.status || x.bin)) list.push({ kind: "appliances", id: x.status || x.bin, plain: !x.status, dev: h.devices?.[d] });
+      }
+      // Of each device one entity is enough to see it go, the one that changes least: a button, a switch or a battery, not a reading
+      const devices = !on("offline") ? [] : H.list.filter((x) => !x.quiet).map((x) => ({ x, main: x.main.filter((id) => !hide.has(id)), here: !rooms || rooms.has(x.area) })).filter((d) => d.main.length);
+      const loud = (id) => { const k = id.slice(0, id.indexOf(".")), cls = dc(id); return k === "button" || k === "event" ? 0 : k === "binary_sensor" ? (["motion", "occupancy", "moving", "vibration", "sound"].includes(cls) ? 3 : 1) : k !== "sensor" ? 1 : cls === "battery" ? 2 : cls === "enum" || cls === "timestamp" ? 3 : 4; };
+      for (const d of devices) d.rep = "~" + [...d.main, ...d.x.cells].sort((a, b) => loud(a) - loud(b))[0];
+      return (this._ix = { c, H, list, devices, keys: [...new Set([...list.map((x) => x.id), ...devices.map((d) => d.rep)])] });
+    }
+    _items() {
+      const ix = this._index(), words = speak(this), min = Math.floor(Date.now() / 60000), start = this._start(), D = dayFor(this._realH); D.cards.add(this);
+      dayAsk(this._realH, ix.keys, start); askKnown(this); const was = this._now;
+      if (was && was.D === D && was.ix === ix && was.n === D.n && was.min === min && was.words === words && was.known === KNOWN.n) return was;
+      const rows = this._rows(ix, D, start);
+      return (this._now = { D, ix, n: D.n, min, words, known: KNOWN.n, rows, wait: D.busy > 0 && !rows.length, none: D.none });
+    }
+    _rows(ix, D, start) {
+      const h = this._h, boots = bootsOf(D, ix.keys, ix.H.up), groups = new Map(), now = Date.now();
+      // e: { t, ms: how long, open: still so }
+      const put = (id, verb, icon, e, more) => { if (!(e.t >= start && e.t <= now + 60000)) return; const key = `${id}|${verb}`; let g = groups.get(key); if (!g) groups.set(key, (g = { id, verb, icon, e: [], ...more })); g.e.push(e); };
+      const how = (x) => ({ t: x.t, ms: x.end ? x.end - x.t : 0, open: !x.end && !x.lost });
+      for (const { kind, id, plain: bare, dev } of ix.list) {
+        const cls = h.states[id]?.attributes.device_class, runs = (as) => stretches(D.rows.get(id), as, boots, kind === "people" ? 180000 : 60000, D.again.get(id)).filter((x) => x.was != null);
+        if (kind === "people") for (const x of runs((s) => (s === "home" ? s : "away"))) put(id, x.c === "home" ? "came" : "left", x.c === "home" ? "mdi:home-import-outline" : "mdi:home-export-outline", { t: x.t });
+        else if (kind === "doors") { const icon = { window: "mdi:window-open-variant", garage: "mdi:garage-open", garage_door: "mdi:garage-open", gate: "mdi:gate-open" }[cls] || "mdi:door-open";
+          for (const x of runs((s) => ({ on: "open", open: "open", opening: "open", off: "shut", closed: "shut" })[s])) if (x.c === "open") put(id, "opened", icon, how(x)); }
+        else if (kind === "locks") for (const x of runs((s) => ({ locked: "locked", unlocked: "free", open: "free" })[s])) { if (x.c === "free") put(id, "unlocked", "mdi:lock-open-variant-outline", how(x)); }
+        else if (kind === "alarm") { for (const x of runs((s) => (s === "disarmed" || s === "triggered" || s.startsWith("armed") ? s : null))) if (x.was !== "triggered" || x.c === "disarmed") // (after an alarm it arms itself again)
+          put(id, x.c, x.c === "triggered" ? "mdi:bell-ring" : x.c === "disarmed" ? "mdi:shield-off-outline" : "mdi:shield-lock-outline", x.c === "triggered" ? how(x) : { t: x.t }); }
+        else if (kind === "safety") { for (const x of runs((s) => (s === "on" ? "on" : "off"))) if (x.c === "on") put(id, "safety", NOW_SAFE[cls]?.[1], how(x), { what: NOW_SAFE[cls]?.[0]() }); }
+        else if (kind === "vacuum") { const mow = id.startsWith("lawn"); for (const x of runs((s) => ({ cleaning: "run", mowing: "run", docked: "dock" })[s])) if (x.c === "dock") put(id, mow ? "mowed" : "cleaned", mow ? "mdi:robot-mower-outline" : "mdi:robot-vacuum", { t: x.t }); }
+        else { const label = dev?.name_by_user || dev?.name; // a sensor that is only on or off can't tell done from paused, so it says how long it ran
+          for (const x of runs(bare ? (s) => (s === "on" ? "run" : "done") : APPLIANCE)) if (x.c === "done" && x.was === "run" && !(x.t - x.from < LONG / 2)) put(id, bare ? "ran" : "finished", "mdi:check-circle-outline", { t: x.t, ms: x.t - x.from || 0 }, { label }); }
+      }
+      const rows = [...groups.values()].map((g) => this._line(g)).concat(this._gone(ix, D, start));
+      return rows.sort((a, b) => b.t - a.t || a.label.localeCompare(b.label));
+    }
+    _for(ms) { return this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v.replace(/ /g, "\u00a0"); }
+    _line({ id, verb, icon, e, what, label }) {
+      e.sort((a, b) => a.t - b.t);
+      const last = e[e.length - 1], n = e.length, open = !!last.open, most = Math.max(...e.map((x) => x.ms || 0)), armed = verb.startsWith("armed");
+      const times = (text) => (n > 1 ? say("today.times", { what: text, n }) : text);
+      let text = armed ? times(has(`alarm.${verb.slice(6)}`) ? say(`alarm.${verb.slice(6)}`) : say("today.armed")) : what ? times(what) : verb === "disarmed" || verb === "triggered" ? times(say(`alarm.${verb}`)) : say(`today.${verb}`, { n });
+      if (verb === "ran" && n === 1 && most) text = say("today.ran_for", { time: this._for(most) });
+      else if (open) text = say(verb === "opened" ? "today.still_open" : verb === "unlocked" ? "today.still_unlocked" : "today.still", { what: text });
+      else if (most >= LONG && verb !== "finished" && verb !== "ran") text = n > 1 ? say("today.longest", { what: text, time: this._for(most) }) : verb === "opened" ? say("now.open_for", { time: this._for(most) }) : verb === "unlocked" ? say("now.unlocked_for", { time: this._for(most) }) : say("today.lasted", { what: text, time: this._for(most) });
+      return { id, icon, t: last.t, n, label: label || this._name(id), text, tone: open && (what || verb === "triggered") ? "alert" : "" };
+    }
+    // Devices that were offline, by the Health card's rules: all they are for is unavailable, for 15 minutes or 5 for a smoke or
+    // leak sensor, and a whole hub is one row. The one entity that is followed only says where to look; the device's others decide
+    _gone(ix, D, start) {
+      const h = this._h, now = Date.now(), out = [], more = new Set(), found = new Map(), least = (x) => (x.safe.length ? SAFE_WAIT : OFF_WAIT) * 60000;
+      const gaps = (key) => stretches(D.rows.get(key), (s) => s, []).filter((x) => x.c === "-").map((x) => [Number.isNaN(x.t) ? -Infinity : x.t, x.end || Infinity]);
+      const long = (x, [a, b]) => b >= start && Math.min(b, now) - Math.max(a, start) >= (x.safe.length ? SAFE_WAIT : OFF_WAIT) * 60000;
+      for (const d of ix.devices) {
+        const seen = gaps(d.rep).filter((g) => long(d.x, g)); if (!seen.length) continue;
+        const others = d.main.map((id) => "~" + id).filter((x) => x !== d.rep); for (const x of others) if (!D.from.has(x)) more.add(x);
+        // from when the last of them went to when the first came back
+        const list = seen.map((g) => others.reduce(([a, b], x) => { const o = gaps(x).find(([c, e]) => c < b && e > a) || [b, a]; return [Math.max(a, o[0]), Math.min(b, o[1])]; }, g))
+          .filter((g) => long(d.x, g) && !(g[1] === Infinity && KNOWN.map.has(`offline:${d.x.key}`))); // (someone knows about it: only that it is back)
+        if (list.length) found.set(d.x, list);
+      }
+      if (more.size) dayAsk(this._realH, [...more], start);
+      const row = (id, key, label, list, n) => {
+        const seen = list.filter(([a, b]) => a >= start || (b < Infinity && b >= start)); if (!seen.length) return;
+        const [a, b] = seen[seen.length - 1], back = b < Infinity, ms = b - a, many = seen.length > 1;
+        const text = n ? (back ? say("today.hub_back", { n }) : say("today.hub_gone", { n })) : many ? say(back ? "today.offline_times_back" : "today.offline_times", { n: seen.length }) : !back ? say("today.gone") : ms < Infinity ? say("today.gone_for", { time: this._for(ms) }) : say("today.back");
+        out.push({ id, key, icon: back ? "mdi:lan-check" : "mdi:lan-disconnect", t: back ? b : a, n: seen.length, label, text, tone: back ? "" : "warn" });
+      };
+      const mine = new Map(ix.devices.map((d) => [d.x, d])), done = new Set();
+      const group = (key, all, hub) => {
+        const list = all.filter((x) => mine.has(x)); if (list.length < 2 || !list.every((x) => found.has(x) && !done.has(x))) return;
+        const last = list.map((x) => { const l = found.get(x); return l[l.length - 1]; }), a = Math.max(...last.map((g) => g[0])), b = Math.max(...last.map((g) => g[1])); if (a >= Math.min(...last.map((g) => g[1])) || (b === Infinity && last.some((g) => g[1] < b))) return;
+        for (const x of list) done.add(x); if (hub) done.add(ix.H.by.get(key));
+        if (KNOWN.map.has(`hub:${key}`) && b === Infinity) return;
+        if (list.some((x) => mine.get(x).here)) row("", `hub:${key}`, healthName(this, { kind: "hub", of: list, hub }), [[a, b]], list.length);
+      };
+      if (found.size > 1) { for (const [key, l] of ix.H.entries) group(key, l); for (const [key, l] of ix.H.hubs) group(key, l, h.devices[key]); }
+      for (const [x, list] of found) if (!done.has(x) && mine.get(x).here) row(x.id, x.key, healthName(this, { x }), list);
+      return out;
+    }
+    _when(r) {
+      const o = { ...hm(this._h), ...(this._h.locale?.time_zone === "server" && this._h.config?.time_zone ? { timeZone: this._h.config.time_zone } : {}) }, lang = this._h.locale?.language || undefined, d = new Date(r.t);
+      const day = (x) => x.toLocaleDateString("en-CA", { timeZone: o.timeZone }), time = d.toLocaleTimeString(lang, o), t = day(d) === day(new Date()) ? time : `${d.toLocaleDateString(lang, { weekday: "short", timeZone: o.timeZone })} ${time}`;
+      return `<time datetime="${d.toISOString()}">${esc(r.n > 1 ? say("today.last", { time: t }) : t)}</time>`;
+    }
+    // a button that opens the device's pop-up. No tap here switches anything
+    _row(r) {
+      const b = `<span class="bubble"><ha-icon icon="${r.icon}"></ha-icon></span><span class="tx"><b>${esc(r.label)}</b><small>${esc(r.text)}</small></span>${this._when(r)}`;
+      return `<li>${r.id ? `<button class="it ${r.tone}" data-act="more" data-e="${esc(r.id)}" title="${esc(r.label)}">${b}</button>` : `<div class="it ${r.tone}">${b}</div>`}</li>`;
+    }
+    _heading() { const n = num(this._c.hours), t = this._c.title; return typeof t === "string" && t ? t : n > 0 ? say("today.hours_title", { n }) : say("today.title"); }
+    _log() { return this._h.panels?.logbook ? `<button class="log" data-act="log" aria-label="${say("today.activity")}" title="${say("today.activity")}"><ha-icon icon="mdi:format-list-bulleted-type"></ha-icon></button>` : ""; }
+    _none() { const n = num(this._c.hours); return `<div class="calm"><ha-icon icon="mdi:home-clock-outline"></ha-icon><span>${n > 0 ? say("today.quiet_hours", { n }) : say("today.quiet")}</span></div>`; }
+    _html() {
+      const { rows, wait, none } = this._items(), most = Math.max(1, Math.round(num(this._c.max, 5))), max = rows.length === most + 1 ? most + 1 : most, more = rows.length - max, t = this._heading();
+      return `<div class="now" role="group" aria-label="${esc(t)}">${this._c.title === false ? "" : `<div class="hd"><h2 class="disp">${esc(t)}</h2>${this._log()}</div>`}
+        ${rows.length ? `<ul>${rows.slice(0, max).map((r) => this._row(r)).join("")}${more > 0 ? `<li><button class="it" data-act="list" aria-haspopup="dialog"><span class="bubble"><ha-icon icon="mdi:dots-horizontal"></ha-icon></span><span class="tx"><b>${say("now.and_more", { n: more })}</b></span></button></li>` : ""}</ul>` : wait ? `<div class="calm"><span>${say("loading")}…</span></div>` : this._none()}
+        ${none ? `<p class="note">${say("today.no_history")}</p>` : ""}</div>`;
+    }
+    _act(act) {
+      // to the page first, then close: the other way round, closing would step back in the browser's history and away from it
+      if (act === "log") { this._nav("/logbook"); this.getRootNode().querySelector?.("dialog")?.close(); return; }
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas(from, this._heading(), "halcyon-today-list");
+      p.shadowRoot?.querySelector("dialog")?.addEventListener("close", () => setTimeout(() => { if (document.activeElement === document.body) this.shadowRoot.querySelector("[data-act=list]")?.focus({ preventScroll: true }); }));
+    }
+  }
+  TodayCard.css = `${RightNowCard.css}
+    .now { justify-content:flex-start; } ul { grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .hd { display:flex; align-items:center; gap:8px; min-height:44px; } .hd h2 { flex:1; min-width:0; margin:0 6px; overflow-wrap:anywhere; color:var(--halcyon-text, var(--primary-text-color)); }
+    .log { display:var(--halcyon-simple, flex); flex:none; width:44px; height:44px; align-items:center; justify-content:center; border-radius:50%; --mdc-icon-size:20px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .it { width:100%; text-align:start; } .it .tx { flex:1; } .it .tx small { white-space:normal; }
+    time { flex:none; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .note { margin:0 6px 4px; font-size:12.5px; line-height:1.4; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    @media (hover:hover) { .log:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); } div.it:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); } }
+  `;
+  // Everything the card had no room for, in its pop-up
+  class TodayList extends TodayCard {
+    static options = ["in-pop"];
+    _html() { const { rows, none } = this._items(); return `<div class="now">${rows.length ? `<ul>${rows.map((r) => this._row(r)).join("")}</ul>` : this._none()}${none ? `<p class="note">${say("today.no_history")}</p>` : ""}
+      ${this._h.panels?.logbook ? `<div class="do"><button data-act="log"><ha-icon icon="mdi:format-list-bulleted-type"></ha-icon>${say("today.activity")}</button></div>` : ""}</div>`; }
+  }
+  TodayList.css = `${TodayCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; } ul { grid-template-columns:minmax(0, 1fr); }
+    .do { display:var(--halcyon-simple, flex); } .do button { min-height:44px; padding:0 14px; display:flex; align-items:center; gap:7px; font-size:13.5px; --mdc-icon-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color));
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+  `;
+  if (!customElements.get("halcyon-today-list")) customElements.define("halcyon-today-list", TodayList);
+
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
   // Options (all optional):
@@ -8310,7 +8603,7 @@
     return out;
   };
   // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
-  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4, health: 1.4 };
+  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4, health: 1.4, today: 3 };
   const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
     return c.type === "heading" ? 1 : k === "room" ? 1.5 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) : ROWS[k] || 3; };
   const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
@@ -8436,6 +8729,8 @@
       const B = {
         right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         health: () => [C("health", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
+        // (with rooms chosen the card leaves people out, unless it is told to show them)
+        today: () => [C("today", { ...(config.areas ? { areas: config.areas, people: true } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
         rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length), // blocks of their own, not cards
@@ -8474,8 +8769,8 @@
       ];
       const arranged = !!config.sections;
       if (config.layout === "home" && !config.sections) config = { ...config, sections: HOME };
-      // right_now: true and health: true put those cards above the layout, over its whole width (your own sections name the blocks themselves)
-      const top = ["right_now", "health"].filter((k) => config[k]);
+      // right_now, health and today: true put those cards above the layout, over its whole width (your own sections name the blocks themselves)
+      const top = ["right_now", "health", "today"].filter((k) => config[k]);
       if (top.length && !arranged) config = { ...config, sections: [{ blocks: top, span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
       const sections = [], blocks = [], used = new Map();
@@ -8501,7 +8796,7 @@
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
   const BLOCK_ICON = { welcome: "mdi:hand-wave-outline", modes: "mdi:gesture-tap-button", weather: "mdi:weather-partly-cloudy", climate: "mdi:thermostat", media: "mdi:play-circle-outline", people: "mdi:account-multiple-outline",
-    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline", health: "mdi:heart-pulse" };
+    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline", health: "mdi:heart-pulse", today: "mdi:home-clock-outline" };
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
@@ -10823,6 +11118,7 @@
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
     ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
+    ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],

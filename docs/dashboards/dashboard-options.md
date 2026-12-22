@@ -47,7 +47,7 @@ strategy:
       entity: sensor.office_co2
 ```
 
-The blocks are `right_now`, `health`, `welcome`, `devices`, `modes`, `rooms`, `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy` and `agenda`. A normal card works as a block too. [`right_now`](../cards/right-now.md) and [`health`](../cards/health.md) are in neither layout by themselves.
+The blocks are `right_now`, `health`, `today`, `welcome`, `devices`, `modes`, `rooms`, `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy` and `agenda`. A normal card works as a block too. [`right_now`](../cards/right-now.md), [`health`](../cards/health.md) and [`today`](../cards/today.md) are in neither layout by themselves.
 
 ## Leave out a device, with or without YAML
 
@@ -92,6 +92,7 @@ Besides lights, switches and the like: garage doors and gates, with the locks, d
 | `areas` | list of area names | Only these rooms, in this order |
 | `right_now` | true/false | Puts the [Right now card](../cards/right-now.md) above the layout. With your own `sections`, use the block `right_now` instead |
 | `health` | true/false | Puts the [Health card](../cards/health.md) above the layout, below `right_now`. With your own `sections`, use the block `health` instead |
+| `today` | true/false | Puts the [Today card](../cards/today.md) above the layout, below `right_now` and `health`. It shows when people come and go; leave them out with `cards: { today: { people: false } }`. With your own `sections`, use the block `today` instead |
 | `hide` | list of entities | Leaves these out. So does the [label](#leave-out-a-device-with-or-without-yaml) `halcyon-hide` |
 | `rooms` | options by room name | `first`: these devices first. `cards`: your own cards after the room's. Anything else goes to its [Room card](../cards/room.md). See [Change one room](#change-one-room) |
 | `cards` | options by block name | Added to the cards it makes, such as `welcome: { clock: true }` |

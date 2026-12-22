@@ -125,12 +125,12 @@ It also takes the [options every card shares](shared-options.md).
 - **A device that is always offline.** Press **I know about this**, or leave it out for good with `hide_devices` or the label `halcyon-hide`.
 - **There is no "I know about this".** Only administrators see it, and not in simple mode. If you just updated Halcyon, restart Home Assistant.
 - **A low battery has no "since".** Home Assistant doesn't keep when a battery got low.
-
 - **No phone alert came.** The log, under **Settings > System > Logs**, has a line when a phone couldn't be reached. Check that the person is still chosen in the options, and that the app on the phone may send notifications. A device that was offline when Home Assistant started waits as long again.
 
 ## Related
 
 - [Right now card](right-now.md)
+- [Today card](today.md): devices that were offline and came back
 - [Security card](security.md)
 - [Integration options](../reference/integration-options.md)
 - [Dashboard options](../dashboards/dashboard-options.md)
