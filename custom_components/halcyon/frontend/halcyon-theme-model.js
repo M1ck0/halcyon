@@ -159,11 +159,13 @@ export const EN = {
     "themes.set.halcyon-gap": "Room between tiles",
     "themes.set.ha-section-grid-column-gap": "Space between cards",
     "themes.set.halcyon-zoom": "Size of everything on a card",
+    "themes.hint.halcyon-zoom": "On Halcyon's cards. A card with a set height may cut off its last row when this is large",
     "themes.set.halcyon-font": "Font",
     "themes.set.halcyon-font-display": "Font of headings",
-    "themes.set.halcyon-num-font": "Font of big numbers",
+    "themes.set.halcyon-number-font": "Font of big numbers",
     "themes.set.halcyon-weight-shift": "Thickness of all letters",
-    "themes.set.halcyon-num-weight": "Thickness of big numbers",
+    "themes.set.halcyon-number-weight": "Thickness of big numbers",
+    "themes.hint.halcyon-number-weight": "Temperatures, energy, readings. Your device's own font may have fewer steps",
     "themes.set.halcyon-label-case": "Small labels in capitals",
     "themes.set.halcyon-style": "Finer touches of",
     "themes.hint.halcyon-style": "Such as dotted bars in Dot, or frosted panels in Glass",
@@ -171,8 +173,8 @@ export const EN = {
     "themes.set.halcyon-less": "Show less on tiles",
     "themes.hint.halcyon-less": "Hides icons and extra lines, as Minimal does",
     "themes.set.halcyon-blur": "Blur behind glass",
-    "themes.hint.halcyon-blur": "In pop-ups, and in all panels in Glass",
-    "themes.set.halcyon-glass-fill": "How solid glass pop-ups are",
+    "themes.set.halcyon-glass-fill": "How solid glass dialogs are",
+    "themes.hint.halcyon-glass-fill": "Home Assistant's own dialogs and menus. Halcyon's pop-ups stay clear",
     "themes.set.halcyon-kind-climate": "Heating and cooling",
     "themes.set.halcyon-kind-fan": "Fans and air",
     "themes.set.halcyon-kind-vacuum": "Vacuums and mowers",
@@ -200,6 +202,8 @@ export const EN = {
     "themes.set.app-header-background-color": "Header",
     "themes.set.app-header-text-color": "Text in the header",
     "themes.set.sidebar-background-color": "Menu on the left",
+    "themes.set.halcyon-menu-text": "Text in the menu",
+    "themes.set.halcyon-menu-icon": "Icons in the menu",
     "themes.set.sidebar-text-color": "Text in the menu",
     "themes.set.sidebar-icon-color": "Icons in the menu",
     "themes.set.sidebar-selected-text-color": "The open page in the menu",
@@ -229,6 +233,15 @@ export const EN = {
     "themes.opt.plain": "Modern (none)",
 
     // The preview
+    "themes.view": "What the preview shows",
+    "themes.view.home": "Home",
+    "themes.view.rooms": "Rooms",
+    "themes.view.numbers": "Numbers",
+    "themes.view.skies": "Skies",
+    "themes.view.popups": "Pop-ups",
+    "themes.view.pages": "Menu",
+    "themes.only_glass": "Only in the Glass style. Pick it above to use this",
+    "themes.not_dot": "The Dot style has one thickness, so this does nothing there",
     "themes.demo.home": "Home",
     "themes.demo.energy": "Energy",
     "themes.demo.settings": "Settings",
@@ -249,6 +262,29 @@ export const EN = {
     "themes.demo.outside": "Outside",
     "themes.demo.temperature": "Temperature",
     "themes.demo.devices": "Devices",
+    "themes.demo.curtain": "Curtains",
+    "themes.demo.back_door": "Back door",
+    "themes.demo.power": "Power now",
+    "themes.demo.humidity": "Humidity",
+    "themes.demo.battery": "Battery",
+    "themes.demo.modes": "House mode",
+    "themes.demo.day_mode": "Day",
+    "themes.demo.evening_mode": "Evening",
+    "themes.demo.night_mode": "Night",
+    "themes.demo.calendar": "Family",
+    "themes.demo.event_first": "Dentist",
+    "themes.demo.event_second": "Dinner with friends",
+    "themes.demo.person_first": "Mia",
+    "themes.demo.map": "A map of the home",
+    "themes.demo.kitchen": "Kitchen",
+    "themes.demo.hall": "Hall",
+    "themes.demo.bath": "Bathroom",
+    "themes.demo.notifications": "Notifications",
+    "themes.demo.text": "Some quiet text about it",
+    "themes.demo.link": "A link",
+    "themes.demo.good": "Everything is up to date",
+    "themes.demo.warning": "A battery is low",
+    "themes.demo.problem": "A device is offline",
 };
 let WORDS = {}, TONGUE = "en";
 export const setWords = (words, lang) => { WORDS = words || {}; TONGUE = Object.keys(WORDS).length ? lang : "en"; };
@@ -288,10 +324,10 @@ const SKY = { morning: ["#ffd2a8", "#f39b86", "#7d74c4"], day: ["#8fd0ff", "#4f9
   cloud: ["#a9b6c8", "#74839a", "#4a566b"], rain: ["#6d7f99", "#47566f", "#2b3447"], snow: ["#e4edf7", "#a9bcd4", "#6f829f"], storm: ["#4c4f6e", "#2d2f47", "#17182a"] };
 export const gradient = (stops) => `linear-gradient(165deg, ${stops[0]} 0%, ${stops[1]} 48%, ${stops[2]} 100%)`;
 export const stopsOf = (text) => { const m = /^linear-gradient\((.*)\)$/i.exec(String(text || "").trim()), c = m && m[1].match(ANY); return c?.length && c.every(parse) ? [c[0], c[Math.floor((c.length - 1) / 2)], c[c.length - 1]] : null; };
-const ELSE = { "halcyon-on": ["halcyon-accent"], "halcyon-on-ink": ["halcyon-ink"], "halcyon-nav-on": ["halcyon-on"], "halcyon-nav-on-ink": ["halcyon-on-ink"], "halcyon-badge-ink": "#111111",
+const ELSE = { "halcyon-on": ["halcyon-accent"], "halcyon-on-ink": ["halcyon-ink"], "halcyon-nav-on": ["halcyon-on"], "halcyon-menu-text": ["halcyon-text-2"], "halcyon-menu-icon": ["halcyon-muted"], "halcyon-nav-on-ink": ["halcyon-on-ink"], "halcyon-badge-ink": "#111111",
   "halcyon-kind-climate": "#1d727a", "halcyon-kind-fan": "#257450", "halcyon-kind-vacuum": "#3a6aa6", "halcyon-kind-media": "#a84a63", "halcyon-kind-lock": "#a5512f", "halcyon-kind-ink": "#ffffff",
   "halcyon-shade": "#0d1016", "halcyon-sky-panel": "rgba(12, 14, 20, 0.46)", "halcyon-sky-line": "rgba(255, 255, 255, 0.2)", "halcyon-weather-sun": "#ffc46b", "halcyon-media-art": gradient(["#8e9dff", "#7576ef", "#5b4fe0"]),
-  "halcyon-pad": "1", "halcyon-gap": "1", "halcyon-zoom": "1", "halcyon-blur": "1", "halcyon-round": "1", "halcyon-weight-shift": "0", "halcyon-num-weight": "650", "halcyon-line-width": "1px", "halcyon-glass-fill": "80%",
+  "halcyon-pad": "1", "halcyon-gap": "1", "halcyon-zoom": "1", "halcyon-blur": "1", "halcyon-round": "1", "halcyon-weight-shift": "0", "halcyon-num-weight": "650", "halcyon-number-weight": ["halcyon-num-weight"], "halcyon-number-font": ["halcyon-num-font"], "halcyon-line-width": "1px", "halcyon-glass-fill": "80%",
   "halcyon-num-font": ["halcyon-font"], "halcyon-font-display": ["halcyon-font"], "ha-section-grid-column-gap": "8px", "ha-card-border-radius": "12px",
   ...Object.fromEntries(Object.entries(SKY).map(([k, s]) => [`halcyon-sky-${k}`, gradient(s)])) };
 // Home Assistant's own colours, for a theme that isn't one of Halcyon's and leaves them out
@@ -313,21 +349,21 @@ export const value = (t, key, mode, depth = 0) => {
 // switch, gradient, depth, shadow
 const C = (key, more) => [key, "colour", { each: true, ...more }], S = (key) => [key, "colour", {}], G = (key) => [key, "gradient", {}];
 export const GROUPS = [
-  { id: "colours", icon: "mdi:palette-outline", open: true, items: [C("halcyon-accent"), C("halcyon-ink"), C("halcyon-accent-text"), C("halcyon-on"), C("halcyon-on-ink"), C("halcyon-nav-on"), C("halcyon-nav-on-ink")] },
+  { id: "colours", icon: "mdi:palette-outline", open: true, items: [C("halcyon-accent"), C("halcyon-ink"), C("halcyon-accent-text", { view: "pages" }), C("halcyon-on"), C("halcyon-on-ink"), C("halcyon-nav-on"), C("halcyon-nav-on-ink")] },
   { id: "surfaces", icon: "mdi:card-outline", items: [C("halcyon-bg"), C("halcyon-surface", { clear: true }), C("halcyon-surface-2", { clear: true }), C("halcyon-line", { clear: true })] },
   { id: "text", icon: "mdi:format-color-text", items: [C("halcyon-text"), C("halcyon-text-2"), C("halcyon-muted")] },
-  { id: "type", icon: "mdi:format-font", items: [["halcyon-font", "font", {}], ["halcyon-font-display", "font", {}], ["halcyon-num-font", "font", {}], ["halcyon-weight-shift", "range", { min: -100, max: 150, step: 10 }],
-    ["halcyon-num-weight", "range", { min: 200, max: 900, step: 50 }], ["halcyon-label-case", "switch", { on: "uppercase", off: "none" }]] },
-  { id: "shape", icon: "mdi:rounded-corner", items: [["halcyon-round", "range", { min: 0, max: 1.6, step: 0.05, pct: true }], ["halcyon-line-width", "range", { min: 0, max: 4, step: 0.5, unit: "px" }], ["halcyon-card-shadow", "depth", { each: true }], ["halcyon-control-shadow", "shadow", {}]] },
+  { id: "type", icon: "mdi:format-font", items: [["halcyon-font", "font", {}], ["halcyon-font-display", "font", {}], ["halcyon-number-font", "font", { view: "numbers" }], ["halcyon-weight-shift", "range", { min: -100, max: 150, step: 10, not: "dot" }],
+    ["halcyon-number-weight", "range", { min: 200, max: 900, step: 50, not: "dot", view: "numbers" }], ["halcyon-label-case", "switch", { on: "uppercase", off: "none", view: "rooms" }]] },
+  { id: "shape", icon: "mdi:rounded-corner", items: [["halcyon-round", "range", { min: 0, max: 1.6, step: 0.05, pct: true }], ["halcyon-line-width", "range", { min: 0, max: 4, step: 0.5, unit: "px" }], ["halcyon-card-shadow", "depth", { each: true }], ["halcyon-control-shadow", "shadow", { view: "popups" }]] },
   { id: "space", icon: "mdi:arrow-expand-horizontal", items: [["halcyon-pad", "range", { min: 0.3, max: 1.8, step: 0.05, pct: true }], ["halcyon-gap", "range", { min: 0.2, max: 2, step: 0.05, pct: true }],
     ["ha-section-grid-column-gap", "range", { min: 0, max: 40, step: 1, unit: "px" }], ["halcyon-zoom", "range", { min: 0.8, max: 1.25, step: 0.05, pct: true }]] },
   { id: "style", icon: "mdi:creation-outline", items: [["halcyon-style", "list", { options: ["", "mono", "mission", "tactile", "dot", "monochrome", "minimal", "condensed", "glass"] }], ["halcyon-gradients", "switch", { on: "on", off: "off" }], ["halcyon-less", "switch", { on: "on", off: null }],
-    ["halcyon-blur", "range", { min: 0, max: 2, step: 0.1, pct: true }], ["halcyon-glass-fill", "range", { min: 30, max: 100, step: 1, unit: "%", each: true }]] },
-  { id: "status", icon: "mdi:traffic-light-outline", items: [C("halcyon-green"), C("warning-color"), C("halcyon-warn-text"), C("halcyon-red"), C("halcyon-orange"), C("halcyon-yellow"), C("halcyon-cyan"), C("halcyon-blue"), C("halcyon-purple"), C("halcyon-teal"), C("halcyon-badge"), C("halcyon-badge-ink")] },
-  { id: "kinds", icon: "mdi:devices", items: [S("halcyon-kind-climate"), S("halcyon-kind-fan"), S("halcyon-kind-vacuum"), S("halcyon-kind-media"), S("halcyon-kind-lock"), S("halcyon-kind-ink"), C("halcyon-art-bg")] },
-  { id: "photos", icon: "mdi:weather-partly-cloudy", items: [["halcyon-shade", "colour", { clear: true }], ["halcyon-sky-panel", "colour", { clear: true }], ["halcyon-sky-line", "colour", { clear: true }], ["halcyon-sky-orb", "switch", { on: null, off: "none" }], S("halcyon-weather-sun"),
+    ["halcyon-blur", "range", { min: 0, max: 2, step: 0.1, pct: true, only: "glass", view: "popups" }], ["halcyon-glass-fill", "range", { min: 30, max: 100, step: 1, unit: "%", each: true, only: "glass", view: "pages" }]] },
+  { id: "status", view: "numbers", icon: "mdi:traffic-light-outline", items: [C("halcyon-green"), C("warning-color"), C("halcyon-warn-text"), C("halcyon-red"), C("halcyon-orange"), C("halcyon-yellow"), C("halcyon-cyan"), C("halcyon-blue"), C("halcyon-purple"), C("halcyon-teal"), C("halcyon-badge", { view: "pages" }), C("halcyon-badge-ink", { view: "pages" })] },
+  { id: "kinds", view: "rooms", icon: "mdi:devices", items: [S("halcyon-kind-climate"), S("halcyon-kind-fan"), S("halcyon-kind-vacuum"), S("halcyon-kind-media"), S("halcyon-kind-lock"), S("halcyon-kind-ink"), C("halcyon-art-bg", { view: "popups" })] },
+  { id: "photos", view: "skies", icon: "mdi:weather-partly-cloudy", items: [["halcyon-shade", "colour", { clear: true }], ["halcyon-sky-panel", "colour", { clear: true }], ["halcyon-sky-line", "colour", { clear: true }], ["halcyon-sky-orb", "switch", { on: null, off: "none", view: "home" }], S("halcyon-weather-sun"),
     ...Object.keys(SKY).map((k) => G(`halcyon-sky-${k}`)), G("halcyon-media-art")] },
-  { id: "pages", icon: "mdi:dock-left", items: [C("app-header-background-color"), C("app-header-text-color"), C("sidebar-background-color"), C("sidebar-text-color"), C("sidebar-icon-color"), C("sidebar-selected-text-color"), C("sidebar-selected-icon-color")] },
+  { id: "pages", view: "pages", icon: "mdi:dock-left", items: [C("app-header-background-color"), C("sidebar-background-color"), C("halcyon-menu-text"), C("halcyon-menu-icon")] },
 ];
 // a theme that isn't one of Halcyon's: what Home Assistant itself reads
 export const PLAIN_GROUPS = [
@@ -337,6 +373,21 @@ export const PLAIN_GROUPS = [
   GROUPS.find((g) => g.id === "pages"),
 ];
 export const groupsFor = (t) => (isHalcyon(t) ? GROUPS : PLAIN_GROUPS);
+
+/** The part of the preview that shows a setting best, or "" when any does. */
+export const viewOf = (group, [, , o]) => o.view || group.view || "";
+/** The device whose card or pop-up in that part shows it, where it is only one or a few of them. */
+const SEEN = { "halcyon-label-case": "calendar.halcyon_family", "halcyon-control-shadow": "media_player.halcyon_speaker", "halcyon-art-bg": "climate.halcyon_heating", "halcyon-warn-text": "alarm_control_panel.halcyon_alarm", "warning-color": "alarm_control_panel.halcyon_alarm", "halcyon-green": "alarm_control_panel.halcyon_alarm",
+  "halcyon-sky-orb": "weather.halcyon_sky", "halcyon-shade": "media_player.halcyon_speaker", "halcyon-media-art": "media_player.halcyon_speaker", "halcyon-sky-panel": "weather.halcyon_day", "halcyon-sky-line": "weather.halcyon_day", "halcyon-weather-sun": "weather.halcyon_day",
+  ...Object.fromEntries(["yellow", "orange", "cyan", "teal", "red"].map((c) => [`halcyon-${c}`, "map"])), ...Object.fromEntries(["blue", "purple"].map((c) => [`halcyon-${c}`, "rings"])), "halcyon-number-weight": "climate.halcyon_heating", "halcyon-number-font": "climate.halcyon_heating",
+  ...Object.fromEntries(["halcyon-badge", "halcyon-badge-ink", "sidebar-background-color", "halcyon-menu-text", "halcyon-menu-icon", "sidebar-text-color", "sidebar-icon-color", "sidebar-selected-text-color", "sidebar-selected-icon-color", "app-header-background-color", "app-header-text-color"].map((k) => [k, "menu"])),
+  ...Object.fromEntries(["surface-2", "text-2", "muted", "gradients", "gap", "less"].map((k) => [`halcyon-${k}`, "light.halcyon_lamp"])), ...Object.fromEntries(["climate", "fan", "vacuum", "media", "lock", "ink"].map((k) => [`halcyon-kind-${k}`, "climate.halcyon_heating"])),
+  "halcyon-accent-text": "ha", "halcyon-glass-fill": "dialog" };
+export const seenAt = (key) => SEEN[key] || (key.startsWith("halcyon-sky-") ? `weather.${key.slice(0, 8)}${key.slice(12)}`.replace("halcyon-", "halcyon_") : "");
+/** Which device a card in the preview is about. */
+export const about = (c) => c.media?.[0] || c.entity || c.alarm || c.weather || (c.pieces ? (c.pieces[0].type === "ring" ? "rings" : "map") : c.entities?.[0]) || "";
+/** The themes.* words that say why a setting does nothing in this theme, or "". */
+export const idle = (theme, o) => { const style = value(theme, "halcyon-style", "light") || value(theme, "halcyon-style", "dark"); return o.only && style !== o.only ? `themes.only_${o.only}` : o.not === style ? `themes.not_${o.not}` : ""; };
 
 // Settings that go along with another. Plain: moves by as much as the first one did, so a hover colour stays a little lighter.
 // "=": only while it is about the same colour, also inside a shadow or a gradient. "!": takes the same value
@@ -354,7 +405,7 @@ const ALONG = {
   "halcyon-muted": ["halcyon-faint", "secondary-text-color", "sidebar-text-color", "sidebar-icon-color", "=state-icon-color", "disabled-text-color"],
   "halcyon-green": ["success-color", "color-2"], "halcyon-orange": ["color-3"], "halcyon-cyan": ["color-4"], "halcyon-red": ["error-color", "color-5"], "halcyon-purple": ["color-6"], "halcyon-yellow": ["color-7"], "halcyon-teal": ["color-8"], "halcyon-blue": ["info-color"],
   "warning-color": ["halcyon-warn"],
-  "halcyon-font": ["!halcyon-font-display", "!halcyon-label-font", "!halcyon-num-font"],
+  "halcyon-font": ["!halcyon-font-display", "!halcyon-label-font", "!halcyon-num-font", "!halcyon-number-font"],
   "ha-section-grid-column-gap": ["!ha-section-grid-row-gap", "!ha-view-sections-column-gap", "!ha-view-sections-row-gap"],
   "primary-background-color": ["=app-header-background-color", ">lovelace-background"], "card-background-color": ["!ha-card-background"],
   "primary-color": ["=accent-color", "=sidebar-selected-icon-color", "=sidebar-selected-text-color", "=state-active-color", "=switch-checked-color"], "primary-text-color": ["=app-header-text-color", "=sidebar-text-color"],
@@ -423,7 +474,7 @@ export const addMode = (theme, base) => { const t = copy(theme), [have] = modesO
 const PAIRS = [["halcyon-text", "halcyon-text", "halcyon-surface"], ["halcyon-text", "halcyon-text", "halcyon-surface-2"], ["halcyon-text", "halcyon-text", "halcyon-bg"], ["halcyon-muted", "halcyon-muted", "halcyon-surface"], ["halcyon-muted", "halcyon-muted", "halcyon-surface-2"],
   ["halcyon-text-2", "halcyon-text-2", "halcyon-surface"], ["halcyon-ink", "halcyon-ink", "halcyon-accent"], ["halcyon-on-ink", "halcyon-on-ink", "halcyon-on"], ["halcyon-nav-on-ink", "halcyon-nav-on-ink", "halcyon-nav-on"], ["halcyon-accent-text", "halcyon-accent-text", "halcyon-surface"],
   ["halcyon-warn-text", "halcyon-warn-text", "halcyon-surface"], ["halcyon-badge-ink", "halcyon-badge-ink", "halcyon-badge"], ...["climate", "fan", "vacuum", "media", "lock"].map((k) => [`halcyon-kind-${k}`, "halcyon-kind-ink", `halcyon-kind-${k}`]),
-  ["app-header-text-color", "app-header-text-color", "app-header-background-color"], ["sidebar-text-color", "sidebar-text-color", "sidebar-background-color"]];
+  ["halcyon-menu-text", "halcyon-menu-text", "sidebar-background-color"]];
 const PLAIN_PAIRS = [["primary-text-color", "primary-text-color", "card-background-color"], ["primary-text-color", "primary-text-color", "primary-background-color"], ["secondary-text-color", "secondary-text-color", "card-background-color"],
   ["app-header-text-color", "app-header-text-color", "app-header-background-color"], ["sidebar-text-color", "sidebar-text-color", "sidebar-background-color"]];
 export const ENOUGH = 4.5;
@@ -449,6 +500,9 @@ export const readable = (t, { mode, key, on }) => {
   return hex(ends[0]);
 };
 
+// a kind of weather and an hour for each drawn sky
+const SKIES = { morning: ["partlycloudy", 8], day: ["sunny", 14], evening: ["partlycloudy", 19], night: ["clear-night", 23], cloud: ["cloudy", 14], rain: ["rainy", 14], snow: ["snowy", 14], storm: ["lightning", 14] };
+
 // ---------- The preview: a made-up home, so every colour has something to show and no one's own devices are in a picture
 export const demo = (real) => {
   const at = new Date(Date.now() - 12 * 60000).toISOString(), states = {}, w = (k) => say(`themes.demo.${k}`);
@@ -459,21 +513,35 @@ export const demo = (real) => {
   add("fan.halcyon_air", "on", w("fan"), { percentage: 50, percentage_step: 25, supported_features: 1 });
   add("vacuum.halcyon_robot", "cleaning", w("vacuum"), { battery_level: 72, supported_features: 16383 });
   add("media_player.halcyon_tv", "off", w("tv"), { device_class: "tv", supported_features: 152511 });
-  add("media_player.halcyon_speaker", "playing", w("speaker"), { volume_level: 0.4, is_volume_muted: false, supported_features: 152511, media_title: w("song"), media_artist: w("band"), media_duration: 240, media_position: 96, media_position_updated_at: at });
+  add("media_player.halcyon_speaker", "playing", w("speaker"), { volume_level: 0.4, is_volume_muted: false, supported_features: 152511, media_title: w("song"), media_artist: w("band"), media_duration: 240, media_position: 96, media_position_updated_at: new Date().toISOString() });
   add("lock.halcyon_door", "locked", w("door")); add("binary_sensor.halcyon_window", "on", w("window"), { device_class: "window" });
   add("alarm_control_panel.halcyon_alarm", "armed_home", w("alarm"), { supported_features: 7, code_arm_required: false });
   add("sensor.halcyon_outside", "8.4", w("outside"), { device_class: "temperature", unit_of_measurement: "°C" }); add("sensor.halcyon_inside", "21.3", w("temperature"), { device_class: "temperature", unit_of_measurement: "°C" });
   add("weather.halcyon_sky", "partlycloudy", w("home"), { temperature: 8, humidity: 71, wind_speed: 14, wind_speed_unit: "km/h", temperature_unit: "°C", supported_features: 1 });
+  add("lock.halcyon_back", "unlocked", w("back_door")); add("cover.halcyon_curtain", "open", w("curtain"), { current_position: 70, supported_features: 15, device_class: "curtain" });
+  add("media_player.halcyon_screen", "playing", w("tv"), { device_class: "tv", volume_level: 0.3, supported_features: 152511, media_title: w("song") });
+  add("sensor.halcyon_humidity", "46", w("humidity"), { device_class: "humidity", unit_of_measurement: "%" }); add("sensor.halcyon_battery", "72", w("battery"), { device_class: "battery", unit_of_measurement: "%" });
+  add("sensor.halcyon_power", "840", w("power"), { device_class: "power", unit_of_measurement: "W" }); add("sensor.halcyon_energy", "3120", w("energy"), { device_class: "energy", unit_of_measurement: "kWh", state_class: "total_increasing" });
+  add("sensor.halcyon_heat_energy", "910", w("heating"), { device_class: "energy", unit_of_measurement: "kWh", state_class: "total_increasing" }); add("sensor.halcyon_tv_energy", "240", w("tv"), { device_class: "energy", unit_of_measurement: "kWh", state_class: "total_increasing" });
+  add("input_select.halcyon_mode", w("evening_mode"), w("modes"), { options: [w("day_mode"), w("evening_mode"), w("night_mode")] }); add("calendar.halcyon_family", "off", w("calendar"));
+  add("person.halcyon_first", "home", w("person_first")); add("person.halcyon_second", "not_home", w("name"));
+  for (const [id, sky] of Object.entries(SKIES)) add(`weather.halcyon_${id}`, sky[0], w("home"), { temperature: 8, humidity: 71, wind_speed: 14, wind_speed_unit: "km/h", temperature_unit: "°C", supported_features: 1 });
   const days = ["sunny", "partlycloudy", "rainy", "cloudy", "sunny"].map((condition, i) => ({ datetime: new Date(Date.now() + i * 864e5).toISOString(), condition, temperature: 9 + (i % 3), templow: 3 + (i % 2) }));
+  // the same past every time, so a picture of the preview changes only with the theme
+  const past = (m) => { const day = m.period === "day", step = day ? 864e5 : 36e5, out = {}; for (const [j, id] of (m.statistic_ids || []).entries()) { out[id] = []; for (let t = new Date(m.start_time).getTime(), i = 0; t < Date.now(); t += step, i++) { const wave = Math.sin(i / 3.2) + Math.sin(i / 1.7) / 2; out[id].push({ start: t, end: t + step, change: ((day ? 13 : 0.55) * (1 + wave / 4)) / (1 + j * 2.2), mean: num(states[id]?.state) * (1 + wave / 14) }); } } return out; };
+  const num = (v) => parseFloat(v) || 0, soon = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+  const events = [["event_first", 1, 9], ["event_second", 2, 19]].map(([k, d, h]) => ({ summary: w(k), start: { dateTime: soon(d, h) }, end: { dateTime: soon(d, h + 1) } }));
   const quiet = () => new Promise(() => {}), none = async () => () => {};
   return Object.assign(Object.create(Object.getPrototypeOf(real)), real, {
     states, areas: {}, devices: {}, floors: {}, entities: Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, platform: "demo", labels: [] }])), user: { ...real.user, name: w("name") },
     // nothing in the preview reaches the home; only the person's own words for the cards are really asked for
-    callService: async () => {}, callApi: quiet, callWS: (m) => (m.type === "halcyon/texts" ? real.callWS(m) : quiet()),
+    callService: async () => {}, callApi: async (_how, path) => (path.startsWith("calendars/") ? events : quiet()), callWS: (m) => (m.type === "halcyon/texts" ? real.callWS(m) : m.type === "recorder/statistics_during_period" ? Promise.resolve(past(m)) : quiet()),
     connection: { subscribeEvents: none, subscribeMessage: async (cb, m) => { if (m.type === "weather/subscribe_forecast") cb({ type: "daily", forecast: days }); return () => {}; }, sendMessagePromise: quiet, addEventListener() {}, removeEventListener() {} } });
 };
-// [columns of 12, the card, rows when not its own number]
-export const CARDS = () => { const w = (k) => say(`themes.demo.${k}`); return [
+// What the preview can show. In each: [columns of 12, the card, rows when not its own number, the hour a sky shows]
+export const VIEWS = [["home", "mdi:home-outline"], ["rooms", "mdi:sofa-outline"], ["numbers", "mdi:chart-bar"], ["skies", "mdi:weather-partly-cloudy"], ["popups", "mdi:card-outline"], ["pages", "mdi:dock-left"]];
+export const POPUPS = ["light.halcyon_lamp", "climate.halcyon_heating", "media_player.halcyon_speaker", "vacuum.halcyon_robot", "sensor.halcyon_inside", "fan.halcyon_air"];
+const cards = { home: (w) => [
   [8, { type: "halcyon-welcome-card", name: w("name"), weather: "weather.halcyon_sky", entities: ["sensor.halcyon_outside", "lock.halcyon_door"] }, 6],
   [4, { type: "halcyon-weather-card", entity: "weather.halcyon_sky", video: false }, 6],
   [8, { type: "halcyon-devices-card", title: w("devices"), columns: 3, tabs: false, search: false, entities: ["light.halcyon_lamp", "light.halcyon_ceiling", "climate.halcyon_heating", "fan.halcyon_air", "vacuum.halcyon_robot", "media_player.halcyon_tv"] }],
@@ -481,4 +549,29 @@ export const CARDS = () => { const w = (k) => say(`themes.demo.${k}`); return [
   [4, { type: "halcyon-light-card", entity: "light.halcyon_lamp" }],
   [4, { type: "halcyon-security-card", alarm: "alarm_control_panel.halcyon_alarm", entities: ["lock.halcyon_door", "binary_sensor.halcyon_window"] }],
   [4, { type: "halcyon-media-card", entity: "media_player.halcyon_speaker" }],
-]; };
+],
+rooms: (w) => [
+  [7, { type: "halcyon-devices-card", title: w("devices"), columns: 3, tabs: false, search: false, entities: ["climate.halcyon_heating", "fan.halcyon_air", "vacuum.halcyon_robot", "media_player.halcyon_screen", "lock.halcyon_back", "light.halcyon_ceiling"] }],
+  [5, { type: "halcyon-room-card", name: w("living"), icon: "mdi:sofa", temperature: "sensor.halcyon_inside", humidity: "sensor.halcyon_humidity", entities: ["light.halcyon_lamp", "media_player.halcyon_tv"], climate: "climate.halcyon_heating", shutters: ["cover.halcyon_curtain"], windows: ["binary_sensor.halcyon_window"] }],
+  [7, { type: "halcyon-modes-card", title: w("modes"), entity: "input_select.halcyon_mode" }, 3],
+  [5, { type: "halcyon-vacuum-card", entity: "vacuum.halcyon_robot" }],
+  [7, { type: "halcyon-people-card", entities: ["person.halcyon_first", "person.halcyon_second"] }],
+  [5, { type: "halcyon-agenda-card", entities: ["calendar.halcyon_family"], days: 7 }],
+],
+numbers: (w) => [
+  [6, { type: "halcyon-energy-card", entity: "sensor.halcyon_energy", power: "sensor.halcyon_power", devices: ["sensor.halcyon_heat_energy", "sensor.halcyon_tv_energy"], price: 0.25 }],
+  [3, { type: "halcyon-sensor-card", entity: "sensor.halcyon_inside", hours: 24 }], [3, { type: "halcyon-climate-card", entity: "climate.halcyon_heating" }],
+  // the theme's fixed colours, by name, as cards, maps and rings of your own use them
+  [7, { type: "halcyon-canvas-card", pieces: [{ type: "name", text: w("map"), at: [0, 0, 12, 1] },
+    ...[["living", "yellow", [0, 1, 6, 4]], ["kitchen", "orange", [6, 1, 6, 4]], ["hall", "teal", [0, 5, 4, 3]], ["bath", "cyan", [4, 5, 4, 3]], ["back_door", "red", [8, 5, 4, 3]]].map(([name, color, at]) => ({ type: "room", name: w(name), entity: "light.halcyon_lamp", color_by: "state", color, fill_strength: 45, at })),
+    ...[["light", "yellow", [1, 3, 1, 1]], ["heating", "orange", [8, 3, 1, 1]], ["speaker", "blue", [3, 3, 1, 1]], ["fan", "green", [10, 3, 1, 1]]].map(([, color, at]) => ({ type: "spot", entity: "light.halcyon_lamp", icon: "mdi:circle-small", color, at }))] }],
+  [5, { type: "halcyon-canvas-card", pieces: ["accent", "green", "blue", "purple", "orange", "red"].map((color, i) => ({ type: "ring", entity: i % 2 ? "sensor.halcyon_battery" : "sensor.halcyon_humidity", color, at: [(i % 3) * 4, Math.floor(i / 3) * 4, 4, 4] })) }],
+  [7, { type: "halcyon-security-card", alarm: "alarm_control_panel.halcyon_alarm", entities: ["lock.halcyon_door", "lock.halcyon_back", "binary_sensor.halcyon_window"] }],
+],
+skies: (w) => [
+  [8, { type: "halcyon-welcome-card", name: w("name"), weather: "weather.halcyon_sky", player: true, media: ["media_player.halcyon_speaker"] }, 7],
+  [4, { type: "halcyon-weather-card", entity: "weather.halcyon_day", video: false }, 7, 14],
+  ...Object.entries(SKIES).map(([id, [, hour]]) => [3, { type: "halcyon-weather-card", entity: `weather.halcyon_${id}`, video: false, forecast: false }, 3, hour]),
+],
+popups: () => [], pages: () => [] };
+export const CARDS = (view) => cards[view]((k) => say(`themes.demo.${k}`));

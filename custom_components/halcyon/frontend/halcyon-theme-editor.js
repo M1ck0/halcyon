@@ -51,8 +51,9 @@ select { text-overflow:ellipsis; } select option { color:#111; background:#fff; 
 .warn ul { list-style:none; margin:0; padding:0 14px 10px; } .warn li { display:flex; align-items:center; gap:10px; padding:6px 0; } .warn .btn { min-height:38px; padding:0 14px; }
 .toast { position:fixed; z-index:9; left:50%; translate:-50% 0; bottom:calc(20px + env(safe-area-inset-bottom)); max-width:calc(100vw - 24px); display:flex; align-items:center; gap:12px; padding:10px 12px 10px 18px; border-radius:calc(18px * var(--ro)); background:var(--s); border:1px solid var(--li); box-shadow:0 14px 40px rgba(0,0,0,.3); }
 dialog { width:min(520px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:20px; border:1px solid var(--li); border-radius:calc(24px * var(--ro)); background:var(--pg); color:var(--tx); } dialog::backdrop { background:rgba(0,0,0,.5); } dialog form { display:grid; grid-template-columns:minmax(0, 1fr); gap:14px; } dialog .end { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; } dialog h2, dialog p, dialog b { overflow-wrap:anywhere; } .one { display:grid; gap:6px; padding:12px 0; border-top:1px solid var(--li); }
+.why { color:var(--tx); } .set.off .full, .set.off .put { opacity:.45; } .tabs { overflow-x:auto; max-width:100%; align-self:flex-start; scrollbar-width:none; } .tabs button { white-space:nowrap; flex:none; }
 .nr { display:none; }
-@media (max-width:820px) { .edit { grid-template-columns:minmax(0, 1fr); } .view { order:-1; z-index:4; height:42dvh; min-height:230px; padding:8px 12px; border-left:0; border-bottom:1px solid var(--li); background:var(--pg); } .view .seg button { min-height:40px; padding:0 11px; } .view .seg button span { display:none; } .lg { display:none; } .nr { display:inline-flex; } header { padding-inline:8px; gap:2px; } header .btn { padding:0 16px; } .ctl { padding-inline:12px; } .scroll { border-radius:calc(14px * var(--ro)); } }
+@media (max-width:820px) { .edit { grid-template-columns:minmax(0, 1fr); } .view { order:-1; z-index:4; height:46dvh; min-height:270px; gap:6px; padding:8px 12px; border-left:0; border-bottom:1px solid var(--li); background:var(--pg); } .view .seg button { min-height:40px; padding:0 11px; } .view .seg button span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .view .seg button { position:relative; } .view .tabs button[aria-pressed=true] span { position:static; width:auto; height:auto; clip-path:none; } .lg { display:none; } .nr { display:inline-flex; } header { padding-inline:8px; gap:2px; } header .btn { padding:0 16px; } .ctl { padding-inline:12px; } .scroll { border-radius:calc(14px * var(--ro)); } }
 @media (max-width:820px) and (max-height:520px) { .view { position:static; } }
 @media (prefers-reduced-motion:reduce) { summary .ch { transition:none; } }
 /* The preview: everything in it takes the edited theme's own settings from .stage */
@@ -61,11 +62,14 @@ dialog { width:min(520px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); p
 @container style(--halcyon-gradients:on) { .stage > * { --hx-g:linear-gradient(160deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / .16)); } }
 @container style(--halcyon-style:dot) { .stage > * { font-variation-settings:"wght" 900, "ROND" 100; } }
 .field { display:none; } @container style(--halcyon-style:glass) { .field { display:block; position:absolute; inset:0; filter:blur(70px); background:radial-gradient(70% 60% at 4% 6%, color-mix(in srgb, var(--halcyon-accent) 60%, transparent) 0%, transparent 100%), radial-gradient(60% 60% at 98% 10%, color-mix(in srgb, var(--halcyon-purple) 55%, transparent) 0%, transparent 100%), radial-gradient(65% 55% at 45% 55%, color-mix(in srgb, var(--halcyon-cyan) 35%, transparent) 0%, transparent 100%), radial-gradient(70% 65% at 96% 92%, color-mix(in srgb, var(--halcyon-orange) 42%, transparent) 0%, transparent 100%), radial-gradient(70% 65% at 6% 98%, color-mix(in srgb, var(--halcyon-teal) 50%, transparent) 0%, transparent 100%), var(--halcyon-bg); } }
-.side { position:relative; background:var(--sidebar-background-color, var(--card-background-color)); color:var(--sidebar-text-color, var(--primary-text-color)); padding:18px 12px; display:grid; gap:4px; align-content:start; border-right:1px solid var(--divider-color); } .side span { display:flex; gap:12px; align-items:center; padding:10px 12px; border-radius:calc(14px * var(--halcyon-round, 1)); } .side ha-icon { color:var(--sidebar-icon-color, currentColor); } .side .open { color:var(--sidebar-selected-text-color, var(--primary-color)); background:color-mix(in srgb, var(--sidebar-selected-icon-color, var(--primary-color)) 12%, transparent); font-weight:600; } .side .open ha-icon { color:var(--sidebar-selected-icon-color, var(--primary-color)); }
+.side { position:relative; background:var(--sidebar-background-color, var(--card-background-color)); color:var(--halcyon-menu-text, var(--halcyon-text-2, var(--sidebar-text-color, var(--primary-text-color)))); padding:18px 12px; display:grid; gap:4px; align-content:start; border-right:1px solid var(--divider-color); } .side span { display:flex; gap:12px; align-items:center; padding:10px 12px; border-radius:calc(14px * var(--halcyon-round, 1)); } .side ha-icon { color:var(--halcyon-menu-icon, var(--halcyon-muted, var(--sidebar-icon-color, currentColor))); } .side .open { color:var(--halcyon-nav-on-ink, var(--halcyon-ink, var(--sidebar-selected-text-color, var(--primary-color)))); background:var(--halcyon-nav-on, var(--halcyon-accent, color-mix(in srgb, var(--sidebar-selected-icon-color, var(--primary-color)) 12%, transparent))); font-weight:600; } .side .open ha-icon { color:var(--halcyon-nav-on-ink, var(--halcyon-ink, var(--sidebar-selected-icon-color, var(--primary-color)))); }
 .bar { position:relative; display:flex; align-items:center; gap:8px; padding:12px 20px; background:var(--app-header-background-color, var(--primary-background-color)); color:var(--app-header-text-color, var(--primary-text-color)); } .bar span { padding:9px 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); } .bar .open { background:var(--halcyon-nav-on, var(--halcyon-on, var(--halcyon-accent, transparent))); color:var(--halcyon-nav-on-ink, var(--halcyon-on-ink, var(--halcyon-ink, currentColor))); box-shadow:var(--halcyon-nav-on-shadow, none); font-weight:600; }
 .cells { position:relative; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); column-gap:var(--ha-section-grid-column-gap, 8px); row-gap:var(--ha-section-grid-row-gap, 8px); padding:16px 20px 24px; align-items:start; }
 .pop { grid-column:span 4; padding:18px; display:grid; gap:10px; border-radius:calc(24px * var(--halcyon-round, 1)); background:var(--halcyon-dialog, var(--ha-dialog-surface-background, var(--card-background-color))); color:var(--primary-text-color); box-shadow:0 18px 50px rgba(0,0,0,.28); } .pop p { color:var(--secondary-text-color); } .pop b { font-family:var(--halcyon-font-display, inherit); font-size:19px; } .pop div { display:flex; gap:10px; } .pop div span { padding:9px 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); } .pop div span + span { background:var(--halcyon-surface-2, var(--secondary-background-color)); color:inherit; }
 @container style(--halcyon-style:glass) { .pop { background:color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent); backdrop-filter:blur(calc(44px * var(--halcyon-blur, 1))); } }
+.side .count { margin-left:auto; min-width:22px; height:22px; padding:0 6px; border-radius:11px; display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:650; background:var(--halcyon-badge, var(--accent-color)); color:var(--halcyon-badge-ink, var(--text-accent-color, #fff)); }
+.pops > halcyon-popup { grid-column:span 4; min-width:0; } .pops { gap:20px; }
+.ha { grid-column:span 7; padding:18px; display:grid; gap:4px; border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color)); border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); box-shadow:var(--ha-card-box-shadow, none); } .ha > b { font-family:var(--halcyon-font-display, inherit); font-size:19px; margin-bottom:6px; } .ha .line { display:flex; align-items:center; gap:14px; min-height:56px; border-top:1px solid var(--divider-color); } .ha .line > span { flex:1; display:grid; } .ha small { font-size:13px; color:var(--secondary-text-color); } .ha .link { color:var(--halcyon-accent-text, var(--primary-color)); } .ha .tog { width:44px; height:26px; border-radius:13px; background:var(--switch-checked-track-color, var(--primary-color)); display:grid; justify-items:end; align-items:center; padding:3px; } .ha .tog::after { content:""; width:20px; height:20px; border-radius:50%; background:var(--switch-checked-button-color, #fff); }
 .phone .cells { padding:12px 14px 24px; } .phone .cells > * { grid-column:1 / -1 !important; } .phone .bar { padding:10px 14px; }
 `;
 
@@ -82,7 +86,7 @@ class HalcyonThemeEditor extends HTMLElement {
       if ((k !== "z" && k !== "y") || /^(text|search)$/.test(e.target.type)) return; // a text field has its own undo
       e.preventDefault(); this._step(k === "y" || e.shiftKey ? 1 : -1);
     });
-    r.addEventListener("toggle", (e) => { if (e.target.dataset?.g === "more" && e.target.open) this._more(); }, true);
+    r.addEventListener("toggle", (e) => { const g = e.target.open && this.d && e.target.dataset?.g; if (g === "more") this._more(); else if (g) this._show(M.groupsFor(this.d.theme).find((x) => x.id === g)?.view); }, true);
     this._q("dialog").addEventListener("close", () => { this._answer?.(this._q("dialog").returnValue); this._answer = null; });
   }
   set hass(h) { const first = !this._h, looks = this._h?.themes !== h.themes; this._h = h; if (first) this._start(); else if (looks && this.list && !this.d) this._draw(); }
@@ -132,7 +136,7 @@ class HalcyonThemeEditor extends HTMLElement {
     this.d = { pre, name: name.slice(pre.length), theme: th, start: copy(th), was: was || null, fresh: name, past: [], next: [], ...more };
     if (!more) localStorage.removeItem(DRAFT);
     const have = modesOf(this.d.theme), want = this._h.themes?.darkMode ? "dark" : "light"; this.mode = !have.length || have.includes(want) ? want : have[0];
-    this.size ||= this.clientWidth < 820 ? "phone" : "desktop"; this._cards = null; this._draw(true);
+    this.size ||= this.clientWidth < 820 ? "phone" : "desktop"; this.view = "home"; this._cards = null; this._draw(true);
   }
   _change(theme, key) { const d = this.d; if (same(theme, d.theme)) return; if (!key || this._now !== key) { d.past.push(this._base || d.theme); if (d.past.length > 200) d.past.shift(); } d.next = []; this._now = key; d.theme = theme; this._after(); }
   _step(by) { const d = this.d, [from, to] = by < 0 ? [d.past, d.next] : [d.next, d.past]; if (!from.length) return; to.push(d.theme); d.theme = from.pop(); this._now = this._base = null; const have = modesOf(d.theme); if (have.length && !have.includes(this.mode)) this.mode = have[0]; this._after(); this._tell(say(by < 0 ? "themes.undo" : "themes.redo")); }
@@ -159,12 +163,13 @@ class HalcyonThemeEditor extends HTMLElement {
       <div class="row wrap"><button class="btn" data-a="reset">${icon("mdi:restore")}${t("themes.reset_all")}</button><button class="btn nr" data-a="export">${icon("mdi:tray-arrow-down")}${t("themes.export")}</button></div></div>
       <div class="view"><div class="row wrap"><div class="seg" role="group" aria-label="${t("themes.mode")}">${[["light", "mdi:white-balance-sunny"], ["dark", "mdi:weather-night"]].map(([m, ic]) => `<button data-a="mode" data-v="${m}">${icon(ic)}<span>${t(`themes.${m}`)}</span></button>`).join("")}</div>
         <div class="seg" role="group" aria-label="${t("themes.size")}">${[["phone", "mdi:cellphone"], ["desktop", "mdi:monitor"]].map(([m, ic]) => `<button data-a="size" data-v="${m}">${icon(ic)}<span>${t(`themes.${m}`)}</span></button>`).join("")}</div><span class="only"></span></div>
+        <div class="seg tabs" role="group" aria-label="${t("themes.view")}">${M.VIEWS.map(([v, ic]) => `<button data-a="view" data-v="${v}">${icon(ic)}<span>${t(`themes.view.${v}`)}</span></button>`).join("")}</div>
         <div class="scroll" tabindex="0" role="region" aria-label="${t("themes.preview")}"><div></div></div></div></div>`;
     this._stage(); this._paint(); this._sync();
   }
   _row(key, kind, o) {
     const id = `s-${key}`, name = esc(nameOf(key)), hint = has(`themes.hint.${key}`) ? `<span class="mu sm" id="h-${key}">${t(`themes.hint.${key}`)}</span>` : "", at = `data-k="${esc(key)}" data-t="${kind}"${o.each ? " data-e" : ""}`, desc = hint ? `aria-describedby="h-${key}"` : "";
-    const back = `<button class="ib" data-a="one" data-k="${esc(key)}"${o.each ? " data-e" : ""} title="${t("themes.reset")}" aria-label="${t("themes.reset_one", { name: nameOf(key) })}">${icon("mdi:restore")}</button>`, lab = (f) => `<div class="lab"><label for="${id}">${name}</label>${hint}</div>${f}`;
+    const back = `<button class="ib" data-a="one" data-k="${esc(key)}"${o.each ? " data-e" : ""} title="${t("themes.reset")}" aria-label="${t("themes.reset_one", { name: nameOf(key) })}">${icon("mdi:restore")}</button>`, lab = (f) => `<div class="lab"><label for="${id}">${name}</label>${hint}${o.only || o.not ? `<span class="sm why" hidden></span>` : ""}</div>${f}`;
     const pick = (opts) => lab(`<div class="put">${back}</div><div class="full"><select id="${id}" ${desc}>${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div>`), opt = (x) => [x, say(`themes.opt.${x}`)], asis = ["?", say("themes.opt.asis")];
     const body = kind === "colour" ? lab(`<div class="put">${back}<input type="color" id="${id}" ${desc}><input type="text" class="hex" aria-label="${t("themes.code", { name: nameOf(key) })}" autocomplete="off" spellcheck="false"></div><div class="full clear" hidden><input type="range" min="0" max="100" aria-label="${t("themes.see_through", { name: nameOf(key) })}"><output></output></div>`)
       : kind === "range" ? lab(`<div class="put">${back}<output></output></div><div class="full"><input type="range" id="${id}" min="${o.min}" max="${o.max}" step="${o.step}" data-u="${o.unit || ""}" ${o.pct ? "data-p" : ""} ${desc}></div>`)
@@ -188,7 +193,9 @@ class HalcyonThemeEditor extends HTMLElement {
   /** Every control shows what the theme says now, except the one a person is using. */
   _sync() {
     const d = this.d, th = d.theme, mode = this.mode, busy = this.shadowRoot.activeElement, set = (el, v) => { if (el !== busy || el.type !== "text") { if (el.value !== v) el.value = v; } };
+    const opts = new Map(M.groupsFor(th).flatMap((g) => g.items.map((i) => [i[0], i[2]])));
     for (const r of this._all(".set")) {
+      const why = r.closest(".all") ? "" : M.idle(th, opts.get(r.dataset.k) || {}), note = r.querySelector(".why"); if (note) { note.hidden = !why; if (why) note.textContent = say(why); r.querySelectorAll("input").forEach((x) => { x.disabled = !!why; }); r.classList.toggle("off", !!why); }
       const k = r.dataset.k, v = value(th, k, mode), kind = r.dataset.t, main = r.querySelector("input, select");
       r.querySelector("[data-a=one]").style.visibility = v === value(d.start, k, mode) && (kind !== "depth" || M.depthOf(th, mode) === M.depthOf(d.start, mode)) ? "hidden" : "";
       if (kind === "colour") { const c = parse(v), code = r.querySelector(".hex"), see = r.querySelector(".clear"); set(main, c ? M.hex(c) : "#888888"); set(code, c ? M.hex(c) : v); if (code !== busy) code.removeAttribute("aria-invalid");
@@ -201,6 +208,7 @@ class HalcyonThemeEditor extends HTMLElement {
     }
     const have = modesOf(th);
     for (const b of this._all(".seg [data-a=mode]")) { b.setAttribute("aria-pressed", b.dataset.v === mode); b.disabled = have.length === 1 && !have.includes(b.dataset.v); }
+    for (const b of this._all(".seg [data-a=view]")) b.setAttribute("aria-pressed", b.dataset.v === this.view);
     for (const b of this._all(".seg [data-a=size]")) b.setAttribute("aria-pressed", b.dataset.v === this.size);
     const only = have.length === 1 && isHalcyon(th) ? `<button class="btn" data-a="both" title="${t(`themes.one_mode_${have[0]}`)}">${icon("mdi:plus")}${t(have[0] === "dark" ? "themes.add_light" : "themes.add_dark")}</button>` : ""; if (this._q(".only").innerHTML !== only && this._onlyWas !== only) this._q(".only").innerHTML = this._onlyWas = only;
     this._warn();
@@ -216,16 +224,26 @@ class HalcyonThemeEditor extends HTMLElement {
   _stage() {
     const box = this._q(".scroll > div"), small = this.size === "phone", w = small ? 390 : 1280, d = (k) => t(`themes.demo.${k}`); this._w = w;
     const st = document.createElement("div"); st.className = `stage${small ? " phone" : ""}`; st.inert = true; st.style.width = `${w}px`; st.style.gridTemplateColumns = small ? "minmax(0, 1fr)" : "210px minmax(0, 1fr)";
-    st.innerHTML = `<div class="field"></div>${small ? "" : `<div class="side"><span class="open">${icon("mdi:view-dashboard")}${d("home")}</span><span>${icon("mdi:lightning-bolt")}${d("energy")}</span><span>${icon("mdi:cog")}${d("settings")}</span></div>`}<div><div class="bar"><span class="open">${d("home")}</span><span>${d("living")}</span><span>${d("energy")}</span></div><div class="cells"></div></div>`;
+    const view = this.view, pages = view === "pages", menu = small ? pages : true, bell = `<i class="count">3</i>`;
+    st.innerHTML = `<div class="field"></div>${menu ? `<div class="side" data-about="menu"><span class="open">${icon("mdi:view-dashboard")}${d("home")}</span><span>${icon("mdi:lightning-bolt")}${d("energy")}</span><span>${icon("mdi:cog")}${d("settings")}</span><span>${icon("mdi:bell")}${d("notifications")}${bell}</span></div>` : ""}<div><div class="bar"><span class="open">${d("home")}</span><span>${d("living")}</span><span>${d("energy")}</span></div><div class="cells"></div></div>`;
     const cells = st.querySelector(".cells"), hass = this._fake(); this._cards = [];
-    for (const [cols, cfg, tall] of M.CARDS()) {
-      if (!customElements.get(cfg.type)) continue; const el = document.createElement(cfg.type);
+    for (const [cols, cfg, tall, hour] of M.CARDS(view)) {
+      if (!customElements.get(cfg.type)) continue; const el = document.createElement(cfg.type); if (hour != null) el.hour = hour;
       try { el.setConfig({ ...cfg, type: `custom:${cfg.type}` }); el.hass = hass; } catch (e) { console.warn("Halcyon: a card in the theme preview", e); continue; }
-      const rows = tall || el.getGridOptions?.()?.rows; el.style.gridColumn = `span ${cols}`; if (typeof rows === "number") el.style.height = `${rows * 64 - 8}px`; cells.append(el); this._cards.push(el);
+      const rows = tall || el.getGridOptions?.()?.rows; el.style.gridColumn = `span ${cols}`; if (typeof rows === "number") el.style.height = `${rows * 64 - 8}px`; el.dataset.about = M.about(cfg); cells.append(el); this._cards.push(el);
     }
-    cells.insertAdjacentHTML("beforeend", `<div class="pop"><b>${d("door")}</b><p>${d("alarm")}</p><div><span>${t("themes.save")}</span><span>${t("themes.cancel")}</span></div></div>`);
+    // the real pop-ups, drawn in the page. They sit in it like cards, so several show at once
+    if (view === "popups") { cells.classList.add("pops"); for (const id of M.POPUPS) { const p = document.createElement("halcyon-popup"); if (!p.open) break; const home = p.inside = { hass }; p.dataset.about = id; cells.append(p); try { p.open(id, { footer: false }); } catch (e) { console.warn("Halcyon: a pop-up in the theme preview", e); p.remove(); continue; }
+      const own = document.createElement("style"); own.textContent = "dialog { position:static !important; margin:0 !important; width:100% !important; max-width:none !important; max-height:none !important; animation:none !important; border-radius:var(--ha-dialog-border-radius, 28px) !important; } .grab { display:none !important; }"; p.shadowRoot.append(own);
+      this._cards.push({ set hass(h) { home.hass = h; p._redraw(); } }); } }
+    if (pages) cells.insertAdjacentHTML("beforeend", `<div class="ha" data-about="ha"><b>${d("settings")}</b>${[["mdi:check-circle", "good", "success-color"], ["mdi:alert", "warning", "warning-color"], ["mdi:alert-circle", "problem", "error-color"]].map(([ic, k, c]) => `<div class="line">${icon(ic).replace("<ha-icon", `<ha-icon style="color:var(--${c})"`)}<span><span>${d(k)}</span><small>${d("text")}</small></span></div>`).join("")}<div class="line"><span class="link">${d("link")}</span><i class="tog"></i></div></div>`);
+    if (view === "home" || pages) cells.insertAdjacentHTML("beforeend", `<div class="pop" data-about="dialog"><b>${d("door")}</b><p>${d("alarm")}</p><div><span>${t("themes.save")}</span><span>${t("themes.cancel")}</span></div></div>`);
     box.replaceChildren(st); this._st = st; this._sz?.disconnect(); (this._sz = new ResizeObserver(() => this._fit())).observe(st); this._set = new Set(); this._fit(); this._fonts();
   }
+  /** Shows another part of the made-up home. */
+  _show(view) { if (!view || view === this.view || !this._st) return; this.view = view; this._stage(); this._paint(); this._sync(); this._q(".scroll").scrollTop = 0; this._q(`[data-a=view][data-v=${view}]`).scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  /** Brings the card that shows a setting into the preview's window, which is small on a phone. */
+  _reveal(key) { const el = this._st?.querySelector(`[data-about="${M.seenAt(key) || "-"}"]`), box = this._q(".scroll"); if (!el) return; const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.top >= b.top && a.bottom <= b.bottom) return; const end = /-sky-(panel|line)$|-kind-(lock|media)$|accent-text$/.test(key); box.scrollTop += a.height > b.height ? (end ? a.bottom - b.bottom + 8 : a.top - b.top - 8) : a.top - b.top - (b.height - a.height) / 2; }
   _fake() { this._demo ||= M.demo(this._h); return Object.assign(Object.create(Object.getPrototypeOf(this._demo)), this._demo, { themes: { ...this._h.themes, darkMode: this.mode === "dark" } }); }
   _fit() { const sc = this._q(".scroll"), st = this._st; if (!sc || !st?.isConnected) return; const k = Math.min(1, sc.clientWidth / this._w), box = st.parentElement; st.style.transform = k < 1 ? `scale(${k})` : ""; st.style.minHeight = `${Math.ceil(sc.clientHeight / k)}px`; box.style.width = `${Math.floor(this._w * k)}px`; box.style.height = `${Math.round(st.offsetHeight * k)}px`; }
   _paint() {
@@ -247,7 +265,8 @@ class HalcyonThemeEditor extends HTMLElement {
     if (el.id === "fd") { this._find(); return; }
     if (el.id === "nm") { d.name = el.value; this._bar(); clearTimeout(this._later); this._later = setTimeout(() => this._keep(), 500); return; }
     if (el.id === "au") { const th = copy(d.theme), v = el.value.trim(); if (v) th[AUTHOR] = v; else delete th[AUTHOR]; this._change(th, "author"); if (!live) this._now = null; return; }
-    const r = el.closest(".set"); if (!r) return; const k = r.dataset.k, kind = r.dataset.t, each = "e" in r.dataset, mode = this.mode, id = `${k}|${mode}|${el.type}`;
+    const r = el.closest(".set"); if (!r) return;
+    const k = r.dataset.k, kind = r.dataset.t, each = "e" in r.dataset, mode = this.mode, id = `${k}|${mode}|${el.type}`;
     // one drag of a slider or colour is one step to undo, always counted from where it began
     if (this._now !== id || !this._base) this._base = d.theme; const from = this._base, old = value(from, k, mode), put = (v) => this._change(M.put(from, k, v, mode, each), id);
     if (el.type === "color" && kind === "colour") { const a = parse(old)?.a ?? 1; put(M.write({ ...parse(el.value), a: a || 1 })); }
@@ -259,6 +278,8 @@ class HalcyonThemeEditor extends HTMLElement {
     else if (live) return; // the rest changes once, when it is chosen
     else if (kind === "text") { if (el.value.trim()) put(el.value.trim()); }
     else if (el.value !== "?") { if (kind === "font") put(M.FONTS[el.value]); else if (kind === "depth") this._change(M.setDepth(from, el.value), id); else if (kind === "shadow") put(M.SHADOWS[el.value]); else put(el.value || null); }
+    // show where the change can be seen, once it is in the theme: this fills in the controls again
+    for (const g of M.groupsFor(d.theme)) { const i = r.closest(".all") ? null : g.items.find((x) => x[0] === k); if (i) { this._show(M.viewOf(g, i)); this._reveal(k); } }
     if (!live) { this._now = this._base = null; if (el.classList.contains("hex") || kind === "text") { el.blur === undefined || this._settle(el, k); } }
   }
   _settle(el, k) { const v = value(this.d.theme, k, this.mode), c = parse(v); el.value = el.classList.contains("hex") && c ? M.hex(c) : v; el.removeAttribute("aria-invalid"); }
@@ -275,6 +296,7 @@ class HalcyonThemeEditor extends HTMLElement {
       case "back": this._keep(); this.d = this._st = this._cards = this._demo = this._every = null; this._sig = this._warnHtml = this._hardN = this._onlyWas = undefined; await this._load(); this._draw(true); break;
       case "undo": this._step(-1); break; case "redo": this._step(1); break;
       case "mode": this.mode = x.v; this._now = this._base = null; this._look(); if (this._q("[data-g=more]").open) this._more(); else this._sync(); break;
+      case "view": this._show(x.v); break;
       case "size": this.size = x.v; this._stage(); this._paint(); this._sync(); break;
       case "both": { const base = this._known[PRE + "Modern"]; if (base) this._change(M.addMode(d.theme, base)); break; }
       case "one": this._now = this._base = null; this._change(M.putBack(d.theme, d.start, x.k, this.mode, "e" in x)); this._q(`#s-${CSS.escape(x.k)}`)?.focus({ preventScroll: true }); break;

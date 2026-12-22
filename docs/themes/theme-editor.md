@@ -21,7 +21,18 @@ You need to be an administrator. There are three ways in:
 3. Change what you like. The preview follows at once, and nobody else sees it.
 4. Press **Save**, then **Use it now** if you want it yourself. Everyone else finds it in the theme menu, and in their profile.
 
-The preview shows a made-up home, never your own devices. Switch it between **Light** and **Dark**, and between **Phone** and **Desktop**. Colours belong to the mode you're looking at, so set them in both.
+The preview shows a made-up home, never your own devices, and its buttons do nothing. Switch it between **Light** and **Dark**, and between **Phone** and **Desktop**. Colours belong to the mode you're looking at, so set them in both.
+
+It has six parts. When you change a setting, it moves to the part that shows it:
+
+| Part | What's in it |
+| --- | --- |
+| **Home** | Welcome, weather, devices, heating, a light, security, a player and a dialog |
+| **Rooms** | Every kind of device, a room, house modes, a vacuum, people and an agenda |
+| **Numbers** | Energy, a sensor, heating, and a map and rings in the theme's fixed colours |
+| **Skies** | The drawn sky for each time of day and kind of weather, and a big player |
+| **Pop-ups** | Halcyon's pop-ups for a light, heating, a player, a vacuum, a sensor and a fan |
+| **Menu** | Home Assistant's menu with its number badge, a settings page and a dialog |
 
 | To | Do this |
 | --- | --- |
@@ -39,13 +50,15 @@ The preview shows a made-up home, never your own devices. Switch it between **Li
 | **Text** | Main, second and quiet text |
 | **Letters** | The font of the text, of headings and of big numbers, how thick they are, and small labels in capitals |
 | **Corners, lines and shadows** | How round, how thick the lines are, and depth: none, a thin outline, a soft shadow or raised |
-| **Spacing** | Room inside cards, between tiles and between cards, and the size of everything |
+| **Spacing** | Room inside cards, between tiles and between cards, and the size of everything on Halcyon's cards |
 | **Style and glass** | The finer touches of a built-in style, the shine on buttons, showing less, and blur |
 | **Status colours** | Good, warning, problem and the other fixed colours |
 | **Colours for kinds of device** | Heating, fans, vacuums, media and locks |
 | **Skies, photos and players** | The drawn skies, the shade over photos, the forecast's panel, and a player without a picture |
-| **Home Assistant's menu and header** | Their backgrounds, text and icons |
+| **Home Assistant's menu and header** | Their backgrounds, and the menu's text and icons. The open page has the colours of **The open tab** |
 | **Advanced** | Every other setting in the theme, by the name it has in the file |
+
+A few settings belong to one style, and are switched off with a note in the others: the blur and how solid dialogs are work only in **Glass**, and **Dot** has one thickness of letters. A larger **Size of everything** makes a card's content bigger, not the card, so one with a set height can lose its last row: make that card taller. If you use your device's own font, it may have fewer steps of thickness than the slider.
 
 Colours that belong together move together. With a new accent, its hover colour, links, switches and Home Assistant's own `primary-color` follow.
 

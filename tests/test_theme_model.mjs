@@ -5,19 +5,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { readThemes } from "./browser/themes.mjs";
 import { CARDS, loadCards } from "./cards_node.mjs";
 
 const reg = loadCards(), dir = path.dirname(CARDS), copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "halcyon-")), "model.mjs");
 fs.copyFileSync(path.join(dir, "halcyon-theme-model.js"), copy);
 const M = await import(pathToFileURL(copy).href);
 
-// The built-in themes: "name:", then settings, with modes: light: dark: under them, all on lines of their own
-const read = (file) => { const out = {}; let theme, at, inModes; for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-  const m = /^( *)("[^"]+"|[^\s#"][^:]*):(?: +(.*))?$/.exec(line); if (!m) continue; const deep = m[1].length, key = m[2].replace(/^"|"$/g, ""), raw = m[3];
-  if (deep === 0) { theme = at = out[key] = {}; inModes = false; } else if (deep === 2 || (deep === 4 && !inModes && key !== "modes" && raw != null)) { if (key === "modes") { theme.modes = {}; inModes = true; } else { inModes = false; if (key === "<<") Object.assign(theme, { ...out["Halcyon Modern"], modes: undefined }); else theme[key] = clean(raw); } }
-  else if (key === "modes" && raw == null) { theme.modes = {}; inModes = true; } else if (inModes && raw == null) at = theme.modes[key] = {}; else if (raw != null) at[key] = clean(raw); } return out; };
-const clean = (v) => { v = v.trim(); if (v[0] === '"') return JSON.parse(/^"(?:[^"\\]|\\.)*"/.exec(v)[0]); if (v[0] === "'") return /^'((?:[^']|'')*)'/.exec(v)[1].replace(/''/g, "'"); return v.replace(/\s+#.*$/, ""); };
-const T = read(path.join(dir, "..", "themes", "halcyon.yaml")), names = Object.keys(T).filter((n) => n.startsWith("Halcyon "));
+const T = readThemes(fs.readFileSync(path.join(dir, "..", "themes", "halcyon.yaml"), "utf8")), names = Object.keys(T).filter((n) => n.startsWith("Halcyon "));
 const own = (t) => JSON.stringify(t);
 
 const tests = {
@@ -68,6 +63,6 @@ const tests = {
     assert.equal(M.ratio(M.parse("#000"), M.parse("#fff")), 21);
   },
   "an ordinary Home Assistant theme works too"() { const t = { "primary-color": "#ff0000", "card-background-color": "#ffffff", "primary-text-color": "#f8f8f8" }; assert.equal(M.isHalcyon(t), false); assert.equal(M.value(t, "primary-background-color", "light"), "#fafafa"); assert.ok(M.unreadable(t).length); assert.equal(M.put(t, "primary-color", "#00ff00", "light", true)["primary-color"], "#00ff00"); },
-  "the preview's cards accept their configuration"() { for (const [, c] of M.CARDS()) { const el = new (reg.get(c.type))(); el.setConfig({ ...c, type: `custom:${c.type}` }); } },
+  "the preview's cards accept their configuration"() { for (const [v] of M.VIEWS) for (const [, c] of M.CARDS(v)) { const el = new (reg.get(c.type))(); el.setConfig({ ...c, type: `custom:${c.type}` }); } },
 };
 let bad = 0; for (const [name, run] of Object.entries(tests)) { try { await run(); console.log("ok", name); } catch (e) { bad++; console.log("FAIL", name, "\n", e.message.slice(0, 1500)); } } process.exit(bad ? 1 : 0);
