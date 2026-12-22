@@ -2,6 +2,8 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## Unreleased
+
 ## 1.11.0 (2026-12-22)
 
 Make your own theme without YAML, arrange the ready-made dashboards your own way, and see at a glance what needs you. The new features were tested in desktop browsers, also at phone size, but not yet on a real phone. If something is off on yours, [report it](docs/help/report-a-problem.md).
