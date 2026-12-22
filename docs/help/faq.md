@@ -26,11 +26,11 @@ Yes. The integration loads Halcyon's scripts on every page by itself, so you don
 
 ## Can each person have their own theme?
 
-Yes. Each person picks a style, light or dark, and gradients on or off from the theme menu in the dashboard header. Home Assistant keeps the choice on their account, so it follows them to every device. To give one dashboard the same theme for everyone, set it in the [integration options](../reference/integration-options.md).
+Yes. Each person picks a style and light or dark from the theme menu in the dashboard header, and gradients on or off under its **More settings**. Home Assistant keeps the choice on their account, so it follows them to every device. To give one dashboard the same theme for everyone, set it in the [integration options](../reference/integration-options.md).
 
 ## Can a wall tablet have its own look?
 
-Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons, or choose **Hide the header buttons** in the theme menu to hide only the buttons.
+Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons, or choose **Hide the header buttons** in the theme menu, under **More settings**, to hide only the buttons.
 
 ## Which Home Assistant versions and browsers does it need?
 

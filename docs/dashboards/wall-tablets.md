@@ -16,7 +16,7 @@ You can hide only the buttons, or the sidebar too.
 
 ### Only the buttons
 
-Open the theme menu in the dashboard's header and choose **Hide the header buttons**. The theme, add, search, Assist and edit buttons fold into a small arrow, and the tabs and the sidebar stay. Click the arrow to bring them back.
+Open the theme menu in the dashboard's header, press **More settings** and choose **Hide the header buttons**. The theme, add, search, Assist and edit buttons fold into a small arrow, and the tabs and the sidebar stay. Click the arrow to bring them back.
 
 <img src="../screenshots/header-buttons.webp" width="640" alt="A dashboard header with its five buttons, and the same header with the buttons hidden: more tabs fit, and a small arrow is left at the end">
 
@@ -38,7 +38,7 @@ After a few minutes without a touch, the tablet can show only the time, the date
 
 <img src="../screenshots/glance-day.webp" width="640" alt="The glance screen in Modern light: a large clock, the date, the weather, and three rows for a low battery, an offline camera and an unlocked door">
 
-It is off until you turn it on. On the tablet, open the theme menu in the dashboard's header and choose 2, 5 or 15 minutes under **Glance screen when idle**. The choice stays on that device.
+It is off until you turn it on. On the tablet, open the theme menu in the dashboard's header, press **More settings** and choose 2, 5 or 15 minutes beside **Glance screen**. The choice stays on that device.
 
 The weather and the rows come from the dashboard's first [Welcome card](../cards/welcome.md): its `weather`, and the `alerts`, `offline`, `notes` and `comfort` under its [`phone_now`](phones.md#the-welcome-card-on-a-phone). If the tablet's user is an administrator, waiting updates and open repairs show by themselves. With nothing to say, the rows are gone.
 
@@ -68,7 +68,7 @@ halcyon_glance:
 ### If it doesn't show
 
 - It waits while you edit the dashboard, while a video is full screen, and on pages that aren't dashboards, such as Settings.
-- `minutes` in the dashboard works only with `?kiosk` in the address. Without it, choose the minutes in the theme menu.
+- `minutes` in the dashboard works only with `?kiosk` in the address. Without it, choose the minutes in the theme menu, under **More settings**.
 - A `wake` sensor that stays on keeps the dashboard in view.
 - To see it at once, run [`Halcyon.glance()`](../reference/javascript.md#show-the-glance-screen) in the browser console.
 

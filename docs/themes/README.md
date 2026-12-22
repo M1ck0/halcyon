@@ -48,7 +48,11 @@ Every theme has a light and a dark mode, except Night, which is dark only.
 
 ## Pick a theme
 
-Open the theme menu in any dashboard's header and choose a style, light or dark, and gradients on or off. Nobody else's screen changes. Home Assistant keeps the choice on your account, so it follows you to every device you sign in on. You can also pick a theme in your profile.
+Open the theme menu, the palette button in a Halcyon dashboard's header, and choose light or dark and a style. Each style is a small tile in its own colours and corners, and its name shows above the tiles when you point at it or pick it. **Gradients**, on or off, are under **More settings**.
+
+<img src="../screenshots/theme-menu.webp" width="600" alt="The theme menu: light or dark and a tile for each style, and beside it More settings with gradients, simple mode, the glance screen, hiding the header buttons and the setup">
+
+ Nobody else's screen changes. Home Assistant keeps the choice on your account, so it follows you to every device you sign in on. You can also pick a theme in your profile.
 
 | You want | Do this |
 | --- | --- |

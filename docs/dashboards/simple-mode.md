@@ -6,11 +6,11 @@ For family and guests: the dashboard without the buttons that change things they
 
 <img src="../screenshots/simple-mode.webp" width="640" alt="The same dashboard twice: with the add, search and edit buttons and Settings in the sidebar, and in simple mode with only the theme button left">
 
-> **This is for convenience, not security.** Simple mode only hides buttons. Anyone can turn it off in the same menu, type a page's address or use a keyboard shortcut. Home Assistant has no permissions per person either: every account can control every device. Don't rely on it to keep someone away from a lock or an alarm.
+> **This is for convenience, not security.** Simple mode only hides buttons. Anyone can turn it off in the same place, type a page's address or use a keyboard shortcut. Home Assistant has no permissions per person either: every account can control every device. Don't rely on it to keep someone away from a lock or an alarm.
 
 ## Turn it on
 
-Open the theme menu in the dashboard's header and choose one under **Simple mode**:
+Open the theme menu (the palette button in the dashboard's header), press **More settings** and choose one beside **Simple mode**:
 
 | Choice | Where it counts |
 | --- | --- |
