@@ -54,7 +54,7 @@ async def main():
 
     themes = hass.data["frontend_themes"]
     halcyon = sorted(t for t in themes if t.startswith("Halcyon "))
-    check("10 Halcyon themes added", len(halcyon) == 10, ", ".join(halcyon))
+    check("11 Halcyon themes added", len(halcyon) == 11, ", ".join(halcyon))
     check("user's own theme kept", "Mine" in themes)
     check("themes have light and dark", all("modes" in themes[t] for t in halcyon))
     sunset = themes.get("Sunset", {})
