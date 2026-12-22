@@ -5,7 +5,8 @@ import { home, SERVICES } from "./home.js";
 const ha = document.createElement("home-assistant");
 document.body.append(ha);
 const errors = [];
-addEventListener("error", (e) => errors.push(e.message || "a script failed"));
+// a browser says "ResizeObserver loop" when it lays something out one frame later, as on a slow computer: not a script that failed
+addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message || "a script failed"); });
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
 // the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
