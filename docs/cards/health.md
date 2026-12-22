@@ -89,7 +89,21 @@ type: custom:halcyon-health-card
 include: [lights, media]
 ```
 
+## Beside a Right now card
+
+The [Right now card](right-now.md) also shows a smoke, gas or leak sensor that is offline. To have it only there, turn off **Count smoke, gas and leak sensors that are offline**:
+
+```yaml
+type: custom:halcyon-health-card
+safety: false
+```
+
+The line then says "Everything else is working", and a tap still lists the sensor with what to try. Use it only on a page that has a Right now card with `safety`. Low batteries of those sensors still count.
+
 ## In a ready-made dashboard
+
+The [setup wizard](../dashboards/setup-wizard.md#whether-everything-still-works) puts it beside the Right now card by itself.
+
 
 `health: true`, or **Health check at the top** in the dashboard's settings, puts it above the layout, below **Right now** if you use that too. If you arrange the page yourself, use the block `health` under [`sections`](../dashboards/dashboard-options.md#arrange-it-yourself). It isn't there unless you ask for it. Once it is, everyone can move or hide it with [Arrange my home](../dashboards/arrange-my-home.md).
 
@@ -114,6 +128,7 @@ strategy:
 | `offline_after` | minutes | How long a device is offline before it counts. Smoke, gas and leak sensors never wait longer than 5 minutes. `0`: at once. Default 15 |
 | `battery_below` | 0 to 100 | A battery at this percentage or less is low. `0`: no batteries. Default 15 |
 | `include` | list | `lights` and `media`: also lamps, and music and TV players, that are offline. Default: neither |
+| `safety` | true/false | Count smoke, gas and leak sensors that are offline. `false`: [leave them to a Right now card](#beside-a-right-now-card). Default `true` |
 
 It also takes the [options every card shares](shared-options.md).
 

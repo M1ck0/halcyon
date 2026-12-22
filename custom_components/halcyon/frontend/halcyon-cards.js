@@ -240,6 +240,7 @@
     "health.title": "Health check",
     "health.fine": "Everything is working",
     "health.fine_else": "Everything else is working",
+    "health.see_rest": "Tap to see what isn't",
     "health.look.one": "{n} thing needs a look",
     "health.look.other": "{n} things need a look",
     "health.known_count.one": "{n} you know about",
@@ -8193,15 +8194,19 @@
         { name: "hide", selector: { entity: { multiple: true } } },
         { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
         { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
-      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show" })[s.name],
+        { name: "safety", default: true, selector: { boolean: {} } },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline" })[s.name],
       computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
-        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them." })[s.name] };
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
     getCardSize() { return 1; }
     connectedCallback() { timed(this); if (this._h) this._paint(); }
     // as on the Right now card: _extra() is what it shows, so it draws only when that changes
     _extra() { const n = this._items(); return JSON.stringify([n.rows, n.known, KNOWN.can]); }
+    // safety: false leaves what the Right now card beside it shows, a smoke, gas or leak sensor (or its hub) that is offline, out of the
+    // line. Never without a word: it then says that everything else is working
+    _counted(rows) { return this._c.safety === false ? rows.filter((r) => r.rank !== 0) : rows; }
     _items() {
       const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
       if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
@@ -8221,8 +8226,8 @@
     }
     _calm(text) { return RightNowCard.prototype._calm(text); }
     _html() {
-      const { rows, known } = this._items(), t = this._c.title, n = rows.length, sub = n ? rows.map((r) => r.label).join(", ") : say("health.known_count", { n: known.length });
-      return `<div class="now" role="group" aria-label="${esc(t || say("health.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${n || known.length ? `<button class="it ${n ? "warn" : "ok"}" data-act="list" aria-haspopup="dialog">
+      const { rows: all, known } = this._items(), rows = this._counted(all), t = this._c.title, n = rows.length, sub = n ? rows.map((r) => r.label).join(", ") : all.length ? say("health.see_rest") : say("health.known_count", { n: known.length });
+      return `<div class="now" role="group" aria-label="${esc(t || say("health.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${all.length || known.length ? `<button class="it ${n ? "warn" : "ok"}" data-act="list" aria-haspopup="dialog">
         <span class="bubble"><ha-icon icon="${n ? "mdi:alert-circle-outline" : "mdi:check-circle-outline"}"></ha-icon></span><span class="tx"><b>${n ? say("health.look", { n }) : say("health.fine_else")}</b><small>${esc(sub)}</small></span><ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : this._calm(say("health.fine"))}</div>`;
     }
     _act(act) {
@@ -8236,6 +8241,8 @@
   HealthCard.css = `${RightNowCard.css}
     .it { width:100%; text-align:start; } .it .tx { flex:1; } .it.warn .tx small { white-space:nowrap; font-weight:inherit; color:var(--halcyon-text-2, var(--secondary-text-color)); }
     .go { flex:none; --mdc-icon-size:22px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    /* half a phone wide: all of its words, without the arrow */
+    .now { container-type:inline-size; } @container (max-width:240px) { .it .go { display:none; } .it .tx b { -webkit-line-clamp:3; } .it.warn .tx small, .it.ok .tx small { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; } }
   `;
   // The list in its pop-up. Nothing here switches a device
   class HealthList extends HealthCard {

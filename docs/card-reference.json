@@ -1023,6 +1023,11 @@
       "lights",
       "media"
      ]
+    },
+    "safety": {
+     "label": "Count smoke, gas and leak sensors that are offline",
+     "help": "Turn off beside a Right now card, which shows them already. The list still has them.",
+     "kind": "boolean"
     }
    },
    "example": {

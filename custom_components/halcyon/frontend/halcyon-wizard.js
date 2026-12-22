@@ -3,7 +3,7 @@
 // words, are in halcyon-wizard-build.js. It talks to Home Assistant only through the calls its own pages use, and keeps the answers
 // with the halcyon/wizard commands, so it can be run again at any time with them filled in.
 const here = new URL(import.meta.url), V = here.search;
-const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, hasNow, build, markOf, tidyNames, kindsOf, kindsHere, knownNow }
+const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, hasNow, hasHealth, build, markOf, tidyNames, kindsOf, kindsHere, knownNow }
   = await import(new URL(`halcyon-wizard-build.js${V}`, here).href);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -480,7 +480,7 @@ class HalcyonWizard extends HTMLElement {
     return `${this._intro("finish", layouts.length > 1 ? "wizard.finish.pick" : undefined)}${layouts.length > 1 ? `<section class="lays"><div class="lay" role="radiogroup" aria-label="${t("wizard.finish.layout")}">${LAYOUTS.filter(([l]) => layouts.includes(l)).map(([l, boxes]) => `<button class="pick tile" role="radio" aria-checked="${l === cur}" data-a="layout" data-v="${l}" data-key="l-${l}"><svg viewBox="0 0 120 80" aria-hidden="true">${boxes.map(([x, y, w, hh]) => `<rect x="${x * 10 + 1.5}" y="${y * 10 + 1.5}" width="${w * 10 - 3}" height="${hh * 10 - 3}" rx="3"/>`).join("")}</svg><b>${t(`wizard.layout.${l}`)}</b><span class="vh">${t(`wizard.layout.${l}_text`)}</span></button>`).join("")}</div><p class="mu" aria-hidden="true">${t(`wizard.layout.${cur}_text`)}.</p></section>` : ""}<div class="pv" role="img" aria-label="${t("wizard.finish.preview")}"><div inert></div></div>
       ${this._fail ? `<div class="note bad" role="alert">${icon("mdi:alert-circle-outline")}<div>${esc(this._fail)}</div></div>` : ""}
       ${this._changed ? `<section class="card"><h2>${t("wizard.finish.changed")}</h2><div class="two" role="radiogroup">${["fresh", "replace"].map((v) => `<button class="pick" role="radio" aria-checked="${(a.remake || "fresh") === v}" data-a="remake" data-v="${v}" data-key="c-${v}"><span><b>${t(`wizard.finish.${v}`)}</b></span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div></section>` : ""}
-      <section class="card"><p class="sm"><b>${t("wizard.finish.pages")}:</b> ${PAGES.filter(([p]) => on.includes(p)).map(([p]) => t(`wizard.page.${p === "rooms" && cur === "rooms" ? "everything" : p}`)).join(", ")}</p>${hasNow(this._h, a) ? this._switch("now", a.now !== false, say("wizard.finish.now"), say("wizard.finish.now_help")) : ""}${this._switch("first", a.first !== false, say("wizard.finish.first"), say("wizard.finish.first_help"))}
+      <section class="card"><p class="sm"><b>${t("wizard.finish.pages")}:</b> ${PAGES.filter(([p]) => on.includes(p)).map(([p]) => t(`wizard.page.${p === "rooms" && cur === "rooms" ? "everything" : p}`)).join(", ")}</p>${hasNow(this._h, a) ? this._switch("now", a.now !== false, say("wizard.finish.now"), say("wizard.finish.now_help")) : ""}${hasHealth(this._h) ? this._switch("health", a.health !== false, say("wizard.finish.health"), say("wizard.finish.health_help")) : ""}${this._switch("first", a.first !== false, say("wizard.finish.first"), say("wizard.finish.first_help"))}
         ${detailed ? `<span class="lab" id="ic">${t("wizard.finish.icon")}</span><div class="row wrap" style="gap:8px" role="radiogroup" aria-labelledby="ic">${["mdi:home-variant", "mdi:home-heart", "mdi:sofa", "mdi:view-dashboard", "mdi:star", "mdi:tablet-dashboard"].map((i) => `<button class="chip ${i === (a.icon || "mdi:home-variant") ? "on" : ""}" role="radio" aria-checked="${i === (a.icon || "mdi:home-variant")}" aria-label="${i.slice(4).replace(/-/g, " ")}" data-a="icon" data-v="${i}" data-key="${i}">${icon(i)}</button>`).join("")}</div>` : ""}</section>`;
   }
   _busyHtml() { return `<div class="intro"><h1>${t("wizard.saving")}</h1></div><section class="card"><ul class="do" role="status">${this._busy.map((x) => `<li>${x.at === "done" ? icon("mdi:check-circle", "ok") : x.at === "bad" ? icon("mdi:alert-circle-outline", "err") : x.at === "now" ? '<span class="spin"></span>' : icon("mdi:circle-outline")}<span>${t(`wizard.do.${x.id}`)}</span></li>`).join("")}</ul></section>`; }
@@ -522,7 +522,7 @@ class HalcyonWizard extends HTMLElement {
     for (const s of view.sections) { const sec = document.createElement("div"); sec.className = "sec"; if (!small) sec.style.gridColumn = `span ${s.column_span || 1}`; sec.style.setProperty("--n", small ? 12 : 12 * (s.column_span || 1));
       for (const c of s.cards) { const q = c.visibility?.[0]?.media_query; if (q && (q.includes("max-width") !== small)) continue;
         if (!c.type.startsWith("custom:") || !customElements.get(c.type.slice(7))) continue; const el = document.createElement(c.type.slice(7)), g = c.grid_options || {}, { visibility, grid_options, ...cfg } = c;
-        try { el.setConfig(cfg); el.hass = hass; } catch { continue; } el.style.gridColumn = small || g.columns === "full" ? "1 / -1" : `span ${g.columns}`; if (typeof g.rows === "number") el.style.height = `${g.rows * 64 - 8}px`; sec.append(el); this._cards.push(el); }
+        try { el.setConfig(cfg); el.hass = hass; } catch { continue; } el.style.gridColumn = g.columns === "full" || (small && !(g.columns < 12)) ? "1 / -1" : `span ${g.columns}`; if (typeof g.rows === "number") el.style.height = `${g.rows * 64 - 8}px`; sec.append(el); this._cards.push(el); }
       box.append(sec); }
     this._pvs?.disconnect(); (this._pvs = new ResizeObserver(() => this._fit())).observe(box); this._fit();
   }
@@ -572,6 +572,7 @@ class HalcyonWizard extends HTMLElement {
       case "dark": a.dark = d.v; this._paintTheme(); again(); break;
       case "everyone": a.everyone = el.checked; this._save(); break;
       case "now": a.now = el.checked; again(); break;
+      case "health": a.health = el.checked; again(); break;
       case "first": a.first = el.checked; this._save(); break;
       case "layout": a.layout = d.v; again(); break;
       case "icon": a.icon = d.v; again(); break;

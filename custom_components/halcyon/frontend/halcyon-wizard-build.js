@@ -336,6 +336,8 @@ export const EN = {
     "wizard.finish.layout": "Pick a layout",
     "wizard.finish.now": "Show what matters now at the top",
     "wizard.finish.now_help": "Such as a door left open or the lights that are on. One calm line when nothing is going on.",
+    "wizard.finish.health": "Show whether everything still works",
+    "wizard.finish.health_help": "It says when a device is offline or a battery runs low. One calm line when all is well.",
     "wizard.layout.classic": "Everything at a glance",
     "wizard.layout.classic_text": "A bit of everything. Good for most homes",
     "wizard.layout.rooms": "Room by room",
@@ -582,7 +584,7 @@ export function addThing(h, config, id, a = {}) {
 }
 // Keeps one device off it: out of the lists that find every device by themselves
 export function hideThing(config, id) {
-  const out = JSON.parse(JSON.stringify(config)); everyCard(out, (c) => { if ((c.type === "custom:halcyon-devices-card" && !c.entities) || c.type === "custom:halcyon-right-now-card") c.hide = [...new Set([...(c.hide || []), id])]; }); return out;
+  const out = JSON.parse(JSON.stringify(config)); everyCard(out, (c) => { if ((c.type === "custom:halcyon-devices-card" && !c.entities) || ["custom:halcyon-right-now-card", "custom:halcyon-health-card"].includes(c.type)) c.hide = [...new Set([...(c.hide || []), id])]; }); return out;
 }
 
 // ---------- What goes where. Whatever the person picked in the detailed questions (a.pick) wins; "" there means none
@@ -702,6 +704,11 @@ export function hasNow(h, a) {
   return Object.keys(h.states).some((id) => !hide.has(id) && shown(h, id) && (["light", "lock", "alarm_control_panel", "vacuum", "lawn_mower"].includes(dom(id))
     || (dom(id) === "cover" && ["garage", "gate", "door"].includes(dc(h, id))) || (dom(id) === "binary_sensor" && ["door", "window", "garage_door", "opening", "moisture", "smoke", "gas", "carbon_monoxide", "running"].includes(dc(h, id)))));
 }
+// Whether there is anything the Health card could ever tell about: a device, or a battery, sensor or lock without one
+export function hasHealth(h) {
+  return Object.keys(h.states).some((id) => { const e = reg(h, id), dev = h.devices?.[e?.device_id]; return shown(h, id) && e?.platform !== "mobile_app" && dev?.entry_type !== "service"
+    && (!!dev || ["lock", "alarm_control_panel"].includes(dom(id)) || ["battery", "moisture", "smoke", "gas", "carbon_monoxide"].includes(dc(h, id))); });
+}
 export function layoutsFor(h, a) {
   const P = picks(h, a), roomy = P.things.some((t) => t.area && h.areas?.[t.area] && !["camera", "alarm_control_panel"].includes(t.domain)), can = { classic: true, rooms: roomy, simple: P.tiles.length > 0, wall: P.tiles.length > 0, cameras: P.cameras.length > 0 };
   return LAYOUTS.map(([l]) => l).filter((l) => can[l]);
@@ -749,8 +756,9 @@ export function build(h, a = {}, made = {}) {
   // Home: the greeting, the devices, energy and the camera on the left, the weather, modes, climate and security on the right.
   // On a phone one column, with a "now" card in place of the greeting and the weather
   const running = P.things.filter((t) => ["climate", "fan", "media_player", "vacuum", "humidifier"].includes(t.domain)).slice(0, 8).map((t) => ({ entity: t.id, name: t.name, icon: t.icon }));
+  const well = a.health !== false && hasHealth(h); // the Health card tells about batteries, so the greeting needn't
   const low = Object.keys(h.states).filter((id) => dom(id) === "sensor" && !P.hide.includes(id) && !reg(h, id)?.hidden && attr(h, id, "unit_of_measurement") === "%" && Number.isFinite(parseFloat(h.states[id].state))
-    && (dc(h, id) === "battery" ? reg(h, id)?.platform !== "mobile_app" : /filter/i.test(id) && P.things.some((t) => ["fan", "vacuum", "humidifier"].includes(t.domain) && t.device && t.device === reg(h, id)?.device_id)));
+    && (dc(h, id) === "battery" ? !well && reg(h, id)?.platform !== "mobile_app" : /filter/i.test(id) && P.things.some((t) => ["fan", "vacuum", "humidifier"].includes(t.domain) && t.device && t.device === reg(h, id)?.device_id)));
   const energy = P.energy || P.meters.length ? { entity: P.energy, power: P.power, devices: P.meters, price: Number(a.price) > 0 ? Number(a.price) : undefined } : null;
   const watch = P.watch.map(named), secure = P.alarm || watch.length;
   const welcome = C("welcome", { name: a.greeting || undefined, weather: P.weather, media: P.players.slice(0, 4), player: P.players.length ? true : undefined, remote: P.remote,
@@ -760,9 +768,14 @@ export function build(h, a = {}, made = {}) {
       running, ...(P.climate ? { comfort: { climate: P.climate, margin: 1.5 } } : {}), alerts: low.slice(0, 20).map((entity) => ({ entity, name: nm(entity), below: 15, unit: "%", icon: /filter/i.test(entity) ? "mdi:air-filter" : "mdi:battery-alert-variant-outline" })) }, ...size("full") });
   // What matters now: a line over the whole page. On a phone it comes under the greeting, which is the top of the page there.
   // Each leaves out what the Welcome card beside it shows already: what plays, and on a phone also a vacuum at work
-  const now = (visibility, ...not) => (a.now !== false && hasNow(h, a) ? { ...C("right-now", { hide: P.hide, show: ["safety", "climate", "doors", "locks", "appliances", "lights", "media", "vacuum"].filter((k) => !not.includes(k)), ...size("full") }), visibility } : null);
-  const nowPhone = now(PHONE, "media", "vacuum"), nowWide = now(WIDE, "media"), top = nowWide ? [{ ...S([nowWide], 3), visibility: WIDE }] : [];
-  const left = [welcome, ...(nowPhone ? [nowPhone] : [])], right = [];
+  const nows = a.now !== false && hasNow(h, a), now = (not, o) => ({ ...C("right-now", { hide: P.hide, show: ["safety", "climate", "doors", "locks", "appliances", "lights", "media", "vacuum"].filter((k) => !not.includes(k)), ...o }) });
+  // Beside it whether everything still works, so that a quiet home has one line and not two. A smoke or leak sensor that is
+  // offline is in the first one only. In a narrow column each has half, with fewer items at once
+  const health = (o) => C("health", { hide: P.hide, ...(nows ? { safety: false } : {}), ...o });
+  const both = (visibility, max, ...not) => (nows && well ? [now(not, { max, ...size(6) }), health(size(6))] : nows ? [now(not, size("full"))] : well ? [health(size("full"))] : []).map((c) => ({ ...c, visibility }));
+  const nowPhone = both(PHONE, 3, "media", "vacuum"), wideRow = nows && well ? C("page", { widths: "2, 1", cards: [now(["media"]), health()], ...size("full") }) : nows ? now(["media"], size("full")) : well ? health(size("full")) : null;
+  const top = wideRow ? [{ ...S([{ ...wideRow, visibility: WIDE }], 3), visibility: WIDE }] : [];
+  const left = [welcome, ...nowPhone], right = [];
   if (modes) left.push({ ...C("modes", { ...modes, style: "chips", ...size("full") }), visibility: PHONE });
   if (!P.things.length) left.push({ type: "markdown", content: `${say("wizard.card.empty")}\n\n**[${say("wizard.card.empty_link")}](/halcyon-setup)**`, ...size("full") });
   if (P.tiles.length) left.push(C("devices", { title: say("wizard.page.everything"), style: "large", columns: 3, rows: 2, tabs: "phone", search: false, entities: P.tiles.map(tile), ...size("full") }));
@@ -803,10 +816,10 @@ export function build(h, a = {}, made = {}) {
   const { player, ...clock } = { ...welcome, clock: true }; // the clock stays, also while something plays
   const LAYOUT = {
     classic: () => [...top, ...(right.length ? [S(left, 2), S(right, 1)] : [S(left, 3)])],
-    rooms: () => [...top, ...fit([[some(welcome, nowPhone, row), 2], [some(wide(sky(true))), 1]]), ...rooms(), ...some(P.camera && eye(P.camera), meter, safe, family).map((c) => S([c], 1))],
-    simple: () => some(...top, S(some(welcome, nowPhone, wide(panel), panel && { ...panel, columns: 2, visibility: PHONE }, empty), 3), P.tiles.length && S([big({ columns: 3, rows: 2 })], 3), ...(dial && P.camera ? [S([eye(P.camera, size("full", 8))], 2), S([dial], 1)] : some(dial, P.camera && eye(P.camera)).map((c) => S([c], 1)))),
-    wall: () => fit([[some(clock, nowPhone, now(WIDE), wide(sky(true)), chips, empty), 1], [some(big({ columns: 2, rows: 3 })), 1], [some(wide(panel && { ...panel, columns: 2, style: "compact" }), dial || safe), 1]]),
-    cameras: () => [...top, ...fit([[some(welcome, nowPhone, chips, eye(P.cameras[0], { live: true, ...size("full", 8) })), 2], [some(safe, wide(panel && { ...panel, columns: 2 }), family, wide(sky(false))), 1]]), ...P.cameras.slice(1, 7).map((id) => S([eye(id)], 1)), ...some((P.cameras.length - 1) % 3 && meter).map((c) => S([c], 1)), ...some(big({ columns: 3, rows: 2 })).map((c) => S([c], 3))],
+    rooms: () => [...top, ...fit([[some(welcome, ...nowPhone, row), 2], [some(wide(sky(true))), 1]]), ...rooms(), ...some(P.camera && eye(P.camera), meter, safe, family).map((c) => S([c], 1))],
+    simple: () => some(...top, S(some(welcome, ...nowPhone, wide(panel), panel && { ...panel, columns: 2, visibility: PHONE }, empty), 3), P.tiles.length && S([big({ columns: 3, rows: 2 })], 3), ...(dial && P.camera ? [S([eye(P.camera, size("full", 8))], 2), S([dial], 1)] : some(dial, P.camera && eye(P.camera)).map((c) => S([c], 1)))),
+    wall: () => fit([[some(clock, ...nowPhone, ...both(WIDE, 2), wide(sky(true)), chips, empty), 1], [some(big({ columns: 2, rows: 3 })), 1], [some(wide(panel && { ...panel, columns: 2, style: "compact" }), dial || safe), 1]]),
+    cameras: () => [...top, ...fit([[some(welcome, ...nowPhone, chips, eye(P.cameras[0], { live: true, ...size("full", 8) })), 2], [some(safe, wide(panel && { ...panel, columns: 2 }), family, wide(sky(false))), 1]]), ...P.cameras.slice(1, 7).map((id) => S([eye(id)], 1)), ...some((P.cameras.length - 1) % 3 && meter).map((c) => S([c], 1)), ...some(big({ columns: 3, rows: 2 })).map((c) => S([c], 3))],
   };
 
   const VIEWS = {
