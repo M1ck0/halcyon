@@ -203,6 +203,10 @@ Use [Discussions](https://github.com/M1ck0/halcyon/discussions): ask in [Q&A](ht
 
 Remove the integration under **Settings > Devices & services**. [Turn it off](docs/getting-started/install.md#turn-it-off) also has how to do that on one browser only, and [After a Home Assistant update](docs/getting-started/install.md#after-a-home-assistant-update) what to expect then.
 
+## How AI is used
+
+Halcyon is made with the help of AI tools, for code as well as styling, research and docs. I decide what gets built and what goes into each release, and the code goes through automated tests before a release. If something doesn't work, please [open an issue](https://github.com/M1ck0/halcyon/issues).
+
 ## Licence
 
 [MIT](LICENSE). The bundled fonts (Figtree, Nunito, JetBrains Mono and Doto) are under the SIL Open Font License; each font folder holds its licence. The weather videos come from Pexels and are used under the [Pexels licence](https://www.pexels.com/license/).
