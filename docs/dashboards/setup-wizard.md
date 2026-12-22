@@ -28,7 +28,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 | Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. **Try it** switches your devices for 10 seconds and puts them back. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
 | Look | Tap one of [the eleven themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
-| Finish | Pick [a layout](#pick-a-layout), see it with your real devices, choose whether [what matters now](#what-matters-now) is at the top, then press **Make my dashboard** | Both |
+| Finish | Pick [a layout](#pick-a-layout), see it with your real devices, choose whether [what matters now](#what-matters-now) and [whether everything still works](#whether-everything-still-works) are at the top, then press **Make my dashboard** | Both |
 
 ## Connect your devices
 
@@ -76,6 +76,14 @@ At the top of the home page is the [Right now card](../cards/right-now.md): a do
 It leaves out what the greeting beside it shows already, such as what is playing, and the devices you left off the dashboard. If you have nothing it could tell you about, it isn't there.
 
 Don't want it? Turn off **Show what matters now at the top** on the last page; the preview shows the difference. A dashboard you made before stays as it is until you [run the setup again](#run-it-again).
+
+## Whether everything still works
+
+Beside it is the [Health card](../cards/health.md): "Everything is working", or how many things need a look. It tells you when a device is offline or a battery runs low, and a tap says what to try.
+
+The two share one row, so a quiet home has one line and not two. On a phone, and in the Wall tablet layout, each has half of it. A smoke, gas or leak sensor that is offline is only in what matters now; the Health card then says that everything *else* is working. The greeting on a phone leaves low batteries to it.
+
+Turn it off with **Show whether everything still works** on the last page. The setup doesn't turn on [phone alerts](../cards/health.md#phone-alerts).
 
 ## What you get
 

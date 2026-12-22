@@ -1875,6 +1875,17 @@ test("Health card: a whole hub is one line, by its integration or by the device 
   healthIs(healthCard({}, { ...many(3, GONE, { ...E, since: 5 }), ...plug("old", GONE, { ...E, since: 9000 }) }), "old: Offline for 6 days"); // the hub itself only just went
   healthIs(healthCard({}, { ...many(3, GONE, E), ...leaky("leak", GONE, E), ...plug("z", GONE) }), "Demo: All 4 devices offline for 30 min", "z: Offline for 30 min");
 });
+test("Health card: safety: false leaves a smoke or leak sensor to the Right now card beside it, and still doesn't say that all is well", async () => {
+  const E = { config_entries: ["e1"], primary_config_entry: "e1" }, c = { safety: false }, now = (el) => { const x = document.createElement("halcyon-right-now-card"); x.setConfig({ type: "custom:halcyon-right-now-card", show: ["safety"] }); x.hass = ha.hass; el.after(x); return nowRows(x); };
+  let el = healthCard(c, leaky("leak", GONE)); says(el, "Everything else is working"); if (/leak/.test(el.shadowRoot.querySelector(".now").textContent)) fail("the sensor is on the card"); if (now(el).length !== 1) fail("the Right now card doesn't have it");
+  if (!/leak/.test((await healthList(el)).shadowRoot.textContent)) fail("the list doesn't have it");
+  el = healthCard(c, { ...leaky("leak", GONE), ...plug("a") }); says(el, "1 thing needs a look"); if (/leak/.test(el.shadowRoot.querySelector(".now").textContent)) fail("it names the sensor");
+  el = healthCard(c, { ...leaky("leak", GONE, E), ...plug("a", GONE, E), ...plug("b", GONE, E) }); says(el, "Everything else is working"); if (now(el).length !== 1) fail("the hub isn't on the Right now card");
+  says(healthCard({}, leaky("leak", GONE)), "1 thing needs a look"); says(healthCard(c, plug("a", "on")), "Everything is working");
+});
+test("Health card: half a phone wide it still says all of it", () => {
+  for (const d of [{ ...plug("a"), ...plug("b") }, leaky("leak", GONE)]) { const el = healthCard({ safety: false }, d); el.style.cssText = "display:block; width:170px"; const b = find(el, ".it b"); if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) fail(`${b.textContent} is cut off`); el.style.width = "360px"; if (getComputedStyle(find(el, ".go")).display === "none") fail("no arrow where there is room"); }
+});
 test("Health card: smoke and leak sensors first, then locks and alarms, then the rest, and batteries last", () => {
   healthIs(healthCard({}, { ...plug("a"), low: { is: { "sensor.low": ["on"], "sensor.low_b": ["5", CELL, DIAG] } }, lock: { is: { "lock.x": [GONE] } }, ...leaky("z"), alarm: { is: { "alarm_control_panel.x": [GONE] } }, smokelow: { is: { "binary_sensor.s": ["off", SMOKE], "sensor.s_b": ["9", CELL, DIAG] } } }),
     "z: Offline for 30 min", "alarm: Offline for 30 min", "lock: Offline for 30 min", "a: Offline for 30 min", "smokelow: Battery at 9%", "low: Battery at 5%");

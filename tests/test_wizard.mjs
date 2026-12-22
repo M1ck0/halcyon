@@ -67,12 +67,29 @@ const tests = {
   "every layout: what matters now, once on a wide screen and once on a phone"() {
     const h = home(FULL), seen = (c, phone) => { const q = c.visibility?.[0]?.media_query; return !q || q.includes("max-width") === phone; };
     for (const [layout] of W.LAYOUTS) for (const phone of [false, true]) {
-      const secs = W.build(h, { layout }, MADE).views[0].sections.filter((s) => seen(s, phone)), list = secs.flatMap((s) => s.cards).filter((c) => seen(c, phone)), now = list.filter((c) => c.type.includes("right-now")), at = list.indexOf(now[0]);
+      const secs = W.build(h, { layout }, MADE).views[0].sections.filter((s) => seen(s, phone)), row = secs.flatMap((s) => s.cards).filter((c) => seen(c, phone)), list = row.flatMap((c) => (c.cards && c.type.includes("-page-") ? c.cards : [c])), now = list.filter((c) => c.type.includes("right-now")), at = list.indexOf(now[0]);
       assert.equal(now.length, 1, layout); assert.equal(at, phone || layout === "wall" ? 1 : 0, layout); // under the greeting on a phone, and under the clock on a wall tablet
       assert.equal(secs[0].column_span, !phone && layout !== "wall" ? 3 : secs[0].column_span, layout);
       assert.equal(now[0].show.includes("vacuum"), !phone, layout); assert.equal(now[0].show.includes("media"), !phone && layout === "wall", layout); // the Welcome card beside it shows those
       for (const k of ["safety", "climate", "doors", "locks", "appliances", "lights"]) assert.ok(now[0].show.includes(k), k); assert.ok(!now[0].show.includes("timers"));
+      // and right beside it, once, whether everything still works: never two lines under each other, and no smoke sensor in both
+      const well = list.filter((c) => c.type.includes("health")); assert.equal(well.length, 1, layout); assert.equal(list.indexOf(well[0]), at + 1, layout); assert.equal(well[0].safety, false, layout);
+      if (phone || layout === "wall") { assert.equal(now[0].grid_options.columns + well[0].grid_options.columns, 12, layout); assert.ok(now[0].max <= 3); } else { assert.equal(row[0].widths, "2, 1", layout); assert.equal(row[0].cards.length, 2, layout); }
     }
+  },
+  "whether everything still works: each switch on its own, and what the person left off"() {
+    const h = home(FULL), all = (d, t) => cards(d).filter((c) => c.type.includes(t));
+    for (const [layout] of W.LAYOUTS) for (const now of [true, false]) for (const health of [true, false]) {
+      const d = W.build(h, { layout, now, health }, MADE); sound(h, d); assert.equal(all(d, "right-now").length, now ? 2 : 0, layout); assert.equal(all(d, "health").length, health ? 2 : 0, layout);
+      for (const c of all(d, "health")) { assert.equal(c.safety, now ? false : undefined, layout); if (!now) assert.equal(c.grid_options.columns, "full", layout); } // alone it counts everything, over the whole width
+      if (!health) for (const c of all(d, "right-now")) { assert.equal(c.grid_options.columns, "full", layout); assert.equal(c.max, undefined, layout); }
+      // the greeting on a phone tells about batteries only when the Health card doesn't
+      assert.equal(find(d, "welcome")[0].phone_now.alerts.some((x) => x.entity === "sensor.robot_battery"), !health, layout);
+      assert.ok(!all(d, "today").length);
+    }
+    for (const c of all(W.hideThing(W.build(h, { hide: ["light.kitchen"] }, MADE), "light.shed"), "health")) assert.ok(c.hide.includes("light.kitchen") && c.hide.includes("light.shed"));
+    assert.equal(W.hasHealth(h), true); assert.equal(W.hasHealth(home([["light.a", "on"], ["sensor.t", "4"]])), false); assert.equal(W.hasHealth(home([["lock.a", "locked"]])), true);
+    const phone = home([["sensor.p", "9", { device_class: "battery" }, { device: "p", platform: "mobile_app" }]]); assert.equal(W.hasHealth(phone), false);
   },
   "what matters now: can be left out, and leaves out what the person left off"() {
     const h = home(FULL), all = (d) => cards(d).filter((c) => c.type.includes("right-now"));
