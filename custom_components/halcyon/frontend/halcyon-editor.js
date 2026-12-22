@@ -657,7 +657,7 @@
           hide: "Leave out", name: "Name in the greeting", right_now: "Right now at the top" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
           areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
-          name: "Empty: the person who is signed in.", right_now: "A line with only what matters at this moment: a door left open, a timer, the lights that are on." })[s.name];
+          name: "Empty: the person who is signed in.", right_now: "A line with only what matters at this moment: a door left open, a washing machine, the lights that are on." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
           for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)) delete config[k];

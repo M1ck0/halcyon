@@ -1362,7 +1362,7 @@
     },
     "show": {
      "label": "What to show",
-     "help": "Nothing ticked: all of it.",
+     "help": "Nothing ticked: all of it, but timers only when you turn them on.",
      "kind": "select",
      "choices": [
       "safety",
@@ -1375,6 +1375,11 @@
       "media",
       "vacuum"
      ]
+    },
+    "timers": {
+     "label": "Show timers that are running",
+     "help": "Also the ones your automations use, such as for a light that goes off by itself. To show only some, add those under Your own.",
+     "kind": "boolean"
     },
     "open_after": {
      "label": "A door counts after",

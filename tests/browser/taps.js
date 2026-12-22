@@ -1554,7 +1554,7 @@ test("Right now card: one calm line with nothing going on", () => {
   calm(nowCard({}, { "light.a": ["off"], "lock.a": ["locked"], "binary_sensor.d": ["off", { device_class: "door" }], "media_player.a": ["paused"], "vacuum.a": ["docked"], "timer.a": ["idle"], "binary_sensor.m": ["on", { device_class: "motion" }], "light.gone": ["unavailable"] }));
 });
 test("Right now card: what needs a look, then what finishes, then what is on", () => {
-  nowIs(nowCard({ max: 20 }, {
+  nowIs(nowCard({ max: 20, timers: true }, {
     "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
     "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
   }, { devices: { w: { id: "w", name: "Washing machine" } } }),
@@ -1605,10 +1605,22 @@ test("Right now card: areas, show, hide, the halcyon-hide label and hidden entit
   nowIs(nowCard({}, H, { areas, devices }), "2 lights on: k, free", "v: cleaning"); nowIs(nowCard({ areas: ["k"] }, H, { areas, devices }), "1 light on: k"); nowIs(nowCard({ areas: ["Kitchen"] }, H, { areas, devices }), "1 light on: k");
   nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
 });
+test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
+  is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
+  is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
+  // the ready-made dashboards: the same, and cards: { right_now: { timers: true } } turns them on
+  const S = customElements.get("ll-strategy-dashboard-halcyon"), made = async (x) => (await S.generate({ type: "custom:halcyon", right_now: true, ...x }, ha.hass)).views.flatMap((v) => v.sections || []).flatMap((x) => x.cards).find((c) => c.type === "custom:halcyon-right-now-card") || fail("no Right now card");
+  if ((await made({})).timers) fail("the dashboard turned timers on"); if ((await made({ cards: { right_now: { timers: true } } })).timers !== true) fail("the dashboard can't turn timers on");
+  // the editor: a switch, or for a card that lists them under show, their tick there
+  const names = (c) => { const f = customElements.get("halcyon-right-now-card").getConfigForm(c).schema; return [f.some((x) => x.name === "timers"), f.find((x) => x.name === "show").selector.select.options.some((o) => o.value === "timers")]; };
+  if (!same([names({}), names({ show: ["lights"] }), names({ show: ["timers"] })], [[true, false], [true, false], [false, true]])) fail("the editor doesn't offer timers in one place");
+});
 test("Right now card: most items at once, and the rest behind 'And 3 more'", async () => {
   const H = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`timer.t${n}`, ["active", { finishes_at: ahead(n) }]]));
-  const el = nowCard({ max: 2 }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
-  for (const max of [5, 4]) if (nowRows(nowCard({ max }, H)).length !== 5 || nowRows(nowCard({ max }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
+  const el = nowCard({ max: 2, timers: true }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
+  for (const max of [5, 4]) if (nowRows(nowCard({ max, timers: true }, H)).length !== 5 || nowRows(nowCard({ max, timers: true }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
 });
 test("Right now card: a tap switches nothing; 'Turn all off' is in the list, for the lights that are on", async () => {
   const el = nowCard({ entities: ["switch.pump"], open_after: 0 }, { "light.a": ["on", { brightness: 128 }], "light.b": ["on"], "light.c": ["off"], "light.all": ["on", { entity_id: ["light.a", "light.b"] }], "switch.pump": ["on"], "lock.a": ["unlocked"], "cover.g": ["open", { device_class: "gate" }], "media_player.m": ["playing"], "vacuum.v": ["cleaning"] });

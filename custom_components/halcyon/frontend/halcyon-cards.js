@@ -7785,16 +7785,19 @@
   const NOW_RUN = ["run", "running", "in_use"], SECS = { ms: .001, s: 1, min: 60, h: 3600, d: 86400 };
   class RightNowCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-right-now-card", grid_options: { columns: "full" } }; }
-    static getConfigForm() {
+    static getConfigForm(c) {
+      // timers have a switch of their own. A card that lists them under show has them there, to untick (no card: the docs, which name both)
+      const listed = [].concat(c?.show || []).includes("timers");
       return { schema: [
         { name: "title", selector: { text: {} } },
         { name: "areas", selector: { area: { multiple: true } } },
         { name: "hide", selector: { entity: { multiple: true } } },
-        { name: "show", selector: { select: { multiple: true, mode: "list", options: NOW_KINDS.map(([value, label]) => ({ value, label })) } } },
+        { name: "show", selector: { select: { multiple: true, mode: "list", options: NOW_KINDS.filter(([k]) => k !== "timers" || !c || listed).map(([value, label]) => ({ value, label })) } } },
+        ...(listed ? [] : [{ name: "timers", selector: { boolean: {} } }]),
         { type: "grid", name: "", schema: [{ name: "open_after", selector: { number: { min: 0, max: 720, mode: "box", unit_of_measurement: "min" } } }, { name: "max", selector: { number: { min: 1, max: 20, mode: "box" } } }] },
         { name: "entities", selector: LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC], ["state", "Only while it is", TXT], ["above", "Only above", NUM], ["below", "Only below", NUM], ["attention", "Needs a look: put it first", BOOL]], "name", "entity") },
-      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide: "Leave out", show: "What to show", open_after: "A door counts after", max: "Most items at once", entities: "Your own" })[s.name],
-      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide: "Or give a device, an entity or a whole area the label halcyon-hide.", show: "Nothing ticked: all of it.",
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide: "Leave out", show: "What to show", timers: "Show timers that are running", open_after: "A door counts after", max: "Most items at once", entities: "Your own" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide: "Or give a device, an entity or a whole area the label halcyon-hide.", show: "Nothing ticked: all of it, but timers only when you turn them on.", timers: "Also the ones your automations use, such as for a light that goes off by itself. To show only some, add those under Your own.",
         open_after: "Minutes. Also for a lock left unlocked. Empty: 10.", max: "The rest is behind \"And 3 more\". Empty: 5.",
         entities: "Such as a washing machine's time left, or a plug. Shown while it is on, runs or has time left, unless you say when." })[s.name] };
     }
@@ -7818,7 +7821,8 @@
       if (on("safety")) k.safety = [...bin.filter((id) => NOW_SAFE[dc(id)]), ...of("alarm_control_panel")];
       if (on("doors")) k.doors = doorsOf(h, of("cover"), bin);
       if (on("locks")) k.locks = of("lock");
-      if (on("timers")) k.timers = of("timer");
+      // only when asked for: nothing tells a kitchen timer from one an automation uses
+      if (c.timers === true || want.has("timers")) k.timers = of("timer");
       if (on("lights")) k.lights = of("light");
       if (on("media")) k.media = of("media_player");
       if (on("vacuum")) k.vacuum = [...of("vacuum"), ...of("lawn_mower")];
@@ -10342,7 +10346,7 @@
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
-    ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, a timer or the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
+    ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
