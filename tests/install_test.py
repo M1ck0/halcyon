@@ -239,7 +239,7 @@ async def theme_editor(hass):
             check("theme editor: a deleted theme leaves the list and the house default", got is None and "Halcyon Gone" not in themes and hass.data["frontend_default_theme"] != "Halcyon Gone", f"{got} {hass.data['frontend_default_theme']}")
             check("theme editor: a theme it didn't make can't be deleted", await ask("delete", name="Mine") == "gone" and "Mine" in themes)
             got = await ask("list")
-            check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 10 and "Mine" in got["files"], str(got)[:200])
+            check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 11 and "Mine" in got["files"], str(got)[:200])
     rest = {k: v for k, v in themes.items() if k != "Halcyon Seaside"}
     check("theme editor: every other theme is untouched", json.dumps(rest, sort_keys=True, default=str) == before)
 
