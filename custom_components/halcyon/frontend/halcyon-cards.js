@@ -585,6 +585,45 @@
     "update.failed": "Couldn't install: {error}",
     "update.backup": "Back up first",
     "update.backup_help": "A backup is made before it installs",
+    "arrange.title": "Arrange my home",
+    "arrange.note": "Only for you, on this dashboard. New devices still appear by themselves.",
+    "arrange.pinned": "Pinned",
+    "arrange.pin": "Pin a device",
+    "arrange.search": "Search for a device",
+    "arrange.none": "No device with that name",
+    "arrange.no_pins": "Nothing pinned yet. Pinned devices are at the top of the page.",
+    "arrange.blocks": "On this page",
+    "arrange.up": "Move {name} up",
+    "arrange.down": "Move {name} down",
+    "arrange.hide": "Hide {name}",
+    "arrange.show": "Show {name}",
+    "arrange.unpin": "Unpin {name}",
+    "arrange.drag": "Drag {name}",
+    "arrange.moved": "{name}: {n} of {all}",
+    "arrange.hidden": "{name} is hidden",
+    "arrange.shown": "{name} is shown",
+    "arrange.pinned_now": "{name} is pinned",
+    "arrange.unpinned": "{name} is no longer pinned",
+    "arrange.reset": "Usual layout",
+    "arrange.reset_said": "This is the usual layout. Press Done to keep it.",
+    "arrange.done": "Done",
+    "arrange.loading": "Loading",
+    "arrange.read_failed": "Couldn't read your arrangement. Close this and try again.",
+    "arrange.save_failed": "Couldn't save. Check the connection and try again.",
+    "arrange.block.welcome": "Welcome",
+    "arrange.block.modes": "Modes",
+    "arrange.block.weather": "Weather",
+    "arrange.block.climate": "Climate",
+    "arrange.block.media": "Music and TV",
+    "arrange.block.people": "People",
+    "arrange.block.security": "Security",
+    "arrange.block.vacuum": "Vacuum",
+    "arrange.block.sensors": "Sensors",
+    "arrange.block.energy": "Energy",
+    "arrange.block.agenda": "Agenda",
+    "arrange.block.devices": "Devices",
+    "arrange.block.camera": "Camera",
+    "arrange.block.right_now": "Right now",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -7925,9 +7964,103 @@
   //   extra: more cards at the end, any kind.
   // "Take control" in the dashboard menu turns it into ordinary cards you can edit one by one.
 
+  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices on the two ready-made dashboards.
+  // Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
+  // pins: [entity ids] }. The layout is made fresh each time and these are laid over it, so what is new still appears.
+  // halcyon-arrange.js is the panel, opened from the theme menu.
+  const ARRANGED = new Map(); // what this page read or saved last, by person and dashboard
+  const arrangePath = (h) => h?.panelUrl || location.pathname.split("/")[1] || "";
+  const arrangeKey = (path) => `halcyon_arrange_${path}`;
+  const texts = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string"))] : []);
+  const arrangement = (v) => { const a = plain(v) ? v : {}, out = { order: texts(a.order), hidden: texts(a.hidden), pins: texts(a.pins) }; return out.order.length || out.hidden.length || out.pins.length ? out : null; };
+  const readArranged = async (h, path) => {
+    const a = arrangement((await h.callWS({ type: "frontend/get_user_data", key: arrangeKey(path) }))?.value);
+    ARRANGED.set(`${h.user?.id}|${path}`, a); return a;
+  };
+  const saveArranged = async (h, path, value) => {
+    const a = arrangement(value); await h.callWS({ type: "frontend/set_user_data", key: arrangeKey(path), value: a });
+    ARRANGED.set(`${h.user?.id}|${path}`, a);
+  };
+  const arrangeRoot = () => document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot?.querySelector("ha-panel-lovelace")?.shadowRoot?.querySelector("hui-root");
+  // Home Assistant's own "refresh" of a dashboard: it makes the layout again and draws what changed
+  const arrangeAgain = (path) => { if (location.pathname.split("/")[1] === path) arrangeRoot()?.dispatchEvent(new CustomEvent("config-refresh", { bubbles: true, composed: true })); };
+  // Read before the page is drawn. An answer that takes longer than two seconds isn't waited for: the usual layout shows, and the
+  // person's own follows when it comes. When it fails, what this page knew before counts.
+  const myArrangement = async (h) => {
+    const path = arrangePath(h); if (!path || !h.user?.id || !h.callWS) return null;
+    const known = ARRANGED.get(`${h.user.id}|${path}`) ?? null; let late = false;
+    const read = readArranged(h, path).catch(() => known);
+    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) arrangeAgain(path); });
+    return Promise.race([read, new Promise((r) => setTimeout(() => { late = true; r(known); }, 2000))]);
+  };
+  // the longest run of blocks that are still in the layout's own order: those stayed, the others were moved
+  const stayed = (order, at) => {
+    const best = order.map(() => 1), from = order.map(() => -1); let end = -1;
+    order.forEach((id, i) => { for (let j = 0; j < i; j++) if (at.get(order[j]) < at.get(id) && best[j] + 1 > best[i]) { best[i] = best[j] + 1; from[i] = j; } if (end < 0 || best[i] > best[end]) end = i; });
+    const out = new Set(); for (let i = end; i >= 0; i = from[i]) out.add(order[i]); return out;
+  };
+  // the layout's blocks (usual: their ids in its own order) in the person's order. A block they never saw goes after the one before
+  // it in the layout, of those they left in place; one that is gone is left out
+  const inOrder = (usual, mine) => {
+    const at = new Map(usual.map((id, i) => [id, i])), out = mine.filter((id) => at.has(id)); if (!out.length) return [...usual];
+    const fixed = stayed(out, at), had = new Set(out);
+    usual.forEach((id, i) => { if (had.has(id)) return; let j = i - 1; while (j >= 0 && !fixed.has(usual[j])) j--; out.splice(j < 0 ? 0 : out.indexOf(usual[j]) + 1, 0, id); fixed.add(id); });
+    return out;
+  };
+  // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
+  const ROWS = { welcome: 4, modes: 2, weather: 4, climate: 6, media: 3, people: 3, security: 7, vacuum: 3, sensor: 2, energy: 5, agenda: 3, devices: 6, camera: 4, "right-now": 2 };
+  const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
+    return c.type === "heading" ? 1 : k === "room" ? 2 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) * 0.9 : ROWS[k] || 3; };
+  const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
+  // Blocks in a person's order, as sections. Home Assistant puts sections beside each other in rows, each row as high as its
+  // highest section. So the blocks, always in their order, are cut into rows of sections that fill the width and end about level:
+  // of all the ways to cut them, the one with the least empty space, where cards keep about their usual width.
+  const cutSections = (blocks, cols) => {
+    const n = blocks.length, MOST = cols > 3 ? 7 : 9, seen = new Map(), best = Array(n + 1).fill(null); best[n] = { cost: 0, rows: [] };
+    const group = (i, j, span) => { // blocks i to j - 1 as one section: its height, and what is wrong with it
+      const key = i * 10000 + j * 10 + span; if (seen.has(key)) return seen.get(key);
+      let high = 0, x = 0, line = 0, full = 0, cost = 0;
+      for (const b of blocks.slice(i, j)) for (const c of b.cards) {
+        const w = wideOf(c, span), was = wideOf(c, b.span), r = rowsOf(c);
+        if (x + w > span * 12) { high += line; x = 0; line = 0; } x += w; line = Math.max(line, r); full += w * r;
+        cost += w < was ? (was - w) * 1.2 : (w - was) / 3;
+      }
+      high += line; if (blocks[j - 1].heading) cost += 99; // a heading stays above what it is for
+      if (j < n && blocks[j - 1].section === blocks[j].section) cost += 1; // blocks that were in one section stay together when it's equal
+      const out = { high, cost: cost + (span * 12 * high - full) / 12 }; seen.set(key, out); return out;
+    };
+    for (let i = n - 1; i >= 0; i--) {
+      const go = (at, left, row) => {
+        if (row.length && (!left || at === n)) { // a row fills the width, except the last one
+          const top = Math.max(...row.map((g) => g.high)), cost = best[at].cost + row.reduce((t, g) => t + g.cost + (top - g.high) * g.span, 0) + left * top;
+          if (!best[i] || cost < best[i].cost - 1e-6) best[i] = { cost, rows: [...row, ...best[at].rows] };
+          return;
+        }
+        for (let span = 1; span <= left; span++) for (let to = at + 1; to <= Math.min(n, at + MOST); to++) { const g = group(at, to, span); go(to, left - span, [...row, { from: at, to, span, ...g }]); }
+      };
+      go(i, cols, []);
+    }
+    return best[0].rows.map((g) => ({ type: "grid", ...(g.span > 1 ? { column_span: g.span } : {}), cards: blocks.slice(g.from, g.to).flatMap((b) => b.cards) }));
+  };
+
   class HalcyonDashboardStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) {
+      const plan = this.plan(config, hass), mine = await myArrangement(hass).catch(() => null);
+      return { title: plan.title, views: [{ title: plan.title, path: "home", icon: "mdi:home-outline", type: "sections", max_columns: plan.columns, dense_section_placement: true, sections: mine ? this.arrange(plan, mine, hass) : plan.sections }] };
+    }
+    // the sections of one person's page
+    static arrange(plan, mine, hass) {
+      const pins = mine.pins.filter((id) => plan.visible(id)), usual = plan.blocks.map((b) => b.id), by = new Map(plan.blocks.map((b) => [b.id, b])), hidden = new Set(mine.hidden);
+      // a heading goes when nothing of what follows it is left
+      const titled = (all, i) => { for (let j = i + 1; j < all.length && !all[j].heading && all[j].section === all[i + 1].section; j++) if (all[j].keep || !hidden.has(all[j].id)) return true; return false; };
+      const order = inOrder(usual, mine.order), show = order.map((id) => by.get(id)).filter((b, i, all) => (b.keep || !hidden.has(b.id)) && (!b.heading || titled(all, i)));
+      const same = show.length === usual.length && show.every((b, i) => b.id === usual[i]), sections = same || !show.some((b) => !b.heading) ? plan.sections : cutSections(show, plan.columns);
+      if (!pins.length) return sections;
+      return [{ type: "grid", column_span: plan.columns, cards: [{ type: "custom:halcyon-devices-card", title: say("arrange.pinned"), entities: pins, tabs: false, search: false, columns: Math.min(6, plan.columns * 2, Math.max(3, pins.length)), rows: 0, grid_options: { columns: "full", rows: "auto" } }] }, ...sections];
+    }
+    // the usual layout: its sections, and its blocks one by one, each with an id that stays the same when the home changes
+    static plan(config, hass) {
       config = { ...config };
       const hide = new Set(config.hide || []);
       const off = hideLabel, { areaOf, labelled, visible } = finder(hass, hide);
@@ -7976,12 +8109,13 @@
         const more = [].concat(cards || []).filter(plain); more.forEach((c) => own.add(c));
         if (!devices.length && !more.length) return null;
         const key = Object.keys(ICON).find((k) => a.name.toLowerCase().includes(k));
-        return [C("room", { name: a.name, icon: a.icon || ICON[key] || "mdi:home-outline",
-          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half }), ...more].map((c) => (own.has(c) ? c : Object.assign(c, { room: opts })));
+        const icon = a.icon || ICON[key] || "mdi:home-outline";
+        return { id: `room:${a.area_id}`, name: a.name, icon, cards: [C("room", { name: a.name, icon,
+          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half }), ...more].map((c) => (own.has(c) ? c : Object.assign(c, { room: opts }))) };
       }).filter(Boolean);
       if (!rooms.length) { // no areas yet: one card per kind of device
         for (const [label, icon, d] of [["Lights", "mdi:lightbulb-group-outline", ["light"]], ["Switches", "mdi:toggle-switch-outline", ["switch", "fan", "humidifier"]], ["Blinds and doors", "mdi:window-shutter", ["cover", "lock", "valve"]]]) {
-          const e = of(...d).slice(0, 6); if (e.length) rooms.push([C("room", { name: label, icon, entities: e, ...half })]);
+          const e = of(...d).slice(0, 6); if (e.length) rooms.push({ id: `room:${label}`, name: label, icon, cards: [C("room", { name: label, icon, entities: e, ...half })] });
         }
       }
 
@@ -7991,7 +8125,7 @@
         right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
-        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length).flat(),
+        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length), // blocks of their own, not cards
         weather: () => weather ? [C("weather", { entity: weather, ...half })] : [],
         climate: (o) => climate.slice(0, o.count || 1).map((e) => C("climate", { entity: e, ...half })),
         media: () => players.length ? [C("media", { entity: players.find((p) => hass.states[p].state === "playing") || players[0], ...full })] : [],
@@ -8030,27 +8164,44 @@
       // right_now: true puts that card above the layout, over its whole width (your own sections name the block themselves)
       if (config.right_now && !arranged) config = { ...config, sections: [{ blocks: ["right_now"], span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
-      const sections = [];
+      const sections = [], blocks = [], used = new Map();
+      const add = (section, span, b) => { const n = (used.get(b.id) || 0) + 1; used.set(b.id, n); if (n > 1) b.id += `#${n}`; blocks.push({ ...b, section, span, keep: b.cards.some((c) => c.phone_head) }); return b.cards; };
+      const ownBlock = (c) => ({ id: `card:${c.type}:${c.entity || c.title || c.name || ""}`, card: c, cards: [c] });
       for (const sdef of config.sections || DEFAULT) {
-        const list = Array.isArray(sdef) ? sdef : sdef.blocks || [];
-        const cards = list.flatMap((b) => {
-          if (typeof b === "object" && b.type) return [b]; // any card, as written
+        const list = Array.isArray(sdef) ? sdef : sdef.blocks || [], at = sections.length, span = sdef.span || 1;
+        const made = list.flatMap((b) => {
+          if (typeof b === "object" && b.type) return [ownBlock(b)]; // any card, as written
           const [key, opts] = typeof b === "string" ? [b, {}] : Object.entries(b)[0];
           // the layout's own settings first, then yours from config.cards
-          return (B[key]?.(opts || {}) || []).map((c) => { if (own.has(c)) return c; const { room, ...x } = c; return { ...x, ...(opts?.card || {}), ...(extra[key] || {}), ...room }; });
+          const finish = (c) => { if (own.has(c)) return c; const { room, ...x } = c; return { ...x, ...(opts?.card || {}), ...(extra[key] || {}), ...room }; };
+          const got = B[key]?.(opts || {}) || [];
+          return (key === "rooms" ? got : got.length ? [{ id: key, key, cards: got }] : []).map((x) => ({ ...x, cards: x.cards.map(finish) }));
         });
-        if (cards.length) sections.push({ type: "grid", ...((sdef.span || 1) > 1 ? { column_span: sdef.span } : {}), ...(sdef.heading ? {} : {}),
-          cards: sdef.heading ? [{ type: "heading", heading: sdef.heading, heading_style: "title" }, ...cards] : cards });
+        if (!made.length) continue;
+        const head = sdef.heading ? [{ id: `heading:${sdef.heading}`, name: sdef.heading, heading: true, cards: [{ type: "heading", heading: sdef.heading, heading_style: "title" }] }] : [];
+        sections.push({ type: "grid", ...(span > 1 ? { column_span: span } : {}), cards: [...head, ...made].flatMap((b) => add(at, span, b)) });
       }
-      if (config.extra?.length) sections.push({ type: "grid", column_span: 2, cards: config.extra });
-      return { title: config.title || "Home", views: [{ title: config.title || "Home", path: "home", icon: "mdi:home-outline", type: "sections", max_columns: config.columns || 3, dense_section_placement: true, sections }] };
+      if (config.extra?.length) { const at = sections.length; sections.push({ type: "grid", column_span: 2, cards: config.extra }); config.extra.forEach((c) => add(at, 2, ownBlock(c))); }
+      return { title: config.title || "Home", columns: config.columns || 3, sections, blocks, visible };
     }
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
+  const BLOCK_ICON = { welcome: "mdi:hand-wave-outline", modes: "mdi:gesture-tap-button", weather: "mdi:weather-partly-cloudy", climate: "mdi:thermostat", media: "mdi:play-circle-outline", people: "mdi:account-multiple-outline",
+    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline" };
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
   }
+  // What the panel (halcyon-arrange.js) needs. blocks: the layout's blocks in the usual order, with a name to show
+  const blockName = (b, h) => { const c = b.card, k = b.key && `arrange.block.${b.key}`; if (b.name) return b.name; if (k && has(k)) return say(`arrange.block.${b.key}`); const t = c?.type || b.cards[0].type || "";
+    return String(c?.title || c?.name || c?.heading || h.states[c?.entity]?.attributes.friendly_name || (window.customCards || []).find((x) => `custom:${x.type}` === t)?.name?.replace(/^Halcyon | card$/g, "") || t.replace(/^custom:/, "")); };
+  window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, inOrder,
+    // the strategy of the dashboard on screen, when it still makes itself; null for one with cards of its own
+    strategy: (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; },
+    blocks: (st, h) => HalcyonDashboardStrategy.plan(st.type === "custom:halcyon-home" ? { layout: "home", ...st } : st, h).blocks.map((b) => ({ id: b.id, name: blockName(b, h), icon: b.icon || BLOCK_ICON[b.key] || (b.heading ? "mdi:format-title" : "mdi:card-outline"), keep: b.keep })),
+    // every device a person can pin, by name; what the dashboard leaves out isn't offered
+    devices: (st, h) => { const { visible } = HalcyonDashboardStrategy.plan(st, h), room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
+      return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); } };
   // halcyon-strategies.js has usually registered stand-ins already (Home Assistant waits only 5 seconds for a strategy);
   // they wait for these. Without it (the cards added by hand as a resource), these are registered themselves.
   window.__halcyonStrategies = { halcyon: HalcyonDashboardStrategy, "halcyon-home": HalcyonHomeStrategy };

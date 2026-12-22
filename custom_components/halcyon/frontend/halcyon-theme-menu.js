@@ -171,6 +171,11 @@ class HalcyonThemeMenu extends HTMLElement {
         return;
       }
       if (b.classList.contains("hide")) { this._fold(true); return; }
+      if (b.classList.contains("arrange")) {
+        const root = this._root(); if (this._p.classList.contains("old")) this._p.classList.remove("show"); else this._p.hidePopover();
+        import(new URL(`halcyon-arrange.js${new URL(import.meta.url).search}`, import.meta.url).href).then((x) => x.open(root)).catch((e) => console.warn("Halcyon: Arrange my home didn't open.", e));
+        return;
+      }
       if (b.dataset.page) {
         this._more = b.dataset.page === "more";
         this._fill(); this._p.scrollTop = 0;
@@ -200,6 +205,10 @@ class HalcyonThemeMenu extends HTMLElement {
   }
   // on the phone the Home card places the button, so hass may come from the page instead of the header
   _hs() { return this.hass || document.querySelector("home-assistant")?.hass; }
+  _root() { const r = this.getRootNode().host; return r?.localName === "hui-root" ? r : heads().find((x) => x.localName === "hui-root"); }
+  // Arrange my home (halcyon-arrange.js): only where it does something, a ready-made dashboard that still makes itself. In
+  // simple mode it isn't there: a guest shouldn't rearrange the page of the account they use
+  _arranges() { const r = this._root(); return simple() === "off" && !r?.lovelace?.editMode && !!r?.hass?.user && !!window.__halcyonArrange?.strategy(r.lovelace); }
   _fold(off) {
     if (off) localStorage.setItem(FOLD, "off"); else localStorage.removeItem(FOLD);
     if (this._p.classList.contains("old")) this._p.classList.remove("show"); else if (off) this._p.hidePopover();
@@ -245,13 +254,14 @@ class HalcyonThemeMenu extends HTMLElement {
   }
   _settings() {
     const pick = (set, name, note, list, now) => `<label class="row"><span>${name}<small>${note}</small></span><select data-set="${set}">${now === "" ? `<option value="" selected hidden>Dashboard</option>` : ""}${list.map(([k, l]) => `<option value="${k}" ${k === now ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
-    const header = this.parentElement?.classList.contains("action-items");
+    const header = this.parentElement?.classList.contains("action-items"), setup = this._hs()?.panels?.["halcyon-setup"] && simple() === "off", arrange = this._arranges();
     return `<button class="row top" data-page="look" aria-label="Back"><ha-icon icon="mdi:chevron-left"></ha-icon><span>More settings</span></button>
       <div class="rows">${pick("grad", "Gradients", "A soft shine", GRADS, grad)}
       ${pick("simple", "Simple mode", "For guests", SIMPLES, simple())}
       ${header ? pick("glance", "Glance screen", "When idle", WAITS, localStorage.getItem(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0")) : ""}</div>
-      ${header || (this._hs()?.panels?.["halcyon-setup"] && simple() === "off") ? `<div class="line rows">${header ? `
-      <button class="row hide"><span>Hide the header buttons<small>An arrow brings them back</small></span><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}${this._hs()?.panels?.["halcyon-setup"] && simple() === "off" ? `
+      ${header || setup || arrange ? `<div class="line rows">${arrange ? `
+      <button class="row arrange"><span>${esc(window.__halcyonArrange.say("arrange.title"))}<small>Move, hide and pin, only for you</small></span><ha-icon icon="mdi:swap-vertical"></ha-icon></button>` : ""}${header ? `
+      <button class="row hide"><span>Hide the header buttons<small>An arrow brings them back</small></span><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}${setup ? `
       <button class="row" data-go="/halcyon-setup"><span>Set up my dashboard</span><ha-icon icon="mdi:creation-outline"></ha-icon></button>` : ""}</div>` : ""}`;
   }
 }
