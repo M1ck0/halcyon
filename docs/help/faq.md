@@ -54,7 +54,7 @@ Yes. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type *
 
 ## How AI is used
 
-Halcyon is made with the help of AI tools, for code as well as styling, research and docs. I decide what gets built and what goes into each release, and the code goes through automated tests before a release. If something doesn't work, please [open an issue](https://github.com/M1ck0/halcyon/issues).
+Halcyon is made with the help of AI tools, for styling, research and docs. I decide what gets built and what goes into each release, and the code goes through automated tests before a release. If something doesn't work, please [open an issue](https://github.com/M1ck0/halcyon/issues).
 
 ## How do I turn it off?
 
