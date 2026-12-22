@@ -100,6 +100,7 @@ Home Assistant puts the first two sections side by side and the last three in a 
 
 ## Related
 
+- [Arrange my home](arrange-my-home.md): move, hide and pin things only for yourself
 - [Dashboard options](dashboard-options.md): the same dashboard in YAML, and every option
 - [Example layouts](example-layouts.md): four more dashboards to copy
 - [Devices card](../cards/devices.md): the six device tiles in the middle row, option by option

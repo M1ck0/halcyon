@@ -24,6 +24,7 @@ On a device that was already open, **My account** counts after a reload.
 
 - The add, search, Assist and edit buttons in the dashboard's header. The theme button stays, so you can turn simple mode off again.
 - **Settings** in the sidebar.
+- [Arrange my home](arrange-my-home.md) in the theme menu. A page that was arranged before stays that way.
 - The buttons at the top of a device's window in Home Assistant, such as settings and history.
 - **All settings** in Halcyon's pop-ups, and **More** beside the apps of a TV. A link you named yourself with `footer` stays.
 - The **Repairs** and **Updates** rows on a phone's [Welcome card](phones.md#the-welcome-card-on-a-phone).

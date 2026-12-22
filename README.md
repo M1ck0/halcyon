@@ -70,6 +70,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Get started from nothing | [Getting started](docs/getting-started/README.md) |
 | Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
+| Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |

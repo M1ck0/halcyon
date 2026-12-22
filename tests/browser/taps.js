@@ -1279,6 +1279,128 @@ test("Theme menu: styles and light or dark first, the rest under More settings",
   } finally { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); box.remove(); }
 });
 
+// ---------- Arrange my home: a person's own order, hidden blocks and pinned devices, laid over a dashboard that still makes itself
+const HOMES = ["halcyon", "halcyon-home"], account = {}; // what each person's account keeps
+const person = (id, path = "my-home", change) => { const h = home(); h.user = { ...h.user, id }; h.panelUrl = path; h.states["light.hall"].attributes.friendly_name = "Hall"; h.areas = { kitchen: { area_id: "kitchen", name: "Kitchen", labels: [] }, den: { area_id: "den", name: "Den", labels: [] }, loft: { area_id: "loft", name: "Loft", labels: [] } };
+  Object.assign(h.entities["light.hall"], { area_id: "kitchen" }); Object.assign(h.entities["light.desk"], { area_id: "den" }); Object.assign(h.entities["switch.kettle"], { area_id: "loft" });
+  h.callWS = async (m) => { const mine = (account[id] ||= {}); if (m.type === "frontend/get_user_data") return { value: mine[m.key] ?? null }; if (m.type === "frontend/set_user_data") { mine[m.key] = structuredClone(m.value); return null; } return []; };
+  change?.(h); return h; };
+const madeBy = async (strategy, h, conf = {}) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(conf, h)).views[0].sections;
+const kinds = (sections) => sections.flatMap((s) => s.cards.map((c) => c.type.replace(/^custom:halcyon-|-card$/g, "") + (c.type.includes("room") ? `:${c.name}` : "")));
+const keeps = (id, value, path = "my-home") => { (account[id] ||= {})[`halcyon_arrange_${path}`] = value; };
+const forget = () => { for (const k of Object.keys(account)) delete account[k]; };
+const inRow = (sections, cols) => { let left = cols; const rows = [[]]; for (const s of sections) { const n = s.column_span || 1; if (n > left) { rows.push([]); left = cols; } rows.at(-1).push(s); left -= n; } return rows; };
+for (const strategy of HOMES) {
+  test(`Arrange my home (${strategy}): nothing arranged, or nothing usable saved, is the usual page`, async () => {
+    forget(); const usual = await madeBy(strategy, { ...person("ana"), user: undefined });
+    if (!same(await madeBy(strategy, person("ana")), usual)) fail("nothing saved changed the page");
+    for (const junk of [null, 5, "x", [], {}, { order: "weather", hidden: { a: 1 }, pins: [null, 4] }, { order: ["gone"], hidden: ["also gone"], pins: ["light.gone"] }]) { keeps("ana", junk); if (!same(await madeBy(strategy, person("ana")), usual)) fail(`${show(junk)} changed the page`); }
+  });
+  test(`Arrange my home (${strategy}): two people have their own, on each dashboard`, async () => {
+    forget(); keeps("ana", { order: ["weather"], hidden: ["security"], pins: ["light.hall"] }); keeps("ben", { hidden: ["weather"] });
+    const ana = await madeBy(strategy, person("ana")), ben = await madeBy(strategy, person("ben")), cy = await madeBy(strategy, person("cy")), other = await madeBy(strategy, person("ana", "cabin"));
+    if (kinds(ana)[0] !== "devices" || !same(ana[0].cards[0].entities, ["light.hall"]) || kinds(ana).includes("security") || !kinds(ana).includes("weather")) fail(`Ana has ${kinds(ana)}`);
+    if (kinds(ben).includes("weather") || !kinds(ben).includes("security") || ben[0].cards[0].title === "Pinned") fail(`Ben has ${kinds(ben)}`);
+    if (!same(cy, other) || !kinds(cy).includes("weather")) fail("someone else, or another dashboard, changed too");
+  });
+  test(`Arrange my home (${strategy}): a read that fails or takes long gives the usual page`, async () => {
+    forget(); const dee = `dee ${strategy}`; keeps(dee, { hidden: ["weather"] }); const usual = await madeBy(strategy, person("nobody"));
+    if (!same(await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => Promise.reject(new Error("no")); })), usual)) fail("a failed read");
+    const t = performance.now(), slow = await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => new Promise(() => {}); })); if (!same(slow, usual) || performance.now() - t > 3500) fail("a slow read");
+    if (kinds(await madeBy(strategy, person(dee))).includes("weather")) fail("a good read"); // and from here on a failed one keeps what is known
+    if (kinds(await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => Promise.reject(new Error("no")); }))).includes("weather")) fail("a failed read after a good one brought it back");
+  });
+}
+test("Arrange my home: what is new appears after what it follows, and what is gone is skipped", async () => {
+  forget(); keeps("ana", { order: ["energy", "room:kitchen", "welcome", "modes", "room:den", "room:loft", "room:sold", "weather", "climate", "media", "people", "security", "vacuum", "sensors"], hidden: ["room:loft"], pins: ["light.sold", "light.desk"] });
+  const rooms = async (change) => kinds(await madeBy("halcyon", person("ana", "my-home", change))).filter((k) => /^room|welcome/.test(k));
+  if (!same(await rooms(), ["room:Kitchen", "welcome", "room:Den"])) fail(show(await rooms()));
+  const more = await rooms((h) => { h.areas = { ...h.areas, attic: { area_id: "attic", name: "Attic", labels: [] } }; h.states["light.new"] = { ...h.states["light.hall"], entity_id: "light.new" }; h.entities["light.new"] = { entity_id: "light.new", area_id: "attic" }; });
+  if (!same(more, ["room:Kitchen", "welcome", "room:Den", "room:Attic"])) fail(`with a new room: ${show(more)}`);
+  const lamp = await madeBy("halcyon", person("ana", "my-home", (h) => { h.states["light.second"] = { ...h.states["light.hall"], entity_id: "light.second" }; h.entities["light.second"] = { entity_id: "light.second", area_id: "kitchen" }; }));
+  if (!JSON.stringify(lamp.flatMap((s) => s.cards).find((c) => c.name === "Kitchen")).includes("light.second")) fail("a new device in a moved room is missing");
+  const less = await rooms((h) => { h.areas = { den: h.areas.den }; delete h.states["light.desk"]; h.states["light.hall"].state = "off"; Object.assign(h.entities["light.hall"], { area_id: "den" }); }); if (!same(less, ["welcome", "room:Den"])) fail(`with rooms gone: ${show(less)}`);
+});
+test("Arrange my home: the page ends level on a wide screen, and a phone has the person's order", async () => {
+  const st = customElements.get("ll-strategy-dashboard-halcyon-home"), usual = window.__halcyonArrange.blocks({ type: "custom:halcyon-home" }, person("ana")).map((b) => b.id); let looked = 0;
+  for (const columns of [2, 3, 4]) for (const id of usual) for (let to = 0; to < usual.length; to++) {
+    forget(); const order = usual.filter((x) => x !== id); order.splice(to, 0, id); keeps("ana", { order }); const sections = (await st.generate({ columns }, person("ana"))).views[0].sections, had = sections.flatMap((s) => s.cards);
+    if (!same(kinds(sections), order.map((x) => x))) fail(`${id} to ${to}: ${kinds(sections)}`); if (same(order, usual)) continue;
+    const rows = inRow(sections, columns); for (const [i, row] of rows.entries()) { if (i < rows.length - 1 && row.reduce((n, s) => n + (s.column_span || 1), 0) !== columns) fail(`${id} to ${to}, ${columns} columns: a row isn't full`); }
+    if (had.some((c) => !c.grid_options)) fail("a card lost its size"); looked++;
+  }
+  if (looked < 60) fail(`only ${looked}`);
+});
+test("Arrange my home: headings, cards of your own and hiding everything", async () => {
+  const conf = { sections: [{ heading: "Rooms", blocks: ["rooms"] }, { blocks: [{ type: "tile", entity: "light.hall" }, { type: "tile", entity: "light.hall" }, "weather"] }], extra: [{ type: "markdown", content: "Hi" }] };
+  const ids = window.__halcyonArrange.blocks({ type: "custom:halcyon", ...conf }, person("ana")).map((b) => b.id); if (new Set(ids).size !== ids.length) fail(`the same id twice: ${ids}`);
+  const page = async (v) => { forget(); keeps("ana", v); return kinds(await madeBy("halcyon", person("ana"), conf)); };
+  const no = await page({ hidden: ids.filter((x) => x.startsWith("room:")) }); if (!same(no, ["tile", "tile", "weather", "markdown"])) fail(`a heading without its rooms: ${no}`);
+  if (!same(await page({ hidden: ids }), await page(null))) fail("hiding everything should show the usual page");
+  const head = window.__halcyonArrange.blocks({ type: "custom:halcyon", cards: { welcome: { phone_head: true } } }, person("ana")); if (!head[0].keep) fail("the block with the phone's theme menu can be hidden");
+});
+test("Arrange my home: the Right now card at the top is a block like the others", async () => {
+  const st = { type: "custom:halcyon-home", right_now: true }, list = window.__halcyonArrange.blocks(st, person("ana")); if (list[0].id !== "right_now" || list[0].name !== "Right now") fail(show(list[0]));
+  forget(); keeps("ana", { order: ["welcome", "right_now", ...list.slice(2).map((b) => b.id)] }); let page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (!same(page.slice(0, 2), ["welcome", "right-now"])) fail(`moved: ${page}`);
+  keeps("ana", { hidden: ["right_now"] }); page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (page.includes("right-now") || page[0] !== "welcome") fail(`hidden: ${page}`);
+});
+
+// the panel, on a dashboard root as the header has it
+const panel = async (h, strategy = { type: "custom:halcyon-home" }) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); ha.hass = h; const root = document.createElement("div"); root.hass = h; root.lovelace = { rawConfig: { strategy } };
+  const { open } = await import("/halcyon_static/halcyon-arrange.js"), was = location.pathname; history.replaceState(null, "", `/${h.panelUrl}/home${location.search}`); const el = open(root); await el.done; history.replaceState(null, "", was + location.search); return el; };
+const listed = (el, list = "order") => [...el.shadowRoot.querySelectorAll(`[data-list=${list}] li`)].map((x) => x.dataset.id), hit = (el, id, act) => tap(el, `li[data-id="${id}"] [data-a=${act}]`);
+const kept = (id = "ana") => account[id]?.["halcyon_arrange_my-home"];
+test("Arrange my home, the panel: move, hide, pin, Done, and Usual layout", async () => {
+  forget(); (account.ana = {}).halcyon = { gradients: "on" }; let el = await panel(person("ana")); const usual = listed(el), focus = () => el.shadowRoot.activeElement?.getAttribute("aria-label"), said = () => el.shadowRoot.querySelector(".sr").textContent;
+  hit(el, "weather", "up"); if (listed(el).indexOf("weather") !== usual.indexOf("weather") - 1 || focus() !== "Move Weather up" || said() !== `Weather: 2 of ${usual.length}`) fail(`${listed(el)}; focus on ${focus()}; said ${said()}`);
+  hit(el, usual[0], "up"); if (listed(el)[0] !== usual[0]) fail("the first one moved up"); hit(el, "security", "eye"); if (focus() !== "Show Security" || said() !== "Security is hidden") fail(`${focus()}, ${said()}`);
+  tap(el, "[data-a=find]"); const box = find(el, "input"); box.value = "hall kitch"; box.dispatchEvent(new Event("input", { bubbles: true })); tap(el, ".found [data-a=add]"); if (!same(listed(el, "pins"), ["light.hall"])) fail(`pinned ${listed(el, "pins")}`);
+  if (kept() !== undefined) fail("saved before Done"); tap(el, "[data-a=done]"); await wait(20); if (el.isConnected) fail("Done left the panel open");
+  const v = kept(); if (v.order.indexOf("weather") !== 1 || !same(v.hidden, ["security"]) || !same(v.pins, ["light.hall"])) fail(show(v)); if (!same(account.ana.halcyon, { gradients: "on" })) fail("other settings changed");
+  el = await panel(person("ana")); if (listed(el)[1] !== "weather" || !find(el, '[data-id="security"]').classList.contains("off")) fail("it opened without what was saved");
+  tap(el, "[data-a=reset]"); if (!same(listed(el), usual) || !same(kept(), v)) fail("Usual layout should change the list, and nothing saved yet"); tap(el, "[data-a=done]"); await wait(20); if (kept() !== null) fail(`after Usual layout: ${show(kept())}`);
+  el = await panel(person("ana")); hit(el, "weather", "eye"); tap(el, "[data-a=close]"); await wait(20); if (kept() !== null) fail("closing saved it"); called();
+});
+test("Arrange my home, the panel: what is away for now stays saved, and a failed save or read says so", async () => {
+  forget(); keeps("ana", { order: ["energy", "room:sold", "welcome"], hidden: ["garden", "weather"], pins: ["light.sold", "light.hall"] }); let el = await panel(person("ana"));
+  hit(el, "weather", "eye"); tap(el, "[data-a=done]"); await wait(20); const v = kept(); if (!same(v.hidden, ["garden"]) || !same(v.pins, ["light.sold", "light.hall"])) fail(show(v));
+  let ok = false; const h = person("ana"), ws = h.callWS; h.callWS = (m) => (m.type.includes("set_") && !ok ? Promise.reject(new Error("no")) : ws(m)); el = await panel(h); hit(el, "weather", "eye"); tap(el, "[data-a=done]"); await wait(20);
+  reads(el, ".msg", "Couldn't save. Check the connection and try again."); ok = true; tap(el, "[data-a=done]"); await wait(20); if (el.isConnected || !kept().hidden.includes("weather")) fail("the second try didn't save");
+  el = await panel(person("ana", "my-home", (x) => { x.callWS = () => Promise.reject(new Error("no")); })); reads(el, ".msg", "Couldn't read your arrangement. Close this and try again."); if (!find(el, "[data-a=done]").disabled) fail("Done could save over it"); tap(el, "[data-a=close]");
+});
+test("Arrange my home, the panel: dragging a row by its handle", async () => {
+  forget(); const el = await panel(person("ana")), usual = listed(el), grip = find(el, `li[data-id="${usual[0]}"] .grip`), at = (id) => { const r = find(el, `li[data-id="${id}"]`).getBoundingClientRect(); return r.top + r.height / 2; };
+  const ev = (type, y, on = window) => on.dispatchEvent(new PointerEvent(type, { pointerId: 7, isPrimary: true, clientX: 40, clientY: y, bubbles: true, composed: true, cancelable: true, pointerType: "touch" }));
+  ev("pointerdown", at(usual[0]), grip); ev("pointermove", at(usual[2]) + 4); await wait(120); const during = grip.isConnected; ev("pointerup", at(usual[2]) + 200); await wait(30);
+  if (!during || listed(el).indexOf(usual[0]) < 2 || !same([...listed(el)].sort(), [...usual].sort())) fail(show(listed(el))); tap(el, "[data-a=close]"); await wait(20);
+});
+test("Theme menu: Arrange my home only on a ready-made dashboard that makes itself, and not in simple mode", async () => {
+  await import("/halcyon_static/halcyon-theme-menu.js"); const was = { ...localStorage }, h = person("ana"); if (!customElements.get("hui-root")) customElements.define("hui-root", class extends HTMLElement {});
+  const root = document.createElement("hui-root"), box = document.createElement("div"), menu = document.createElement("halcyon-theme-menu"); root.attachShadow({ mode: "open" }).append(box); box.className = "action-items"; box.append(menu); document.body.append(root); root.hass = h; menu.hass = h;
+  const there = (lovelace) => { root.lovelace = lovelace; menu._more = true; menu._fill(); return !!menu.shadowRoot.querySelector(".arrange"); };
+  try {
+    for (const type of ["custom:halcyon", "custom:halcyon-home"]) if (!there({ rawConfig: { strategy: { type } } })) fail(`not on ${type}`);
+    for (const x of [{ rawConfig: { views: [] } }, { rawConfig: { halcyon: { setup: true }, views: [] } }, { rawConfig: { strategy: { type: "map" } } }, { editMode: true, rawConfig: { strategy: { type: "custom:halcyon" } } }, undefined]) if (there(x)) fail(`it is there on ${show(x)}`);
+    const pick = find(menu, "[data-set=simple]"); pick.value = "device"; pick.dispatchEvent(new Event("change", { bubbles: true })); await wait(5); if (there({ rawConfig: { strategy: { type: "custom:halcyon" } } })) fail("it is there in simple mode");
+    find(menu, "[data-set=simple]").value = "off"; find(menu, "[data-set=simple]").dispatchEvent(new Event("change", { bubbles: true }));
+  } finally { localStorage.clear(); for (const [k, v] of Object.entries(was)) localStorage.setItem(k, v); root.remove(); }
+});
+test("Arrange my home, the panel: it reads well in all ten themes, light and dark", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), page = document.documentElement, was = page.getAttribute("style"), bad = []; let seen = 0;
+  forget(); keeps("ana", { hidden: ["weather"], pins: ["light.hall"] }); const el = await panel(person("ana")), pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const bright = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const over = (node, ink) => { const up = []; for (let n = node; n; n = n.parentElement) up.unshift(getComputedStyle(n).backgroundColor); pen.fillStyle = "#808080"; pen.fillRect(0, 0, 1, 1); for (const c of [getComputedStyle(page).getPropertyValue("--halcyon-bg"), ...up, ...(ink ? [getComputedStyle(node).color] : [])]) { pen.fillStyle = "transparent"; pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); } return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  try {
+    for (const [name, t] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(t.modes)) {
+      page.removeAttribute("style"); for (const [k, v] of Object.entries({ ...t, ...t.modes[mode] })) if (typeof v === "string") page.style.setProperty(`--${k}`, v);
+      for (const [sel, min] of [["h2", 4.5], ["header p", 4.5], ["h3", 4.5], [".nm b", 4.5], [".nm small", 4.5], ["li.off .nm b", 4.5], ["li [data-a=eye]", 3], [".grip", 3], ["[data-a=reset]", 4.5], ["[data-a=done]", 4.5], ["[data-a=find]", 4.5]]) {
+        const x = find(el, sel), [a, b] = [bright(over(x, true)), bright(over(x))].sort((m, n) => n - m), c = (a + 0.05) / (b + 0.05); seen++; if (c < min) bad.push(`${name} ${mode}, ${sel}: ${c.toFixed(2)}`); }
+    }
+  } finally { if (was == null) page.removeAttribute("style"); else page.setAttribute("style", was); tap(el, "[data-a=close]"); await wait(20); }
+  if (seen < 180) fail(`only ${seen} looked at`); if (bad.length) fail(bad.slice(0, 20).join("\n"));
+});
+
 // ---------- lamp_colors: tiles and the room's glow in the lamps' own colours
 const PEN = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
 const rgbOf = (c) => { PEN.clearRect(0, 0, 1, 1); PEN.fillStyle = c; PEN.fillRect(0, 0, 1, 1); return [...PEN.getImageData(0, 0, 1, 1).data]; };

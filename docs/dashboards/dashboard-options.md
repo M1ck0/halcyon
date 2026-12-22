@@ -113,5 +113,6 @@ These work on any dashboard, not only the ready-made ones:
 
 ## Related
 
+- [Arrange my home](arrange-my-home.md): each person's own order, hidden blocks and pinned devices
 - [Build the Home layout](home-layout.md): the same thing with forms
 - [Ready-made setups](../cards/ready-made-setups.md): single cards with settings filled in

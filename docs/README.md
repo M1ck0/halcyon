@@ -74,6 +74,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |
+| Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](dashboards/arrange-my-home.md) |
 | Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |
 
