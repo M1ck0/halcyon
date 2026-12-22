@@ -592,6 +592,16 @@
      "min": 0,
      "max": 12
     },
+    "lamp_colors": {
+     "label": "Lights in their own colour",
+     "help": "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first.",
+     "kind": "select",
+     "choices": [
+      "theme",
+      "on",
+      "off"
+     ]
+    },
     "hold_action": {
      "label": "When you hold a tile",
      "help": "Empty: nothing. An action without a target works on the tile's device.",
@@ -1361,6 +1371,16 @@
      "help": "Each gets an on and off switch.",
      "kind": "entity",
      "multiple": true
+    },
+    "lamp_colors": {
+     "label": "Lights in their own colour",
+     "help": "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first. The room glows softly in the same colours.",
+     "kind": "select",
+     "choices": [
+      "theme",
+      "on",
+      "off"
+     ]
     },
     "climate": {
      "label": "Thermostat",

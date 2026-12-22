@@ -86,6 +86,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
+| Show lights in the colour they give, and let the room glow | [Lights in their own colour](docs/cards/room.md#lights-in-their-own-colour) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](docs/themes/theme-editor.md) |
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |

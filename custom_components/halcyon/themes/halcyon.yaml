@@ -33,7 +33,8 @@
 #            halcyon-shade (over photos, videos and skies), halcyon-sky-panel / -line (panels on them, such as the forecast strip),
 #            halcyon-sky-morning / -day / -evening / -night / -cloud / -rain / -snow / -storm (drawn skies, gradients), halcyon-sky-orb
 #            (none hides the sun and moon), halcyon-weather-sun, halcyon-media-art (a player without a picture),
-#            halcyon-control-shadow (round play and OK buttons), halcyon-kind-climate / -fan / -vacuum / -media / -lock / -ink (tiles that are on)
+#            halcyon-control-shadow (round play and OK buttons), halcyon-kind-climate / -fan / -vacuum / -media / -lock / -ink (tiles that are on),
+#            halcyon-lamp-colors (on: a light that is on takes the lamp's own colour on the Room and Devices cards)
 #   Shape    halcyon-round (corner factor), halcyon-pill (pill ends, 999px; times halcyon-round), halcyon-circle (round buttons and icon wells, 50%), halcyon-line-width, halcyon-blur (glass blur factor), halcyon-weight-shift (e.g. -20 for lighter type)
 #   Space    halcyon-pad (padding inside cards, panes and tiles) and halcyon-gap (space between them), both factors of the Modern
 #            spacing: Mono 1.15 / 1.25 airy, Mission 0.8 / 0.7 dense, Tactile 1.12 / 1.15 roomy, Dot 0.9 / 0.6 tight grid,

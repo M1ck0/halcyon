@@ -284,6 +284,7 @@ These are easy to get wrong. Each was checked against the code of 1.8.0.
 - **The Style options are `look:`, not `style:`.** `color` and `color_ink` sit at the top level of the card, beside `look`, not inside it. On the Devices and Modes cards `style` is a different option (the kind of tiles, or `chips`).
 - **A console line saying a card "doesn't know the option" is real: you have a typo.** (Halcyon 1.5.0 also printed it for `look` on the Welcome, Media, Page and Adaptive cards, and for `colors` on the Devices and Room cards. Those two work on every card; newer versions don't warn about them.)
 - **`colors: false` on the Devices or Room card** gives every tile that's on the theme's accent instead of a colour for its kind.
+- **`lamp_colors: true` on the Devices or Room card** gives a light that's on the lamp's own colour. It's off by default; a `color` on the card or the tile goes first.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.

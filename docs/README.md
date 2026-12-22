@@ -58,6 +58,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
 | Change what opens when I tap a device | [Your own pop-ups](popups/your-own.md) |
 | Change a card's colours or corners | [Style one card](themes/card-style.md) |
+| Show lights in the colour they give, and let the room glow | [Lights in their own colour](cards/room.md#lights-in-their-own-colour) |
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |

@@ -64,6 +64,7 @@ The ten themes leave these out, and the cards then use their own colours. Set on
 | `halcyon-control-shadow` | the shadow under round play and OK buttons |
 | `halcyon-kind-climate`, `-fan`, `-vacuum`, `-media`, `-lock` | the tile of each kind of device while it's on |
 | `halcyon-kind-ink` | the text on those tiles |
+| `halcyon-lamp-colors` | `"on"` (quote it) gives a light that's on the lamp's own colour on the Room and Devices cards, and rooms a soft glow. See [Lights in their own colour](../cards/room.md#lights-in-their-own-colour) |
 
 ```yaml
 Halcyon Dusk:
