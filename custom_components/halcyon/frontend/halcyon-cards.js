@@ -784,11 +784,13 @@
   // base: the card's own colour. clear: how much of the page shows through, in percent
   const gradCss = (g, base = "var(--halcyon-surface, var(--ha-card-background, var(--card-background-color, #fff)))", clear = 0) => {
     const o = gradOf(g); if (!o) return "";
-    const stop = (v) => { const c = v === "card" ? base : CV_COLORS.includes(v) ? `color-mix(in srgb, ${cvColor(v)} ${o.k}%, ${base})` : v; return clear ? `color-mix(in srgb, ${c} ${100 - clear}%, transparent)` : c; };
+    const stop = (v) => { const c = v === "card" ? base : CV_COLORS.includes(v) ? `color-mix(in srgb, ${v === "accent" ? cvColor(v) : `var(--halcyon-${v}, ${v})`} ${o.k}%, ${base})` : v; return clear ? `color-mix(in srgb, ${c} ${100 - clear}%, transparent)` : c; };
     return `linear-gradient(${o.dir}, ${o.list.map(stop).join(", ")})`;
   };
   // dark or white text on a gradient of colours of your own, when the same one reads on all of them
   const gradInk = (g) => { const o = gradOf(g); if (!o || o.list.some((v) => v === "card" || CV_COLORS.includes(v) || !hexOf(v))) return ""; const inks = new Set(o.list.map(inkFor)); return inks.size === 1 ? [...inks][0] : ""; };
+  // the quieter text on a gradient: a little stronger than the theme's own, as the colour behind it is
+  const gradMuted = (ink) => `color-mix(in srgb, ${ink || "var(--halcyon-text, var(--primary-text-color))"} 84%, transparent)`;
   const lookCss = (c, C) => {
     const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
     const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
@@ -799,7 +801,8 @@
     set(["--halcyon-surface-2"], cssVal(k.tiles));
     const grad = gradCss(k.gradient), gink = grad && !cssVal(k.text) ? gradInk(k.gradient) : ""; 
     const tx = cssVal(k.text); set(["--halcyon-text", "--halcyon-ink", "--primary-text-color"], tx); if (tx) card.push(`color:${tx}`);
-    if (gink) { set(["--halcyon-text", "--primary-text-color"], gink); card.push(`color:${gink}`); if (!cssVal(k.secondary)) set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], `color-mix(in srgb, ${gink} 82%, transparent)`); }
+    if (gink) { set(["--halcyon-text", "--primary-text-color"], gink); card.push(`color:${gink}`); }
+    if (grad && !cssVal(k.secondary)) set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], gradMuted(tx || gink));
     set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], cssVal(k.secondary));
     set(["--halcyon-line", "--ha-card-border-color"], cssVal(k.border));
     // gradients: this card's own pick over the theme's and the theme menu's
@@ -8782,6 +8785,7 @@
   };
   PageCard.css = `
     /* cards side by side in widths of their own, and under each other on a phone */
+    .hd[hidden] { display:none; } .rows .hd { padding-inline:4px; }
     .row { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--ha-section-grid-column-gap, 14px); align-items:stretch; } .row > * { display:block; min-width:0; }
     @container (min-width:560px) { .row:not(.single) { grid-template-columns:repeat(2, minmax(0, 1fr)); } } @container (min-width:880px) { .row:not(.single) { grid-template-columns:var(--w); } }
     ha-card:has(.pg) { container-type:inline-size; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; overflow:visible; }
@@ -8959,9 +8963,11 @@
   };
   // on a phone: a piece's own phone place, or (for the rest) reading order, small pieces two to a row, the rest full width
   const cvMap = (pieces) => (pieces || []).some((p) => (p?.type === "room" && !cvRowRoom(p)) || p?.type === "line");
+  // a callout points at something in the picture beside it, so a card with one keeps its arrangement too, at its full height
+  const cvStays = (pieces) => cvMap(pieces) || (pieces || []).some((p) => p?.type === "callout");
   const cvPhone = (pieces, wide, cols) => {
     // a home map keeps its shape on a phone, smaller, until you arrange it for phones yourself
-    if (cvMap(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
+    if (cvStays(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
     const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
     let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
     // a piece on a picture stays on it, in the same spot, and takes no room of its own
@@ -9496,7 +9502,7 @@
       const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
         : (mixed ? `ha-card { background:${grad || `color-mix(in srgb, ${cardBg} ${100 - clear}%, transparent)`}; -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
           + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
-      const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --primary-text-color:${gink}; --halcyon-muted:color-mix(in srgb, ${gink} 82%, transparent); --secondary-text-color:color-mix(in srgb, ${gink} 82%, transparent);` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
+      const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --primary-text-color:${gink};` : "") + (grad ? `--halcyon-muted:${gradMuted(gink)}; --secondary-text-color:${gradMuted(gink)};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
       // a picture set as the card's background lies under everything, across the whole card
       const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
       // it can fade into the card, be fainter, and take a colour that mixes with it
@@ -9537,7 +9543,7 @@
       else if (t === "icon") body = `<span class="ic${s && this._isOn(s) ? " on" : ""}${p.circle ? " circ" : ""}">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:star-four-points-outline"></ha-icon>`}</span>`;
       else if (t === "button") {
         // a pill is in the main colour, but one for a device that turns on and off only while it is on
-        const on = s && this._isOn(s), main = p.look === "pill" && (!s || on || ["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]));
+        const on = s && this._isOn(s), main = p.look === "pill" && (!s || on || (p.tap_action && p.tap_action.action !== "toggle") || ["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]));
         body = `<div class="bt${on ? " on" : ""}${main ? " main" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
           <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._stateWord(p, s))}</small>`}</span></div>`;
       }
@@ -9773,10 +9779,11 @@
     _img(p, src, alt) {
       // when_off: dim makes it dark and grey while its device is off
       if (p.when_off === "dim" && p.entity && ["off", "unavailable", "standby", "idle"].includes(this._s(p.entity)?.state)) p = { ...p, gray: true, dim: Math.max(45, num(p.dim, 0)) };
+      // (an outline of your own is in percent of the picture itself, so the picture keeps its own shape)
       const poly = cvPoly(p.shape), cut = p.shape === "cutout" || poly, sh = ({ bottom: "to top", top: "to bottom", left: "to right", right: "to left" })[p.shade];
       const z = Math.min(400, Math.max(100, num(p.zoom, 100))), f = [p.blur ? `blur(${Math.min(30, num(p.blur, 0))}px)` : "", p.gray ? "grayscale(1)" : "", p.dim ? `brightness(${1 - Math.min(90, num(p.dim, 0)) / 100})` : ""].filter(Boolean).join(" ");
       const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || (cut && !poly ? "contain" : "cover"), pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
-      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}${poly ? `; clip-path:polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""}">${sh ? `<i class="shd" style="background:linear-gradient(${sh}, var(--halcyon-shade, rgb(0 0 0 / .66)), transparent 62%)"></i>` : ""}`;
+      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}${poly && !p.fit ? "; width:auto; height:auto; max-width:100%; max-height:100%; flex:none; margin:auto" : ""}${poly ? `; clip-path:polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""}">${sh ? `<i class="shd" style="background:linear-gradient(${sh}, var(--halcyon-shade, rgb(0 0 0 / .66)), transparent 62%)"></i>` : ""}`;
     }
     _act(act, el) {
       // a stage on a stages piece: show what it says, or go back to the one it is in now
@@ -10114,7 +10121,8 @@
     /* a light chip: solid and light on any picture, in every theme */
     .pc.lite { --halcyon-muted:rgb(16 19 28 / .78); --secondary-text-color:rgb(16 19 28 / .78); }
     .pc.lite :is(.rd, .ck, .tx), .pc.lite .bt:not(.on, .main) { background:rgb(255 255 255 / .92); color:#10131c; text-shadow:none; box-shadow:0 1px 6px rgb(11 19 37 / .14); } .pc.lite .bt:not(.on, .main) .bubble { color:inherit; }
-    .pc.lite :is(.rd, .ck, .tx) { padding:.55em 1em; }
+    .pc.lite :is(.rd, .ck, .tx) { padding:.55em 1em; } .pc.lite .tx { white-space:nowrap; text-overflow:ellipsis; }
+    .pc.lite .rd .v small { font-size:.8em; } .pc.lite .rd .v .ri { margin-right:.35em; }
     /* a button as a full pill: in the main colour, or quiet, with what it says in the middle */
     .bt.b-pill, .bt.b-soft_pill { justify-content:center; gap:8px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); } .bt:is(.b-pill, .b-soft_pill) .bubble { width:auto; height:auto; background:none; color:inherit; } .bt:is(.b-pill, .b-soft_pill) .bn { align-items:center; }
     .pc .bt.b-pill.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); text-shadow:none; }
@@ -10129,11 +10137,11 @@
     .sl.up .so { flex-direction:column-reverse; padding:14px 0; } .sl.up .so b { margin:auto 0 0; order:1; } .sl.up .so.in { clip-path:inset(calc(100% - var(--p, 0%)) 0 0 0); }
     /* a switch: a track and a knob */
     .k-switch::before { content:""; position:absolute; inset:-4px 0; } .tw { display:flex; align-items:center; gap:12px; width:100%; height:100%; min-width:0; } .k-switch:not(.tile, .chip) { padding-inline:2px; }
-    .twn { flex:1; display:flex; flex-direction:column; min-width:0; } .twn b { font-size:var(--fs, calc(min(15px, 42cqh) * var(--k))); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .twn small { font-size:calc(min(13px, 30cqh) * var(--k)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .twn { flex:1; display:flex; flex-direction:column; min-width:0; } .twn b { font-size:var(--fs, calc(min(15px, 42cqh) * var(--k))); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .twn :is(b, small) { line-height:1.2; } .twn small { font-size:max(11px, calc(min(13px, 30cqh) * var(--k))); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .twi { flex:none; display:grid; --mdc-icon-size:min(22px, 60cqh); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .tk { --th:min(28px, 90cqh); flex:none; position:relative; width:calc(var(--th) * 1.72); height:var(--th); margin-left:auto; box-sizing:border-box; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 14%, transparent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, currentColor 58%, transparent); transition:background .2s, box-shadow .2s; }
     .tk i { position:absolute; top:4px; left:4px; width:calc(var(--th) - 8px); height:calc(var(--th) - 8px); border-radius:var(--halcyon-circle, 50%); background:color-mix(in srgb, currentColor 72%, transparent); transition:translate .2s, background .2s; }
-    .tk.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); box-shadow:none; } .tk.on i { translate:calc(var(--th) * .72) 0; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .tk.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); } .tk.on i { translate:calc(var(--th) * .72) 0; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .tk.on { background:#fff; } :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .tk.on i { background:#10131c; }
     /* a picture's shapes: a circle, or cut out with a soft shadow. Shade makes one side dark, for text on it */
     .k-picture.circle { justify-content:center; background:none; } .k-picture.circle img, .k-picture.circle .pic { flex:none; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; border-radius:50%; }
@@ -10144,12 +10152,12 @@
     .cld { position:absolute; width:9px; height:9px; translate:-50% -50%; border-radius:50%; box-sizing:border-box; background:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 0 0 3px color-mix(in srgb, var(--primary-background-color, #fff) 75%, transparent); }
     :is(.cv.hasbg .pc, .pc.onpic).k-callout { --clc:#fff; } :is(.cv.hasbg .pc, .pc.onpic).k-callout :is(.cll, .cld) { filter:drop-shadow(0 0 2px rgb(0 0 0 / .7)); } :is(.cv.hasbg .pc, .pc.onpic).k-callout .cld { background:#fff; box-shadow:0 0 0 3px rgb(0 0 0 / .45); }
     .clb { position:absolute; display:flex; flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:calc(8px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border-radius:calc(14px * var(--halcyon-round, 1)); background:linear-gradient(var(--halcyon-surface-2, transparent), var(--halcyon-surface-2, transparent)), var(--primary-background-color, #fff); box-shadow:0 2px 10px rgb(0 0 0 / .16); text-align:left; }
-    .clb b { font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clb b::first-letter { text-transform:uppercase; } .clb b { display:block; font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* a player: its artwork in a circle, with a ring for how far it is */
     .k-player { justify-content:center; } .ply { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; min-width:0; }
     .pa { --d:max(48px, min(100cqw, 100cqh - var(--ft, 0px))); position:relative; flex:none; display:grid; place-items:center; width:var(--d); height:var(--d); padding:0; border:0; border-radius:50%; background:none; color:inherit; } button.pa { cursor:pointer; }
     .pa img, .pno { width:86%; height:86%; border-radius:50%; object-fit:cover; } .pno { display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:calc(var(--d) * .3); }
-    .pa svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; } .pa circle { fill:none; stroke-width:3px; vector-effect:non-scaling-stroke; } .pa .tr { stroke:color-mix(in srgb, currentColor 18%, transparent); } .pa .ar { stroke:var(--halcyon-accent, var(--primary-color)); stroke-width:4px; stroke-linecap:round; transition:stroke-dashoffset .9s linear; }
+    .pa svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; } .pa circle { fill:none; stroke-width:1.6; } .pa .tr { stroke:color-mix(in srgb, currentColor 18%, transparent); } .pa .ar { stroke:var(--halcyon-accent, var(--primary-color)); stroke-width:2.4; stroke-linecap:round; transition:stroke-dashoffset .9s linear; }
     :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .pa .ar { stroke:#fff; }
     .pti { flex:none; display:flex; justify-content:space-between; width:min(100%, var(--d, 220px)); max-width:220px; height:22px; align-items:end; font-size:13px; line-height:18px; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pw { flex:none; display:flex; flex-direction:column; justify-content:end; height:44px; max-width:100%; text-align:center; } .pw > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pw b { font-size:var(--fs, calc(15px * var(--k))); line-height:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .pw span { font-size:13px; line-height:18px; }
@@ -10167,6 +10175,8 @@
     .rri { flex:none; display:grid; place-items:center; width:min(44px, 78cqh); height:min(44px, 78cqh); border-radius:var(--halcyon-circle, 50%); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:min(20px, 40cqh); } .rr.lit .rri { background:color-mix(in srgb, currentColor 10%, transparent); }
     .rrn { flex:1; display:flex; flex-direction:column; min-width:0; } .rrn > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rrn b { font-size:var(--fs, calc(min(15px, 28cqh) * var(--k))); line-height:1.3; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .rrn small { font-size:calc(min(13px, 24cqh) * var(--k)); line-height:1.35; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .rr .rrc { flex:none; --mdc-icon-size:20px; color:var(--halcyon-muted, var(--secondary-text-color)); } .rr .rmv { flex:none; --mdc-icon-size:18px; color:var(--mvc, var(--halcyon-accent, var(--primary-color))); } .rr.bad small { color:var(--halcyon-red, var(--error-color, #db4437)); }
+    /* Tactile's own "on" is a raised tile, too close to what is around it for a fill or a small switch: those take the accent */
+    @container style(--halcyon-style: tactile) { .sl.solid { --sf:var(--halcyon-accent, var(--primary-color)); --sk:#10131c; } .tk.on { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .tk.on i { background:#10131c; } }
     @media (prefers-reduced-motion: reduce) { .pa .ar, .tk, .tk i, .rr, .k-picture img, .cbg img { transition:none; } }
   `;
 

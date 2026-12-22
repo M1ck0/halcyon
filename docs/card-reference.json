@@ -485,6 +485,7 @@
     "background",
     "columns",
     "glass",
+    "gradient",
     "min_rows",
     "outline",
     "pieces",
@@ -1260,6 +1261,18 @@
      "help": "The cards on the right, in YAML.",
      "group": "Side panel",
      "kind": "object"
+    },
+    "cards": {
+     "label": "Cards side by side",
+     "help": "Instead of a main card: a list of cards next to each other, in YAML. On a phone they stack.",
+     "group": "Or a row of cards",
+     "kind": "object"
+    },
+    "widths": {
+     "label": "Their widths",
+     "help": "Such as 2, 1, 1: the first is twice as wide as the others. More cards go on the next line.",
+     "group": "Or a row of cards",
+     "kind": "text"
     }
    },
    "more_settings": [

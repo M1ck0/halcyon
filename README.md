@@ -80,6 +80,12 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Type a number or words into a helper from a card | [Field](docs/cards/canvas.md#type-in-a-number-or-words) |
 | Show a list of rows, such as what was logged today | [List](docs/cards/canvas.md#a-list) |
 | Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](docs/cards/canvas.md#pick-a-mode-or-an-option) |
+| Copy a page with photos of my rooms and devices | [A page with photos](docs/dashboards/example-layouts.md#a-page-with-photos) |
+| Put a photo of my lamp, vacuum or speaker on a card, with labels that point at it | [Cards with photos](docs/cards/canvas.md#cards-with-photos) |
+| Go from one lamp or speaker to the next on one card | [One card for several devices](docs/cards/canvas.md#one-card-for-several-devices) |
+| Show my rooms as a list, with how many lights are on | [A list of rooms](docs/cards/canvas.md#a-list-of-rooms) |
+| Put a gradient behind a card | [A gradient behind the card](docs/cards/canvas.md#a-gradient-behind-the-card) |
+| Put cards side by side with different widths | [Cards side by side](docs/cards/page.md#cards-side-by-side) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](docs/cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](docs/cards/diagram.md) |
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |

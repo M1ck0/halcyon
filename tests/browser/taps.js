@@ -728,7 +728,7 @@ const SWEEP = {
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
-  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
+  canvas: [{ pieces: [{ type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "switch", entity: "light.desk" }, { type: "switch", entity: "climate.bedroom" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "callout", entity: "vacuum.robot" }, { type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "button", look: "pill", entity: "scene.movie" }] }, { pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -1668,6 +1668,114 @@ for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard $
   if (has(await make({}))) fail("it is there by itself"); const s = await make({ right_now: true, hide: ["light.desk"] });
   if (s[0].cards[0]?.type !== "custom:halcyon-right-now-card" || !same(s[0].cards[0].hide, ["light.desk"]) || s.length !== (await make({})).length + 1) fail(`first section ${show(s[0])}`);
   if (!has(await make({ sections: [["right_now"]] }))) fail("the block does nothing");
+});
+
+// ---------- Canvas card: rows of rooms, switches, solid sliders, pictures cut to a shape, callouts, a player and a switcher
+const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+for (const [id, service, state] of [["light.desk", "light.toggle", "true"], ["light.hall", "light.toggle", "false"], ["lock.front_door", "lock.unlock", "false"], ["climate.living_room", "climate.turn_off", "true"]])
+  test(`Canvas card: a switch for ${id} calls ${service}`, () => {
+    const p = find(canvas([{ type: "switch", entity: id }]), ".k-switch"); if (p.getAttribute("role") !== "switch" || p.getAttribute("aria-checked") !== state) fail(`says ${p.getAttribute("role")} ${p.getAttribute("aria-checked")}`);
+    p.click(); called([service, on(id)]);
+  });
+test("Canvas card: a switch with another action is a button, not a switch", () => { const p = find(canvas([{ type: "switch", entity: "light.desk", tap_action: { action: "more-info" } }]), ".k-switch"); if (p.getAttribute("role") !== "button") fail("it says switch"); p.click(); called(); });
+test("Canvas card: Enter and Space tap a piece, once", () => {
+  for (const k of ["Enter", " "]) { key(find(canvas([{ type: "switch", entity: "light.desk" }]), ".k-switch"), k); called(["light.toggle", on("light.desk")]); }
+  key(find(canvas([{ type: "button", entity: "light.desk" }]), ".k-button"), "a"); called();
+});
+test("Canvas card: a solid slider sets the light, and its fill and value follow the handle", () => {
+  const el = canvas([{ type: "slider", entity: "light.desk", look: "solid" }]), s = find(el, "input[type=range]"), box = find(el, ".sl.solid");
+  if (!s.getAttribute("aria-label")) fail("no name for a screen reader"); reads(el, ".so.in", "50%");
+  s.value = 30; s.dispatchEvent(new Event("input", { bubbles: true, composed: true })); reads(el, ".so.in", "30%"); if (box.style.getPropertyValue("--p") !== "30%") fail(`the fill is at ${box.style.getPropertyValue("--p")}`);
+  s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); called(["light.turn_on", on("light.desk", { brightness_pct: 30 })]);
+});
+test("Canvas card: a room as a row says what is on, is lit then, and opens its room", async () => {
+  const row = { type: "room", layout: "row", name: "Study", lights: ["light.desk", "light.hall"], icon: "mdi:desk" };
+  let el = canvas([row]); reads(el, ".rr", "Study", "1 light on"); if (!find(el, ".rr").classList.contains("lit")) fail("not lit with a light on"); tap(el, ".k-room"); await wait(60); called(); if (!document.querySelector("halcyon-popup")) fail("no pop-up opened");
+  el = card("canvas", { pieces: [row] }, { "light.desk": "off" }); reads(el, ".rr", "Lights off"); if (find(el, ".rr").classList.contains("lit")) fail("lit with its lights off");
+  if (find(canvas([{ type: "room", name: "Study", lights: ["light.desk"] }]), ".rm") && el.shadowRoot.querySelector(".rm")) fail("a row is drawn as a place on a map");
+});
+test("Canvas card: a pill for a device is in the main colour only while it is on, others always", () => {
+  for (const [entity, main] of [["light.desk", true], ["light.hall", false], ["scene.movie", true], [undefined, true]]) if (find(canvas([{ type: "button", look: "pill", name: "Go", entity }]), ".bt").classList.contains("main") !== main) fail(`${entity}: not ${main}`);
+});
+test("Canvas card: a pill with an action of its own is always in the main colour", () => { if (!find(canvas([{ type: "button", look: "pill", entity: "vacuum.robot", tap_action: { action: "perform-action", perform_action: "vacuum.start", target: { entity_id: "vacuum.robot" } } }]), ".bt.main")) fail("it is quiet"); });
+test("Canvas card: a picture can be a circle, cut out or an outline of its own, and grey while its device is off", () => {
+  const pic = (more) => canvas([{ type: "picture", image: "/local/a.png", ...more }]);
+  if (!find(pic({ shape: "circle" }), ".k-picture").classList.contains("circle")) fail("no circle"); if (!find(pic({ shape: "cutout" }), ".k-picture").classList.contains("cutout")) fail("no cut-out");
+  if (!find(pic({ shape: [[0, 0], [100, 0], [50, 100]] }), "img").style.clipPath.startsWith("polygon(0% 0%, 100% 0%")) fail("no outline");
+  if (find(pic({ shape: [[0, 0], [100, 0], [50, 100]] }), "img").style.width !== "auto") fail("an outline of your own is stretched with the piece");
+  const grey = (entity, more) => find(pic({ entity, ...more }), "img").style.filter; if (!grey("light.hall", { when_off: "dim" }).includes("grayscale") || grey("light.desk", { when_off: "dim" }) || grey("light.hall")) fail("grey at the wrong time");
+});
+test("Canvas card: a callout says its value, and its line runs to the point", () => {
+  const el = canvas([{ type: "callout", entity: "sensor.temperature", name: "Air", place: "top right", point: [20, 80] }]); reads(el, ".clb", "21", "°C", "Air");
+  const l = find(el, "line"); if (l.getAttribute("x2") !== "20" || l.getAttribute("y2") !== "80") fail("the line goes somewhere else"); if (find(el, ".cld").style.left !== "20%") fail("the dot is somewhere else");
+  reads(canvas([{ type: "callout", text: "90%", name: "Filter" }]), ".clb", "90%", "Filter");
+});
+for (const [c, service] of [["prev", "media_previous_track"], ["play", "media_play_pause"], ["next", "media_next_track"]]) test(`Canvas card: a player's ${c} button`, () => { tap(canvas([{ type: "player", entity: "media_player.speaker", controls: true }]), `[data-c=${c}]`); called([`media_player.${service}`, on("media_player.speaker")]); });
+test("Canvas card: a player says what plays and how far it is, and nothing about time when it is idle", () => {
+  let el = canvas([{ type: "player", entity: "media_player.speaker" }]); reads(el, ".ply", "Song", "Band", "30:", "1:40:00"); const off = +find(el, ".ar").getAttribute("stroke-dashoffset"); if (Math.abs(off - 70) > 1.5) fail(`the ring is at ${100 - off}%, expected 30%`);
+  if (!find(el, ".pa").getAttribute("aria-label").includes("of 1:40:00")) fail("a screen reader isn't told the time");
+  el = canvas([{ type: "player", entity: "media_player.kitchen" }]); reads(el, ".ply", "Nothing playing"); if (el.shadowRoot.querySelector(".ar, .pat")) fail("a time while idle");
+});
+const LAMPS = [{ type: "switcher", entities: ["light.desk", { entity: "light.hall", name: "Hall lamp", image: "/local/hall.png" }] }, { type: "picture", entity: "light.desk", image: "/local/desk.png" }, { type: "switch", entity: "light.desk" }, { type: "text", text: "Fixed", tap_action: { action: "perform-action", perform_action: "light.turn_on", target: { entity_id: "light.desk" } } }];
+test("Canvas card: a switcher's arrows and list pick the device the other pieces show", () => {
+  const el = canvas(LAMPS), name = () => find(el, ".k-switch").textContent, src = () => find(el, "img").getAttribute("src"); if (!name().includes("Desk")) fail(`starts with ${name()}`);
+  tap(el, ".dva[data-d='1']"); if (!name().includes("Hall") || src() !== "/local/hall.png") fail(`after the arrow: ${name()}, ${src()}`); called(); tap(el, ".k-switch"); called(["light.toggle", on("light.hall")]);
+  const s = find(el, "[data-dev]"); if (s.value !== "1" || s.selectedOptions[0].textContent !== "Hall lamp") fail("the list says another device"); s.value = "0"; s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); if (!name().includes("Desk") || src() !== "/local/desk.png") fail(`after the list: ${name()}`);
+});
+test("Canvas card: a switcher also moves actions, and never a device whose name only starts the same", () => {
+  const el = canvas([{ type: "switcher", entities: ["cover.blinds", "valve.garden"] }, { type: "button", entity: "cover.blinds_2" }, { type: "text", text: "Go", tap_action: { action: "perform-action", perform_action: "homeassistant.toggle", target: { entity_id: "cover.blinds" } } }]);
+  tap(el, ".dva[data-d='1']"); tap(el, ".k-text"); called(["homeassistant.toggle", on("valve.garden")]); if (el._c.pieces[1].entity !== "cover.blinds_2") fail(`the other one became ${el._c.pieces[1].entity}`);
+});
+test("Gradients: two or three colours and a direction, on the Canvas card and in look", () => {
+  const cv = (gradient, more) => find(canvas([{ type: "text", text: "Hi" }], { gradient, ...more }), ".cv").style.background;
+  if (!cv({ colors: ["#112233", "#445566"], direction: "right" }).startsWith("linear-gradient(90deg")) fail(cv({ colors: ["#112233", "#445566"], direction: "right" })); if (cv({ colors: ["#112233"] }) || cv("red")) fail("one colour made a gradient");
+  if (find(canvas([{ type: "text", text: "Hi" }], { gradient: ["#112233", "#445566"] }), ".cv").style.color !== "rgb(255, 255, 255)") fail("dark text on dark colours");
+  const el = card("room", { name: "Hall", entities: ["light.desk"], look: { gradient: { colors: ["teal", "card"] } } }); if (!getComputedStyle(find(el, "ha-card")).backgroundImage.startsWith("linear-gradient")) fail("look does nothing");
+  if (getComputedStyle(find(card("room", { name: "Hall", entities: ["light.desk"] }), "ha-card")).backgroundImage !== "none") fail("a gradient by itself");
+});
+test("Style form: a gradient's colours save as one setting, and colours by name stay", () => {
+  const edit = (look, change) => { const ed = document.createElement("halcyon-card-editor"); let out; ed.card = customElements.get("halcyon-room-card"); ed.setConfig({ type: "custom:halcyon-room-card", name: "Hall", entities: ["light.desk"], ...(look ? { look } : {}) }); ed.hass = home(); document.body.append(ed);
+    ed.addEventListener("config-changed", (e) => { out = e.detail.config; }); const data = ed.querySelector("ha-form").data; ed._changed({ ...data, look: { ...data.look, ...change } }); ed.remove(); return out?.look; };
+  if (!same(edit(null, { gradient_1: "#ff0000" }), { gradient: { colors: ["#ff0000", "card"] } })) fail(show(edit(null, { gradient_1: "#ff0000" })));
+  const had = { gradient: { colors: ["teal", "card"], direction: "right" } }; if (!same(edit(had, { gradient_2: "#00ff00" }), { gradient: { colors: ["teal", "#00ff00"], direction: "right" } })) fail(show(edit(had, { gradient_2: "#00ff00" })));
+  if (!same(edit(had, { corners: 9 })?.gradient, had.gradient)) fail("another setting changed the gradient");
+});
+test("Page card: cards in widths of their own", async () => {
+  const was = window.loadCardHelpers; window.loadCardHelpers = async () => ({ createCardElement: (c) => { const e = document.createElement(c.type.slice(7)); e.setConfig(c); return e; } });
+  try { const el = card("page", { widths: [2, 1, 1], cards: ["light.desk", "light.hall", "switch.kettle"].map((entity) => ({ type: "custom:halcyon-canvas-card", pieces: [{ type: "switch", entity }] })) }), w = () => [...find(el, ".row").children].map((x) => Math.round(x.getBoundingClientRect().width));
+    for (const [px, want] of [[1228, [2, 1, 1]], [700, null], [380, [1, 1, 1]]]) { el.style.cssText = `display:block; width:${px}px`; find(el, "ha-card").style.display = "block"; await wait(60); const [a, b, c] = w(); if (b !== c) fail(`${px}: ${a}, ${b}, ${c}`); if (want ? Math.abs(a / b - want[0]) > 0.05 : Math.abs(a / b - 2) > 0.1) fail(`${px}: ${a}, ${b}, ${c}`); }
+    tap(find(el, ".row").children[1], ".k-switch"); called(["light.toggle", on("light.hall")]);
+  } finally { window.loadCardHelpers = was; }
+});
+for (const kind of ["photo", "rooms", "vacuum", "lamp", "speaker"]) test(`Canvas editor: the ready-made ${kind} card draws and can be saved`, async () => {
+  canvas([]).remove(); const hass = ha.hass; hass.areas = { den: { area_id: "den", name: "Den" } }; hass.entities = { ...hass.entities, "light.desk": { entity_id: "light.desk", area_id: "den" }, "sensor.temperature": { entity_id: "sensor.temperature", area_id: "den" } };
+  const st = document.createElement("halcyon-canvas-studio"); let out; st.hass = hass; st.open({ type: "custom:halcyon-canvas-card", pieces: [] }, null, (c) => { out = c; }); await wait(80);
+  try { tap(st, `[data-ready=${kind}]`); await wait(80); const c = st._c; if (c.pieces.length < (kind === "rooms" ? 2 : 3)) fail(`only ${c.pieces.length} pieces`);
+    const el = canvas(c.pieces, c); if (el.shadowRoot.querySelector(".oops, .bad1")) fail("it could not be drawn"); if (el.shadowRoot.querySelectorAll(".pc").length < c.pieces.filter((p) => !p.card_background).length) fail("a piece is missing");
+  } finally { st.remove(); document.querySelector("halcyon-canvas-studio")?.remove(); }
+});
+test("Canvas card: the new pieces read well in all eleven themes, light and dark, on a gradient too", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, was = root.getAttribute("style"), bad = []; let seen = 0;
+  const colours = (v) => v.match(/(?:rgba?|color|oklab|oklch|lab)\([^()]*\)/g) || [];
+  // every colour a spot can have behind it: plain colours are laid on what is below, and each stop of a gradient is tried
+  const under = (el) => { const chain = []; for (let n = el; n && n !== document.body; n = n.parentElement || n.getRootNode().host) chain.unshift(n); let grounds = [[getComputedStyle(root).getPropertyValue("--halcyon-bg") || "#fff"]];
+    for (const n of chain) { const cs = getComputedStyle(n), g = colours(cs.backgroundImage); grounds = grounds.map((x) => [...x, cs.backgroundColor]); if (g.length) grounds = grounds.flatMap((x) => g.map((c) => [...x, c])); } return grounds; };
+  const paint = (l) => { PEN.clearRect(0, 0, 1, 1); for (const c of l) { PEN.fillStyle = c; PEN.fillRect(0, 0, 1, 1); } return `rgb(${[...PEN.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; };
+  const PIECES = [{ type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "room", layout: "row", name: "Hall", lights: ["light.hall"] }, { type: "button", look: "pill", name: "Go" }, { type: "button", look: "soft_pill", name: "Dock" }, { type: "switch", entity: "light.desk", state: true }, { type: "switch", entity: "light.hall", state: true },
+    { type: "callout", entity: "sensor.temperature", name: "Air" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "slider", entity: "light.desk", look: "solid" }, { type: "text", text: "Den", background: "chip_light" }];
+  const LOOK = [[".rrn b", 4.5], [".rrn small", 4.5], [".rri", 3], [".rrc", 3], [".b-pill .bn b", 4.5], [".b-soft_pill .bn b", 4.5], [".twn b", 4.5], [".twn small", 4.5], [".clb b", 4.5], [".clb span", 4.5], [".pti span", 4.5], [".pw b", 4.5], [".pw span", 4.5], [".pbt.main", 3], [".dvs select", 4.5], [".dva", 3], [".lite .tx", 4.5]];
+  try {
+    for (const [name, th] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(th.modes)) {
+      root.removeAttribute("style"); for (const [k, v] of Object.entries({ ...th, ...th.modes[mode] })) if (typeof v === "string") root.style.setProperty(`--${k}`, v);
+      for (const gradient of [undefined, { colors: ["accent", "card", "blue"] }]) {
+        const el = canvas(PIECES, { gradient, css: "* { transition:none !important; }" }); find(el, "ha-card").style.cssText = "background:var(--ha-card-background, var(--card-background-color)); color:var(--primary-text-color)";
+        for (const [sel, min] of LOOK) for (const x of el.shadowRoot.querySelectorAll(sel)) for (const g of under(x)) { const b = paint(g), c = contrast(paint([...g, getComputedStyle(x).color]), b); seen++; if (c < min) bad.push(`${name} ${mode}${gradient ? ", gradient" : ""}, ${sel}: ${c.toFixed(2)}`); }
+        const so = find(el, ".sl.solid"), fill = (v) => { so.style.color = `var(${v})`; const c = getComputedStyle(so).color; so.style.color = ""; return c; }, c = contrast(fill("--sk"), fill("--sf")); seen++; if (c < 4.5) bad.push(`${name} ${mode}, on the slider's fill: ${c.toFixed(2)}`);
+        for (const [s, k] of [[".tk.on", ".tk.on i"], [".tk:not(.on)", ".tk:not(.on) i"]]) { const t = find(el, s), i = find(el, k), g = under(t); for (const y of g) { const c2 = contrast(paint([...y, getComputedStyle(i).backgroundColor]), paint(y)); const ring = colours(getComputedStyle(t).boxShadow)[0], c3 = ring ? Math.min(...under(t.parentElement).map((z) => contrast(paint([...z, ring]), paint(z)))) : 0; if (c3 < 3) bad.push(`${name} ${mode}, the edge of ${s}: ${c3.toFixed(2)}`); if (c2 < 3) bad.push(`${name} ${mode}, the knob of ${s}: ${c2.toFixed(2)}`); } }
+      }
+    }
+  } finally { if (was == null) root.removeAttribute("style"); else root.setAttribute("style", was); }
+  if (seen < 700) fail(`only ${seen} looked at`); if (bad.length) fail([...new Set(bad)].slice(0, 60).join("\n"));
 });
 
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();

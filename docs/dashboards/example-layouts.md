@@ -2,7 +2,7 @@
 
 # Example layouts
 
-Six dashboards to copy, built only from Halcyon cards and Home Assistant's own sections view.
+Seven dashboards to copy, built only from Halcyon cards and Home Assistant's own sections view.
 
 <table>
 <tr>
@@ -16,6 +16,10 @@ Six dashboards to copy, built only from Halcyon cards and Home Assistant's own s
 <tr>
 <td width="50%"><a href="#a-column-per-room"><img src="../screenshots/layout-rooms.webp" alt="A column for each room in Modern dark"></a><br><b>A column per room</b></td>
 <td width="50%"><a href="#energy-security-and-cameras"><img src="../screenshots/layout-control.webp" alt="Energy, security and cameras in Night"></a><br><b>Energy, security and cameras</b></td>
+</tr>
+<tr>
+<td width="50%"><a href="#a-page-with-photos"><img src="../screenshots/layout-photos.webp" alt="A photo of a living room with readings on it, a list of rooms, a robot vacuum, a lamp and a speaker in Porcelain light"></a><br><b>A page with photos</b></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -1013,6 +1017,87 @@ views:
             name: First floor
             grid_options: { columns: 12, rows: 3 }
 ```
+
+## A page with photos
+
+Your own photos do the talking: the living room with its readings on it, a list of rooms, the robot vacuum with labels that point at it, a lamp and a speaker. Shown in the Porcelain theme, and it works in every theme.
+
+<img src="../screenshots/layout-photos.webp" width="820" alt="A photo of a living room with readings on it and a list of rooms beside it. Under them a robot vacuum with two labels, a lamp with a slider, and a speaker with a ring around its picture">
+
+**What you need:** a few photos in your `config/www` folder (`/local/living-room.jpg` is `config/www/living-room.jpg`), a temperature, a humidity and a power sensor, a robot vacuum, one or more lamps and one or more speakers. A PNG with a see-through background looks best for the vacuum.
+
+- **Rows of cards with different widths** come from the Page card. `widths: 4, 3, 3` makes the first card a bit wider. On a phone they stack. See [Cards side by side](../cards/page.md#cards-side-by-side).
+- **The cards** are Canvas cards, so you can open each one and drag its pieces. The Canvas editor also has them ready-made: see [Start with a whole card](../cards/canvas.md#start-with-a-whole-card).
+- **More than one lamp or speaker:** the arrows at the top go from one to the next, and the whole card follows.
+
+<details>
+<summary><b>The YAML for the page</b></summary>
+
+```yaml
+views:
+  - title: Home
+    path: home
+    theme: Halcyon Porcelain
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:halcyon-page-card
+            widths: 2, 1
+            grid_options: { columns: full, rows: auto }
+            cards:
+              - type: custom:halcyon-canvas-card
+                columns: 24
+                rows: compact
+                min_rows: 11
+                pieces:
+                  - { type: picture, image: /local/living-room.jpg, card_background: true }
+                  - { type: text, text: "{{ 'Someone is here' if is_state('binary_sensor.living_room_motion', 'on') else 'Living room' }}", background: chip_light, text_size: 14, at: [0, 0, 8, 1], phone: [0, 0, 14, 1] }
+                  - { type: reading, entity: sensor.living_room_temperature, label: false, with_icon: true, icon: mdi:thermometer, precision: 0, background: chip_light, text_size: 14, align: right, at: [15, 0, 3, 1], phone: [0, 9, 8, 1] }
+                  - { type: reading, entity: sensor.living_room_humidity, label: false, with_icon: true, icon: mdi:water-percent, precision: 0, background: chip_light, text_size: 14, align: right, at: [18, 0, 3, 1], phone: [8, 9, 8, 1] }
+                  - { type: reading, entity: sensor.house_power, label: false, with_icon: true, icon: mdi:flash, precision: 0, background: chip_light, text_size: 14, align: right, at: [21, 0, 3, 1], phone: [16, 9, 8, 1] }
+              - type: custom:halcyon-canvas-card
+                rows: compact
+                gradient: { colors: [accent, card, cyan], strength: 30 }
+                pieces:
+                  - { type: name, text: Rooms, at: [0, 0, 12, 1] }
+                  - { type: room, layout: row, area: bedroom, icon: mdi:bed-outline, show: [name, lights], at: [0, 1, 12, 2] }
+                  - { type: room, layout: row, area: kitchen, icon: mdi:silverware-fork-knife, show: [name, lights], at: [0, 3, 12, 2] }
+                  - { type: room, layout: row, area: living_room, icon: mdi:sofa-outline, show: [name, lights], at: [0, 5, 12, 2] }
+                  - { type: room, layout: row, area: bathroom, icon: mdi:bathtub-outline, show: [name, lights], at: [0, 7, 12, 2] }
+                  - { type: button, name: All rooms, icon: mdi:plus, look: pill, tap_action: { action: navigate, navigation_path: /dashboard-home/rooms }, at: [0, 9, 12, 2] }
+          - type: custom:halcyon-page-card
+            widths: 4, 3, 3
+            grid_options: { columns: full, rows: auto }
+            cards:
+              - type: custom:halcyon-canvas-card
+                rows: compact
+                pieces:
+                  - { type: name, text: Upstairs, at: [0, 0, 12, 1] }
+                  - { type: text, text: Robot vacuum cleaner, size: s, text_size: 14, at: [0, 1, 12, 1] }
+                  - { type: picture, entity: vacuum.robot, image: /local/vacuum.png, shape: cutout, tap_action: { action: more-info }, at: [0, 2, 12, 6] }
+                  - { type: callout, entity: vacuum.robot, name: Status, place: top left, point: [88, 86], at: [0, 2, 6, 3] }
+                  - { type: callout, entity: vacuum.robot, attribute: fan_speed, name: Suction, place: bottom right, point: [14, 14], at: [6, 5, 6, 3] }
+                  - { type: button, name: Clean, icon: mdi:play, look: pill, tap_action: { action: perform-action, perform_action: vacuum.start, target: { entity_id: vacuum.robot } }, at: [0, 8, 4, 2] }
+                  - { type: button, name: Dock, icon: mdi:home-import-outline, look: soft_pill, tap_action: { action: perform-action, perform_action: vacuum.return_to_base, target: { entity_id: vacuum.robot } }, at: [4, 8, 4, 2] }
+                  - { type: button, name: Find, icon: mdi:map-marker-outline, look: soft_pill, tap_action: { action: perform-action, perform_action: vacuum.locate, target: { entity_id: vacuum.robot } }, at: [8, 8, 4, 2] }
+              - type: custom:halcyon-canvas-card
+                rows: compact
+                pieces:
+                  - { type: picture, entity: light.pendants, image: /local/pendants.jpg, card_background: true, when_off: dim, shade: bottom }
+                  - { type: switcher, entities: [{ entity: light.pendants, name: Pendants, image: /local/pendants.jpg }, { entity: light.floor_lamp, name: Floor lamp, image: /local/floor-lamp.jpg }], at: [0, 0, 12, 1], phone: [0, 0, 12, 1] }
+                  - { type: switch, entity: light.pendants, name: Power, at: [0, 7, 12, 1], phone: [0, 7, 12, 1] }
+                  - { type: slider, entity: light.pendants, look: solid, icon: mdi:lightbulb, at: [0, 8, 12, 2], phone: [0, 8, 12, 2] }
+              - type: custom:halcyon-canvas-card
+                rows: compact
+                pieces:
+                  - { type: switcher, entities: [{ entity: media_player.living_room, name: Living room }, { entity: media_player.kitchen, name: Kitchen }], at: [0, 0, 12, 1] }
+                  - { type: player, entity: media_player.living_room, controls: true, at: [0, 1, 12, 9] }
+```
+
+</details>
 
 ## Related
 

@@ -27,6 +27,7 @@ Only set what you want to change. Anything you leave out keeps following the the
   - the card's own colours: background, text, secondary text and border;
   - **When on**: the background and the text of a tile or button that is on, and **Gradients**, since the shine only shows on tiles that are on;
   - **When off**: the same for one that is off.
+- **Gradient**: two colours behind the card that run into each other, and the way they go.
 - **Shape and spacing**: the card's corners, the corners inside it, padding, spacing between tiles, border width and shadow.
 - **Text**: font, weight and the size of the whole card.
 
@@ -85,6 +86,7 @@ entities:
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `background` | any CSS colour | The card |
+| `gradient` | `colors`, `direction`, `strength`, or just a list of colours | Two or three colours behind the card, in place of one. The same as on the [Canvas card](../cards/canvas.md#a-gradient-behind-the-card). Not on a camera |
 | `tiles`, `tiles_ink` | any CSS colour | The boxes inside the card, and the text on them |
 | `text`, `secondary` | any CSS colour | Text, and the quieter text |
 | `border`, `border_width` | colour, px | The card's border |
@@ -107,6 +109,7 @@ color_ink: "#1a1a1a"          # text on that accent (left out: dark or light, wh
 more_info: home-assistant     # open Home Assistant's pop-up instead of Halcyon's
 look:                         # this card's own look; every key is optional
   background: "#20304a"       # card background
+  gradient: { colors: [accent, card, blue], direction: down, strength: 25 } # instead of background
   tiles: "#2a3b57"            # the tiles, fields and boxes inside it (on a card with on and off: tiles that are off)
   tiles_ink: "#f2f4f8"        # text and icons on those tiles
   text: "#f2f4f8"

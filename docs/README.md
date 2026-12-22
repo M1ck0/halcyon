@@ -46,6 +46,12 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show a list of rows, such as what was logged today | [List](cards/canvas.md#a-list) |
 | Pick a thermostat's mode, a fan's preset or an option with a row of pills | [Choice](cards/canvas.md#pick-a-mode-or-an-option) |
 | Show "Camera on" instead of "on", or a reading as a small pill | [Your own words for a state, and chips](cards/canvas.md#your-own-words-for-a-state-and-chips) |
+| Copy a page with photos of my rooms and devices | [A page with photos](dashboards/example-layouts.md#a-page-with-photos) |
+| Put a photo of my lamp, vacuum or speaker on a card, with labels that point at it | [Cards with photos](cards/canvas.md#cards-with-photos) |
+| Go from one lamp or speaker to the next on one card | [One card for several devices](cards/canvas.md#one-card-for-several-devices) |
+| Show my rooms as a list, with how many lights are on | [A list of rooms](cards/canvas.md#a-list-of-rooms) |
+| Put a gradient behind a card | [A gradient behind the card](cards/canvas.md#a-gradient-behind-the-card) |
+| Put cards side by side with different widths | [Cards side by side](cards/page.md#cards-side-by-side) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
