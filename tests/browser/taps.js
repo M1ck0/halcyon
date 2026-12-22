@@ -1344,9 +1344,32 @@ test("Arrange my home: the Right now card at the top is a block like the others"
   forget(); keeps("ana", { order: ["welcome", "right_now", ...list.slice(2).map((b) => b.id)] }); let page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (!same(page.slice(0, 2), ["welcome", "right-now"])) fail(`moved: ${page}`);
   keeps("ana", { hidden: ["right_now"] }); page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (page.includes("right-now") || page[0] !== "welcome") fail(`hidden: ${page}`);
 });
+test("Arrange my home: hiding everything with a device pinned leaves only the pinned devices", async () => {
+  const ids = window.__halcyonArrange.blocks({ type: "custom:halcyon-home" }, person("ana")).map((b) => b.id); forget(); keeps("ana", { hidden: ids, pins: ["light.hall"] });
+  const page = await madeBy("halcyon-home", person("ana")); if (!same(kinds(page), ["devices"]) || page[0].cards[0].title !== "Pinned") fail(show(kinds(page)));
+});
+test("Arrange my home: quick with many rooms and many columns, and columns written as text", async () => {
+  const many = (h) => { for (let i = 0; i < 30; i++) { h.areas[`r${i}`] = { area_id: `r${i}`, name: `R${i}`, labels: [] }; h.states[`light.r${i}`] = { ...h.states["light.hall"], entity_id: `light.r${i}` }; h.entities[`light.r${i}`] = { entity_id: `light.r${i}`, area_id: `r${i}` }; } };
+  forget(); keeps("ana", { hidden: ["people"] });
+  for (const columns of [8, 12, "4"]) { const t = performance.now(), page = await madeBy("halcyon", person("ana", "my-home", many), { columns }), took = performance.now() - t; if (took > 1500) fail(`${columns} columns took ${Math.round(took)} ms`);
+    if (kinds(page).filter((k) => k.startsWith("room:R")).length !== 30) fail("a room is missing"); for (const [i, row] of inRow(page, +columns).slice(0, -1).entries()) if (row.reduce((n, x) => n + (x.column_span || 1), 0) !== +columns) fail(`${columns} columns: row ${i + 1} isn't full`); }
+});
+test("Arrange my home: while the dashboard's settings are open the page is the usual one, so Take control writes that out", async () => {
+  forget(); const h = person("ana"), usual = await madeBy("halcyon-home", person("nobody")); keeps("ana", { hidden: ["weather"] }); if (kinds(await madeBy("halcyon-home", h)).includes("weather")) fail("not arranged to begin with");
+  const made = (tag) => document.createElement(tag), top = made("home-assistant"), main = made("home-assistant-main"), panel = made("ha-panel-lovelace"), root = made("hui-root"), dialog = made("dialog-dashboard-strategy-editor"), form = made("div"), was = location.pathname; let asked = 0; ha.before(top); // a page of its own, gone after the test
+  for (const [a, b] of [[top, main], [main, panel], [panel, root]]) a.attachShadow({ mode: "open" }).append(b); dialog.attachShadow({ mode: "open" }).append(form); document.body.append(dialog); root.lovelace = { rawConfig: { strategy: { type: "custom:halcyon-home" } } }; root.addEventListener("config-refresh", () => asked++); top.hass = h;
+  history.replaceState(null, "", `/my-home/home${location.search}`);
+  try {
+    window.__halcyonArrange.usual(form); if (asked !== 1 || !same(await madeBy("halcyon-home", h), usual)) fail("the settings are open, and the page is still the person's own");
+    window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "ha-more-info-dialog" } })); if (asked !== 1) fail("another dialog closing ended it");
+    window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: dialog.localName } })); if (asked !== 2 || kinds(await madeBy("halcyon-home", h)).includes("weather")) fail("the person's own page isn't back");
+    forget(); await madeBy("halcyon-home", h); window.__halcyonArrange.usual(form); if (asked !== 2) fail("it drew the page again for someone who arranged nothing");
+  } finally { history.replaceState(null, "", was + location.search); top.remove(); dialog.remove(); }
+});
 
 // the panel, on a dashboard root as the header has it
 const panel = async (h, strategy = { type: "custom:halcyon-home" }) => {
+  for (let i = 0; i < 200 && document.querySelector("halcyon-arrange")?.shadowRoot?.querySelector("dialog:not([open])"); i++) await wait(5); // one that is closing: its event comes a moment later
   document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); ha.hass = h; const root = document.createElement("div"); root.hass = h; root.lovelace = { rawConfig: { strategy } };
   const { open } = await import("/halcyon_static/halcyon-arrange.js"), was = location.pathname; history.replaceState(null, "", `/${h.panelUrl}/home${location.search}`); const el = open(root); await el.done; history.replaceState(null, "", was + location.search); return el; };
 const listed = (el, list = "order") => [...el.shadowRoot.querySelectorAll(`[data-list=${list}] li`)].map((x) => x.dataset.id), hit = (el, id, act) => tap(el, `li[data-id="${id}"] [data-a=${act}]`);
@@ -1368,6 +1391,18 @@ test("Arrange my home, the panel: what is away for now stays saved, and a failed
   let ok = false; const h = person("ana"), ws = h.callWS; h.callWS = (m) => (m.type.includes("set_") && !ok ? Promise.reject(new Error("no")) : ws(m)); el = await panel(h); hit(el, "weather", "eye"); tap(el, "[data-a=done]"); await wait(20);
   reads(el, ".msg", "Couldn't save. Check the connection and try again."); ok = true; tap(el, "[data-a=done]"); await wait(20); if (el.isConnected || !kept().hidden.includes("weather")) fail("the second try didn't save");
   el = await panel(person("ana", "my-home", (x) => { x.callWS = () => Promise.reject(new Error("no")); })); reads(el, ".msg", "Couldn't read your arrangement. Close this and try again."); if (!find(el, "[data-a=done]").disabled) fail("Done could save over it"); tap(el, "[data-a=close]");
+});
+test("Arrange my home, the panel: changes not kept yet are back after the page loads again, and gone after closing", async () => {
+  forget(); let el = await panel(person("ana")); const usual = listed(el); hit(el, "weather", "eye"); hit(el, usual[1], "up"); const order = listed(el); el.remove(); // as when the page goes: no close
+  const other = await panel(person("ben")); if (!same(listed(other), usual) || other.shadowRoot.querySelector("li.off")) fail("someone else got them"); other.remove();
+  hit((el = await panel(person("ana"))), "weather", "eye"); hit(el, "weather", "eye"); el.remove(); el = await panel(person("ana"));
+  if (!find(el, '[data-id="weather"]').classList.contains("off")) fail("they aren't back"); reads(el, ".msg", "Your last changes are back. Press Done to keep them."); tap(el, "[data-a=close]"); await wait(20);
+  el = await panel(person("ana")); if (!same(listed(el), usual) || find(el, ".msg").textContent) fail("they are back after closing"); if (same(order, usual)) fail("nothing was moved"); tap(el, "[data-a=close]"); await wait(20); if (kept() !== undefined) fail("saved without Done");
+});
+test("Arrange my home, the panel: a new block isn't a change of yours, and a failed read doesn't say Loading", async () => {
+  forget(); let el = await panel(person("ana")); const ids = listed(el); tap(el, "[data-a=close]"); await wait(20); keeps("ana", { order: ["weather", ...ids.filter((x) => !["weather", "energy"].includes(x))] });
+  el = await panel(person("ana")); if (el._changed()) fail("opening it counts as a change"); el.shadowRoot.querySelector("dialog").dispatchEvent(new MouseEvent("click", { clientX: 1, clientY: 1, bubbles: true })); await wait(20); if (el.isConnected) fail("a click beside it didn't close it");
+  el = await panel(person("ana", "my-home", (x) => { x.callWS = () => Promise.reject(new Error("no")); })); if (find(el, ".body").textContent.trim()) fail(find(el, ".body").textContent); tap(el, "[data-a=close]"); await wait(20);
 });
 test("Arrange my home, the panel: dragging a row by its handle", async () => {
   forget(); const el = await panel(person("ana")), usual = listed(el), grip = find(el, `li[data-id="${usual[0]}"] .grip`), at = (id) => { const r = find(el, `li[data-id="${id}"]`).getBoundingClientRect(); return r.top + r.height / 2; };
@@ -1519,7 +1554,7 @@ test("Right now card: one calm line with nothing going on", () => {
   calm(nowCard({}, { "light.a": ["off"], "lock.a": ["locked"], "binary_sensor.d": ["off", { device_class: "door" }], "media_player.a": ["paused"], "vacuum.a": ["docked"], "timer.a": ["idle"], "binary_sensor.m": ["on", { device_class: "motion" }], "light.gone": ["unavailable"] }));
 });
 test("Right now card: what needs a look, then what finishes, then what is on", () => {
-  nowIs(nowCard({ max: 20 }, {
+  nowIs(nowCard({ max: 20, timers: true }, {
     "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
     "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
   }, { devices: { w: { id: "w", name: "Washing machine" } } }),
@@ -1528,6 +1563,10 @@ test("Right now card: what needs a look, then what finishes, then what is on", (
 test("Right now card: a door counts after open_after minutes, 10 unless you say", () => {
   const D = (since) => ({ "binary_sensor.door": ["on", { device_class: "door" }, { since }] });
   calm(nowCard({}, D(9))); nowIs(nowCard({}, D(11)), "door: Open for 11 min"); calm(nowCard({ open_after: 30 }, D(29))); nowIs(nowCard({ open_after: 0 }, D(0)), "door: Open");
+});
+test("Right now card: what was open when Home Assistant started has been open for at least that long", () => {
+  const rest = Object.fromEntries([...Array(12)].map((x, i) => [`sensor.s${i}`, ["1", {}, { since: 40 }]]));
+  nowIs(nowCard({}, { ...rest, "binary_sensor.old": ["on", { device_class: "door" }, { since: 39 }], "lock.front": ["unlocked", {}, { since: 40 }], "binary_sensor.new": ["on", { device_class: "door" }, { since: 20 }] }), "front: Unlocked for at least 40 min", "old: Open for at least 39 min", "new: Open for 20 min");
 });
 test("Right now card: the same garage door isn't there twice, and four open doors are one item with a list", async () => {
   nowIs(nowCard({}, { "cover.garage": ["open", { device_class: "garage" }, { device_id: "g" }], "binary_sensor.garage": ["on", { device_class: "garage_door" }, { device_id: "g" }], "cover.blind": ["open", { device_class: "blind" }] }), "garage: Open for 30 min");
@@ -1566,10 +1605,22 @@ test("Right now card: areas, show, hide, the halcyon-hide label and hidden entit
   nowIs(nowCard({}, H, { areas, devices }), "2 lights on: k, free", "v: cleaning"); nowIs(nowCard({ areas: ["k"] }, H, { areas, devices }), "1 light on: k"); nowIs(nowCard({ areas: ["Kitchen"] }, H, { areas, devices }), "1 light on: k");
   nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
 });
+test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
+  is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
+  is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
+  // the ready-made dashboards: the same, and cards: { right_now: { timers: true } } turns them on
+  const S = customElements.get("ll-strategy-dashboard-halcyon"), made = async (x) => (await S.generate({ type: "custom:halcyon", right_now: true, ...x }, ha.hass)).views.flatMap((v) => v.sections || []).flatMap((x) => x.cards).find((c) => c.type === "custom:halcyon-right-now-card") || fail("no Right now card");
+  if ((await made({})).timers) fail("the dashboard turned timers on"); if ((await made({ cards: { right_now: { timers: true } } })).timers !== true) fail("the dashboard can't turn timers on");
+  // the editor: a switch, or for a card that lists them under show, their tick there
+  const names = (c) => { const f = customElements.get("halcyon-right-now-card").getConfigForm(c).schema; return [f.some((x) => x.name === "timers"), f.find((x) => x.name === "show").selector.select.options.some((o) => o.value === "timers")]; };
+  if (!same([names({}), names({ show: ["lights"] }), names({ show: ["timers"] })], [[true, false], [true, false], [false, true]])) fail("the editor doesn't offer timers in one place");
+});
 test("Right now card: most items at once, and the rest behind 'And 3 more'", async () => {
   const H = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`timer.t${n}`, ["active", { finishes_at: ahead(n) }]]));
-  const el = nowCard({ max: 2 }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
-  for (const max of [5, 4]) if (nowRows(nowCard({ max }, H)).length !== 5 || nowRows(nowCard({ max }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
+  const el = nowCard({ max: 2, timers: true }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
+  for (const max of [5, 4]) if (nowRows(nowCard({ max, timers: true }, H)).length !== 5 || nowRows(nowCard({ max, timers: true }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
 });
 test("Right now card: a tap switches nothing; 'Turn all off' is in the list, for the lights that are on", async () => {
   const el = nowCard({ entities: ["switch.pump"], open_after: 0 }, { "light.a": ["on", { brightness: 128 }], "light.b": ["on"], "light.c": ["off"], "light.all": ["on", { entity_id: ["light.a", "light.b"] }], "switch.pump": ["on"], "lock.a": ["unlocked"], "cover.g": ["open", { device_class: "gate" }], "media_player.m": ["playing"], "vacuum.v": ["cleaning"] });
@@ -1577,6 +1628,10 @@ test("Right now card: a tap switches nothing; 'Turn all off' is in the list, for
   document.querySelectorAll("halcyon-popup").forEach((x) => x.remove());
   const list = await nowList(el, "lights"); nowIs(list, "a: 50%", "b: on"); for (const b of list.shadowRoot.querySelectorAll(".it")) b.click(); called();
   tap(list, "[data-act=alloff]"); called(["light.turn_off", { entity_id: ["light.a", "light.b"] }]);
+});
+test("Right now card: the list doesn't say that all lights are off when it only knows some rooms", async () => {
+  const el = nowCard({ areas: ["den"] }, { "light.den": ["on", {}, { area_id: "den" }], "light.hall": ["on", {}, { area_id: "hall" }] }, { areas: { den: { area_id: "den", name: "Den" }, hall: { area_id: "hall", name: "Hall" } } }), list = await nowList(el, "lights");
+  const h = { ...ha.hass, states: { ...ha.hass.states, "light.den": { ...ha.hass.states["light.den"], state: "off" } } }; ha.hass = h; list.hass = h; reads(list, ".calm", "These lights are off.");
 });
 test("Right now card: draws only when what it shows changes, and never sorts the home again for it", () => {
   const H = { "light.a": ["on", { brightness: 10 }], "sensor.power": ["5"], "media_player.m": ["playing", { media_title: "Song" }] }, el = nowCard({}, H), box = find(el, ".now"), ix = el._ix, kept = (what) => { if (find(el, ".now") !== box) fail(`drawn again for ${what}`); };

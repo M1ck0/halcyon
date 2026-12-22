@@ -22,7 +22,7 @@ It is there on the two [ready-made dashboards](README.md#ready-made-dashboards),
 | Pin a device | Press **Pin a device** and search by its name or its room. Pinned devices are one block at the top of the page |
 | Unpin a device | Press the crossed-out pin |
 | Keep it | Press **Done** |
-| Forget the changes you just made | Close the panel without **Done** |
+| Forget the changes you just made | Close the panel without **Done**. If the page loads again by itself first, they are back when you open the panel |
 | Go back to the layout everyone starts with | Press **Usual layout**, then **Done**. It also unpins your devices |
 
 On the Halcyon dashboard every room is a block of its own.
@@ -42,6 +42,7 @@ A phone shows the blocks one under the other, exactly in your order. On a wide s
 
 - You choose the order, not the column or the size. For that, an administrator can choose **Take control** in the dashboard's edit form.
 - On the Halcyon dashboard cards set their own height, so rows end only roughly level.
+- On a tablet held upright, Home Assistant fits the rows into two columns, so some end unevenly.
 - Pinned devices are always at the top.
 
 ## When it isn't there
@@ -53,8 +54,9 @@ A phone shows the blocks one under the other, exactly in your order. On a wide s
 ## When something doesn't work
 
 - **You see the usual layout for a moment, or until a reload.** Home Assistant took longer than two seconds to answer, or didn't. The page doesn't wait for it. Your arrangement isn't lost.
+- **You hid everything, and the usual page shows.** An empty page would be of no use. With a device pinned, only the pinned devices show.
 - **A block has no eye.** It holds the theme menu on a phone ([`phone_head`](phones.md#the-welcome-card-on-a-phone)), and without it you couldn't open this panel again. You can still move it.
-- **Take control kept your own order.** It writes out the page as the person who presses it sees it. To write out the usual one, press **Usual layout** and **Done** first.
+- **Your own order is gone while you edit the dashboard's settings.** They are everyone's, so the page shows the usual layout until you close them. **Take control** writes that one out, not yours.
 
 ## Related
 

@@ -27,7 +27,7 @@ In this order:
 | Doors, windows, garage doors and gates | After they have been open for 10 minutes. More than three are one item with a list | `doors` |
 | Locks | After they have been unlocked for 10 minutes, or at once when jammed | `locks` |
 | **Finishes soon** | | |
-| Timers | While they run, with the time left | `timers` |
+| Timers | While they run, with the time left. Only when you turn them on: see [Timers](#timers) | `timers` |
 | Appliances | While they run, with the time left. See [Appliances](#appliances) | `appliances` |
 | **Is on** | | |
 | Lights | One item with how many are on | `lights` |
@@ -39,6 +39,17 @@ It goes by an entity's kind in Home Assistant (its domain, device class and unit
 ## What a tap does
 
 A tap never switches or unlocks anything. It opens the device's pop-up. **Lights on** opens a list of those lights, with **Turn all off** above it, which turns off exactly the lights in the list.
+
+## Timers
+
+Timers stay off the card until you turn them on, because many are only there for automations, such as one that switches a light off. Turn on **Show timers that are running** in the editor, or:
+
+```yaml
+type: custom:halcyon-right-now-card
+timers: true
+```
+
+To show just one, such as a kitchen timer, add it under `entities` instead. It then shows whenever it runs.
 
 ## Appliances
 
@@ -64,6 +75,16 @@ What you add shows:
 
 `right_now: true`, or **Right now at the top** in the dashboard's settings, puts it above the layout. If you arrange the page yourself, use the block `right_now` under [`sections`](../dashboards/dashboard-options.md#arrange-it-yourself). It isn't there unless you ask for it.
 
+The card's own options go under `cards`, in the dashboard's YAML. This shows timers too:
+
+```yaml
+strategy:
+  type: custom:halcyon-home
+  right_now: true
+  cards:
+    right_now: { timers: true }
+```
+
 ## All options
 
 | Option | Takes | What it does |
@@ -71,7 +92,8 @@ What you add shows:
 | `title` | text | A title above the items. Empty: none |
 | `areas` | list of areas | Only these rooms. Empty: the whole home. Your own `entities` always count |
 | `hide` | list of entities | Leaves these out |
-| `show` | list of kinds | Only these [kinds](#what-it-shows): `safety`, `climate`, `doors`, `locks`, `timers`, `appliances`, `lights`, `media`, `vacuum`. Empty: all of them |
+| `show` | list of kinds | Only these [kinds](#what-it-shows): `safety`, `climate`, `doors`, `locks`, `timers`, `appliances`, `lights`, `media`, `vacuum`. Empty: all of them except `timers` |
+| `timers` | true/false | `true`: also shows every timer that runs. Default `false`. See [Timers](#timers) |
 | `open_after` | minutes | How long a door is open, or a lock unlocked, before it counts. `0`: at once. Default 10 |
 | `max` | 1 to 20 | The most items at once; the rest is behind **And 3 more**. A single one too many simply shows. Default 5 |
 | `entities` | list | Your own items: `entity`, and optionally `name`, `icon`, `state`, `above`, `below` and `attention`. See [Appliances](#appliances) |
@@ -80,9 +102,11 @@ It also takes the [options every card shares](shared-options.md).
 
 ## When something doesn't work
 
-- **A door that has been open for hours is missing after a restart.** Home Assistant starts counting again when it restarts, so the door is back after `open_after` minutes.
+- **A door that has been open for hours is missing after a restart, or says "at least".** Home Assistant starts counting again when it restarts. The door is back after `open_after` minutes, with "Open for at least 12 min", because nobody knows how long it was open before.
 - **A door, window or leak sensor never shows.** Check its device class: open the entity, then **Settings**, and set **Show as** to door, window or moisture.
-- **An automation's timer shows.** List it under `hide`, or give it the label `halcyon-hide`.
+- **A lock that is always unlocked shows all the time.** List it under `hide`, or leave `locks` out of `show`.
+- **A timer doesn't show.** Timers are off until you [turn them on](#timers).
+- **An automation's timer shows.** List it under `hide`, or give it the label `halcyon-hide`. Or leave `timers` off and add only the timers you want under `entities`.
 - **A window doesn't show while the heating is on.** The window and the thermostat have to be in the same area.
 
 ## Related
