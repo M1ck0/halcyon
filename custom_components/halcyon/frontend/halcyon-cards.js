@@ -1112,6 +1112,21 @@
   const loadEditor = () => editorFile ||= import(new URL("halcyon-editor.js" + new URL(import.meta.url).search + (editorTries ? `&try=${editorTries}` : ""), import.meta.url).href)
     .catch((err) => { editorFile = null; editorTries++; throw err; });
   const editorEl = async (tag, set) => { await loadEditor(); return Object.assign(document.createElement(tag), set); };
+  // Safari lays out a size container (container-type) once without its contents when something inside it is replaced. The page is
+  // then shorter for a moment, and Safari cuts the scroll position to fit: on an iPhone the page jumped up, often to the top.
+  // So the section around a card keeps its height while the card is drawn again, until the new drawing has been laid out.
+  // The heights come from a ResizeObserver, so no redraw has to measure the page.
+  const TALL = new WeakMap(), HELD = new Map();
+  const tall = window.ResizeObserver && new ResizeObserver((es) => { for (const e of es) TALL.set(e.target, e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); });
+  const holdHeight = (el) => {
+    let box = el; while (box && box.localName !== "hui-grid-section") box = box.parentNode || box.host;
+    if (!tall || !box) return;
+    if (!TALL.has(box)) { TALL.set(box, 0); tall.observe(box); }
+    const h = TALL.get(box); if (!h) return;
+    if (!HELD.has(box)) box.style.minHeight = `${h}px`;
+    const n = (HELD.get(box) || 0) + 1; HELD.set(box, n);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (HELD.get(box) === n) { HELD.delete(box); box.style.minHeight = ""; } }));
+  };
   class HalcyonCard extends HTMLElement {
     // The card's editor (Edit card): its form, through halcyon-card-editor, which copes with settings richer than the form
     static getConfigElement() { return this.getConfigForm ? editorEl("halcyon-card-editor", { card: this }) : undefined; } // no form: YAML only
@@ -1392,6 +1407,7 @@
         + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
       this._sig = sig;
+      holdHeight(this);
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
