@@ -1369,6 +1369,7 @@ test("Arrange my home: while the dashboard's settings are open the page is the u
 
 // the panel, on a dashboard root as the header has it
 const panel = async (h, strategy = { type: "custom:halcyon-home" }) => {
+  for (let i = 0; i < 200 && document.querySelector("halcyon-arrange")?.shadowRoot?.querySelector("dialog:not([open])"); i++) await wait(5); // one that is closing: its event comes a moment later
   document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); ha.hass = h; const root = document.createElement("div"); root.hass = h; root.lovelace = { rawConfig: { strategy } };
   const { open } = await import("/halcyon_static/halcyon-arrange.js"), was = location.pathname; history.replaceState(null, "", `/${h.panelUrl}/home${location.search}`); const el = open(root); await el.done; history.replaceState(null, "", was + location.search); return el; };
 const listed = (el, list = "order") => [...el.shadowRoot.querySelectorAll(`[data-list=${list}] li`)].map((x) => x.dataset.id), hit = (el, id, act) => tap(el, `li[data-id="${id}"] [data-a=${act}]`);
