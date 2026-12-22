@@ -1279,6 +1279,100 @@ test("Theme menu: styles and light or dark first, the rest under More settings",
   } finally { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); box.remove(); }
 });
 
+// ---------- lamp_colors: tiles and the room's glow in the lamps' own colours
+const PEN = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+const rgbOf = (c) => { PEN.clearRect(0, 0, 1, 1); PEN.fillStyle = c; PEN.fillRect(0, 0, 1, 1); return [...PEN.getImageData(0, 0, 1, 1).data]; };
+const lumOf = (c) => rgbOf(c).slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lumOf(a), lumOf(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const paintOf = (el, s) => { const c = getComputedStyle(find(el, s)); return { bg: c.backgroundColor, ink: c.color }; };
+let turn = 0; // each a new report from the lamp
+const lamp = (attributes, state = "on") => ({ "light.desk": { ...home().states["light.desk"], state, last_updated: `t${++turn}`, attributes: { friendly_name: "Desk", ...attributes } } });
+// a card whose lamp gives this light (without the fade, so its colours can be read at once)
+function lit(name, config, attributes) {
+  const el = card(name, { css: ".tog, .tog * { transition:none !important; }", ...config }); el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(attributes) } }; return el;
+}
+const ORANGE = { rgb_color: [255, 120, 0], brightness: 255 }, TILE = ".tog.k-light", LARGE = { style: "large", tabs: false, search: false };
+const LAMP_CARDS = [["room", {}], ["devices", { tabs: false, search: false }], ["devices", LARGE]];
+
+test("Lamp colours: off unless the card or the theme turns them on", () => {
+  const root = document.documentElement.style, has = (el) => same(rgbOf(paintOf(el, TILE).bg).slice(0, 3), [255, 120, 0]);
+  try {
+    for (const [name, more] of LAMP_CARDS) {
+      const c = { entities: ["light.desk"], ...more }; root.removeProperty("--halcyon-lamp-colors");
+      if (has(lit(name, c, ORANGE))) fail(`${name}: on by itself`);
+      if (!has(lit(name, { ...c, lamp_colors: true }, ORANGE))) fail(`${name}: the option does nothing`);
+      root.setProperty("--halcyon-lamp-colors", "on");
+      if (!has(lit(name, c, ORANGE))) fail(`${name}: the theme's setting does nothing`);
+      if (has(lit(name, { ...c, lamp_colors: false }, ORANGE))) fail(`${name}: false does not go before the theme`);
+      root.setProperty("--halcyon-style", "monochrome");
+      if (has(lit(name, { ...c, lamp_colors: true }, ORANGE))) fail(`${name}: a colour in Monochrome`);
+      root.removeProperty("--halcyon-style");
+    }
+  } finally { root.removeProperty("--halcyon-lamp-colors"); root.removeProperty("--halcyon-style"); }
+});
+test("Lamp colours: a colour of your own, colors: false and a lamp without a colour go first", () => {
+  for (const [name, more] of LAMP_CARDS) {
+    const c = { entities: ["light.desk"], lamp_colors: true, ...more };
+    for (const [what, el] of [["the tile's colour", lit(name, { ...c, entities: [{ entity: "light.desk", color: "#123456" }] }, ORANGE)], ["the card's colour", lit(name, { ...c, color: "#123456" }, ORANGE)],
+      ["colors: false", lit(name, { ...c, colors: false }, ORANGE)], ["a lamp without a colour", lit(name, c, { brightness: 255 })], ["a lamp with rgb_color: null", lit(name, c, { rgb_color: null })]])
+      if (find(el, TILE).getAttribute("style")?.includes("--lamp") || find(el, ".wrap").getAttribute("style")?.includes("--lamp")) fail(`${name}: ${what} lost`);
+  }
+});
+test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all ten themes", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = [];
+  const lamps = { orange: [255, 120, 0], red: [255, 0, 0], green: [0, 255, 0], "dark blue": [0, 0, 255], "very dark blue": [0, 0, 60], "pale yellow": [255, 250, 205], white: [255, 255, 255], grey: [118, 118, 118], pink: [255, 110, 160], black: [0, 0, 0] };
+  const was = root.getAttribute("style"); let seen = 0;
+  try {
+    for (const [name, t] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(t.modes)) {
+      root.removeAttribute("style"); for (const [k, v] of Object.entries({ ...t, ...t.modes[mode] })) if (typeof v === "string") root.style.setProperty(`--${k}`, v);
+      if (t["halcyon-style"] === "monochrome") continue;
+      for (const [what, rgb_color] of Object.entries(lamps)) for (const brightness of [1, 60, 128, 255]) {
+        const el = lit("devices", { ...LARGE, entities: ["light.desk"], lamp_colors: true }, { rgb_color, brightness }), at = `${name} ${mode}, ${what} at ${brightness}`;
+        const { bg, ink } = paintOf(el, TILE), sw = paintOf(el, ".sw").bg, knob = paintOf(el, ".sw i").bg; seen++;
+        for (const [part, a, b, min] of [["text", ink, bg, 4.5], ["small text", paintOf(el, ".ds").ink, bg, 4.5], ["the switch", sw, bg, 3], ["its knob", knob, sw, 3]]) { const c = contrast(a, b); if (!(c >= min)) bad.push(`${at}: ${part} ${c.toFixed(2)}`); }
+        // the icon sits on a bubble that is the text's colour, faint
+        const [i, b] = [rgbOf(ink), rgbOf(bg)], bubble = `rgb(${[0, 1, 2].map((k) => Math.round(i[k] * 0.12 + b[k] * 0.88))})`, c = contrast(ink, bubble); if (c < 3) bad.push(`${at}: icon ${c.toFixed(2)}`);
+      }
+      // the room's name and readings, where its glow is strongest
+      for (const [what, rgb_color] of Object.entries(lamps)) {
+        const el = lit("room", { name: "Den", temperature: "sensor.temperature", entities: ["light.desk"], lamp_colors: true }, { rgb_color, brightness: 255 }), g = getComputedStyle(find(el, ".wrap")).getPropertyValue("--g1");
+        PEN.clearRect(0, 0, 1, 1); for (const c of ["--halcyon-bg", "--halcyon-surface"]) { PEN.fillStyle = getComputedStyle(root).getPropertyValue(c); PEN.fillRect(0, 0, 1, 1); } PEN.fillStyle = g; PEN.fillRect(0, 0, 1, 1);
+        const under = `rgb(${[...PEN.getImageData(0, 0, 1, 1).data].slice(0, 3)})`;
+        for (const s of [".head small", ".count"]) { const c = contrast(paintOf(el, s).ink, under); if (c < 4.5) bad.push(`${name} ${mode}, the room's ${s} in ${what} light: ${c.toFixed(2)}`); }
+      }
+      const far = (brightness) => { const b = rgbOf(paintOf(lit("room", { entities: ["light.desk"], lamp_colors: true }, { ...ORANGE, brightness }), TILE).bg); return [255, 120, 0].reduce((n, v, i) => n + Math.abs(v - b[i]), 0); };
+      const steps = [1, 128, 255].map(far); if (!(steps[0] > steps[1] && steps[1] > steps[2])) bad.push(`${name} ${mode}: brightness makes no difference, ${show(steps)}`);
+    }
+  } finally { if (was == null) root.removeAttribute("style"); else root.setAttribute("style", was); }
+  if (seen < 600) fail(`only ${seen} looked at`); if (bad.length) fail(`${bad.length}: ${bad.slice(0, 12).join("\n")}`);
+});
+test("Lamp colours: the room glows in up to three colours, and not when its lamps are off", () => {
+  const el = card("room", { entities: ["light.desk", "light.hall", "switch.kettle"], lamp_colors: true });
+  const put = (a, b) => { el.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(ORANGE, a), "light.hall": { ...ha.hass.states["light.hall"], state: b, attributes: { friendly_name: "Hall", rgb_color: [0, 80, 255], brightness: 90 } } } }; return find(el, ".wrap").getAttribute("style") || ""; };
+  const both = put("on", "on"); if (!/--g1:rgb\(255,120,0,/.test(both) || !/--g2:rgb\(0,80,255,/.test(both)) fail(`both on: ${both}`);
+  if (!getComputedStyle(find(el, ".wrap")).backgroundImage.includes("255, 120, 0")) fail("the glow is not drawn");
+  if (put("off", "off")) fail("still glows with the lamps off");
+});
+test("Lamp colours: dragging a colour or the brightness changes the tile and draws nothing again", () => {
+  for (const [name, more] of LAMP_CARDS.slice(0, 2)) {
+    const el = lit(name, { entities: ["light.desk", "switch.kettle"], lamp_colors: true, ...more }, ORANGE), tile = find(el, TILE), was = tile.getAttribute("style");
+    for (let i = 1; i <= 20; i++) el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": lamp({ rgb_color: [255, 120 + i, i * 5], brightness: 255 - i * 5 })["light.desk"] } };
+    if (find(el, TILE) !== tile) fail(`${name}: drawn again`);
+    if (tile.getAttribute("style") === was || !tile.getAttribute("style").includes("rgb(255,140,100)")) fail(`${name}: the tile kept ${tile.getAttribute("style")}`);
+    el.hass = { ...ha.hass, states: { ...ha.hass.states, "switch.kettle": { ...ha.hass.states["switch.kettle"], state: "on" } } };
+    if (!find(el, ".tog.k-switch").classList.contains("on")) fail(`${name}: another device's change was missed`);
+    el.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(ORANGE, "off") } };
+    if (find(el, TILE).matches(".on, [style]")) fail(`${name}: still looks on when off`);
+  }
+});
+test("Lamp colours: the editor's choice is saved as true, false or nothing", async () => {
+  for (const name of ["room", "devices"]) {
+    const ed = document.createElement("halcyon-card-editor"), C = customElements.get(`halcyon-${name}-card`); ed.card = C;
+    const f = JSON.stringify(C.getConfigForm().schema).includes('"lamp_colors"'); if (!f) fail(`${name}: not in the form`);
+    const field = C.getConfigForm().schema.find((x) => x.name === "lamp_colors"); if (!same([field.values.on, field.values.off, field.values.theme ?? null], [true, false, null])) fail(`${name}: saves ${show(field.values)}`);
+  }
+});
+
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
   if (only && !name.toLowerCase().includes(only)) continue;

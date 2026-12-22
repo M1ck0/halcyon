@@ -53,7 +53,7 @@ It has six parts. When you change a setting, it moves to the part that shows it:
 | **Spacing** | Room inside cards, between tiles and between cards, and the size of everything on Halcyon's cards |
 | **Style and glass** | The finer touches of a built-in style, the shine on buttons, showing less, and blur |
 | **Status colours** | Good, warning, problem and the other fixed colours |
-| **Colours for kinds of device** | Heating, fans, vacuums, media and locks |
+| **Colours for kinds of device** | Heating, fans, vacuums, media and locks, and lights in their own colour |
 | **Skies, photos and players** | The drawn skies, the shade over photos, the forecast's panel, and a player without a picture |
 | **Home Assistant's menu and header** | Their backgrounds, and the menu's text and icons. The open page has the colours of **The open tab** |
 | **Advanced** | Every other setting in the theme, by the name it has in the file |

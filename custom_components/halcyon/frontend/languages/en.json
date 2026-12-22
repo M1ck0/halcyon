@@ -1045,6 +1045,8 @@
   "themes.set.halcyon-kind-media": "TV and media",
   "themes.set.halcyon-kind-lock": "Locks and doors",
   "themes.set.halcyon-kind-ink": "Text on these colours",
+  "themes.set.halcyon-lamp-colors": "Lights in their own colour",
+  "themes.hint.halcyon-lamp-colors": "A light that is on takes the lamp's colour, and its room glows",
   "themes.set.halcyon-art-bg": "One colour for reading tiles",
   "themes.hint.halcyon-art-bg": "The coloured tiles in pop-ups and on the Energy card, and tiles that are busy in some styles",
   "themes.set.halcyon-shade": "Shade over photos and skies",

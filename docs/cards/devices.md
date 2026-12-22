@@ -132,6 +132,17 @@ entities:
   - light.living_room
 ```
 
+### Lights in their own colour
+
+`lamp_colors: true` gives a light that's on the colour of the lamp, on small and large tiles. The [Room card](room.md#lights-in-their-own-colour) has the details.
+
+```yaml
+type: custom:halcyon-devices-card
+style: large
+lamp_colors: true
+entities: [light.living_room, light.shelf_strip, light.kitchen]
+```
+
 ### Give a device a richer pop-up
 
 A tap on a tile opens the device's pop-up; the switch turns it on or off. Add `popups` for a TV remote with your apps, or a camera with its live picture:
@@ -204,6 +215,7 @@ The card grows with its tiles. Beside the thermostat in the Home layout, both ar
 | `tabs` | `true`, `false` or `phone` | A tab for each room. `phone` shows them only on screens up to 640 px wide. Write `false`, not `never` |
 | `search` | true/false | A search field in the header |
 | `hold_action` | an action | What holding a tile does, for every tile without its own. See [Hold a tile](#hold-a-tile) |
+| `lamp_colors` | true/false | `true`: a light that's on takes the lamp's own colour, softer when it's dimmed. Left out, the theme decides (off in the ten themes). See [Lights in their own colour](#lights-in-their-own-colour) |
 | `colors` | true/false | Left out, a tile that's on takes a colour for its kind (teal for climate, green for fans, blue for vacuums). `false` gives every tile the theme's accent, as in the picture |
 
 To pick a colour for a kind of device or for one tile, see [Colours for each kind and each device](../themes/card-style.md#colours-for-each-kind-and-each-device).

@@ -650,11 +650,12 @@
     PAINT.fillRect(0, 0, 1, 1); const [r, g, b] = PAINT.getImageData(0, 0, 1, 1).data;
     return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
   };
+  // relative luminance as WCAG measures it, of [r, g, b]
+  const lumOf = (rgb) => rgb.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
   // dark or light text, whichever reads better on this colour
   const inkFor = (c) => {
     const h = hexOf(c); if (!h) return "#111";
-    const L = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    const lum = lumOf([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
     return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#111" : "#fff";
   };
   const px = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 2) / 2 : d; };
@@ -663,6 +664,20 @@
   const devInk = (c, ink) => ink || (hex6(c) ? inkFor(c) : "#fff");
   const devPaint = (x, on) => on && x.color ? ` style="background:${esc(x.color)}; color:${esc(devInk(x.color, x.color_ink))}"`
     : !on && x.off_color ? ` style="background:${esc(x.off_color)}; color:${esc(devInk(x.off_color, x.off_color_ink))}" data-own-off` : "";
+  // the light a lamp gives now: { col, ink (black or white, whichever reads better on it), pct (brightness) }, or null while it is
+  // off or has no colour. Home Assistant works rgb_color out for lamps with only a colour temperature too
+  const lampOf = (s) => {
+    const rgb = s?.state === "on" ? s.attributes.rgb_color : null;
+    if (!Array.isArray(rgb) || rgb.length !== 3 || !rgb.every(Number.isFinite)) return null;
+    return { col: `rgb(${rgb.join(",")})`, ink: lumOf(rgb) > 0.179 ? "#000" : "#fff", pct: Math.min(100, Math.max(0, Math.round(num(s.attributes.brightness, 255) / 2.55))) };
+  };
+  // the same as values on an element, for LAMP_ON. The Room and Devices cards draw them only while lamp_colors (or the theme's
+  // halcyon-lamp-colors) is on. A dim lamp keeps 40% of its colour, so it still looks on. more: other values to add
+  const lampVars = (l, more = "") => ` style="--lamp:${l.col};--lamp-p:${Math.round(40 + l.pct * 0.6)}%;--lamp-ink:${l.ink}${more}"`;
+  const LAMP_VARS = / style="(--lamp:[^"]*)"/g;
+  // a light on a tile, or null when a colour picked for the tile or the card goes first
+  const lampTile = (card, x) => (!x.entity.startsWith("light.") || x.color || card._c.color || card._c.colors === false ? null : lampOf(card._s(x.entity)));
+  const tilePaint = (card, x, on) => { const l = on && lampTile(card, x); return l ? lampVars(l) : devPaint(x, on); };
   const OWN_OFF = `.tog[data-own-off] .muted { color:color-mix(in srgb, currentColor 75%, transparent); } .tog[data-own-off] .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
   const TPL = new Map(); // the last text each template gave, shared by all cards
   const BUSY_DEF = { climate: "linear-gradient(160deg,#238690 0%,#1b7f9e 100%)", fan: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)",
@@ -700,6 +715,7 @@
     // gradients: this card's own pick over the theme's and the theme menu's
     if (k.gradients === "on") set(["--halcyon-gradients-pick"], "on"), set(["--hx-g"], SHEEN);
     else if (k.gradients === "off") set(["--halcyon-gradients-pick"], "off"), set(["--hx-g"], "none");
+    if (C?.kindColors && c.lamp_colors != null) set(["--halcyon-lamp-colors"], c.lamp_colors === true || c.lamp_colors === "on" ? "on" : "off");
     for (const [name] of KIND_KEYS) { const kc = cssVal(k[name]); if (kc) { set([`--hx-${name}`], kc); set([`--hx-${name}-ink`], inkFor(kc)); } }
     // a kind's tiles while off (picked under When off > Each kind); a device's own off colour, set on the tile itself, still wins
     let offKinds = "";
@@ -1406,12 +1422,13 @@
       const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
         + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
-      this._sig = sig;
-      holdHeight(this);
+      const fresh = this._sig == null; this._sig = sig;
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
       const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      if (this._relight(html, own, fresh)) return;
+      holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
       if (!ADOPT) { r.innerHTML = `<style>${cardCss(this.constructor)}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
       else {
@@ -1439,6 +1456,17 @@
       });
       this._ro.disconnect();
       this.shadowRoot.querySelectorAll(".slider, .vol > .bar, input.vol").forEach((el) => this._ro.observe(el));
+    }
+    // While a lamp's colour or brightness is dragged only its values change (see lampVars). They're set on the tiles as they
+    // stand, so nothing is drawn again and the colour fades over. false: something else changed too, so the card is drawn
+    _relight(html, own, fresh) {
+      const vars = [...html.matchAll(LAMP_VARS)].map((m) => m[1]), bare = vars.length ? html.replace(LAMP_VARS, " style") : null, was = this._bare;
+      this._bare = bare;
+      if (fresh || !bare || bare !== was || this._ownCss !== own) return false;
+      const els = this.shadowRoot.querySelectorAll('[style^="--lamp:"]'); if (els.length !== vars.length) return false;
+      els.forEach((el, i) => { if (el.getAttribute("style") !== vars[i]) el.setAttribute("style", vars[i]); });
+      this.shadowRoot.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+      return true;
     }
     // A card that fails to draw shows what went wrong in its place, instead of staying blank (logged once per message)
     _safeHtml() {
@@ -2351,6 +2379,24 @@
     :host(:not([one-color])) .tog.on.k-cover { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 26%, var(--halcyon-surface-2, rgba(127,127,127,.12))); color:inherit; }
   `;
 
+  // lamp_colors: a light that is on takes the lamp's own colour (see lampVars), softer over the page's colour the dimmer it is.
+  // The text is black or white by the luminance of that mix, so it reads at 4.5:1 or more on any lamp, in any theme; a browser
+  // that can't work that out gets the full colour and the text picked for it. No shine on it, which would change the contrast.
+  // Monochrome has no colours, so there a light keeps the theme's highlight
+  const LAMP_INK = (c) => `color(from ${c} xyz-d65 calc(.9505 * clamp(0, (.179 - y) * 99999, 1)) clamp(0, (.179 - y) * 99999, 1) calc(1.089 * clamp(0, (.179 - y) * 99999, 1)))`;
+  const LAMP_ON = `
+    @container style(--halcyon-lamp-colors: on) and (not style(--halcyon-style: monochrome)) {
+      [style^="--lamp:"] { --lc:var(--lamp); --li:var(--lamp-ink); }
+      @supports (color: ${LAMP_INK("color-mix(in srgb, red 50%, blue)")}) {
+        [style^="--lamp:"] { --lc:color-mix(in srgb, var(--lamp) var(--lamp-p), var(--halcyon-bg, var(--primary-background-color, #fff))); --li:${LAMP_INK("var(--lc)")}; }
+      }
+      .tog.on[style^="--lamp:"] { background:var(--lc); color:var(--li); box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
+      .tog.on[style^="--lamp:"] button:focus-visible { outline-color:currentColor; }
+      .tog.on[style^="--lamp:"] .sw.on { background:currentColor; box-shadow:none; } .tog.on[style^="--lamp:"] .sw.on i { background:var(--lc); box-shadow:none; }
+      .tog.on[style^="--lamp:"] .dd .warn b { color:inherit; text-decoration:underline; }
+    }
+  `;
+
   // ---------- A cover or valve as a row: its icon, name and "Open · 70%" on the left, up, stop and down on the right.
   // controls: true on a device of the Room or Devices card. Only the buttons it can do (open 1, close 2, stop 8 in its
   // supported features); up greys out once it is fully open or while it opens, down once it is closed or while it closes.
@@ -2373,6 +2419,9 @@
       <button class="bubble" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(nm)}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : card._icon(x.entity)}</button>
       <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="${lock ? "warn" : "muted"}">${esc(lock ? say("window.stays", { name: lock }) : moveText(card, s))}</small></button>
       <div class="cbs">${moveButtons(card, x.entity, lock)}</div></div>`; };
+  // the editor's "Lights in their own colour" field
+  const LAMP_FIELD = { name: "lamp_colors", selector: { select: { mode: "dropdown", options: [{ value: "theme", label: "As the theme says" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] } }, values: { theme: undefined, on: true, off: false } };
+  const LAMP_HELP = "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first.";
   // the editor's "Up, stop and down" field: the covers and valves of entities that have controls: true
   const MOVE_HELP = "Covers and valves shown as a row with up, stop and down on the right, instead of a switch.";
   const MOVE_FIELD = { name: "ed_move_rows", selector: { entity: { multiple: true, domain: MOVES } } };
@@ -2425,6 +2474,7 @@
         { type: "grid", name: "", schema: [{ name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
           { name: "humidity", selector: { entity: { domain: "sensor", device_class: "humidity" } } }] },
         { name: "entities", selector: { entity: { multiple: true } } },
+        LAMP_FIELD,
         MOVE_FIELD,
         { type: "expandable", name: "", title: "Climate and shade", icon: "mdi:window-shutter-cog", schema: [
           { type: "grid", name: "", schema: [{ name: "climate", selector: { entity: { domain: "climate" } } }, { name: "climate_name", selector: { text: {} } }] },
@@ -2435,9 +2485,9 @@
         ] },
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
-        ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
+        lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
         shutter_presets: "Presets", navigation_path: "Page to open" })[s.name],
-      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
+      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", lamp_colors: LAMP_HELP + " The room glows softly in the same colours.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
         climate: "A line with the room and target temperature, and − and +. Tap it for the thermostat.",
         shutters: "One line with up, stop and down for all of them. Tap its name to see each one.",
         windows: "Contacts. An open one shows on the lines, and warns while it heats or cools. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
@@ -2517,6 +2567,12 @@
         ${pre.length ? `<div class="pre">${pre.map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>` : ""}
         ${this._shadeOpen ? `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` : ""}`;
     }
+    // the light in the room: the brightest lamp for the icon, and up to three different colours for the glow
+    _glow(list) {
+      const lit = list.map((x) => lampTile(this, x)).filter(Boolean); if (!lit.length) return "";
+      const cols = [...new Map(lit.map((l) => [l.col, l])).values()].slice(0, 3);
+      return lampVars(lit.reduce((a, b) => (b.pct > a.pct ? b : a)), cols.map((l, i) => `;--g${i + 1}:${l.col.replace(")", `,${(0.1 + l.pct * 0.001).toFixed(3)})`)}`).join(""));
+    }
     _html() {
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
       const on = list.filter((x) => this._isOn(this._s(x.entity))).length;
@@ -2527,10 +2583,10 @@
       const cl = this._climateLine(wins), sh = this._shadeLines(wins);
       const block = cl || sh ? `<div class="shade">${cl}${cl && sh ? '<hr>' : ""}${sh}</div>` : "";
       const tiles = list.filter((x) => !isRow(x)).map((x) => { const s = this._s(x.entity); return `
-        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
+        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${tilePaint(this, x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
-      return `<div class="wrap ${on ? "lit" : ""}">
+      return `<div class="wrap ${on ? "lit" : ""}"${this._glow(list)}>
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
           <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
           <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
@@ -2566,6 +2622,13 @@
     ${TILE_ON}
     .tog:active { transform:scale(.98); }
     .tog .tx { text-align:left; }
+    ${LAMP_ON}
+    /* the room glows in the colours of its lamps, a little more the brighter they are. It stands still */
+    @container style(--halcyon-lamp-colors: on) and (not style(--halcyon-style: monochrome)) {
+      .wrap.lit[style^="--lamp:"] { background:radial-gradient(120% 90% at 0% 0%, var(--g1), transparent 65%), radial-gradient(90% 80% at 100% 0%, var(--g2, transparent), transparent 65%), radial-gradient(100% 70% at 60% 100%, var(--g3, transparent), transparent 65%); }
+      .wrap.lit[style^="--lamp:"] > .head .bubble.on { background:var(--lc); color:var(--li); }
+      .wrap.lit[style^="--lamp:"] > .head .muted { color:var(--halcyon-text-2, var(--primary-text-color)); }
+    }
   `;
 
   // ---------- Climate: a dial with the target, the room temperature, +/- and the modes (an arc, or a ring of ticks)
@@ -4590,11 +4653,9 @@
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
       const on = s.state === "on", pct = this._key ?? (on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0);
-      const rgb = s.attributes.rgb_color, col = on && rgb ? `rgb(${rgb.join(",")})` : "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
+      const lamp = lampOf(s), col = lamp?.col || "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
       // the label on the fill: dark on a light colour, light on a dark one; on the bare track, the normal text colour
-      // relative luminance as WCAG measures it, so the label takes whichever of black or white reads better
-      const lum = rgb ? rgb.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0) : null;
-      const ink = pct < 18 ? "inherit" : lum == null ? "var(--halcyon-on-ink, var(--halcyon-ink, #111))" : 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0556 ? "#fff" : "#111";
+      const ink = pct < 18 ? "inherit" : lamp?.ink || "var(--halcyon-on-ink, var(--halcyon-ink, #111))";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
         ? [["warm_white", 255, 180, 107], ["soft_white", 255, 228, 196], ["white", 255, 255, 255], ["blue", 120, 170, 255], ["purple", 190, 130, 255], ["pink", 255, 110, 160]].map(([n, ...c]) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${say(`colour.${n}`)}"></button>`).join("") : "";
@@ -4837,10 +4898,11 @@
         { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
+        LAMP_FIELD,
         { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", lamp_colors: LAMP_HELP, ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     static editorData(c) { return moveData(c); }
     static editorSave(config, old) { moveSave(config, old); }
@@ -4941,7 +5003,8 @@
         });
         if (look?.icon) icon = `<ha-icon icon="${esc(look.icon)}"></ha-icon>`;
         const holds = this._holdOf(x) ? " holds" : "";
-        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}">
+        const lamp = !large && isOn ? lampTile(this, x) : null;
+        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}"${lamp ? lampVars(lamp) : ""}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}">${icon}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
@@ -4949,7 +5012,7 @@
         const ink = x.color_ink ? `; --busy-ink:${esc(x.color_ink)}` : "";
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
-        const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
+        const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : tilePaint(this, x, isOn);
         return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
@@ -5003,6 +5066,7 @@
     @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) {
       .tog.busy:not(.alert) { background:var(--hx-g, none), var(--halcyon-art-bg, var(--halcyon-surface-2)) !important; }
     }
+    ${LAMP_ON}
     .tog.busy.alert { background:var(--hx-g, none), #c0563a; }
     .tog.busy .bubble { background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; } .tog.busy .muted { color:color-mix(in srgb, currentColor 82%, transparent); }
     .dd .warn b { color:#ffb36b; } .tog.busy .dd .warn b { color:#ffe08a; }
