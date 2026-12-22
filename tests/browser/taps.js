@@ -1250,6 +1250,35 @@ test("Any card: its section keeps its height during a redraw, and lets go after 
   await wait(150); if (box.style.minHeight) fail(`the section still has min-height ${box.style.minHeight}`);
 });
 
+// ---------- The theme menu in the header: a short first page, and the rest under More settings
+test("Theme menu: styles and light or dark first, the rest under More settings", async () => {
+  ha.hass = { ...home(), connection: { sendMessagePromise: async () => ({ value: {} }) } }; // what the account keeps
+  await import("/halcyon_static/halcyon-theme-menu.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const look = { "halcyon-surface": "#fff", "halcyon-accent": "#55f", modes: { light: {}, dark: {} } }, kept = { ...localStorage };
+  const box = document.createElement("div"), menu = document.createElement("halcyon-theme-menu"), sent = [];
+  menu.hass = { themes: { themes: { "Halcyon Modern": look, "Halcyon Dot": look }, default_theme: "Halcyon Modern" }, selectedTheme: { theme: "Halcyon Modern" }, panels: { "halcyon-setup": {}, "halcyon-themes": {} } };
+  box.className = "action-items"; box.append(menu); document.body.append(box); box.addEventListener("settheme", (e) => sent.push(e.detail));
+  const has = (s) => !!menu.shadowRoot.querySelector(s), set = async (name, v) => { const el = find(menu, `[data-set=${name}]`); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); await wait(5); };
+  try {
+    tap(menu, ".open"); await wait(5);
+    if (has("select") || !has("[data-go='/halcyon-themes']")) fail("the first page should hold the styles and the plus only");
+    tap(menu, "[data-style='Halcyon Dot']"); tap(menu, "[data-mode=dark]");
+    if (!same(sent, [{ theme: "Halcyon Dot" }, { dark: true }])) fail(`sent ${show(sent)}`);
+    await wait(5); tap(menu, "[data-page=more]");
+    if (has("[data-style]") || !has("[data-go='/halcyon-setup']")) fail("More settings should hold the setup and no styles");
+    await set("glance", "5"); await set("grad", "on"); await set("simple", "device");
+    const now = ["halcyon-glance", "halcyon-gradients", "halcyon-simple"].map((k) => localStorage.getItem(k));
+    if (!same(now, ["5", "on", "1"])) fail(`kept ${show(now)}`);
+    if (has("[data-go]")) fail("simple mode still shows the setup");
+    await set("simple", "off"); tap(menu, ".hide");
+    if (!menu.hasAttribute("folded")) fail("the header buttons did not fold");
+    tap(menu, ".back"); tap(menu, ".open"); await wait(5);
+    if (!has("[data-style]")) fail("it should open on the first page again");
+    tap(menu, "[data-page=more]"); await set("grad", "auto");
+  } finally { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); box.remove(); }
+});
+
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
   if (only && !name.toLowerCase().includes(only)) continue;

@@ -10,7 +10,7 @@ Make a look of your own with colour pickers and sliders, and watch it on real ca
 
 You need to be an administrator. There are three ways in:
 
-- **Make your own theme** in the theme menu, in the header of a Halcyon dashboard. [Simple mode](../dashboards/simple-mode.md) hides it.
+- The **+** after the styles in the theme menu, in the header of a Halcyon dashboard. [Simple mode](../dashboards/simple-mode.md) hides it.
 - **Settings > Devices & services > Halcyon > Configure > Theme editor**.
 - The address `/halcyon-themes`.
 
@@ -107,7 +107,7 @@ In Home Assistant's own storage, in `.storage/halcyon.themes`, so they're in you
 
 ## When something doesn't work
 
-- **There's no Make your own theme in the menu.** You aren't an administrator, or Simple mode is on.
+- **There's no + in the theme menu.** You aren't an administrator, or Simple mode is on.
 - **A file can't be read.** The message names the line where the problem is. If the file points to others with `!include` or `!secret`, import the file that has the theme itself.
 - **A saved theme isn't in Halcyon's theme menu.** Its name doesn't start with "Halcyon ". Give it a name that does, or pick it in your profile.
 

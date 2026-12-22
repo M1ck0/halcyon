@@ -212,8 +212,8 @@ Blocks: `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`),
 
 - **Phones, app-like:** `halcyon: { phone_nav: [home, energy, cameras] }` at the top of the dashboard's configuration (next to `views`, not on a card) hides the top bar on phones and puts those views in a floating bar at the bottom. `true` takes every view with an icon. See [Phones](../dashboards/phones.md).
 - **Tabs at the bottom on phones:** give each view an `icon`.
-- **A wall tablet:** add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons. To hide only the buttons, the person picks **Hide the header buttons** in the theme menu on that tablet; there's no YAML for it.
-- **For family or guests:** the person picks **Simple mode** in the theme menu, for a device or their account; there's no YAML for it. It hides editing, search and settings, but protects nothing. See [Simple mode](../dashboards/simple-mode.md).
+- **A wall tablet:** add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons. To hide only the buttons, the person picks **Hide the header buttons** in the theme menu, under **More settings**, on that tablet; there's no YAML for it.
+- **For family or guests:** the person picks **Simple mode** in the theme menu, under **More settings**, for a device or their account; there's no YAML for it. It hides editing, search and settings, but protects nothing. See [Simple mode](../dashboards/simple-mode.md).
 - **Pop-ups:** any card, Home Assistant's own included, can open the Halcyon pop-up with `tap_action: { action: fire-dom-event, halcyon_popup: climate.bedroom_ac }`. See [The Halcyon pop-up](../popups/README.md).
 
 ## A complete example

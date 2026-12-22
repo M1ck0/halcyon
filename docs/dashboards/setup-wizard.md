@@ -107,7 +107,7 @@ New device, or a different idea? Run the setup again at any time, with your answ
 
 To open it:
 
-- press the **palette button** at the top of your dashboard, then **Set up my dashboard**
+- press the **palette button** at the top of your dashboard, then **More settings** and **Set up my dashboard**
 - or open **Settings > Devices & services > Halcyon**, open its options, and follow the link
 - or go to `/halcyon-setup` on your Home Assistant address
 

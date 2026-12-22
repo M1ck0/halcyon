@@ -6,7 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
-- **A theme editor, no YAML needed.** Choose **Make your own theme** in the theme menu (administrators only). Start from any theme, change colours, corners, spacing, letters, shadows, glass and more with ordinary controls, and see it at once on real cards and pop-ups, in light and dark, on a phone and a desktop. It has undo, resets, and a warning with a fix when text gets hard to read. A saved theme is in Home Assistant's theme list right away, and stays through restarts and updates. See [The theme editor](docs/themes/theme-editor.md).
+- **A theme editor, no YAML needed.** Press the **+** after the styles in the theme menu (administrators only). Start from any theme, change colours, corners, spacing, letters, shadows, glass and more with ordinary controls, and see it at once on real cards and pop-ups, in light and dark, on a phone and a desktop. It has undo, resets, and a warning with a fix when text gets hard to read. A saved theme is in Home Assistant's theme list right away, and stays through restarts and updates. See [The theme editor](docs/themes/theme-editor.md).
 - **Export and import themes.** The theme editor saves a theme as an ordinary Home Assistant theme file and reads such files, also ones that weren't made for Halcyon. It leaves out settings that aren't safe, tells you which, and asks before it replaces a theme. A theme can carry its author's name (`halcyon-author`), which the theme menu shows.
 - **More of the cards follow the theme.** A theme can now set the shade over photos and skies (`halcyon-shade`), the forecast strip (`halcyon-sky-panel`, `halcyon-sky-line`), each drawn sky (`halcyon-sky-day` and seven more), the sun and moon (`halcyon-sky-orb`, `halcyon-weather-sun`), the colour of each kind of device (`halcyon-kind-climate` and others), a player without a picture (`halcyon-media-art`) and the shadow of round buttons (`halcyon-control-shadow`). The ten themes look as before. See [Skies, photos, players and kinds of device](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
 - **Big numbers and the menu in your own theme.** `halcyon-number-font` and `halcyon-number-weight` set the font and thickness of every big number, and `halcyon-menu-text` and `halcyon-menu-icon` colour Home Assistant's menu.
@@ -16,6 +16,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Scrolling on an iPhone:** the dashboard no longer jumps back up, often to the top, a few seconds after you scroll. Safari briefly sees a section as empty while a card in it is drawn again, so the section now keeps its height until the card is drawn.
 - **Setup wizard, "I don't know, look for me":** it now ticks what is already connected to Home Assistant, and says so. Before, it only looked for new devices waiting to be connected, so in a home where everything was connected it said that nothing showed up and ticked nothing.
 - **`halcyon-zoom` works.** It was in the theme files, but no card read it. It now sizes everything on Halcyon's cards. Halcyon Condensed looks as before. If your own theme is a copy of Condensed with `halcyon-zoom: "0.9"`, its cards get 10% smaller: set it to `"1"` to keep them as they were.
+
+### Changed
+
+- **A much smaller theme menu.** The palette button now opens on light or dark and the styles, each a small tile in its own colours and corners with its name above. It is less than a third as tall as before. Gradients, Simple mode, the glance screen, **Hide the header buttons** and **Set up my dashboard** are one tap away under **More settings**, and the **+** after the styles makes your own theme. Everything you had chosen stays as it was. See [Pick a theme](docs/themes/README.md#pick-a-theme).
 
 ## 1.10.0 (2026-12-22)
 
