@@ -109,6 +109,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Right now | 12 × auto | 6 wide |
 | People | 6 × 3; with `detail`, full × auto | 6 × 3 |
 | Security | 6 × auto | 6 × 3 |
+| Health | 12 × auto | 6 wide |
 | Light | 6 × 3 | 6 × 2 |
 | Agenda | 6 × 4 | 6 × 3 |
 | Vacuum | 6 × 3 | 6 × 2 |

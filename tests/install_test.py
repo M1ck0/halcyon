@@ -36,6 +36,8 @@ async def main():
         own = hass.data["frontend_themes"].get("Halcyon Seaside", {})
         check("after restart: a theme from the theme editor is still there", own.get("modes", {}).get("light", {}).get("halcyon-accent") == "#0a7d8c" and own.get("halcyon-author") == "Ana", str(own)[:200])
         check("after restart: it is still the dark default", hass.data.get("frontend_default_dark_theme") == "Halcyon Seaside", hass.data.get("frontend_default_dark_theme"))
+        known = hass.data["halcyon_health"].items
+        check("after restart: what someone knows about on the Health card is still known", list(known) == ["offline:kept"], str(known))
         await hass.async_stop()
         failed = [k for k, v in results.items() if not v]
         print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
@@ -120,6 +122,7 @@ async def main():
     check("setup wizard leaves the sidebar when it is finished", page() and page()["title"] is None, str(page()))
 
     await theme_editor(hass)
+    await health(hass)
 
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
@@ -160,6 +163,7 @@ async def main():
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     check("themes from the theme editor are there after a reload", "Halcyon Seaside" in hass.data["frontend_themes"] and "halcyon-themes" in hass.data["frontend_panels"])
+    check("Health card: what is known is there after a reload", list(hass.data["halcyon_health"].items) == ["offline:kept"], str(hass.data["halcyon_health"].items))
     check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
     check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
 
@@ -242,6 +246,68 @@ async def theme_editor(hass):
             check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 11 and "Mine" in got["files"], str(got)[:200])
     rest = {k: v for k, v in themes.items() if k != "Halcyon Seaside"}
     check("theme editor: every other theme is untouched", json.dumps(rest, sort_keys=True, default=str) == before)
+
+
+async def health(hass):
+    """The Health card's "I know about this": who can change it, what is refused, and that a problem that is fixed is forgotten."""
+    known = hass.data["halcyon_health"]
+    for name in ("one", "two", "kept"):
+        hass.states.async_set(f"switch.{name}", "unavailable")
+    hass.states.async_set("sensor.cell", "9")
+    hass.states.async_set("binary_sensor.cell", "on")
+    people = {}
+    for group in ("system-users", "system-admin"):
+        user = await hass.auth.async_create_user(f"health {group}", group_ids=[group])
+        people[group] = hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, "http://127.0.0.1/"))
+    async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{PORT}/api/websocket") as guest, s.ws_connect(f"http://127.0.0.1:{PORT}/api/websocket") as admin:
+        for ws, group in ((guest, "system-users"), (admin, "system-admin")):
+            await ws.receive_json()
+            await ws.send_json({"type": "auth", "access_token": people[group]})
+            await ws.receive_json()
+        number = 0
+
+        async def ask(ws, command, **more):
+            nonlocal number
+            number += 1
+            await ws.send_json({"id": number, "type": f"halcyon/health/{command}", **more})
+            got = await ws.receive_json(timeout=10)
+            await hass.async_block_till_done()
+            return True if got["success"] else got["error"]["code"]
+
+        async def told():
+            return set((await guest.receive_json(timeout=10))["event"]["known"])
+
+        async def state(entity, value):
+            hass.states.async_set(entity, value)
+            await hass.async_block_till_done()
+
+        one = {"key": "offline:abc", "entities": ["switch.one", "switch.two"]}
+        check("Health card: everyone can read what is known", await ask(guest, "known") is True and await told() == set())
+        got = [await ask(guest, "know", **one), await ask(guest, "forget", key="offline:abc")]
+        check("Health card: only administrators can change it", got == ["unauthorized"] * 2 and not known.items, str(got))
+        bad = [{**one, "key": k} for k in ("other:abc", "offline:", "offline:a b", "offline:<b>", "offline:abc\n", "offline:" + "a" * 256)] + [{**one, "entities": e} for e in ([], ["x"], ["switch.one"] * 5001)] + [{**one, "limit": n} for n in (0, 101, "x")]
+        got = [await ask(admin, "know", **b) for b in bad]
+        check("Health card: refuses what can't be a problem", got == ["invalid_format"] * len(bad) and not known.items, str(got))
+        check("Health card: 'I know about this' reaches every open page", await ask(admin, "know", **one) is True and await told() == {"offline:abc"})
+        await state("switch.one", "unknown")
+        check("Health card: unknown isn't fixed", "offline:abc" in known.items)
+        await state("switch.one", "off")
+        check("Health card: forgotten as soon as the device is back, with no page asking", not known.items and await told() == set(), str(known.items))
+        await ask(admin, "know", key="battery:abc", entities=["sensor.cell", "binary_sensor.cell"], limit=15)
+        await told()
+        for value in ("16", "20", "unavailable"):
+            await state("sensor.cell", value)
+        await state("binary_sensor.cell", "off")
+        check("Health card: a battery that wavers around the limit stays known", "battery:abc" in known.items)
+        await state("sensor.cell", "100")
+        check("Health card: a new battery is forgotten", not known.items and await told() == set())
+        await ask(admin, "know", **one)
+        check("Health card: undo", await told() == {"offline:abc"} and await ask(admin, "forget", key="offline:abc") is True and await told() == set() and not known.items)
+        await ask(admin, "know", key="offline:kept", entities=["switch.kept"])
+        await told()
+        await guest.close()
+        await hass.async_block_till_done()
+        check("Health card: a closed page is no longer told", not known.listeners, str(known.listeners))
 
 
 asyncio.run(main())

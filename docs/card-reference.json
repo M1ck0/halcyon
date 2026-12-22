@@ -976,6 +976,62 @@
     "favorites": []
    }
   },
+  "custom:halcyon-health-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: no title.",
+     "kind": "text"
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home.",
+     "kind": "area"
+    },
+    "hide_devices": {
+     "label": "Leave out devices",
+     "help": "Or give a device or a whole area the label halcyon-hide.",
+     "kind": "device"
+    },
+    "hide": {
+     "label": "Leave out entities",
+     "help": "Only these parts of a device.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "offline_after": {
+     "label": "Offline counts after",
+     "help": "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.",
+     "kind": "number",
+     "min": 0,
+     "max": 1440,
+     "unit_of_measurement": "min"
+    },
+    "battery_below": {
+     "label": "A battery is low at",
+     "help": "Empty: 15. 0: no batteries.",
+     "kind": "number",
+     "min": 0,
+     "max": 50,
+     "unit_of_measurement": "%"
+    },
+    "include": {
+     "label": "Also show",
+     "help": "They are often just switched off at the wall, so they are left out unless you tick them.",
+     "kind": "select",
+     "choices": [
+      "lights",
+      "media"
+     ]
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-health-card",
+    "grid_options": {
+     "columns": "full"
+    }
+   }
+  },
   "custom:halcyon-light-card": {
    "options": {
     "entity": {

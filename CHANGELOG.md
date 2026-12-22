@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Health card.** One calm line that says whether everything is working, or how many things need a look: devices that are offline and batteries that run low. A tap opens the list, with the room, since when and what to try. It needs no settings, shows a whole hub as one line, puts smoke and leak sensors first and leaves out lamps that are only switched off at the wall. **I know about this** silences a line for everyone at home until it is fixed (administrators only). On the ready-made dashboards, turn on **Health check at the top** in the dashboard's settings, or use `health: true`. See [Health card](docs/cards/health.md).
 - **Halcyon Porcelain, an eleventh theme.** Pale grey panels without outlines on a white page, a navy accent and soft pastels, in light and dark. See [Themes](docs/themes/README.md).
 - **A page with photos, to copy.** Your living room with its readings on the photo, a list of rooms, the vacuum, a lamp and a speaker. See [A page with photos](docs/dashboards/example-layouts.md#a-page-with-photos).
 - **Canvas card: start with a whole card.** An empty card now offers a room with its photo, a list of rooms, a robot vacuum, lamps and a speaker, filled with your own devices. See [Start with a whole card](docs/cards/canvas.md#start-with-a-whole-card).
@@ -16,6 +17,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Right now card: a smoke, gas or leak sensor that is offline.** The card said that nothing was going on while such a sensor couldn't warn you. It now shows after 5 minutes. See [What it shows](docs/cards/right-now.md#what-it-shows).
 - **Canvas card with a keyboard:** Enter and Space now work on every piece that does something when you tap it.
 
 ## 1.11.0 (2026-12-22)

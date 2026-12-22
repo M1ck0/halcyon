@@ -1,5 +1,5 @@
 // Halcyon cards: ready-made dashboard cards in the Halcyon style. They show up in "Add card" with a visual editor.
-// Welcome, Weather, Room, Climate, Media, Modes, Energy, Energy tips, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
+// Welcome, Health, Weather, Room, Climate, Media, Modes, Energy, Energy tips, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
 // Network and Vacuum, plus the Halcyon pop-up. They work with any theme and look their best with a Halcyon one.
 // Plain custom elements: each card redraws only when one of its own entities changes, and has no load animations.
 (() => {
@@ -233,6 +233,40 @@
     "now.playing": "Playing on {n} players",
     "now.playing_title": "Playing now",
     "now.doors_title": "Open doors and windows",
+    "now.offline": "Offline: it can't warn you",
+    "now.offline_many": "{n} of its sensors can't warn you",
+    "now.offline_title": "Sensors that are offline",
+    // Health card
+    "health.title": "Health check",
+    "health.fine": "Everything is working",
+    "health.fine_else": "Everything else is working",
+    "health.look.one": "{n} thing needs a look",
+    "health.look.other": "{n} things need a look",
+    "health.known_count.one": "{n} you know about",
+    "health.known_count.other": "{n} you know about",
+    "health.known_title": "You know about these",
+    "health.offline": "Offline",
+    "health.offline_for": "Offline for {time}",
+    "health.hub_for": "All {n} devices offline for {time}",
+    "health.battery": "Battery at {n}%",
+    "health.battery_low": "Battery low",
+    "health.try_hub": "Check that the hub has power and is connected to your network, then restart it.",
+    "health.try_safety": "It can't warn you until it is back. Check its power, or change its battery.",
+    "health.try_battery_offline": "Its battery is probably empty. Change it, then wait a few minutes.",
+    "health.try_quiet": "Check that it is switched on, also at the wall.",
+    "health.try_power": "Check that it has power, then turn it off and on again.",
+    "health.try_battery": "Change or charge its battery soon.",
+    "health.device": "Device page",
+    "health.integration": "Integration page",
+    "health.repairs": "Repairs",
+    "health.batteries": "Batteries",
+    "health.know": "I know about this",
+    "health.know_name": "I know about this: {name}",
+    "health.unknow": "Count it again",
+    "health.unknow_name": "Count it again: {name}",
+    "health.known_said": "{name} no longer counts",
+    "health.unknown_said": "{name} counts again",
+    "health.failed": "Couldn't save that. Check the connection and try again.",
     "glance.label": "Glance screen. Touch to go back",
     "glance.more": "{n} more",
     // What's playing, on the Welcome card
@@ -636,6 +670,7 @@
     "arrange.block.devices": "Devices",
     "arrange.block.camera": "Camera",
     "arrange.block.right_now": "Right now",
+    "arrange.block.health": "Health check",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -7814,6 +7849,112 @@
     ["timers", "Timers"], ["appliances", "Appliances with a time they finish"], ["lights", "Lights that are on"], ["media", "Music and TV"], ["vacuum", "Vacuums and mowers at work"]];
   const NOW_SAFE = { moisture: [() => say("now.leak"), "mdi:water-alert"], smoke: [() => say("now.smoke"), "mdi:smoke-detector-variant-alert"], gas: [() => say("now.gas"), "mdi:gas-cylinder"], carbon_monoxide: [() => say("now.carbon_monoxide"), "mdi:molecule-co"] };
   const NOW_RUN = ["run", "running", "in_use"], SECS = { ms: .001, s: 1, min: 60, h: 3600, d: 86400 };
+  // "3 h", or "at least 3 h" for what was already so when Home Assistant started (up), since nobody knows how long before that
+  const lasted = (card, from, up) => {
+    const time = card._value({ state: new Date(from).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"); // "2 h" stays on one line
+    return from <= up ? say("now.least", { time }) : time;
+  };
+
+  // ---------- Is everything working: devices that are offline and batteries that run low, for the Health and the Right now card.
+  // It goes by device: one is offline when everything it is for (not its settings and diagnostics) is unavailable.
+  // Entities worked out from others: they can keep a value while their device is gone, or be gone along with it
+  const HELPERS = new Set(["group", "template", "utility_meter", "derivative", "integration", "statistics", "min_max", "threshold", "trend", "filter", "history_stats", "bayesian", "mold_indicator", "generic_thermostat", "generic_hygrostat", "powercalc"]);
+  // a lamp or a player that is offline is often only switched off at the wall. With one of these on board it isn't just that
+  const LOUD = ["lock", "alarm_control_panel", "camera", "climate", "cover", "valve", "vacuum", "lawn_mower", "water_heater", "siren"];
+  const LAMPS = 5; // when all lamps of one hub are offline and there are this many, it is the hub and not the wall switches
+  const SAFE_WAIT = 5; // minutes, for smoke, gas and leak sensors
+  let HEALTH = null;
+  // Every device with what can be wrong with it, for all cards on the page. Made again when Home Assistant's registry or the
+  // number of entities changes, and every 10 minutes for a device class that came late, not when states change
+  const healthIndex = (h) => {
+    const n = countAll(h), t = Math.floor(Date.now() / 600000), reg = h.entities || {}, devs = h.devices || {}, was = HEALTH;
+    if (was && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
+    const S = h.states, F = finder(h), all = new Map(), dom = (id) => id.slice(0, id.indexOf(".")), dc = (id) => S[id].attributes.device_class;
+    const safe = (id) => dom(id) === "binary_sensor" && !!NOW_SAFE[dc(id)], guard = (id) => ["lock", "alarm_control_panel"].includes(dom(id));
+    for (const id of Object.keys(S)) {
+      const e = reg[id], dev = devs[e?.device_id], d = dom(id), battery = dc(id) === "battery" && (d === "sensor" || d === "binary_sensor");
+      // a service in the cloud isn't a device; a phone comes and goes, and its owner sees its battery
+      if (dev?.entry_type === "service" || e?.platform === "mobile_app" || HELPERS.has(e?.platform)) continue;
+      if (!dev && !battery && !safe(id) && !guard(id)) continue;
+      const key = dev ? e.device_id : id; let x = all.get(key);
+      if (!x) all.set(key, (x = { key, dev: dev || null, main: [], cells: [], charging: [] }));
+      // it charges itself, or someone does so every day: vacuums, mowers, cars and what else is on the move
+      if (d === "vacuum" || d === "lawn_mower" || (d === "device_tracker" && S[id].attributes.source_type === "gps")) x.charges = true;
+      if (d === "binary_sensor" && dc(id) === "battery_charging") x.charging.push(id);
+      if (e?.hidden || F.labelled(id)) continue;
+      x.area ||= dev?.area_id || F.areaOf(id);
+      if (battery) x.cells.push(id); // (often a diagnostic)
+      else if (!e?.entity_category && d !== "device_tracker" && d !== "update") x.main.push(id); // (a router says "away", and an update stays known)
+    }
+    const list = [...all.values()].filter((x) => x.main.length || x.cells.length), entries = new Map(), hubs = new Map();
+    const put = (map, key, x) => { if (!key) return; const l = map.get(key); if (l) l.push(x); else map.set(key, [x]); };
+    for (const x of list) {
+      const has = (...k) => x.main.some((id) => k.includes(dom(id)));
+      x.safe = x.main.filter(safe); x.guard = x.main.some(guard); x.lamp = has("light");
+      x.quiet = (x.lamp || has("media_player")) && !x.safe.length && !has(...LOUD);
+      x.id = x.safe[0] || x.main.find(guard) || x.main.find((id) => !["sensor", "binary_sensor", "button", "event"].includes(dom(id))) || x.main[0] || x.cells[0]; // what stands for it: its icon and its pop-up
+      if (x.dev && x.main.length) { put(entries, x.dev.primary_config_entry || x.dev.config_entries?.[0], x); put(hubs, x.dev.via_device_id, x); }
+    }
+    // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was so
+    // then has been for longer than Home Assistant can tell
+    const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
+    return (HEALTH = { n, t, reg: h.entities, devs: h.devices, areas: h.areas, list, by: all, entries, hubs, up: Date.parse(when[9]) <= up ? up : 0 });
+  };
+  // What is wrong now, the most important first: [{ key, kind: hub | offline | battery, rank, x or of, since, level, entities, known }].
+  // o: { hide, devices: sets to leave out; rooms: a set, or null for all; below: %; wait: minutes; include: lights, media }
+  const healthOf = (h, o) => {
+    const ix = healthIndex(h), S = h.states, t = Date.now(), out = [], down = new Map(), done = new Set(), low = new Map();
+    const mine = (list) => (o.hide.size ? list.filter((id) => !o.hide.has(id)) : list), gone = (x) => !!x.dev && o.devices.has(x.key);
+    const still = (x) => x.quiet && !o.include.has(x.lamp ? "lights" : "media"), here = (x) => !o.rooms || o.rooms.has(x.area);
+    const slow = Math.max(0, o.wait) * 60000, soon = Math.min(slow, SAFE_WAIT * 60000), rank = (l) => (l.some((x) => x.safe.length) ? 0 : l.some((x) => x.guard) ? 1 : 3);
+    for (const x of ix.list) {
+      if (gone(x)) continue;
+      const main = mine(x.main);
+      if (main.length && main.every((id) => S[id]?.state === "unavailable")) down.set(x, { main, since: Math.max(...main.map((id) => Date.parse(S[id].last_changed) || 0)) });
+      if (!x.cells.length || x.charges || !(o.below > 0) || x.charging.some((id) => S[id]?.state === "on")) continue;
+      const cells = mine(x.cells).map((id) => { const s = S[id]; return { id, level: id.startsWith("binary") ? (s?.state === "on" ? -1 : NaN) : num(s?.state) }; }).filter((c) => c.level <= o.below);
+      if (cells.length) low.set(x, cells);
+    }
+    // all devices of one integration, or behind one hub, are one line. It waits until most of them have been gone long enough
+    const group = (key, all, hub) => {
+      const list = all.filter((x) => !gone(x) && mine(x.main).length);
+      if (list.length < 2 || !list.every((x) => down.has(x) && !done.has(x)) || (list.every(still) && !(list.length >= LAMPS && list.every((x) => x.lamp)))) return;
+      const since = list.map((x) => down.get(x).since).sort((a, b) => a - b)[list.length >> 1];
+      if (t - since < (list.some((x) => x.safe.length) ? soon : slow)) return;
+      for (const x of list) done.add(x); if (hub) done.add(ix.by.get(key));
+      if (list.some(here)) out.push({ key: `hub:${key}`, kind: "hub", rank: Math.min(2, rank(list)), of: list, hub, since, entities: list.flatMap((x) => down.get(x).main) });
+    };
+    if (down.size > 1) { for (const [key, l] of ix.entries) group(key, l); for (const [key, l] of ix.hubs) group(key, l, h.devices[key]); }
+    for (const [x, { main, since }] of down) if (!done.has(x) && !still(x) && here(x) && t - since >= (x.safe.length ? soon : slow)) out.push({ key: `offline:${x.key}`, kind: "offline", rank: rank([x]), x, since, entities: main });
+    for (const [x, cells] of low) if (here(x) && !done.has(x) && (!down.has(x) || still(x))) { const level = Math.min(...cells.map((c) => c.level < 0 ? Infinity : c.level));
+      out.push({ key: `battery:${x.key}`, kind: "battery", rank: x.safe.length || x.guard ? 4 : 5, x, level: level === Infinity ? null : level, entities: cells.map((c) => c.id) }); }
+    // known: someone said so, and it hasn't come back and gone again since (what was gone when Home Assistant started may be the same)
+    for (const p of out) { const k = KNOWN.map.get(p.key); p.known = !!k && !(p.since > Date.parse(k.at) && p.since > ix.up); }
+    return out;
+  };
+  // "I know about this", for the whole home: kept by Halcyon's integration (health.py), which also forgets it once it is fixed.
+  // One subscription for all cards. can: false with an older integration, and then the cards work without it
+  const KNOWN = { map: new Map(), can: false, n: 0, conn: null, late: 0, cards: new Set() };
+  const askKnown = (card) => {
+    KNOWN.cards.add(card);
+    const conn = card._h.connection; if (!conn?.subscribeMessage || (KNOWN.conn === conn && !(KNOWN.late && Date.now() > KNOWN.late))) return;
+    Object.assign(KNOWN, { conn, late: 0, can: false, map: new Map() });
+    const got = (m) => { if (KNOWN.conn !== conn || !plain(m?.known)) return; KNOWN.map = new Map(Object.entries(m.known)); KNOWN.can = true; KNOWN.n++;
+      for (const x of [...KNOWN.cards]) if (x.isConnected) x._paint(); else KNOWN.cards.delete(x); };
+    Promise.resolve(conn.subscribeMessage(got, { type: "halcyon/health/known" })).catch(() => { if (KNOWN.conn === conn) KNOWN.late = Date.now() + 600000; }); // asked again in 10 minutes
+  };
+  const roomSet = (h, areas) => { const l = [].concat(areas || []); return l.length ? new Set(Object.values(h.areas || {}).filter((a) => l.includes(a.area_id) || l.includes(a.name)).map((a) => a.area_id)) : null; };
+  // the name of a device, or of the hub or integration that all of them belong to
+  const HUB_ASKED = new Set();
+  const healthName = (card, p) => {
+    const h = card._h, own = (d) => d?.name_by_user || d?.name;
+    if (p.kind !== "hub") return own(p.x.dev) || card._name(p.x.id);
+    const parents = new Set(p.of.map((x) => x.dev.via_device_id)), hub = p.hub || (parents.size === 1 ? h.devices[[...parents][0]] : null); if (own(hub)) return own(hub);
+    const key = h.entities[p.of[0].id]?.platform || "", title = h.localize?.(`component.${key}.title`);
+    if (!title && key && !HUB_ASKED.has(key)) { HUB_ASKED.add(key); h.loadBackendTranslation?.("title", key)?.then?.(() => card._redraw(), () => {}); }
+    return title || key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  };
+
   class RightNowCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-right-now-card", grid_options: { columns: "full" } }; }
     static getConfigForm(c) {
@@ -7845,8 +7986,8 @@
     _index() {
       const h = this._h, c = this._c, n = countAll(h), t = Math.floor(Date.now() / 600000), was = this._ix;
       if (was && was.c === c && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
-      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, new Set(ids(c.hide))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
-      const rooms = [].concat(c.areas || []), inRooms = rooms.length ? new Set(Object.values(h.areas || {}).filter((a) => rooms.includes(a.area_id) || rooms.includes(a.name)).map((a) => a.area_id)) : null;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, (this._hide = new Set(ids(c.hide)))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
+      const inRooms = roomSet(h, c.areas);
       const of = (d) => (by.get(d) || []).filter((id) => (!inRooms || inRooms.has(F.areaOf(id))) && F.visible(id)), dc = (id) => S[id].attributes.device_class;
       const bin = of("binary_sensor"), k = { safety: [], climate: [], doors: [], locks: [], timers: [], appliances: [], lights: [], media: [], vacuum: [] };
       if (on("safety")) k.safety = [...bin.filter((id) => NOW_SAFE[dc(id)]), ...of("alarm_control_panel")];
@@ -7867,27 +8008,32 @@
         k.appliances = [...D.values()].filter((x) => x.runs.length && x.times.length);
       }
       const all = [...k.safety, ...k.climate.flatMap(([id, l]) => [id, ...l]), ...k.doors, ...k.locks, ...k.timers, ...k.lights, ...k.media, ...k.vacuum, ...k.appliances.flatMap((x) => [...x.runs, ...x.times])];
-      // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was open
-      // then has been open for longer than Home Assistant can tell
-      const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
-      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], up: Date.parse(when[9]) <= up ? up : 0 });
+      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], rooms: inRooms, safe: on("safety") });
     }
     // What shows now: { rows, lights }. Worked out again only when one of those devices changed or a minute has passed
     _items() {
       const ix = this._index(), S = this._h.states, min = Math.floor(Date.now() / 60000), words = speak(this), own = (Array.isArray(this._c.entities) ? this._c.entities : []).map(item).filter((x) => x.entity);
       const list = [...ix.ids, ...own.map((x) => x.entity)], was = this._now;
-      if (was && was.ix === ix && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
-      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own, ix.up) });
+      // smoke, gas and leak sensors that are offline, as the Health card finds them; not the ones someone knows about
+      if (ix.safe) askKnown(this);
+      const mute = ix.safe ? healthOf(this._h, { hide: this._hide, devices: new Set(), rooms: ix.rooms, below: 0, wait: SAFE_WAIT, include: new Set() }).filter((p) => p.rank === 0 && !p.known) : [];
+      const quiet = JSON.stringify(mute.map((p) => [p.key, p.since, p.entities.length]));
+      if (was && was.ix === ix && was.quiet === quiet && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
+      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), quiet, ...this._work(ix.k, own, healthIndex(this._h).up, mute) });
     }
-    _work(k, own, up) {
+    _work(k, own, up, mute) {
       const S = this._h.states, t = Date.now(), wait = Math.max(0, num(this._c.open_after, 10)) * 60000, mine = new Set(own.map((x) => x.entity)), free = (id) => S[id] && !mine.has(id);
-      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"), // "2 h" stays on one line
-        ago = (s) => { const time = span(since(s)); return Date.parse(s.last_changed) <= up ? say("now.least", { time }) : time; };
+      const since = (s) => t - Date.parse(s.last_changed), ago = (s) => lasted(this, Date.parse(s.last_changed), up);
       const row = (id, value, tone = "", more = {}) => ({ id, label: this._name(id), value, tone, ...more });
       const left = (ms) => (ms < 60000 ? say("np.left_under") : say("np.left", { time: this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v }));
       const first = [], look = [], soon = [], rest = [];
       for (const id of k.safety.filter(free)) { const s = S[id], x = NOW_SAFE[s.attributes.device_class];
         if (id.startsWith("alarm") ? s.state === "triggered" : s.state === "on") first.push(row(id, x ? x[0]() : say("alarm.triggered"), "alert", { icon: x ? x[1] : "mdi:bell-ring" })); }
+      // one that is offline can't warn anyone. A hub with all its sensors is one item, with a list
+      const dumb = mute.flatMap((p) => (p.of || [p.x]).filter((x) => x.safe.length)).map((x) => row(x.id, say("now.offline"), "warn", { label: healthName(this, { x }) }));
+      for (const p of mute) { const l = (p.of || [p.x]).filter((x) => x.safe.length);
+        if (l.length > 1) first.push({ list: "offline", icon: "mdi:lan-disconnect", label: healthName(this, p), value: say("now.offline_many", { n: l.length }), tone: "warn", of: l.map((x) => x.id) });
+        else first.push(dumb.find((r) => r.id === l[0].id)); }
       // a window open in a room that is heated or cooled counts at once, and not again as an open window
       const seen = new Set();
       for (const [id, l] of k.climate) { if (!free(id) || S[id].state !== "on") continue;
@@ -7929,12 +8075,12 @@
       if (media.length > 3) rest.push({ list: "media", icon: "mdi:play-circle-outline", label: say("now.playing", { n: media.length }), value: media.map((r) => r.label).join(", "), tone: "run", of: media.map((r) => r.id) });
       else rest.push(...media);
       for (const id of k.vacuum.filter(free)) if (["cleaning", "mowing"].includes(S[id].state)) rest.push(row(id, this._state(S[id]), "run"));
-      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights };
+      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights, dumb };
     }
     _act(act, el) {
       if (act !== "list") return;
       const p = document.createElement("halcyon-popup"), list = el.dataset.list, { type, title, css, look, ...from } = this._c; popupHost().append(p);
-      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : say("now.title"), "halcyon-right-now-list");
+      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : list === "offline" ? say("now.offline_title") : say("now.title"), "halcyon-right-now-list");
     }
     // a button: opens its pop-up, or for a kind of thing its list. No tap here switches anything
     _row(r) {
@@ -7971,7 +8117,7 @@
   // The list in its pop-up: the lights with "Turn all off", the open doors, the players, or everything the card had no room for
   class RightNowList extends RightNowCard {
     static options = ["list"];
-    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.lights.map((id) => [id, this._level(id)])]); }
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.dumb, n.lights.map((id) => [id, this._level(id)])]); }
     _level(id) { const s = this._s(id), b = num(s?.attributes.brightness); return Number.isFinite(b) ? `${Math.max(1, Math.round(b / 2.55))}%` : this._state(s); }
     _act(act, el) {
       if (act !== "alloff") return super._act(act, el);
@@ -7983,7 +8129,7 @@
       const n = this._items(), l = this._c.list;
       if (l === "lights") return n.lights.length ? `<div class="now"><button class="off" data-act="alloff"><ha-icon icon="mdi:power"></ha-icon>${say("now.all_off")}</button>
         <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("now.lights_off"));
-      const rows = l === "doors" ? n.doors : l === "media" ? n.media : n.rows;
+      const rows = l === "doors" ? n.doors : l === "media" ? n.media : l === "offline" ? n.dumb : n.rows;
       return rows.length ? `<div class="now"><ul>${rows.map((r) => this._row(r)).join("")}</ul></div>` : this._calm(say("now.quiet"));
     }
   }
@@ -7994,6 +8140,110 @@
       font-weight:calc(650 + var(--halcyon-weight-shift, 0)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
   `;
   if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
+
+  // ---------- Health: one line that says whether everything is working, and behind it what isn't and what to try
+  class HealthCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-health-card", grid_options: { columns: "full" } }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide_devices", selector: { device: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
+        { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
+    getCardSize() { return 1; }
+    connectedCallback() { timed(this); if (this._h) this._paint(); }
+    // as on the Right now card: _extra() is what it shows, so it draws only when that changes
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.known, KNOWN.can]); }
+    _items() {
+      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
+      const all = healthOf(h, { hide: new Set(ids(c.hide)), devices: new Set([].concat(c.hide_devices || [])), rooms: roomSet(h, c.areas), below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+    }
+    // a problem in words: what it is, where, what is wrong and what to try
+    _line(p, up) {
+      const h = this._h, x = p.x, hub = p.kind === "hub", label = healthName(this, p), room = hub ? "" : h.areas?.[x.area]?.name || "";
+      const what = hub ? say("health.hub_for", { n: p.of.length, time: lasted(this, p.since, up) }) : p.kind === "battery" ? (p.level == null ? say("health.battery_low") : say("health.battery", { n: Math.round(p.level) }))
+        : Date.now() - p.since < 60000 ? say("health.offline") : say("health.offline_for", { time: lasted(this, p.since, up) });
+      const help = hub ? say("health.try_hub") : p.kind === "battery" ? say("health.try_battery") : x.safe.length ? say("health.try_safety") : x.cells.length ? say("health.try_battery_offline") : x.quiet ? say("health.try_quiet") : say("health.try_power");
+      const dev = hub ? p.hub?.id : x.dev?.id, kind = hub ? h.entities[p.of[0].id]?.platform : "";
+      return { key: p.key, id: hub ? "" : p.kind === "battery" ? p.entities[0] : x.id, icon: hub ? "mdi:lan-disconnect" : "", label, room, what, help, rank: p.rank, level: p.level ?? 0, known: p.known,
+        path: dev ? `/config/devices/device/${dev}` : kind ? `/config/integrations/integration/${kind}` : "", names: hub ? p.of.map((d) => healthName(this, { x: d })).join(", ") : "" };
+    }
+    _calm(text) { return RightNowCard.prototype._calm(text); }
+    _html() {
+      const { rows, known } = this._items(), t = this._c.title, n = rows.length, sub = n ? rows.map((r) => r.label).join(", ") : say("health.known_count", { n: known.length });
+      return `<div class="now" role="group" aria-label="${esc(t || say("health.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${n || known.length ? `<button class="it ${n ? "warn" : "ok"}" data-act="list" aria-haspopup="dialog">
+        <span class="bubble"><ha-icon icon="${n ? "mdi:alert-circle-outline" : "mdi:check-circle-outline"}"></ha-icon></span><span class="tx"><b>${n ? say("health.look", { n }) : say("health.fine_else")}</b><small>${esc(sub)}</small></span><ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : this._calm(say("health.fine"))}</div>`;
+    }
+    _act(act) {
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas(from, say("health.title"), "halcyon-health-list");
+      // back to this line when it closes: the button that opened it may have been drawn again since, and then the browser can't
+      p.shadowRoot?.querySelector("dialog")?.addEventListener("close", () => setTimeout(() => { if (document.activeElement === document.body) this.shadowRoot.querySelector("[data-act=list]")?.focus({ preventScroll: true }); }));
+    }
+  }
+  HealthCard.css = `${RightNowCard.css}
+    .it { width:100%; text-align:start; } .it .tx { flex:1; } .it.warn .tx small { white-space:nowrap; font-weight:inherit; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .go { flex:none; --mdc-icon-size:22px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+  `;
+  // The list in its pop-up. Nothing here switches a device
+  class HealthList extends HealthCard {
+    static options = ["in-pop"];
+    _problem(r) {
+      const admin = this._h.user?.is_admin, b = `<span class="bubble">${r.icon ? `<ha-icon icon="${r.icon}"></ha-icon>` : this._icon(r.id)}</span><span class="tx"><b>${esc(r.label)}</b>${r.room ? `<span class="room">${esc(r.room)}</span>` : ""}<small>${esc(r.what)}</small></span>`;
+      const act = r.known ? "forget" : "know";
+      return `<li class="pr ${r.known ? "known" : ""}">${r.id ? `<button class="it warn" data-act="more" data-e="${esc(r.id)}">${b}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : `<div class="it warn">${b}</div>`}
+        ${r.names ? `<p class="names">${esc(r.names)}</p>` : ""}<p>${esc(r.help)}</p>
+        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
+          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration")}</button>` : ""}</div>` : ""}
+        ${this._bad === r.key ? `<p class="bad" role="alert">${say("health.failed")}</p>` : ""}</li>`;
+    }
+    _html() {
+      const { rows, known } = this._items(), h = this._h, admin = h.user?.is_admin, link = (path, icon, text) => `<button data-act="go" data-path="${path}"><ha-icon icon="${icon}"></ha-icon>${text}</button>`;
+      const links = admin ? [h.config?.components?.includes("repairs") ? link("/config/repairs", "mdi:wrench-outline", say("health.repairs")) : "", h.panels?.maintenance ? link("/maintenance", "mdi:battery-heart-variant", say("health.batteries")) : ""].join("") : "";
+      return `<div class="now">${rows.length ? `<ul>${rows.map((r) => this._problem(r)).join("")}</ul>` : this._calm(known.length ? say("health.fine_else") : say("health.fine"))}
+        ${known.length ? `<h3>${say("health.known_title")}</h3><ul>${known.map((r) => this._problem(r)).join("")}</ul>` : ""}${links ? `<div class="do foot">${links}</div>` : ""}</div>`;
+    }
+    _act(act, el) {
+      const { key, path } = el.dataset;
+      // to the page first, then close: the other way round, closing would step back in the browser's history and away from it
+      if (act === "go") { this._nav(path); this.getRootNode().querySelector("dialog")?.close(); return; }
+      if (act !== "know" && act !== "forget") return;
+      const now = this._items(), name = [...now.rows, ...now.known].find((r) => r.key === key)?.label || "", entities = now.entities.get(key); if (!entities) return;
+      this._hear([]); this._bad = "";
+      const below = num(this._c.battery_below, 15);
+      this._h.callWS({ type: `halcyon/health/${act}`, key, ...(act === "know" ? { entities, limit: Math.min(100, Math.max(1, below)) } : {}) }).then(() => {
+        this._say(act === "know" ? say("health.known_said", { name }) : say("health.unknown_said", { name }));
+        // it moved to the other part of the list, and its button with it
+        setTimeout(() => [...this.shadowRoot.querySelectorAll("[data-key]")].find((b) => b.dataset.key === key)?.focus({ preventScroll: true }), 60);
+      }, () => { this._bad = key; this._redraw(); });
+    }
+  }
+  HealthList.css = `${HealthCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; justify-content:flex-start; } ul { grid-template-columns:minmax(0, 1fr); gap:12px; }
+    h3 { margin:8px 6px 0; font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color)); }
+    .pr { display:flex; flex-direction:column; gap:8px; padding:4px 4px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .pr .it { background:none; } .pr .it .tx small { white-space:normal; color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .known .bubble { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); color:inherit; }
+    .room { font-size:12.5px; line-height:1.3; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .pr p { margin:0 10px; font-size:13.5px; line-height:1.4; color:var(--halcyon-text, var(--primary-text-color)); } .pr p.names { font-size:12.5px; color:var(--halcyon-text-2, var(--secondary-text-color)); } .pr p.bad { font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    .do { display:var(--halcyon-simple, flex); flex-wrap:wrap; gap:8px; margin:0 8px; } /* simple mode: no way into settings, and nothing to change for the whole home */
+    .do button { min-height:44px; padding:0 14px; display:flex; align-items:center; gap:7px; font-size:13.5px; --mdc-icon-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color));
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+    .foot { margin:0 2px; }
+    @media (hover:hover) { .do button:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 15%, transparent); } }
+  `;
+  if (!customElements.get("halcyon-health-list")) customElements.define("halcyon-health-list", HealthList);
 
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
@@ -8060,7 +8310,7 @@
     return out;
   };
   // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
-  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4 };
+  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4, health: 1.4 };
   const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
     return c.type === "heading" ? 1 : k === "room" ? 1.5 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) : ROWS[k] || 3; };
   const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
@@ -8185,6 +8435,7 @@
       const roomsAll = rooms;
       const B = {
         right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
+        health: () => [C("health", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
         rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length), // blocks of their own, not cards
@@ -8223,8 +8474,9 @@
       ];
       const arranged = !!config.sections;
       if (config.layout === "home" && !config.sections) config = { ...config, sections: HOME };
-      // right_now: true puts that card above the layout, over its whole width (your own sections name the block themselves)
-      if (config.right_now && !arranged) config = { ...config, sections: [{ blocks: ["right_now"], span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
+      // right_now: true and health: true put those cards above the layout, over its whole width (your own sections name the blocks themselves)
+      const top = ["right_now", "health"].filter((k) => config[k]);
+      if (top.length && !arranged) config = { ...config, sections: [{ blocks: top, span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
       const sections = [], blocks = [], used = new Map();
       const add = (section, span, b) => { const n = (used.get(b.id) || 0) + 1; used.set(b.id, n); if (n > 1) b.id += `#${n}`; blocks.push({ ...b, section, span, keep: b.cards.some((c) => c.phone_head) }); return b.cards; };
@@ -8249,7 +8501,7 @@
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
   const BLOCK_ICON = { welcome: "mdi:hand-wave-outline", modes: "mdi:gesture-tap-button", weather: "mdi:weather-partly-cloudy", climate: "mdi:thermostat", media: "mdi:play-circle-outline", people: "mdi:account-multiple-outline",
-    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline" };
+    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline", health: "mdi:heart-pulse" };
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
@@ -10570,6 +10822,7 @@
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
+    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
