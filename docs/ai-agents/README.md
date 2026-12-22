@@ -31,7 +31,7 @@ Written for Halcyon 1.11.0 and Home Assistant 2026.12. Each card's options are i
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-five cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-six cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
@@ -82,6 +82,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Only what matters at this moment | `halcyon-right-now-card` | Needs no settings; give it `grid_options: { columns: full }`. Appliances with only a number of minutes left go in `entities`. |
 | What is offline or has a low battery | `halcyon-health-card` | Needs no settings; give it `grid_options: { columns: full }`. Lamps and players count only with `include: [lights, media]`. |
+| What happened at home today | `halcyon-today-card` | Needs no settings; give it `grid_options: { columns: full }`. It shows when people come and go: on a shared screen use `people: false`. |
 | A phone message when a safety sensor or lock is offline | Not a card | An administrator turns it on under **Configure** on the Halcyon integration. No automation or blueprint is needed. See [Phone alerts](../cards/health.md#phone-alerts). |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
@@ -173,6 +174,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
 | `halcyon-right-now-card` | [Right now card](../cards/right-now.md#all-options) |
 | `halcyon-health-card` | [Health card](../cards/health.md#all-options) |
+| `halcyon-today-card` | [Today card](../cards/today.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |
 | `halcyon-security-card` | [Security card](../cards/security.md#all-options) |
 | `halcyon-light-card` | [Light card](../cards/light.md#all-options) |
@@ -211,7 +213,7 @@ strategy:
     - { type: custom:halcyon-sensor-card, entity: sensor.office_co2 }
 ```
 
-Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `health` (the same, with `health: true`), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
+Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `health` and `today` (the same, with `health: true` and `today: true`), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
 
 ## Dashboard-wide settings
 

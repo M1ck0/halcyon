@@ -1677,6 +1677,65 @@
     "type": "custom:halcyon-sensor-card"
    }
   },
+  "custom:halcyon-today-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: Today at home.",
+     "kind": "text"
+    },
+    "people": {
+     "label": "Show who comes home and leaves",
+     "help": "Turn off for a screen that guests can see.",
+     "kind": "boolean"
+    },
+    "show": {
+     "label": "What to show",
+     "help": "Nothing ticked: all of it but windows.",
+     "kind": "select",
+     "choices": [
+      "people",
+      "doors",
+      "windows",
+      "locks",
+      "alarm",
+      "safety",
+      "appliances",
+      "vacuum",
+      "offline"
+     ]
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home. With rooms chosen, people are left out: they belong to no room.",
+     "kind": "area"
+    },
+    "hide": {
+     "label": "Leave out",
+     "help": "Or give a device, an entity or a whole area the label halcyon-hide.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "hours": {
+     "label": "How far back",
+     "help": "Empty: since midnight.",
+     "kind": "number",
+     "min": 1,
+     "max": 72,
+     "unit_of_measurement": "h"
+    },
+    "max": {
+     "label": "Most rows at once",
+     "help": "The rest is behind \"And 3 more\". Empty: 5.",
+     "kind": "number",
+     "min": 1,
+     "max": 20
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-today-card"
+   }
+  },
   "custom:halcyon-vacuum-card": {
    "options": {
     "entity": {
