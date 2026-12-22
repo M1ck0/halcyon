@@ -10,7 +10,7 @@ From nothing to a finished dashboard in two steps. You don't write any YAML, and
 ## Prefer to do it yourself?
 
 1. Install Halcyon, as above.
-2. **Pick a theme** from the theme menu in any dashboard's header. [The ten themes](../themes/README.md) shows them all.
+2. **Pick a theme** from the theme menu in any dashboard's header. [The eleven themes](../themes/README.md) shows them all.
 3. **Put your devices in areas** under **Settings > Areas, labels & zones**. Each area becomes a room on your dashboard.
 4. **[Build the Home layout](../dashboards/home-layout.md)**. It fills itself in from your areas and devices, in about five minutes.
 5. **Make it yours.** Press the pencil, then a card, and change it in [the visual editor](../dashboards/visual-editor.md).

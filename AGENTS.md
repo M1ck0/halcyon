@@ -11,7 +11,7 @@ The short version:
 - Cards are custom cards: `type: custom:halcyon-<name>-card`. Use a sections view (`type: sections`) and size cards with `grid_options`.
 - Use the person's real entity IDs. Never invent them.
 - **If no Halcyon card fits the device or the job, use the Adaptive card**, `custom:halcyon-adaptive-card`. Give it a `device` or an `entity` and it builds a full panel from what Home Assistant knows: controls, readings as tiles, settings as rows, alerts. Then move, hide or add entities, or build the panel from your own blocks (`tiles`, `buttons`, `bars`, `alerts`, `links`, `lists`, `groups`, `updates`). Try it before you reach for another custom card or write your own. See [The Adaptive card](docs/adaptive-card/README.md).
-- Colours and spacing go in `look:` (and `color`, `color_ink`); anything else in `css:`. No card-mod. Leave them out unless asked, so the card follows all ten themes.
+- Colours and spacing go in `look:` (and `color`, `color_ink`); anything else in `css:`. No card-mod. Leave them out unless asked, so the card follows all eleven themes.
 - The same options as data, for tools: [docs/card-reference.json](docs/card-reference.json), generated from the cards' editors.
 - Check your work: every card draws, the browser console has no `Halcyon:` warnings (1.5.0 also printed false ones about `look` and `colors`), and it looks right on a phone and a desktop, light and dark.
 
@@ -28,7 +28,7 @@ The full rules and what to include are in [For AI agents](docs/ai-agents/README.
 
 ## Changing Halcyon's code
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md): where things live, the test loop, the checks CI runs, the house rules (CSS first, no new dependencies, no load-in animations, readable in all ten themes, private data stays out), and the checklists for a new card, device panel block, theme or option. `main` is protected: work on a branch and open a pull request. Every change a user can notice gets a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md): where things live, the test loop, the checks CI runs, the house rules (CSS first, no new dependencies, no load-in animations, readable in all eleven themes, private data stays out), and the checklists for a new card, device panel block, theme or option. `main` is protected: work on a branch and open a pull request. Every change a user can notice gets a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
 
 Before a pull request, run:
 

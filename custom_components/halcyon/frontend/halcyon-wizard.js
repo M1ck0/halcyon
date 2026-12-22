@@ -11,7 +11,7 @@ const t = (key, v) => esc(say(key, v));
 const icon = (i, cls = "") => `<ha-icon icon="${esc(i)}"${cls ? ` class="${cls}"` : ""} aria-hidden="true"></ha-icon>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const errText = (e) => (typeof e === "string" ? e : e?.body?.message || e?.message || e?.error || e?.code || "?");
-const THEMES = ["Modern", "Glass", "Minimal", "Mono", "Condensed", "Tactile", "Mission", "Dot", "Monochrome", "Night"];
+const THEMES = ["Modern", "Glass", "Porcelain", "Minimal", "Mono", "Condensed", "Tactile", "Mission", "Dot", "Monochrome", "Night"];
 const STEP_ICONS = { have: "mdi:devices", connect: "mdi:connection", rooms: "mdi:sofa-outline", home: "mdi:home-variant-outline", modes: "mdi:gesture-tap-button", pages: "mdi:tab", look: "mdi:palette-outline", finish: "mdi:view-dashboard-outline" };
 const STEPS = { simple: ["start", "have", "connect", "rooms", "modes", "look", "finish"], detailed: ["start", "have", "connect", "rooms", "home", "modes", "pages", "look", "finish"] };
 

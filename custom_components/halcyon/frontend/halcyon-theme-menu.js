@@ -4,7 +4,7 @@
 // that on their account and applies it on every device they sign in on. Nobody else's look changes. A shared screen such
 // as a wall tablet gets its own look by signing in as its own user.
 // Open and close, Escape and click-outside are the browser's own popover; the script only fills the list and applies a pick.
-const NAMES = ["Modern", "Mono", "Mission", "Tactile", "Dot", "Monochrome", "Minimal", "Condensed", "Glass", "Night"];
+const NAMES = ["Modern", "Mono", "Mission", "Tactile", "Dot", "Monochrome", "Minimal", "Condensed", "Glass", "Porcelain", "Night"];
 const MODES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -29,7 +29,7 @@ button { font:inherit; color:inherit; }
 .h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:2px 4px 0; }
 .h span { flex:none; font-size:12px; font-weight:600; color:var(--halcyon-muted); text-transform:var(--halcyon-label-case, none); letter-spacing:var(--halcyon-label-spacing, normal); }
 .h b { font-weight:600; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-/* a small tile per style, in its own surface, corners and accent; six to a row, so ten and the plus take two rows */
+/* a small tile per style, in its own surface, corners and accent; six to a row, so eleven and the plus take two rows */
 .list { display:grid; grid-template-columns:repeat(6, 1fr); }
 .list button { height:44px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; --mdc-icon-size:18px; }
 .list i { position:relative; display:grid; place-items:center; width:32px; height:32px; box-sizing:border-box; border-radius:calc(10px * var(--sr, 1)); background:linear-gradient(var(--sa), var(--sa)), var(--sg, none);
@@ -236,7 +236,7 @@ class HalcyonThemeMenu extends HTMLElement {
     const cur = this._pick || (sel.theme && all[sel.theme] ? sel.theme : t.default_theme);
     const fixed = (() => { const md = all[cur]?.modes || {}; return !(md.light && md.dark); })();
     const mode = sel.dark === true ? "dark" : sel.dark === false ? "light" : "auto";
-    // the ten built-in looks first, then any theme of your own whose name starts with "Halcyon ", A to Z
+    // the eleven built-in looks first, then any theme of your own whose name starts with "Halcyon ", A to Z
     const own = Object.keys(all).filter((id) => id.startsWith("Halcyon ") && !NAMES.includes(id.slice(8))).sort((x, y) => x.localeCompare(y));
     const styles = [...NAMES.map((n) => "Halcyon " + n).filter((id) => all[id]), ...own].map((id) => [id.slice(8), id]).map(([n, id]) => {
       const md = all[id].modes || {};

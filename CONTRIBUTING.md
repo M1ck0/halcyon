@@ -39,7 +39,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. Your files stay as they are |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
-| `themes/halcyon.yaml` | All ten themes. The comment at the top lists every token |
+| `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
 | `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
 | `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
@@ -64,7 +64,7 @@ Outside it:
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `tests/test_slim.py` tests how the smaller copies are made, and that only comment lines and indentation are left out of each file.
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
-- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the ten themes.
+- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
@@ -170,7 +170,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
-- **Readable in all ten themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
+- **Readable in all eleven themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.
 - **Words go in the table.** A text that people read or a screen reader says goes in the `EN` table in `halcyon-cards.js`, and the card draws it with `say("key")`. Use a `{name}` for a part that changes, never two texts joined together, since people translate these texts and other languages have another word order. [Languages](docs/reference/languages.md) has the details. Some device panels and the editors still hold their own English texts; move them when you change them.
 - **Private data stays out:** no tokens, keys, stream addresses, real locations or your own entity names in code, tests, screenshots or issues. Use generic names like `climate.living_room_ac`.

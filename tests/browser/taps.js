@@ -1421,7 +1421,7 @@ test("Theme menu: Arrange my home only on a ready-made dashboard that makes itse
     find(menu, "[data-set=simple]").value = "off"; find(menu, "[data-set=simple]").dispatchEvent(new Event("change", { bubbles: true }));
   } finally { localStorage.clear(); for (const [k, v] of Object.entries(was)) localStorage.setItem(k, v); root.remove(); }
 });
-test("Arrange my home, the panel: it reads well in all ten themes, light and dark", async () => {
+test("Arrange my home, the panel: it reads well in all eleven themes, light and dark", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), page = document.documentElement, was = page.getAttribute("style"), bad = []; let seen = 0;
   forget(); keeps("ana", { hidden: ["weather"], pins: ["light.hall"] }); const el = await panel(person("ana")), pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const bright = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -1475,7 +1475,7 @@ test("Lamp colours: a colour of your own, colors: false and a lamp without a col
       if (find(el, TILE).getAttribute("style")?.includes("--lamp") || find(el, ".wrap").getAttribute("style")?.includes("--lamp")) fail(`${name}: ${what} lost`);
   }
 });
-test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all ten themes", async () => {
+test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all eleven themes", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = [];
   const lamps = { orange: [255, 120, 0], red: [255, 0, 0], green: [0, 255, 0], "dark blue": [0, 0, 255], "very dark blue": [0, 0, 60], "pale yellow": [255, 250, 205], white: [255, 255, 255], grey: [118, 118, 118], pink: [255, 110, 160], black: [0, 0, 0] };
   const was = root.getAttribute("style"); let seen = 0;
@@ -1647,7 +1647,7 @@ test("Right now card: quiet for screen readers, with a name for the card and for
   if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); if (find(el, ".now").getAttribute("aria-label") !== "Right now") fail("the card has no name");
   for (const b of r.querySelectorAll("button")) if (!b.textContent.trim()) fail("a button without a name"); if ([...r.querySelectorAll("ha-icon")].some((i) => i.textContent)) fail("an icon with words");
 });
-test("Right now card: readable in all ten themes, light and dark", async () => {
+test("Right now card: readable in all eleven themes, light and dark", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = []; let checked = 0;
   const cv = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
   const lum = (d) => [0, 1, 2].reduce((n, i) => { const v = d[i] / 255; return n + (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]; }, 0);

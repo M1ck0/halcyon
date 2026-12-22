@@ -31,7 +31,7 @@ An item in a card's lists takes `visibility` too. See [Show an item only sometim
 
 Most cards also take `name`.
 
-Leave colours out and the card follows the theme, in light and dark and in all ten themes. A fixed colour can look right in one theme and wrong in the others.
+Leave colours out and the card follows the theme, in light and dark and in all eleven themes. A fixed colour can look right in one theme and wrong in the others.
 
 ## Lists of entities
 

@@ -123,7 +123,7 @@ In the visual editor, pick them under **Up, stop and down**.
 | `windows` | list of entities (binary_sensor, input_boolean) | Contacts. An open one shows as a warning. Each can be `{ entity, name, cover }`; `cover` keeps that shutter up while it is open |
 | `shade_position` | number (0 to 100) | Where Shade moves the shutters. Empty: 30 |
 | `shutter_presets` | list of `{ name, position, icon }` | Your own buttons in place of Open, Shade and Closed. `[]` for none |
-| `lamp_colors` | true/false | `true`: a light that's on takes the lamp's own colour, softer when it's dimmed, and the room glows in the same colours. Left out, the theme decides (off in the ten themes). See [Lights in their own colour](#lights-in-their-own-colour) |
+| `lamp_colors` | true/false | `true`: a light that's on takes the lamp's own colour, softer when it's dimmed, and the room glows in the same colours. Left out, the theme decides (off in the eleven themes). See [Lights in their own colour](#lights-in-their-own-colour) |
 | `colors` | true/false | `false` gives every tile that's on the theme's accent, in place of a colour for its kind |
 
 Each device in `entities` can be a plain entity, or `{ entity, name, icon, color, color_ink, controls }`:

@@ -1,4 +1,4 @@
-// Reads halcyon.yaml, for tests that need the ten themes. Not a YAML reader: it knows only how that file is written.
+// Reads halcyon.yaml, for tests that need the eleven themes. Not a YAML reader: it knows only how that file is written.
 // The built-in themes: "name:", then settings, with modes: light: dark: under them, all on lines of their own
 export const readThemes = (text) => { const out = {}; let theme, at, inModes; for (const line of text.split("\n")) {
   const m = /^( *)("[^"]+"|[^\s#"][^:]*):(?: +(.*))?$/.exec(line); if (!m) continue; const deep = m[1].length, key = m[2].replace(/^"|"$/g, ""), raw = m[3];

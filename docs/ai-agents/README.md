@@ -32,7 +32,7 @@ Written for Halcyon 1.11.0 and Home Assistant 2026.12. Each card's options are i
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
 - **Twenty-four cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
-- **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
+- **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
@@ -185,7 +185,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | How a value reads: `format`, `precision`, `unit`, `states` | [Readings](../cards/readings.md) |
 | Default sizes in a sections view | [Card sizes](../cards/shared-options.md#card-sizes) |
 
-Leave `look` out unless the person asked for a colour or a size. Everything left out follows the theme, in light and dark, and in all ten themes. A fixed colour can look right in one theme and wrong in the other nine.
+Leave `look` out unless the person asked for a colour or a size. Everything left out follows the theme, in light and dark, and in all eleven themes. A fixed colour can look right in one theme and wrong in the other ten.
 
 ## Ready-made dashboards
 
@@ -368,7 +368,7 @@ A security problem never goes in a public issue: follow [SECURITY.md](../../SECU
 
 ## Changing Halcyon itself
 
-This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all ten themes), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
+This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
 
 ## Related
 

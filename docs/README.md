@@ -87,7 +87,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
 | [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
-| [Themes and styling](themes/README.md) | The ten themes, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
+| [Themes and styling](themes/README.md) | The eleven themes, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
 | [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |

@@ -16,7 +16,7 @@ look:
   corners: 16
 ```
 
-Only set what you want to change. Anything you leave out keeps following the theme, in light and dark and in all ten themes.
+Only set what you want to change. Anything you leave out keeps following the theme, in light and dark and in all eleven themes.
 
 ## In the visual editor
 

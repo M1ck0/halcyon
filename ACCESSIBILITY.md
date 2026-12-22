@@ -10,7 +10,7 @@ We work towards [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA. That's a 
 
 In practice that means:
 
-- **Text you can read.** In all ten themes, light and dark, text should have a contrast of at least 4.5:1, or 3:1 for large text. We checked every theme against that for 1.3.0, on dashboards, Home Assistant's own pages, the pop-up and Home Assistant's dialogs.
+- **Text you can read.** In all eleven themes, light and dark, text should have a contrast of at least 4.5:1, or 3:1 for large text. We checked every theme there was against that for 1.3.0, on dashboards, Home Assistant's own pages, the pop-up and Home Assistant's dialogs.
 - **Colour shouldn't be the only clue.** A tile that's on also says "On", and a lock says "Locked" or "Unlocked" next to its dot.
 - **Everything should work without a mouse.** Controls should be real buttons you can reach with Tab and press with Enter or Space, with a ring in the theme's accent around the focused one. A few don't yet, see below.
 - **Controls have names.** Buttons that show only an icon carry a name a screen reader can say, such as "Power", "Raise" or "Close".
@@ -88,7 +88,7 @@ Every change to something you can see should keep Halcyon usable for everyone. B
 
 - **Try it with the keyboard.** Tab to every new control, press it with Enter or Space, and check that the focus ring shows and the order makes sense.
 - **Give it a name.** Use a real `<button>` or `<input>`, and give icon-only buttons an `aria-label`.
-- **Check the contrast** in all ten themes, light and dark: 4.5:1 for text, 3:1 for large text and for icons that carry meaning.
+- **Check the contrast** in all eleven themes, light and dark: 4.5:1 for text, 3:1 for large text and for icons that carry meaning.
 - **Don't rely on colour alone.** Add a word or an icon.
 - **Respect reduced motion.** Anything that moves on its own must stop under `prefers-reduced-motion: reduce`.
 - **In the docs,** give every image alt text that says what it shows, and keep headings in order.
