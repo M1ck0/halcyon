@@ -52,6 +52,10 @@ Use the [Adaptive card](../adaptive-card/README.md). Pick the device and it buil
 
 Yes. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**. The Marketplace, and a zip from the latest release, work too. See [Install](../getting-started/install.md).
 
+## How AI is used
+
+Halcyon is made with the help of AI tools, for styling, research and docs. I decide what gets built and what goes into each release, and the code goes through automated tests before a release. If something doesn't work, please [open an issue](https://github.com/M1ck0/halcyon/issues).
+
 ## How do I turn it off?
 
 To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
