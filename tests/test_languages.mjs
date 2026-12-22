@@ -6,7 +6,7 @@ import path from "node:path";
 import { CARDS, loadCards } from "./cards_node.mjs";
 
 const en = JSON.parse(fs.readFileSync(path.join(path.dirname(CARDS), "languages", "en.json"), "utf8"));
-for (const k of Object.keys(en)) if (k.startsWith("wizard.")) delete en[k]; // the setup wizard's, which it reads itself (test_wizard.mjs)
+for (const k of Object.keys(en)) if (/^(wizard|themes)\./.test(k)) delete en[k]; // the setup wizard's and the theme editor's, which they read themselves
 
 // A page in this language where the integration answers with these texts of your own (or an error); returns what it says then
 async function page(language, own, kept = {}) {
@@ -54,8 +54,8 @@ const tests = {
     const p = await page("en", texts({ onn: "x", "off.x": "y", on: "Yes" }));
     assert.equal(p.all.on, "Yes"); assert.ok(!("onn" in p.all)); assert.equal(p.warns.length, 1); assert.match(p.warns[0], /onn, off\.x/);
   },
-  async "texts for the setup wizard are not the cards' and not a mistake"() {
-    const p = await page("fr", texts({ "wizard.next": "Suivant" }));
+  async "texts for the setup wizard and the theme editor are not the cards' and not a mistake"() {
+    const p = await page("fr", texts({ "wizard.next": "Suivant", "themes.save": "Enregistrer" }));
     assert.deepEqual(p.all, en); assert.deepEqual(p.warns, []);
   },
   async "an integration that doesn't know the question yet"() {

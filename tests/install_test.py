@@ -33,7 +33,9 @@ async def main():
     if len(sys.argv) > 1 and sys.argv[1] == "restart":
         # second boot: the entry exists and the saved house default is a Halcyon theme
         check("after restart: default is Halcyon Glass", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
-        check("after restart: dark default is Halcyon Glass", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
+        own = hass.data["frontend_themes"].get("Halcyon Seaside", {})
+        check("after restart: a theme from the theme editor is still there", own.get("modes", {}).get("light", {}).get("halcyon-accent") == "#0a7d8c" and own.get("halcyon-author") == "Ana", str(own)[:200])
+        check("after restart: it is still the dark default", hass.data.get("frontend_default_dark_theme") == "Halcyon Seaside", hass.data.get("frontend_default_dark_theme"))
         await hass.async_stop()
         failed = [k for k, v in results.items() if not v]
         print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
@@ -62,7 +64,7 @@ async def main():
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
@@ -117,6 +119,8 @@ async def main():
             check(f"setup wizard's answers: {group}", got["success"] == allowed and (not allowed or (got["result"]["done"] and "other" not in got["result"])), str(got))
     check("setup wizard leaves the sidebar when it is finished", page() and page()["title"] is None, str(page()))
 
+    await theme_editor(hass)
+
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass", "mode": "dark"}, blocking=True)
@@ -125,7 +129,8 @@ async def main():
     await hass.services.async_call("frontend", "reload_themes", {}, blocking=True)
     await hass.async_block_till_done()
     themes = hass.data["frontend_themes"]
-    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 10 and "Mine" in themes)
+    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 11 and "Mine" in themes)
+    check("a theme from the theme editor is back after reload", "Halcyon Seaside" in themes)
     check("default kept after reload", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
     check("dark default kept after reload", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
 
@@ -151,8 +156,10 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("unload removes the page scripts", not any("halcyon" in u for u in urls), str(urls))
     check("unload removes the setup wizard", page() is None, str(page()))
+    check("unload removes the theme editor", "halcyon-themes" not in hass.data["frontend_panels"])
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
+    check("themes from the theme editor are there after a reload", "Halcyon Seaside" in hass.data["frontend_themes"] and "halcyon-themes" in hass.data["frontend_panels"])
     check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
     check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
 
@@ -170,10 +177,71 @@ async def main():
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
     check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
 
+    await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Seaside", "mode": "dark"}, blocking=True)
+    await hass.async_block_till_done()
     await hass.async_stop()
     failed = [k for k, v in results.items() if not v]
     print("RESULT", "all passed" if not failed else "failed: " + ", ".join(failed), flush=True)
     sys.exit(1 if failed else 0)
+
+
+async def theme_editor(hass):
+    """The theme editor: a page for administrators, and themes that are saved, renamed, replaced, imported and deleted."""
+    panel = hass.data["frontend_panels"].get("halcyon-themes")
+    now = panel and panel.to_response()
+    check("theme editor: a page for administrators, not in the sidebar", now and now["require_admin"] and not now["title"] and "halcyon-theme-editor.js?v=" in now["config"]["_panel_custom"]["module_url"], str(now))
+    themes, before = hass.data["frontend_themes"], json.dumps(hass.data["frontend_themes"], sort_keys=True, default=str)
+    theme = json.loads(json.dumps(themes["Halcyon Modern"]))
+    theme["modes"]["light"]["halcyon-accent"], theme["halcyon-author"] = "#0a7d8c", "Ana"
+    for group in ("system-users", "system-admin"):
+        user = await hass.auth.async_create_user(f"themes {group}", group_ids=[group])
+        token = hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, "http://127.0.0.1/"))
+        async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{PORT}/api/websocket") as ws:
+            await ws.receive_json()
+            await ws.send_json({"type": "auth", "access_token": token})
+            await ws.receive_json()
+            number = 0
+
+            async def ask(command, **more):
+                nonlocal number
+                number += 1
+                await ws.send_json({"id": number, "type": f"halcyon/themes/{command}", **more})
+                got = await ws.receive_json(timeout=10)
+                await hass.async_block_till_done()
+                return got.get("result") if got["success"] else got["error"]["code"]
+
+            if group == "system-users":
+                calls = {"list": {}, "save": {"name": "Halcyon Seaside", "theme": theme}, "delete": {"name": "Halcyon Modern"}, "read": {"text": "A:\n  primary-color: red\n"}, "write": {"name": "A", "theme": theme}}
+                got = {c: await ask(c, **more) for c, more in calls.items()}
+                check("theme editor: every command is for administrators only", set(got.values()) == {"unauthorized"}, str(got))
+                continue
+            got = await ask("save", name="Halcyon Sea", theme=theme)
+            check("theme editor: a saved theme is in the list at once", isinstance(got, dict) and themes.get("Halcyon Sea", {}).get("modes", {}).get("light", {}).get("halcyon-accent") == "#0a7d8c", str(got)[:200])
+            for name, code in (("Halcyon Modern", "builtin"), ("halcyon modern", "builtin"), ("Mine", "taken"), ("Halcyon Sea", "exists"), ("", "name_empty"), ("../up", "name_bad"), ("<b>x</b>", "name_bad")):
+                got = await ask("save", name=name, theme=theme)
+                check(f"theme editor: refuses the name {name!r}", got == code, str(got)[:100])
+            got = await ask("save", name="Halcyon Bad", theme={"primary-color": "red; } body { display: none"})
+            check("theme editor: refuses CSS in a value", got == "value_bad" and "Halcyon Bad" not in themes, str(got)[:100])
+            await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Sea"}, blocking=True)
+            got = await ask("save", name="Halcyon Seaside", theme=theme, was="Halcyon Sea")
+            check("theme editor: a new name moves the theme, and the house default with it", isinstance(got, dict) and "Halcyon Sea" not in themes and "Halcyon Seaside" in themes and hass.data["frontend_default_theme"] == "Halcyon Seaside", str(hass.data["frontend_default_theme"]))
+            text = (await ask("write", name="Halcyon Seaside", theme=theme))["text"]
+            got = await ask("read", text=text, filename="seaside.yaml")
+            back = got["themes"][0]
+            check("theme editor: export, then import, gives the same theme", back["name"] == "Halcyon Seaside" and back["theme"] == themes["Halcyon Seaside"] and not back["left_out"] and not got["problems"], str(got)[:200])
+            got = await ask("save", name="Halcyon Seaside", theme=back["theme"], overwrite=True)
+            check("theme editor: replaces a theme when asked to", isinstance(got, dict), str(got)[:100])
+            got = await ask("read", text="a: !secret password\n")
+            check("theme editor: a file with a secret is refused", got == "tag", str(got)[:100])
+            await ask("save", name="Halcyon Gone", theme=theme)
+            await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Gone"}, blocking=True)
+            got = await ask("delete", name="Halcyon Gone")
+            check("theme editor: a deleted theme leaves the list and the house default", got is None and "Halcyon Gone" not in themes and hass.data["frontend_default_theme"] != "Halcyon Gone", f"{got} {hass.data['frontend_default_theme']}")
+            check("theme editor: a theme it didn't make can't be deleted", await ask("delete", name="Mine") == "gone" and "Mine" in themes)
+            got = await ask("list")
+            check("theme editor: the list", list(got["themes"]) == ["Halcyon Seaside"] and len(got["builtin"]) == 10 and "Mine" in got["files"], str(got)[:200])
+    rest = {k: v for k, v in themes.items() if k != "Halcyon Seaside"}
+    check("theme editor: every other theme is untouched", json.dumps(rest, sort_keys=True, default=str) == before)
 
 
 asyncio.run(main())

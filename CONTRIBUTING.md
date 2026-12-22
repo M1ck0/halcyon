@@ -32,6 +32,8 @@ Everything that ships is in `custom_components/halcyon`:
 | `__init__.py` | Serves the files, loads the themes, adds the scripts to every page, fills in short themes, patches the start page |
 | `config_flow.py`, `strings.json`, `translations/en.json` | The integration's setup and its options (pop-ups everywhere, a theme per dashboard, the page styling) |
 | `const.py` | The version, the static path and the option names |
+| `own_themes.py` | The theme editor's page, and the themes people save there: kept in Home Assistant's storage, for administrators only |
+| `theme_file.py` | What a theme may hold, and reading and writing theme files. Plain Python with no Home Assistant imports. Anything someone imports goes through it |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
 | `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
 | `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. Your files stay as they are |
@@ -48,6 +50,8 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
+| `frontend/halcyon-theme-editor.js` | The theme editor's page. Loaded only when that page opens |
+| `frontend/halcyon-theme-model.js` | The theme editor's words, the settings it offers and which go together, contrast, and the made-up home in its preview. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |
 | `frontend/fonts`, `frontend/weather` | Bundled fonts and the weather videos |
 
@@ -59,6 +63,7 @@ Outside it:
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `tests/test_slim.py` tests how the smaller copies are made, and that only comment lines and indentation are left out of each file.
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
+- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the ten themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
@@ -107,6 +112,13 @@ Short themes:
 
 ```bash
 python3 tests/test_themes.py
+```
+
+Theme files and the theme editor (needs PyYAML and Node):
+
+```bash
+python3 tests/test_theme_file.py
+node tests/test_theme_model.mjs
 ```
 
 The smaller copies browsers get. The second line taps the cards as browsers get them:
@@ -194,7 +206,7 @@ All in `frontend/halcyon-cards.js`:
 3. Add the name to `NAMES` in `frontend/halcyon-theme-menu.js`, and to the list at the top of `halcyon.yaml`.
 4. Add it to the table in [Themes and styling](docs/themes/README.md) and to the list in the README, change the theme count wherever it's named, and redo the screenshots that show all themes.
 
-A theme for yourself doesn't need any of this: see [Make your own theme](docs/themes/your-own-theme.md).
+A theme for yourself doesn't need any of this: see [the theme editor](docs/themes/theme-editor.md).
 
 ### Styling a page of Home Assistant
 

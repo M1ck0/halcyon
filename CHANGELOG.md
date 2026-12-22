@@ -4,6 +4,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **A theme editor, no YAML needed.** Choose **Make your own theme** in the theme menu (administrators only). Start from any theme, change colours, corners, spacing, letters, shadows, glass and more with ordinary controls, and see it at once on real cards, in light and dark, on a phone and a desktop. It has undo, resets, and a warning with a fix when text gets hard to read. A saved theme is in Home Assistant's theme list right away, and stays through restarts and updates. See [The theme editor](docs/themes/theme-editor.md).
+- **Export and import themes.** The theme editor saves a theme as an ordinary Home Assistant theme file and reads such files, also ones that weren't made for Halcyon. It leaves out settings that aren't safe, tells you which, and asks before it replaces a theme. A theme can carry its author's name (`halcyon-author`), which the theme menu shows.
+- **More of the cards follow the theme.** A theme can now set the shade over photos and skies (`halcyon-shade`), the forecast strip (`halcyon-sky-panel`, `halcyon-sky-line`), each drawn sky (`halcyon-sky-day` and seven more), the sun and moon (`halcyon-sky-orb`, `halcyon-weather-sun`), the colour of each kind of device (`halcyon-kind-climate` and others), a player without a picture (`halcyon-media-art`) and the shadow of round buttons (`halcyon-control-shadow`). The ten themes look as before. See [Skies, photos, players and kinds of device](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
+
 ## 1.10.0 (2026-12-22)
 
 ### Added

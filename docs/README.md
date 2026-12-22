@@ -60,6 +60,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Change a card's colours or corners | [Style one card](themes/card-style.md) |
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
+| Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
@@ -83,7 +84,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
 | [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
-| [Themes and styling](themes/README.md) | The ten themes, styling one card, your own theme, and Home Assistant's own pages |
+| [Themes and styling](themes/README.md) | The ten themes, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
 | [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |

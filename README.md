@@ -36,6 +36,7 @@ After you [install Halcyon](#install), open **Halcyon setup** in the menu on the
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
 - **[Two ready-made dashboards](#ready-made-dashboards)** that build themselves from your areas and devices.
+- **[A theme editor](docs/themes/theme-editor.md)**: make your own theme with colour pickers and a live preview, and share it as a file. No YAML.
 - **[Home Assistant's own pages](docs/themes/home-assistant-pages.md)** in the same style: the sidebar, Settings, History, dialogs and menus.
 - **A theme menu** in the header of Halcyon's own dashboards (every dashboard, if you turn on **Style every dashboard**). Each person picks their own style, and it follows them to every device.
 - **[Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)**: tabs at the bottom, an app-like layout, and kiosk mode.
@@ -85,6 +86,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
 | Change what opens when I tap a device | [Your own pop-ups](docs/popups/your-own.md) |
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
+| Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](docs/themes/theme-editor.md) |
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |

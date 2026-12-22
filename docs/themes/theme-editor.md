@@ -1,0 +1,105 @@
+[Docs](../README.md) › [Themes](README.md) › The theme editor
+
+# The theme editor
+
+Make a look of your own with colour pickers and sliders, and watch it on real cards while you do. No YAML. Save it and it's in the theme list, share it as a file, or import one from someone else.
+
+<img src="../screenshots/theme-editor.webp" width="720" alt="The theme editor: colours and other settings on the left, and a made-up home with real cards on the right that shows each change">
+
+## Open it
+
+You need to be an administrator. There are three ways in:
+
+- **Make your own theme** in the theme menu, in the header of a Halcyon dashboard. [Simple mode](../dashboards/simple-mode.md) hides it.
+- **Settings > Devices & services > Halcyon > Configure > Theme editor**.
+- The address `/halcyon-themes`.
+
+## Make a theme
+
+1. Pick a theme under **Start a new theme from**. The one you pick stays as it is.
+2. Give it a name.
+3. Change what you like. The preview follows at once, and nobody else sees it.
+4. Press **Save**, then **Use it now** if you want it yourself. Everyone else finds it in the theme menu, and in their profile.
+
+The preview shows a made-up home, never your own devices. Switch it between **Light** and **Dark**, and between **Phone** and **Desktop**. Colours belong to the mode you're looking at, so set them in both.
+
+| To | Do this |
+| --- | --- |
+| Take back a step | **Undo**, or Ctrl+Z (Cmd+Z on a Mac). **Redo** brings it back |
+| Put one setting back | The round arrow beside it |
+| Put everything back | **Reset all changes**, back to the last save |
+| Stop and go on later | Just leave. The page keeps your changes in this browser and offers them the next time |
+
+## What you can change
+
+| Part | What's in it |
+| --- | --- |
+| **Main colours** | The accent, things that are on, the open tab, and the text on each |
+| **Page and cards** | The page, cards, tiles inside cards and lines. Cards, tiles and lines can be see-through |
+| **Text** | Main, second and quiet text |
+| **Letters** | The font of the text, of headings and of big numbers, how thick they are, and small labels in capitals |
+| **Corners, lines and shadows** | How round, how thick the lines are, and depth: none, a thin outline, a soft shadow or raised |
+| **Spacing** | Room inside cards, between tiles and between cards, and the size of everything |
+| **Style and glass** | The finer touches of a built-in style, the shine on buttons, showing less, and blur |
+| **Status colours** | Good, warning, problem and the other fixed colours |
+| **Colours for kinds of device** | Heating, fans, vacuums, media and locks |
+| **Skies, photos and players** | The drawn skies, the shade over photos, the forecast's panel, and a player without a picture |
+| **Home Assistant's menu and header** | Their backgrounds, text and icons |
+| **Advanced** | Every other setting in the theme, by the name it has in the file |
+
+Colours that belong together move together. With a new accent, its hover colour, links, switches and Home Assistant's own `primary-color` follow.
+
+## Text that is hard to read
+
+The page checks your text against what it's on, in light and in dark. When the contrast is under 4.5 to 1 it lists the text under **Hard to read**, and **Fix** makes that text darker or lighter until it reads. It's advice: you can save anyway. It can't check text on a photo or a gradient.
+
+## Your themes
+
+| Button | What it does |
+| --- | --- |
+| **Edit** | Opens it. A new name renames it, and people who picked it have to pick it again |
+| **Duplicate** | Starts a new theme from it |
+| **Export** | Downloads it as a file |
+| **Delete** | Asks first. People who use it go back to the standard theme |
+
+Halcyon's ten themes and the themes in your own files can't be changed or deleted here. Start a new one from them instead.
+
+## Share a theme
+
+**Export** gives you an ordinary Home Assistant theme file with every value in it. It works in a Home Assistant without Halcyon too: put it in the `themes` folder. **Made by** is optional. It's kept in the file as `halcyon-author`, and the theme menu shows it under the name.
+
+```yaml
+Halcyon Harbour:
+  halcyon-author: Ana
+  halcyon-round: "0.6"
+  modes:
+    light:
+      halcyon-accent: "#c2410c"
+      primary-color: "#c2410c"
+```
+
+## Import a theme
+
+Press **Import a file** and choose a `.yaml` file: one from this page, or any Home Assistant theme file. You see what's in it before anything is saved.
+
+- **You already have a theme with that name:** choose to keep both, replace yours or skip it.
+- **The name is one of Halcyon's, or in your own theme files:** the imported one gets a new name.
+- **A setting isn't safe, or isn't a theme setting:** it's left out, and you see which. That includes anything that would load from another website.
+
+A file can be 512 KB at most and hold 50 themes. An ordinary theme keeps its name, works everywhere in Home Assistant, and shows Home Assistant's own settings in the editor. Only themes named "Halcyon " and something are in Halcyon's theme menu and style Home Assistant's pages; pick the others in your profile.
+
+## Where themes are kept
+
+In Home Assistant's own storage, in `.storage/halcyon.themes`, so they're in your backups. An update of Halcyon doesn't change them. Your `configuration.yaml` and theme files are never written to. If you remove Halcyon, export the themes you want to keep first.
+
+## When something doesn't work
+
+- **There's no Make your own theme in the menu.** You aren't an administrator, or Simple mode is on.
+- **A file can't be read.** The message names the line where the problem is. If the file points to others with `!include` or `!secret`, import the file that has the theme itself.
+- **A saved theme isn't in Halcyon's theme menu.** Its name doesn't start with "Halcyon ". Give it a name that does, or pick it in your profile.
+
+## Related
+
+- [Make your own theme in YAML](your-own-theme.md): short themes, and the name of each setting
+- [Style one card](card-style.md)
+- [The ten themes](README.md)

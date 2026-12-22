@@ -14,7 +14,7 @@
     "step": {
       "init": {
         "title": "Halcyon",
-        "description": "[Set up my dashboard]({setup}): answer a few questions and get a finished dashboard, or run it again to change it.\n\nThe options below are for the details. Refresh your browser after saving.",
+        "description": "[Set up my dashboard]({setup}): answer a few questions and get a finished dashboard, or run it again to change it.\n\n[Theme editor]({themes}): make a look of your own, or import one.\n\nThe options below are for the details. Refresh your browser after saving.",
         "data": {
           "popups_everywhere": "Use Halcyon pop-ups everywhere",
           "dashboard_themes": "Dashboards with a theme of their own",

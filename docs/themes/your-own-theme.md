@@ -1,8 +1,8 @@
-[Docs](../README.md) › [Themes](README.md) › Make your own theme
+[Docs](../README.md) › [Themes](README.md) › Make your own theme in YAML
 
 # Make your own theme
 
-Start from a Halcyon theme and change only what you want. Halcyon fills in the rest, in light and dark.
+Start from a Halcyon theme and change only what you want. Halcyon fills in the rest, in light and dark. This page does it in YAML. To do it with colour pickers and a live preview, use [the theme editor](theme-editor.md).
 
 ## Basic example
 
@@ -43,10 +43,37 @@ Every Halcyon look comes from the same named settings, called tokens:
 | `halcyon-num-font`, `halcyon-num-weight`, `halcyon-num-spacing` | the big numbers on tiles |
 | `halcyon-weight-shift` | makes every font weight lighter or bolder, such as `-20` |
 | `halcyon-less` | `on` hides the extra lines on tiles and in headers, as Minimal does |
+| `halcyon-author` | your name, shown under the theme's name in the theme menu |
+
+## Skies, photos, players and kinds of device
+
+The ten themes leave these out, and the cards then use their own colours. Set one to change it. `look` on a card still wins.
+
+| Tokens | What they set |
+| --- | --- |
+| `halcyon-shade` | the shade over photos, videos and skies that keeps the white text readable. A see-through colour, such as `rgba(13, 16, 22, 0.7)`, makes it lighter |
+| `halcyon-sky-panel`, `halcyon-sky-line` | panels on a sky or photo, such as the forecast strip on the Weather card, and the line around them |
+| `halcyon-sky-morning`, `-day`, `-evening`, `-night` | the drawn sky of the Weather and Welcome cards by the time of day: any CSS gradient |
+| `halcyon-sky-cloud`, `-rain`, `-snow`, `-storm` | the same, by the weather |
+| `halcyon-sky-orb` | `none` hides the sun and the moon in drawn skies |
+| `halcyon-weather-sun` | the sun icon |
+| `halcyon-media-art` | the background of a player without a picture |
+| `halcyon-control-shadow` | the shadow under round play and OK buttons |
+| `halcyon-kind-climate`, `-fan`, `-vacuum`, `-media`, `-lock` | the tile of each kind of device while it's on |
+| `halcyon-kind-ink` | the text on those tiles |
+
+```yaml
+Halcyon Dusk:
+  halcyon-extends: Modern
+  halcyon-sky-evening: "linear-gradient(165deg, #ff9a5a 0%, #a8456b 45%, #2c1f5c 100%)"
+  halcyon-sky-panel: "rgba(30, 12, 40, 0.5)"
+  halcyon-kind-climate: "#8a3b12"
+```
 
 The full list, with notes, is at the top of `halcyon.yaml`.
 
 ## Related
 
+- [The theme editor](theme-editor.md): the same without YAML, with export and import
 - [Style one card](card-style.md)
 - [Contributing](../../CONTRIBUTING.md): adding a theme to Halcyon itself

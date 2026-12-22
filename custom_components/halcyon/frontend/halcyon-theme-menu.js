@@ -33,6 +33,7 @@ button.open:hover { background:var(--halcyon-surface-2); color:var(--halcyon-str
 [popover] { max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
 .list button { min-width:0; }
 .list span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.list small { display:block; font-size:11px; font-weight:400; line-height:1.2; overflow:hidden; text-overflow:ellipsis; }
 .note { white-space:normal; font-size:12px; color:var(--halcyon-muted); padding:2px 4px 0; }
 .list i { flex:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg, var(--sa) 0 50%, var(--sb) 50% 100%); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
 button.hide { display:flex; align-items:center; gap:9px; min-height:40px; padding:0 10px; border:0; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, transparent);
@@ -152,7 +153,7 @@ class HalcyonThemeMenu extends HTMLElement {
       if (!b || !this._hs()) return;
       if (b.classList.contains("wiz")) {
         if (this._p.classList.contains("old")) this._p.classList.remove("show"); else this._p.hidePopover();
-        history.pushState(null, "", "/halcyon-setup"); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        history.pushState(null, "", b.dataset.go); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
         return;
       }
       if (b.classList.contains("hide")) { this._fold(true); return; }
@@ -201,18 +202,19 @@ class HalcyonThemeMenu extends HTMLElement {
     const styles = [...NAMES.map((n) => "Halcyon " + n).filter((id) => all[id]), ...own].map((id) => [id.slice(8), id]).map(([n, id]) => {
       const md = all[id].modes || {};
       const m = md[dm ? "dark" : "light"] || md.dark || md.light || all[id];
-      return `<button class="${id === cur ? "on" : ""}" role="radio" aria-checked="${id === cur}" data-style="${esc(id)}"><i style="--sa:${esc(m["halcyon-surface"] || "#888")};--sb:${esc(m["halcyon-swatch"] || m["halcyon-accent"] || "#888")}"></i><span>${esc(n)}</span></button>`;
+      return `<button class="${id === cur ? "on" : ""}" role="radio" aria-checked="${id === cur}" data-style="${esc(id)}"><i style="--sa:${esc(m["halcyon-surface"] || "#888")};--sb:${esc(m["halcyon-swatch"] || m["halcyon-accent"] || "#888")}"></i><span>${esc(n)}${typeof all[id]["halcyon-author"] === "string" ? `<small>by ${esc(all[id]["halcyon-author"].slice(0, 60))}</small>` : ""}</span></button>`;
     }).join("");
     this._p.innerHTML = `<div class="h">Light or dark</div><div class="seg" role="radiogroup">${MODES.map(([k, l]) =>
       `<button class="${k === mode && !fixed ? "on" : ""}" data-mode="${k}" ${fixed ? "disabled" : ""}>${l}</button>`).join("")}</div>
       <div class="h">Style</div><div class="list" role="radiogroup">${styles}</div>
       <div class="h">Gradients</div><div class="seg" role="radiogroup">${GRADS.map(([k, l]) =>
       `<button class="${k === grad ? "on" : ""}" role="radio" aria-checked="${k === grad}" data-grad="${k}">${l}</button>`).join("")}</div>
-      <div class="note">Yours on every device you sign in on</div>
+      <div class="note">Yours on every device you sign in on</div>${this._hs()?.panels?.["halcyon-themes"] && simple() === "off" ? `
+      <button class="hide wiz" data-go="/halcyon-themes"><ha-icon icon="mdi:palette-swatch-outline"></ha-icon>Make your own theme</button>` : ""}
       <div class="h">Simple mode</div><div class="seg" role="radiogroup">${SIMPLES.map(([k, l]) =>
       `<button class="${k === simple() ? "on" : ""}" role="radio" aria-checked="${k === simple()}" data-simple="${k}">${l}</button>`).join("")}</div>
       <div class="note">For family and guests: hides editing, search and settings</div>${this._hs()?.panels?.["halcyon-setup"] && simple() === "off" ? `
-      <button class="hide wiz"><ha-icon icon="mdi:creation-outline"></ha-icon>Set up my dashboard</button>
+      <button class="hide wiz" data-go="/halcyon-setup"><ha-icon icon="mdi:creation-outline"></ha-icon>Set up my dashboard</button>
       <div class="note">Answer a few questions and your dashboard is made, or made again.</div>` : ""}${this.parentElement?.classList.contains("action-items") ? `
       <div class="h">Glance screen when idle</div><div class="seg four" role="radiogroup">${WAITS.map(([k, l]) => { const on = k === (localStorage.getItem(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0"));
         return `<button class="${on ? "on" : ""}" role="radio" aria-checked="${on}" data-glance="${k}">${l}</button>`; }).join("")}</div>
