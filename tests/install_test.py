@@ -320,10 +320,12 @@ async def phone_alerts(hass, entry):
     from custom_components.halcyon import alerts
     from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
 
-    got = []
+    got, slow = [], []
 
     async def push(request):
         got.append(await request.json())
+        if slow:
+            await asyncio.sleep(1.5)
         return web.json_response({}, status=201)
 
     app = web.Application()
@@ -512,6 +514,20 @@ async def phone_alerts(hass, entry):
     check("phone alerts: work by themselves, with no page open", first == ["Smoke detector is offline"] and got[-1]["message"] == "clear_notification" and len(got) == 2, str(got))
     check("phone alerts: follow only what they depend on", smoke in w.watched and plug in w.watched and not any(x.startswith(("sun.", "person.")) for x in w.watched), str(w.watched))
     check("phone alerts: rest when nothing is wrong", w.timer is None)
+    # a reload while a message is on its way
+    slow.append(1)
+    got.clear()
+    put("unavailable", smoke)
+    await asyncio.sleep(1.4)
+    w.stop()
+    stop = await alerts.async_setup(hass, True, [f"device:{of[one.entry_id]}"], 1 / 60)
+    slow.clear()
+    await asyncio.sleep(2)
+    check("phone alerts: a reload while one is being sent doesn't send it twice", [x.get("title") for x in got] == ["Smoke detector is offline"], str(got))
+    stop()
+    put("off", smoke)
+    w = await watch(wait=1 / 60)
+    await asyncio.sleep(2)
     listening = len(known.listeners)
     put("unavailable", smoke)
     w.stop()
@@ -521,6 +537,11 @@ async def phone_alerts(hass, entry):
     alerts.STEADY, alerts.SOON = was
 
     # the options: off until someone turns them on, and never without a phone
+    broken, alerts.Alerts = alerts.Alerts, None
+    stop = await alerts.async_setup(hass, True, ["person.ana"], 15)
+    alerts.Alerts = broken
+    check("phone alerts: trouble in them doesn't stop Halcyon", stop is None)
+
     async def options(part):
         f = await hass.config_entries.options.async_init(entry.entry_id)
         f = await hass.config_entries.options.async_configure(f["flow_id"], {"phone_alerts": part} if part is not None else {})

@@ -29,6 +29,7 @@ from .health_rules import UNAVAILABLE, UNKNOWN, Device, Entity, Home, Problem, T
 _LOGGER = logging.getLogger(__name__)
 
 STORE = f"{DOMAIN}.alerts"
+LOCK = f"{DOMAIN}_alerts_lock"
 WAIT = 15  # minutes, unless the options say otherwise
 START = 5 * 60  # seconds after a start in which nothing is told, whatever the wait: devices need time to come back
 STEADY = 2 * 60  # a device that is back this long is back. Gone again before that, and it is still the same outage
@@ -233,7 +234,7 @@ class Alerts:
         self.missing: set[str] = set()  # who couldn't be reached, so that is logged once
         self.ready = False  # Home Assistant has started
         self.after = 0.0  # nothing is told before this
-        self.lock = asyncio.Lock()
+        self.lock: asyncio.Lock = hass.data.setdefault(LOCK, asyncio.Lock())  # shared, so a reload waits for a message that is on its way
         self.stopped = False
         self.watched: set[str] = set()
         self.unwatch: Callable[[], None] | None = None
@@ -436,13 +437,21 @@ class Alerts:
 
 async def async_setup(hass: HomeAssistant, on: bool, to: list[str], wait: float) -> Callable[[], None] | None:
     """Start watching, if someone turned it on. Returns what stops it."""
-    alerts = Alerts(hass, to, wait)
-    await alerts.load()
-    if not on:
-        if alerts.told or alerts.sent:
-            await alerts.end()
+    alerts = None
+    try:
+        alerts = Alerts(hass, to, wait)
+        async with alerts.lock:
+            await alerts.load()
+            if not on:
+                if alerts.told or alerts.sent:
+                    await alerts.end()
+                return None
+        alerts.start()
+    except Exception:  # noqa: BLE001  the themes and cards work without it
+        _LOGGER.exception("Halcyon: the phone alerts could not start")
+        if alerts:
+            alerts.stop()
         return None
-    alerts.start()
     return alerts.stop
 
 
