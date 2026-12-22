@@ -1236,6 +1236,20 @@ test("Theme editor: every setting changes something in the preview", async () =>
   } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
 });
 
+// ---------- Safari lays a section out empty while a card in it is drawn again, and cuts the page's scroll position to the shorter page
+test("Any card: its section keeps its height during a redraw, and lets go after it", async () => {
+  const el = card("devices", { entities: ["light.desk", "switch.kettle"] }), box = document.createElement("hui-grid-section");
+  box.style.display = el.style.display = "block"; document.body.append(box); (box.shadowRoot || box.attachShadow({ mode: "open" })).append(el);
+  const redraw = (state) => { el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state } } }; };
+  redraw("changed"); await wait(150); // the first drawing in the section, and its height noted
+  const was = box.offsetHeight; if (was < 50) fail(`the section is ${was}px high before the redraw`);
+  redraw("off"); redraw("on"); // twice before the next frame: the second may not let go early
+  const drawn = [...el.shadowRoot.childNodes]; el.shadowRoot.replaceChildren(); // what Safari's first layout sees
+  const during = box.offsetHeight; el.shadowRoot.append(...drawn);
+  if (during < was) fail(`the section went from ${was}px to ${during}px during the redraw`);
+  await wait(150); if (box.style.minHeight) fail(`the section still has min-height ${box.style.minHeight}`);
+});
+
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
   if (only && !name.toLowerCase().includes(only)) continue;
