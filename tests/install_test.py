@@ -129,7 +129,7 @@ async def main():
     await hass.services.async_call("frontend", "reload_themes", {}, blocking=True)
     await hass.async_block_till_done()
     themes = hass.data["frontend_themes"]
-    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 11 and "Mine" in themes)
+    check("themes back after reload", len([t for t in themes if t.startswith("Halcyon ")]) == 12 and "Mine" in themes)
     check("a theme from the theme editor is back after reload", "Halcyon Seaside" in themes)
     check("default kept after reload", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
     check("dark default kept after reload", hass.data.get("frontend_default_dark_theme") == "Halcyon Glass", hass.data.get("frontend_default_dark_theme"))
