@@ -72,6 +72,10 @@ What you add shows:
 
 `attention: true` puts it first, with the things that need a look.
 
+## On a dashboard from the setup wizard
+
+[The setup wizard](../dashboards/setup-wizard.md#what-matters-now) puts this card at the top of the home page, unless you turn that off on its last page. It is there twice: one for wide screens and one for phones, each with its own `show`. To change or remove it, press the pencil and change both.
+
 ## In a ready-made dashboard
 
 `right_now: true`, or **Right now at the top** in the dashboard's settings, puts it above the layout. If you arrange the page yourself, use the block `right_now` under [`sections`](../dashboards/dashboard-options.md#arrange-it-yourself). It isn't there unless you ask for it.

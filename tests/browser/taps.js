@@ -1051,7 +1051,7 @@ test("Canvas card: weather shows the sky now with today's high and low, and a st
   const hass = ha.hass = home(), d0 = new Date(), asked = []; d0.setHours(12, 0, 0, 0);
   const days = [["rainy", 14, 8], ["sunny", 18, 9], ["cloudy", 16, 10], ["pouring", 12, 7]].map(([condition, temperature, templow], n) => ({ datetime: new Date(d0.getTime() + n * 864e5).toISOString(), condition, temperature, templow }));
   const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "cloudy", temperature: 11 + n, precipitation_probability: n * 40 }));
-  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { if (q.type !== "weather/subscribe_forecast") return Promise.resolve(() => {}); /* a card from an earlier test may still ask for something else */ asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
   const el = document.createElement("halcyon-canvas-card");
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", at: [0, 0, 6, 2] }, { type: "weather", entity: "weather.home", show: "days", count: 3, at: [0, 2, 12, 3] },
     { type: "weather", entity: "weather.home", show: "hours", count: 3, at: [0, 5, 12, 3] }] }); el.hass = hass; document.body.append(el); el.hass = { ...hass };

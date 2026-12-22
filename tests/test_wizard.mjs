@@ -64,6 +64,24 @@ const tests = {
     assert.equal(find(W.build(h, { layout: "rooms" }, MADE), "room").length, 3); assert.equal(find(W.build(h, { layout: "rooms" }, MADE), "room", "rooms").length, 0); assert.equal(find(W.build(h, { layout: "wall" }, MADE), "welcome")[0].clock, true); assert.equal(find(W.build(h, { layout: "cameras" }, MADE), "camera")[0].live, true);
     assert.deepEqual(W.build(h, { layout: "gone" }, MADE), W.build(h, {}, MADE)); // an unknown one is the first
   },
+  "every layout: what matters now, once on a wide screen and once on a phone"() {
+    const h = home(FULL), seen = (c, phone) => { const q = c.visibility?.[0]?.media_query; return !q || q.includes("max-width") === phone; };
+    for (const [layout] of W.LAYOUTS) for (const phone of [false, true]) {
+      const secs = W.build(h, { layout }, MADE).views[0].sections.filter((s) => seen(s, phone)), list = secs.flatMap((s) => s.cards).filter((c) => seen(c, phone)), now = list.filter((c) => c.type.includes("right-now")), at = list.indexOf(now[0]);
+      assert.equal(now.length, 1, layout); assert.equal(at, phone || layout === "wall" ? 1 : 0, layout); // under the greeting on a phone, and under the clock on a wall tablet
+      assert.equal(secs[0].column_span, !phone && layout !== "wall" ? 3 : secs[0].column_span, layout);
+      assert.equal(now[0].show.includes("vacuum"), !phone, layout); assert.equal(now[0].show.includes("media"), !phone && layout === "wall", layout); // the Welcome card beside it shows those
+      for (const k of ["safety", "climate", "doors", "locks", "appliances", "lights"]) assert.ok(now[0].show.includes(k), k); assert.ok(!now[0].show.includes("timers"));
+    }
+  },
+  "what matters now: can be left out, and leaves out what the person left off"() {
+    const h = home(FULL), all = (d) => cards(d).filter((c) => c.type.includes("right-now"));
+    for (const [layout] of W.LAYOUTS) { const d = W.build(h, { layout, now: false }, MADE); sound(h, d); assert.equal(all(d).length, 0, layout); }
+    for (const c of all(W.build(h, { hide: ["light.kitchen"], have: { vacuum: false } }, MADE))) assert.ok(c.hide.includes("light.kitchen") && c.hide.includes("vacuum.robot"));
+    for (const c of all(W.hideThing(W.build(h, {}, MADE), "light.shed"))) assert.ok(c.hide.includes("light.shed"));
+    assert.equal(W.hasNow(h, {}), true); assert.equal(W.hasNow(home([["sensor.t", "4"], ["media_player.tv", "on", TV], ["cover.blind", "open"]]), {}), false); assert.equal(W.hasNow(home([["light.a", "on"]]), { hide: ["light.a"] }), false); // a line that could never say anything
+    assert.equal(W.hasNow(home([["binary_sensor.leak", "off", { device_class: "moisture" }]]), {}), true);
+  },
   "a layout is only offered when it has something to show"() {
     assert.deepEqual(W.layoutsFor(home([], {}), {}), ["classic"]);
     const h = home([["light.lamp", "on"]], {}); assert.deepEqual(W.layoutsFor(h, {}), ["classic", "simple", "wall"]); assert.deepEqual(W.build(h, { layout: "cameras" }, MADE), W.build(h, {}, MADE));

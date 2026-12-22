@@ -15,6 +15,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Gradients behind a card.** Two or three colours, from the theme or your own, on the Canvas card (`gradient`) and on every other card but the camera (`look: gradient`), with text that stays readable. See [A gradient behind the card](docs/cards/canvas.md#a-gradient-behind-the-card).
 - **Page card: cards side by side with different widths.** `cards` and `widths: 2, 1, 1`; they stack on a phone. See [Cards side by side](docs/cards/page.md#cards-side-by-side).
 
+### Changed
+
+- **The setup wizard puts what matters now at the top of the home page.** A dashboard it makes from now on starts with the [Right now card](docs/cards/right-now.md), in all five layouts. Turn it off with **Show what matters now at the top** on the wizard's last page. A dashboard you already have stays as it is until you run the setup again. See [What matters now](docs/dashboards/setup-wizard.md#what-matters-now).
+
 ### Fixed
 
 - **Right now card: a smoke, gas or leak sensor that is offline.** The card said that nothing was going on while such a sensor couldn't warn you. It now shows after 5 minutes. See [What it shows](docs/cards/right-now.md#what-it-shows).

@@ -913,6 +913,8 @@
   "wizard.finish.pick": "Tap a layout to see your home in it.",
   "wizard.finish.text": "See how it will look, then make it.",
   "wizard.finish.layout": "Pick a layout",
+  "wizard.finish.now": "Show what matters now at the top",
+  "wizard.finish.now_help": "Such as a door left open or the lights that are on. One calm line when nothing is going on.",
   "wizard.layout.classic": "Everything at a glance",
   "wizard.layout.classic_text": "A bit of everything. Good for most homes",
   "wizard.layout.rooms": "Room by room",
