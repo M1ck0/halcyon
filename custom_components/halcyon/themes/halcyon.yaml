@@ -13,7 +13,7 @@
 #   Halcyon Night      = pure black and dimmer, dark only, for night or a wall tablet
 #
 # HOW TO MAKE A NEW LOOK: in your own themes, add a theme named "Halcyon <something>" with halcyon-extends: <a Halcyon theme>
-# and only the tokens you change (see the README). Or copy a whole block and change the values. Everything Halcyon draws reads these tokens:
+# and only the tokens you change (see the README), or use the theme editor at /halcyon-themes. Or copy a whole block and change the values. Everything Halcyon draws reads these tokens:
 # the Halcyon cards and pop-up (/halcyon_static/halcyon-cards.js), Home Assistant's own pages
 # (/halcyon_static/halcyon-ui.js reads /halcyon_static/halcyon-ui.css). No card-mod needed.
 #   Colours  halcyon-bg, halcyon-bg-2 (page, recessed wells)  halcyon-surface (panels)  halcyon-surface-2 (tiles)  halcyon-surface-3 (hover, raised)
@@ -29,15 +29,22 @@
 #            halcyon-glass-fill   how solid Glass pop-ups, dialogs and menus are (a percentage of the page colour)
 #            halcyon-badge-ink    text on halcyon-badge
 #            halcyon-warn-text    warning text, darker or lighter than halcyon-warn so it reads on every surface
+#            Not set in the ten themes, the cards then use their own colours (docs/themes/your-own-theme.md):
+#            halcyon-shade (over photos, videos and skies), halcyon-sky-panel / -line (panels on them, such as the forecast strip),
+#            halcyon-sky-morning / -day / -evening / -night / -cloud / -rain / -snow / -storm (drawn skies, gradients), halcyon-sky-orb
+#            (none hides the sun and moon), halcyon-weather-sun, halcyon-media-art (a player without a picture),
+#            halcyon-control-shadow (round play and OK buttons), halcyon-kind-climate / -fan / -vacuum / -media / -lock / -ink (tiles that are on)
 #   Shape    halcyon-round (corner factor), halcyon-pill (pill ends, 999px; times halcyon-round), halcyon-circle (round buttons and icon wells, 50%), halcyon-line-width, halcyon-blur (glass blur factor), halcyon-weight-shift (e.g. -20 for lighter type)
 #   Space    halcyon-pad (padding inside cards, panes and tiles) and halcyon-gap (space between them), both factors of the Modern
 #            spacing: Mono 1.15 / 1.25 airy, Mission 0.8 / 0.7 dense, Tactile 1.12 / 1.15 roomy, Dot 0.9 / 0.6 tight grid,
-#            Minimal 1.3 / 1.4 most air, Condensed 0.45 / 0.35 tightest; halcyon-zoom scales a whole card (Condensed 0.9)
+#            Minimal 1.3 / 1.4 most air, Condensed 0.45 / 0.35 tightest; halcyon-zoom makes everything on Halcyon's cards larger or smaller (1 in every theme here)
 #   Type     halcyon-font, halcyon-font-display, halcyon-font-mono, halcyon-display-spacing (headings)
-#            halcyon-label-font / -case / -spacing (small labels), halcyon-num-font / -weight / -spacing (big numbers)
+#            halcyon-label-font / -case / -spacing (small labels), halcyon-num-font / -weight / -spacing (readings on tiles)
+#            halcyon-number-font / -weight   every big number, on every card (not set in the ten themes)
 #   Style    halcyon-style (mono, mission, tactile, dot, monochrome, minimal, condensed, glass) switches on each look's
 #            own touches (dot-matrix numbers, mono section titles, grey photo tiles, frosted panels).
 #            halcyon-less: on (in a theme of your own) shows less: no icons where a name says it, no descriptions or extra numbers.
+#   About    halcyon-author   who made the theme, shown under its name in the theme menu
 #   Plus Home Assistant's own variables (they need plain colours, not tokens, because Home Assistant computes from them).
 Halcyon Modern:
   <<: &halcyon-base
@@ -2047,7 +2054,7 @@ Halcyon Condensed:
     halcyon-style: "condensed"
     halcyon-pad: "0.45"
     halcyon-gap: "0.35"
-    halcyon-zoom: "0.9"
+    halcyon-zoom: "1"
     # Home Assistant badges at the top of a view: smaller, tighter
     ha-badge-size: "28px"
     ha-badge-font-size: "11px"

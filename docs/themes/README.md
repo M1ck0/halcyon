@@ -11,7 +11,8 @@ Halcyon has ten themes. Each changes colour, type and shape, and each person pic
 | Page | What it answers |
 | --- | --- |
 | [Style one card](card-style.md) | How do I change one card's colours, corners, spacing and text? |
-| [Make your own theme](your-own-theme.md) | How do I start from a Halcyon theme and change only what I want? |
+| [The theme editor](theme-editor.md) | How do I make, share or import a theme without YAML? |
+| [Make your own theme in YAML](your-own-theme.md) | How do I start from a Halcyon theme and change only what I want in a file? |
 | [Home Assistant's own pages](home-assistant-pages.md) | What happens to the sidebar, Settings and History? |
 
 ## The ten themes
@@ -59,7 +60,7 @@ Open the theme menu in any dashboard's header and choose a style, light or dark,
 
 - **One card:** its **Style** part, or `look` in YAML.
 - **One kind of device, or one tile:** [Colours for each kind and each device](card-style.md#colours-for-each-kind-and-each-device).
-- **Everything:** [a theme of your own](your-own-theme.md).
+- **Everything:** a theme of your own, in [the theme editor](theme-editor.md) or [in YAML](your-own-theme.md).
 
 ## Related
 

@@ -45,6 +45,8 @@ jobs:
           python3 tests/check_files.py
       - name: Short themes
         run: python3 tests/test_themes.py
+      - name: Theme files that people import and export
+        run: python3 tests/test_theme_file.py
       - name: The smaller copies browsers get
         run: |
           python3 tests/test_slim.py "${RUNNER_TEMP}/slim"
@@ -68,6 +70,8 @@ jobs:
         run: node tests/test_energy_tips.mjs
       - name: What the setup wizard makes of a home
         run: node tests/test_wizard.mjs
+      - name: What the theme editor makes of a theme
+        run: node tests/test_theme_model.mjs
       - name: Docs match the code
         # every link and anchor works, every YAML example loads in the real cards, and the card reference is current
         run: python3 tests/check_docs.py

@@ -58,6 +58,7 @@ Want to help others with the same language? Post your file in [Discussions](http
 - The pop-up's own buttons, and its page for updates.
 - The glance screen on wall tablets.
 - [The setup wizard](../dashboards/setup-wizard.md), and the names it gives to pages and buttons.
+- [The theme editor](../themes/theme-editor.md).
 
 These are still in English, and a file can't change them yet: the Adaptive card's device panels (most pop-ups for a single device use them), the Energy page, the Network card, a few setup messages, the theme menu and the card editors.
 

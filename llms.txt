@@ -24,6 +24,7 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 - [Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)
 - [Pop-ups](docs/popups/README.md) and [your own pop-ups](docs/popups/your-own.md)
 - [Style one card](docs/themes/card-style.md)
+- [The theme editor](docs/themes/theme-editor.md): an administrator makes, exports and imports themes at `/halcyon-themes`, without YAML
 
 ## Optional
 

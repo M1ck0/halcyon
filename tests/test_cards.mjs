@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), FRONTEND = path.resolve(process.env.HALCYON_FRONTEND || path.join(HERE, "..", "custom_components", "halcyon", "frontend"));
-const TYPES = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
+const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css" };
 const LIMIT = 90; // seconds
 const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"); // one pixel
 
@@ -62,6 +62,7 @@ const server = http.createServer((req, res) => {
     const frame = () => res.write(Buffer.concat([Buffer.from(`--frame\r\nContent-Type: image/png\r\nContent-Length: ${PICTURE.length}\r\n\r\n`), PICTURE, Buffer.from("\r\n")]));
     frame(); const t = setInterval(frame, 200); res.on("close", () => clearInterval(t)); return;
   }
+  if (url.pathname === "/themes.yaml") { res.end(fs.readFileSync(path.join(HERE, "..", "custom_components", "halcyon", "themes", "halcyon.yaml"))); return; }
   const [, top, ...rest] = url.pathname.split("/"), root = { halcyon_static: FRONTEND, tests: path.join(HERE, "browser") }[top], file = root && path.join(root, ...rest);
   if (!file?.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));

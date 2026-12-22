@@ -5,7 +5,8 @@ import { home, SERVICES } from "./home.js";
 const ha = document.createElement("home-assistant");
 document.body.append(ha);
 const errors = [];
-addEventListener("error", (e) => errors.push(e.message || "a script failed"));
+// a browser says "ResizeObserver loop" when it lays something out one frame later, as on a slow computer: not a script that failed
+addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message || "a script failed"); });
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
 // the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
@@ -1182,6 +1183,58 @@ for (const strategy of ["halcyon", "halcyon-home"]) for (const [what, locks, cov
   ["without one, six locks", LOCKS, { "cover.terrace": "door" }, LOCKS.slice(0, 6)],
   ["with two locks, everything fits", LOCKS.slice(0, 2), { "cover.terrace": "door", ...GARAGE }, [...LOCKS.slice(0, 2), "cover.garage", "cover.gate", "cover.terrace"]],
 ]) test(`Ready-made dashboard ${strategy}: ${what}`, async () => { const got = await watched(strategy, locks, covers); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); });
+
+// ---------- The theme editor: a click lands on what is on top at that spot, so nothing may lie over a control
+test("Theme editor: every control takes a click on itself, and a switch changes once", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const colours = { "halcyon-bg": "#ffffff", "halcyon-surface": "#ffffff", "halcyon-text": "#111111", "halcyon-accent": "#3344cc", "halcyon-gradients": "on" }, name = "Halcyon Modern";
+  const hass = { ...home(), themes: { default_theme: name, darkMode: false, themes: { [name]: { modes: { light: colours, dark: colours } } } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: {}, builtin: [name], files: [] } : {}) };
+  const el = document.createElement("halcyon-theme-editor"), all = (s) => [...el.shadowRoot.querySelectorAll(s)]; el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); tap(el, "[data-a=new]"); await wait(50); all("details").forEach((d) => { d.open = true; }); await wait(50);
+    const top = (x) => { x.scrollIntoView({ block: "center" }); const r = x.getBoundingClientRect(); return el.shadowRoot.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); };
+    const covered = all(".ctl :is(input, select, button)").filter((x) => x.checkVisibility({ visibilityProperty: true }) && !x.contains(top(x))).map((x) => x.id || x.className);
+    if (covered.length) fail(`something lies over ${show(covered)}`);
+    const switches = all("[role=switch]"); if (!switches.length) fail("no switches");
+    for (const x of switches) for (const [where, press] of [["switch", () => top(x).click()], ["text", () => find(el, `label[for="${x.id}"]`).click()]]) {
+      const was = x.checked, steps = el.d.past.length; press();
+      if (x.checked === was || el.d.past.length !== steps + 1) fail(`a click on the ${where} of ${x.id} made ${el.d.past.length - steps} changes`);
+    }
+  } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
+
+// A setting that changes nothing is worse than none. Each one is changed, and something in the part of the preview it opens has to look different.
+test("Theme editor: every setting changes something in the preview", async () => {
+  const M = await import("/halcyon_static/halcyon-theme-model.js"); await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const { readThemes } = await import("/tests/themes.mjs"), name = "Halcyon Modern", builtin = readThemes(await (await fetch("/themes.yaml")).text()), called = [];
+  const hass = { ...home(), callService: async (...a) => { called.push(a); }, themes: { default_theme: name, darkMode: false, themes: { [name]: builtin[name] } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: {}, builtin: [name], files: [] } : {}) };
+  // Home Assistant's own card and icons, as far as a theme reaches them, and the styles Halcyon hands to every card
+  const part = (tag, css, html) => customElements.get(tag) || customElements.define(tag, class extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = `<style>${css}</style>${html}`; } });
+  part("ha-card", ":host { display:block; border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color)); }", "<slot></slot>");
+  for (const tag of ["ha-icon", "ha-state-icon"]) part(tag, ":host { display:inline-flex; width:var(--mdc-icon-size, 24px); height:var(--mdc-icon-size, 24px); fill:currentColor; }", "");
+  const sheets = (await (await fetch("/halcyon_static/halcyon-ui.css")).text()).split("/*@").slice(1).map((b) => [b.slice(0, b.indexOf("*/")), b.slice(b.indexOf("*/") + 2)]).filter(([to]) => to.split(",").some((x) => x.trim() === "*-card")).map(([, css]) => { const c = new CSSStyleSheet(); c.replaceSync(css); return c; });
+  const dress = () => { for (const x of el._cards) if (x.shadowRoot && !x.dressed) { x.dressed = true; x.shadowRoot.adoptedStyleSheets = [...x.shadowRoot.adoptedStyleSheets, ...sheets]; } };
+  const el = document.createElement("halcyon-theme-editor"); el.hass = hass; el.style.width = "1300px"; document.body.append(el);
+  const LOOK = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderTopWidth", "borderTopLeftRadius", "boxShadow", "fontFamily", "fontWeight", "fontSize", "textTransform", "backdropFilter", "filter", "fill", "stroke", "opacity", "zoom", "textShadow", "display"];
+  const look = () => { dress(); const out = [], walk = (root) => { (root.host ? root : el.shadowRoot).getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }); // colours fade in
+    for (const x of [root, ...root.querySelectorAll("*")]) { if (!x.getBoundingClientRect) continue; const r = x.getBoundingClientRect(); if (r.width && r.height && x.checkVisibility({ visibilityProperty: true })) { out.push(r.x | 0, r.y | 0, r.width | 0, r.height | 0); for (const part of [null, "::before", "::after"]) { const c = getComputedStyle(x, part); if (!part || c.content !== "none") for (const k of LOOK) out.push(c[k]); } } if (x.shadowRoot) walk(x.shadowRoot); } }; walk(find(el, ".stage")); return out.join("|"); };
+  const still = async () => { let was = ""; for (let i = 0, same = 0; i < 40 && same < 3; i++) { await wait(40); const now = look(); same = now === was ? same + 1 : 0; was = now; } return was; };
+  const row = (key) => [...el.shadowRoot.querySelectorAll(".ctl .set")].find((r) => r.dataset.k === key);
+  const change = (key, to) => { const x = row(key).querySelector("input, select"); if (x.type === "checkbox") { x.click(); return; } x.value = to ?? (x.tagName === "SELECT" ? [...x.options].map((o) => o.value).filter((v) => v && v !== "?" && v !== x.value).pop() : x.type === "color" ? "#ff00aa" : +x.value === +x.max ? x.min : x.max); for (const e of ["input", "change"]) x.dispatchEvent(new Event(e, { bubbles: true })); };
+  try {
+    await wait(50); tap(el, "[data-a=new]"); await wait(50); const nothing = [], start = el.d.theme;
+    for (const g of M.GROUPS) for (const item of g.items) {
+      const [key, , o] = item, view = M.viewOf(g, item) || "home"; if (el.view !== view) { el._show(view); await still(); }
+      if (o.only) { change("halcyon-style", o.only); el._show(view); await still(); if (row(key).querySelector("input").disabled) fail(`${key} can't be used in ${o.only}`); }
+      const was = look(); change(key); await wait(0); if (el.view !== view) fail(`${key} opens ${el.view}, not ${view}`); if (look() === was) nothing.push(key);
+      el.d.theme = start; el._paint(); el._sync(); await wait(0);
+    }
+    if (nothing.length) fail(`these change nothing: ${nothing.join(", ")}`);
+    if (called.length) fail(`the preview called ${show(called)}`);
+  } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
 
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {
