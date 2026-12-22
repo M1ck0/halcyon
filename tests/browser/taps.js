@@ -718,7 +718,7 @@ test("Room card: Shade moves the shutters to its position", () => {
 
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
-  weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
+  "right-now": [{ open_after: 0 }], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
@@ -1371,6 +1371,126 @@ test("Lamp colours: the editor's choice is saved as true, false or nothing", asy
     const f = JSON.stringify(C.getConfigForm().schema).includes('"lamp_colors"'); if (!f) fail(`${name}: not in the form`);
     const field = C.getConfigForm().schema.find((x) => x.name === "lamp_colors"); if (!same([field.values.on, field.values.off, field.values.theme ?? null], [true, false, null])) fail(`${name}: saves ${show(field.values)}`);
   }
+});
+
+// ---------- Right now card: what it finds, in what order, and that it draws only when that changes
+const MIN = 60000, ago = (m) => new Date(Date.now() - m * MIN).toISOString(), ahead = (m) => new Date(Date.now() + m * MIN + 5000).toISOString();
+// a home with only these: id -> [state, attributes, { minutes since it changed, area, device, ... of the registry }]
+function nowCard(config, things = {}, more = {}) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(); hass.states = {}; hass.entities = {}; Object.assign(hass, more);
+  const put = (id, [state, attributes = {}, { since = 30, ...reg } = {}]) => { hass.states[id] = { entity_id: id, state, attributes: { friendly_name: id.split(".")[1], ...attributes }, last_changed: ago(since), last_updated: ago(since), context: {} }; hass.entities[id] ??= { entity_id: id, platform: "demo", ...reg }; };
+  for (const [id, x] of Object.entries(things)) put(id, x);
+  const el = document.createElement("halcyon-right-now-card"); el.setConfig({ type: "custom:halcyon-right-now-card", ...config }); el.hass = hass; document.body.append(el);
+  // a device changes, as Home Assistant tells the cards: a new states object, with the other devices as they were
+  el.change = (id, x) => { ha.hass = Object.assign(hass, { states: { ...hass.states } }); put(id, x); el.hass = { ...hass }; };
+  return el;
+}
+const nowRows = (el) => [...el.shadowRoot.querySelectorAll(".it")].map((b) => [b.querySelector("b").textContent, b.querySelector("small")?.textContent ?? ""].join(": ").replace(/\u00a0/g, " "));
+const nowIs = (el, ...want) => { const got = nowRows(el); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); };
+const nowList = async (el, list) => { tap(el, `[data-list=${list}]`); await wait(20); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-right-now-list") || fail("no list opened"); };
+const WASHER = { "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] };
+const calm = (el) => { nowIs(el); if (find(el, ".calm").textContent !== "Nothing going on right now") fail("no calm line"); };
+
+test("Right now card: one calm line with nothing going on", () => {
+  calm(nowCard({}));
+  calm(nowCard({}, { "light.a": ["off"], "lock.a": ["locked"], "binary_sensor.d": ["off", { device_class: "door" }], "media_player.a": ["paused"], "vacuum.a": ["docked"], "timer.a": ["idle"], "binary_sensor.m": ["on", { device_class: "motion" }], "light.gone": ["unavailable"] }));
+});
+test("Right now card: what needs a look, then what finishes, then what is on", () => {
+  nowIs(nowCard({ max: 20 }, {
+    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
+    "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
+  }, { devices: { w: { id: "w", name: "Washing machine" } } }),
+  "leak: Water leak", "home: Triggered", "back: jammed", "front: Unlocked for 30 min", "garage: Open for 3 h", "eggs: 5 min left", "Washing machine: 42 min left", "2 lights on: a, b", "tv: A film", "robot: cleaning");
+});
+test("Right now card: a door counts after open_after minutes, 10 unless you say", () => {
+  const D = (since) => ({ "binary_sensor.door": ["on", { device_class: "door" }, { since }] });
+  calm(nowCard({}, D(9))); nowIs(nowCard({}, D(11)), "door: Open for 11 min"); calm(nowCard({ open_after: 30 }, D(29))); nowIs(nowCard({ open_after: 0 }, D(0)), "door: Open");
+});
+test("Right now card: the same garage door isn't there twice, and four open doors are one item with a list", async () => {
+  nowIs(nowCard({}, { "cover.garage": ["open", { device_class: "garage" }, { device_id: "g" }], "binary_sensor.garage": ["on", { device_class: "garage_door" }, { device_id: "g" }], "cover.blind": ["open", { device_class: "blind" }] }), "garage: Open for 30 min");
+  const el = nowCard({}, Object.fromEntries([1, 2, 3, 4].map((n) => [`binary_sensor.w${n}`, ["on", { device_class: "window" }, { since: n * 20 }]])));
+  nowIs(el, "4 doors and windows open: Longest for 80 min");
+  nowIs(await nowList(el, "doors"), "w4: Open for 80 min", "w3: Open for 60 min", "w2: Open for 40 min", "w1: Open for 20 min"); called();
+});
+test("Right now card: speakers in step are one item, and four players are one with a list", async () => {
+  const G = { group_members: ["media_player.a", "media_player.b"], media_title: "Song" }, P = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`media_player.p${i}`, ["playing", { media_title: `S${i}` }]]));
+  nowIs(nowCard({}, { "media_player.a": ["playing", G], "media_player.b": ["playing", G] }), "a: Song"); if (nowRows(nowCard({}, P(3))).length !== 3) fail("three players should each show");
+  const el = nowCard({}, P(4)); nowIs(el, "Playing on 4 players: p0, p1, p2, p3"); nowIs(await nowList(el, "media"), "p0: S0", "p1: S1", "p2: S2", "p3: S3"); called();
+});
+test("Right now card: a window open while its room heats or cools counts at once, and once", () => {
+  const W = (state, a, area = "x") => ({ "binary_sensor.window": ["on", { device_class: "window" }, { since: 1, area_id: "x" }], "climate.a": [state, a, { area_id: area }] });
+  nowIs(nowCard({}, W("heat", { hvac_action: "heating" })), "window: Open while heating"); nowIs(nowCard({}, W("cool", {})), "window: Open while cooling");
+  calm(nowCard({}, W("heat", { hvac_action: "idle" }))); calm(nowCard({}, W("off", {}))); calm(nowCard({}, W("heat", { hvac_action: "heating" }, "y")));
+  nowIs(nowCard({ open_after: 0 }, W("heat", { hvac_action: "heating" })), "window: Open while heating");
+});
+test("Right now card: an appliance only when it runs and has exactly one time ahead", () => {
+  const T = { device_class: "timestamp" }, R = { device_id: "w" }, st = (s) => ({ "sensor.w_status": [s, { device_class: "enum", options: ["ready", "run"] }, R] });
+  nowIs(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R] }), "w_end: 1 h 30 min left");
+  calm(nowCard({}, { ...st("ready"), "sensor.w_end": [ahead(90), T, R] }));                                                  // not running
+  calm(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R], "sensor.w_other": [ahead(20), T, R] }));               // two times ahead
+  nowIs(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R], "sensor.w_start": [ago(20), T, R] }), "w_end: 1 h 30 min left"); // when it started doesn't count
+  calm(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(3000), T, R] })); calm(nowCard({}, { "sensor.phone_alarm": [ahead(90), T, { device_id: "p" }] }));
+});
+test("Right now card: your own items", () => {
+  const H = { "sensor.left": ["25", { device_class: "duration", unit_of_measurement: "min" }], "sensor.done": ["0", { device_class: "duration", unit_of_measurement: "min" }], "switch.pump": ["on"], "switch.idle": ["off"], "sensor.bin": ["Paper"], "sensor.water": ["12", { unit_of_measurement: "%" }] };
+  nowIs(nowCard({ entities: [{ entity: "sensor.left", name: "Dryer" }, "sensor.done", "switch.pump", "switch.idle", { entity: "sensor.bin", state: "Paper" }, { entity: "sensor.water", below: 20, attention: true }, { entity: "sensor.water", above: 20 }, "sensor.missing"] }, H),
+    "water: 12%", "Dryer: 25 min left", "pump: on", "bin: Paper");
+  nowIs(nowCard({ entities: [{ entity: "light.a", name: "Porch" }] }, { "light.a": ["on"], "light.b": ["on"] }), "1 light on: b", "Porch: on"); // yours isn't found a second time
+});
+test("Right now card: areas, show, hide, the halcyon-hide label and hidden entities", () => {
+  const areas = { k: { area_id: "k", name: "Kitchen", labels: [] }, h: { area_id: "h", name: "Hall", labels: ["halcyon-hide"] } }, devices = { d: { id: "d", labels: ["halcyon_hide"] } };
+  const H = { "light.k": ["on", {}, { area_id: "k" }], "light.free": ["on"], "light.h": ["on", {}, { area_id: "h" }], "light.dev": ["on", {}, { device_id: "d" }], "light.label": ["on", {}, { labels: ["halcyon_hide"] }], "light.hidden": ["on", {}, { hidden: true }], "light.led": ["on", {}, { entity_category: "config" }], "vacuum.v": ["cleaning"] };
+  nowIs(nowCard({}, H, { areas, devices }), "2 lights on: k, free", "v: cleaning"); nowIs(nowCard({ areas: ["k"] }, H, { areas, devices }), "1 light on: k"); nowIs(nowCard({ areas: ["Kitchen"] }, H, { areas, devices }), "1 light on: k");
+  nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
+});
+test("Right now card: most items at once, and the rest behind 'And 3 more'", async () => {
+  const H = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`timer.t${n}`, ["active", { finishes_at: ahead(n) }]]));
+  const el = nowCard({ max: 2 }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
+  for (const max of [5, 4]) if (nowRows(nowCard({ max }, H)).length !== 5 || nowRows(nowCard({ max }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
+});
+test("Right now card: a tap switches nothing; 'Turn all off' is in the list, for the lights that are on", async () => {
+  const el = nowCard({ entities: ["switch.pump"], open_after: 0 }, { "light.a": ["on", { brightness: 128 }], "light.b": ["on"], "light.c": ["off"], "light.all": ["on", { entity_id: ["light.a", "light.b"] }], "switch.pump": ["on"], "lock.a": ["unlocked"], "cover.g": ["open", { device_class: "gate" }], "media_player.m": ["playing"], "vacuum.v": ["cleaning"] });
+  for (const b of el.shadowRoot.querySelectorAll("button")) b.click(); called(); await wait(20);
+  document.querySelectorAll("halcyon-popup").forEach((x) => x.remove());
+  const list = await nowList(el, "lights"); nowIs(list, "a: 50%", "b: on"); for (const b of list.shadowRoot.querySelectorAll(".it")) b.click(); called();
+  tap(list, "[data-act=alloff]"); called(["light.turn_off", { entity_id: ["light.a", "light.b"] }]);
+});
+test("Right now card: draws only when what it shows changes, and never sorts the home again for it", () => {
+  const H = { "light.a": ["on", { brightness: 10 }], "sensor.power": ["5"], "media_player.m": ["playing", { media_title: "Song" }] }, el = nowCard({}, H), box = find(el, ".now"), ix = el._ix, kept = (what) => { if (find(el, ".now") !== box) fail(`drawn again for ${what}`); };
+  let looked = 0; const work = el._work; el._work = function (...a) { looked++; return work.apply(this, a); };
+  el.change("sensor.power", ["6"]); kept("a sensor it doesn't show"); if (looked) fail("worked it out again for a sensor it doesn't show");
+  el.change("light.a", ["on", { brightness: 200 }]); kept("brightness"); el.change("media_player.m", ["playing", { media_title: "Song", media_position: 9 }]); kept("the place in a song");
+  if (el._ix !== ix) fail("sorted the whole home again");
+  el.change("light.a", ["off"]); nowIs(el, "m: Song"); if (el._ix !== ix) fail("sorted the whole home again when a light went off");
+  el.change("light.new", ["on"]); nowIs(el, "1 light on: new", "m: Song");
+});
+test("Right now card: quiet for screen readers, with a name for the card and for each button", () => {
+  const el = nowCard({}, { "light.a": ["on"] }), r = el.shadowRoot;
+  if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); if (find(el, ".now").getAttribute("aria-label") !== "Right now") fail("the card has no name");
+  for (const b of r.querySelectorAll("button")) if (!b.textContent.trim()) fail("a button without a name"); if ([...r.querySelectorAll("ha-icon")].some((i) => i.textContent)) fail("an icon with words");
+});
+test("Right now card: readable in all ten themes, light and dark", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = []; let checked = 0;
+  const cv = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const lum = (d) => [0, 1, 2].reduce((n, i) => { const v = d[i] / 255; return n + (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  const paint = (layers) => { cv.clearRect(0, 0, 1, 1); for (const c of layers) { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); } return cv.getImageData(0, 0, 1, 1).data; };
+  // every colour behind an element, the page's first
+  const behind = (el) => { const out = []; for (let n = el; n; n = n.parentElement || n.getRootNode().host) if (n !== root && n !== document.body) out.unshift(getComputedStyle(n).backgroundColor); return [getComputedStyle(root).getPropertyValue("--halcyon-bg") || "#fff", ...out]; };
+  for (const [name, th] of Object.entries(T)) for (const mode of Object.keys(th.modes || {})) {
+    const { modes, ...top } = th, set = Object.entries({ ...top, ...modes[mode] }).filter(([, v]) => v != null); for (const [k, v] of set) root.style.setProperty(`--${k}`, v);
+    const el = nowCard({ open_after: 0 }, { "light.a": ["on"], "lock.a": ["unlocked"], "binary_sensor.l": ["on", { device_class: "smoke" }] }); el.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
+    for (const x of el.shadowRoot.querySelectorAll(".tx b, .tx small, .bubble")) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble") ? 3 : 4.5; checked++;
+      if (r < need) bad.push(`${name} ${mode} ${x.closest(".it").className} ${x.localName}: ${r.toFixed(2)}`); }
+    for (const [k] of set) root.style.removeProperty(`--${k}`);
+  }
+  if (checked < 150) fail(`only ${checked} checked`); if (bad.length) fail(bad.join("\n"));
+});
+for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard ${strategy}: Right now only when you ask for it`, async () => {
+  const make = async (c) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(c, home())).views[0].sections, has = (s) => show(s).includes("halcyon-right-now-card");
+  if (has(await make({}))) fail("it is there by itself"); const s = await make({ right_now: true, hide: ["light.desk"] });
+  if (s[0].cards[0]?.type !== "custom:halcyon-right-now-card" || !same(s[0].cards[0].hide, ["light.desk"]) || s.length !== (await make({})).length + 1) fail(`first section ${show(s[0])}`);
+  if (!has(await make({ sections: [["right_now"]] }))) fail("the block does nothing");
 });
 
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();

@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-three cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-four cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -13,6 +13,7 @@ Halcyon has twenty-three cards. Add one from **Add card** by typing "Halcyon", a
 | The weather | [Weather](weather.md) | Today on a looping video of the weather outside, and the next five days or one compact line |
 | Your next events | [Agenda](agenda.md) | What's coming up on your calendars |
 | Who is home | [People](people.md) | Each person and where they are |
+| Only what matters now | [Right now](right-now.md) | A door left open, a timer or the washing machine, the lights that are on, what plays; one calm line when nothing does |
 | **Devices and rooms** | | |
 | Many devices at once | [Devices](devices.md) | All your devices in one panel, with a tab for each room and a search field |
 | One room | [Room](room.md) | A room's temperature and humidity, and a button for each device |
