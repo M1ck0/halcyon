@@ -3,7 +3,7 @@
 // words, are in halcyon-wizard-build.js. It talks to Home Assistant only through the calls its own pages use, and keeps the answers
 // with the halcyon/wizard commands, so it can be run again at any time with them filled in.
 const here = new URL(import.meta.url), V = here.search;
-const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, build, markOf, tidyNames, kindsOf, knownNow }
+const { say, setWords, KINDS, STICK_BRANDS, brandOf, ROOMS, MODES, HELPER, PAGES, things, counts, guessRoom, picks, choices, nameOf, areaOf, modeActs, modeSteps, modeText, modesOn, ownModes, pagesFor, pagesOn, LAYOUTS, layoutsFor, layoutOf, build, markOf, tidyNames, kindsOf, kindsHere, knownNow }
   = await import(new URL(`halcyon-wizard-build.js${V}`, here).href);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -304,7 +304,7 @@ class HalcyonWizard extends HTMLElement {
     this._draw();
   }
   // the first answers: the easy form, and what Home Assistant knows already is ticked
-  _prefill() { const a = this.a; a.mode ||= "simple"; if (!a.have) { const n = counts(this._h); a.have = Object.fromEntries(KINDS.filter((k) => n[k.id]).map((k) => [k.id, true])); } }
+  _prefill() { const a = this.a; a.mode ||= "simple"; if (!a.have) a.have = Object.fromEntries(kindsHere(this._h).map((k) => [k, true])); }
   get steps() { const kinds = this._kinds(); return STEPS[this.a.mode || "simple"].filter((s) => s !== "connect" || kinds.length); }
   _kinds() { const have = this.a.have || {}; return KINDS.filter((k) => have[k.id]); }
   // the answers are kept as they come, so a closed page or a sign-in elsewhere loses nothing
@@ -371,14 +371,16 @@ class HalcyonWizard extends HTMLElement {
   }
   _haveHtml() {
     const n = counts(this._h), have = this.a.have || {}, detailed = this.a.mode === "detailed";
-    return `${this._intro("have")}<div>${this._scanning ? `<div class="row" role="status"><span class="spin"></span>${t("wizard.have.scanning")}</div>` : `<button class="btn sml" data-a="scan" data-key="scan">${icon("mdi:magnify")}${t("wizard.have.scan")}</button>`}</div>${this._scanned ? `<div class="note" role="status">${icon(this._scanned.length ? "mdi:check-circle" : "mdi:information-outline", this._scanned.length ? "ok" : "")}<div>${this._scanned.length ? t("wizard.have.scan_found", { names: this._scanned.join(", ") }) : t("wizard.have.scan_none")}</div></div>` : ""}<div class="grid have">${KINDS.filter((k) => !k.detailed || detailed || have[k.id]).map((k) => `<button class="pick" aria-pressed="${!!have[k.id]}" data-a="have" data-v="${k.id}" data-key="h-${k.id}">${icon(k.icon)}<span><b>${t(`wizard.kind.${k.id}`)}</b>${n[k.id] ? `<span class="sm mu">${t("wizard.have.found", { n: n[k.id] })}</span>` : ""}</span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div>`;
+    return `${this._intro("have")}<div>${this._scanning ? `<div class="row" role="status"><span class="spin"></span>${t("wizard.have.scanning")}</div>` : `<button class="btn sml" data-a="scan" data-key="scan">${icon("mdi:magnify")}${t("wizard.have.scan")}</button>`}</div>${this._scanned ? `<div class="note" role="status">${icon(this._scanned.length ? "mdi:check-circle" : "mdi:information-outline", this._scanned.length ? "ok" : "")}<div>${this._scanned.length ? this._scanned.map((x) => `<p style="margin:0">${esc(x)}</p>`).join("") : t("wizard.have.scan_none")}</div></div>` : ""}<div class="grid have">${KINDS.filter((k) => !k.detailed || detailed || have[k.id]).map((k) => `<button class="pick" aria-pressed="${!!have[k.id]}" data-a="have" data-v="${k.id}" data-key="h-${k.id}">${icon(k.icon)}<span><b>${t(`wizard.kind.${k.id}`)}</b>${n[k.id] ? `<span class="sm mu">${t("wizard.have.found", { n: n[k.id] })}</span>` : ""}</span>${icon("mdi:check-circle", "ck")}</button>`).join("")}</div>`;
   }
-  // "I don't know what I have": what Home Assistant found by itself. Finding takes it a moment on a new install, so look a few times
+  // "I don't know what I have": what works in Home Assistant already, and what it found by itself but isn't connected. Finding takes it a moment on a new install, so look a few times
   async _scan() {
-    this._scanning = true; this._scanned = null; this._draw(); let found = [];
-    for (let i = 0; i < 4 && !found.length; i++) { if (i) await wait(1500); found = (await this._ws("config_entries/flow/progress").catch(() => [])).filter((f) => !OWN_FLOWS.includes(f.context?.source)); }
+    this._scanning = true; this._scanned = null; this._draw(); let found = []; const here = kindsHere(this._h);
+    for (let i = 0; i < (here.length ? 2 : 4) && !found.length; i++) { if (i) await wait(1500); found = (await this._ws("config_entries/flow/progress").catch(() => [])).filter((f) => !OWN_FLOWS.includes(f.context?.source)); }
     const domains = [...new Set(found.map((f) => f.handler))]; await this._learn(domains); this._found = found;
-    this.a.have = { ...this.a.have, ...Object.fromEntries(kindsOf(domains).map((k) => [k, true])) }; this._scanned = domains.map((d) => this._titles?.[d] || d).sort((x, y) => x.localeCompare(y)); this._scanning = false; this._save(); if (this.step === "have") this._draw();
+    this.a.have = { ...this.a.have, ...Object.fromEntries([...here, ...kindsOf(domains)].map((k) => [k, true])) };
+    const names = domains.map((d) => this._titles?.[d] || d).sort((x, y) => x.localeCompare(y));
+    this._scanned = [here.length && say("wizard.have.scan_here", { n: here.length }), names.length && say("wizard.have.scan_found", { names: names.join(", ") }), (here.length || names.length) && say("wizard.have.scan_missing")].filter(Boolean); this._scanning = false; this._save(); if (this.step === "have") this._draw();
   }
   async _learn(domains) { // their names
     const missing = [...new Set(domains)].filter((d) => !this._titles?.[d]); if (!missing.length) return;

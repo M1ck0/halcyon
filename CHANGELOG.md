@@ -2,6 +2,29 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## 1.11.0 (2026-12-22)
+
+Make your own theme without YAML, arrange the ready-made dashboards your own way, and see at a glance what needs you. The new features were tested in desktop browsers, also at phone size, but not yet on a real phone. If something is off on yours, [report it](docs/help/report-a-problem.md).
+
+### Added
+
+- **A theme editor, no YAML needed.** Press the **+** after the styles in the theme menu (administrators only). Start from any theme, change colours, corners, spacing, letters, shadows, glass and more, and see it at once on real cards and pop-ups, in light and dark, on a phone and a desktop. It has undo, resets, and a warning with a fix when text gets hard to read. A saved theme is in Home Assistant's theme list right away, and stays through restarts and updates. See [The theme editor](docs/themes/theme-editor.md).
+- **Export and import themes.** The theme editor saves a theme as an ordinary Home Assistant theme file and reads such files, also ones that weren't made for Halcyon. It leaves out settings that aren't safe, tells you which, and asks before it replaces a theme. A theme can carry its author's name (`halcyon-author`), which the theme menu shows.
+- **Arrange my home.** Move and hide the blocks of your home page and pin your favourite devices at the top, only for yourself: press the palette button, then **More settings**, **Arrange my home**. Drag, or use the arrows. It is kept on your account, so everyone at home can have their own order, and new devices still appear by themselves. It needs no administrator rights and no YAML. It works on the two ready-made dashboards while they fill themselves in, so not on a dashboard you built yourself or took control of. See [Arrange my home](docs/dashboards/arrange-my-home.md).
+- **Right now card.** Only what matters at this moment: a leak, a door or window left open, a window open while the room heats, a lock left unlocked, an appliance with its time left, how many lights are on, what plays, a vacuum at work. It finds these by itself and is one calm line when nothing goes on. A tap opens the device or a list and never switches anything; the list of lights has **Turn all off**. Timers show only when you turn them on (`timers: true`), since many belong to automations. You can choose rooms and kinds and add your own items. On the ready-made dashboards, turn on **Right now at the top** in the dashboard's settings, or use `right_now: true`. See [Right now card](docs/cards/right-now.md).
+- **Lights in their own colour.** On the Room and Devices cards, a light that's on can take the colour the lamp gives, softer when it's dimmed, and a room glows softly in the colours of its lamps. The text stays readable on every colour. It's off until you turn it on: **Lights in their own colour** in the card's editor (`lamp_colors: true`), or `halcyon-lamp-colors` in a theme of your own. See [Lights in their own colour](docs/cards/room.md#lights-in-their-own-colour).
+- **More for your own theme to set.** The shade over photos, the forecast strip, each drawn sky, the sun and moon, the colour of each kind of device, a player without a picture, the shadow of round buttons, the font and thickness of big numbers, and the colours of Home Assistant's menu. The ten themes look as before. See [Skies, photos, players and kinds of device](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
+
+### Changed
+
+- **A much smaller theme menu.** The palette button now opens on light or dark and the styles, each a small tile in its own colours and corners. It is less than a third as tall as before. Gradients, Simple mode, the glance screen, **Hide the header buttons** and **Set up my dashboard** are one tap away under **More settings**. Everything you had chosen stays as it was. See [Pick a theme](docs/themes/README.md#pick-a-theme).
+
+### Fixed
+
+- **Scrolling on an iPhone:** the dashboard no longer jumps back up, often to the top, a few seconds after you scroll.
+- **Setup wizard, "I don't know, look for me":** it now ticks what is already connected to Home Assistant, and says so. Before, in a home where everything was connected, it said that nothing showed up and ticked nothing.
+- **`halcyon-zoom` works.** It was in the theme files, but no card read it. It now sizes everything on Halcyon's cards, and Halcyon Condensed looks as before. **If your own theme is a copy of Condensed** with `halcyon-zoom: "0.9"`, its cards get 10% smaller: set it to `"1"` to keep them as they were.
+
 ## 1.10.0 (2026-12-22)
 
 ### Added

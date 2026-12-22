@@ -21,7 +21,7 @@ You can switch between them at the top of the page at any moment. Your answers a
 
 | Step | What you do | Form |
 | --- | --- | --- |
-| Your devices | Tap everything you have at home. What Home Assistant already knows is ticked. Untick a kind to leave it off the dashboard. Not sure? Press **I don't know, look for me** and it ticks what it finds on your network | Both |
+| Your devices | Tap everything you have at home. What Home Assistant already knows is ticked. Untick a kind to leave it off the dashboard. Not sure? Press **I don't know, look for me**. It ticks what is already connected and what it finds on your network | Both |
 | Connect | Pick the brand and follow its questions. See [Connect your devices](#connect-your-devices) | Both |
 | Rooms | Add your rooms and pick one for each device. Not sure which light is which? Tap the lamp and it blinks. Tap the eye to leave a device off. Devices that already have a room are folded away under it. Long names with a brand or model in them get [a shorter one](#shorter-names) if you like | Both |
 | Home page | Change names, pick the devices on the home page and their order, and which weather, temperature, thermostat, camera and meter to show | Detailed |
@@ -107,7 +107,7 @@ New device, or a different idea? Run the setup again at any time, with your answ
 
 To open it:
 
-- press the **palette button** at the top of your dashboard, then **Set up my dashboard**
+- press the **palette button** at the top of your dashboard, then **More settings** and **Set up my dashboard**
 - or open **Settings > Devices & services > Halcyon**, open its options, and follow the link
 - or go to `/halcyon-setup` on your Home Assistant address
 

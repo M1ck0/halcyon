@@ -646,6 +646,7 @@
 
   // ---------- The layout's own settings in Edit dashboard: no YAML needed
   class HalcyonStrategyEditor extends HTMLElement {
+    connectedCallback() { window.__halcyonArrange?.usual(this); } // the page behind it shows the layout everyone gets, which is what Take control writes out
     setConfig(config) { this._c = { ...config }; this._render(); }
     set hass(h) { this._h = h; this._render(); }
     _render() {
@@ -653,13 +654,14 @@
       if (!this._form) {
         this._form = document.createElement("ha-form");
         this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
-          hide: "Leave out", name: "Name in the greeting" })[s.name];
+          hide: "Leave out", name: "Name in the greeting", right_now: "Right now at the top" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
           areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
-          name: "Empty: the person who is signed in." })[s.name];
+          name: "Empty: the person who is signed in.", right_now: "A line with only what matters at this moment: a door left open, a washing machine, the lights that are on." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
           for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)) delete config[k];
+          if (config.right_now === false) delete config.right_now;
           if (config.name) config.cards = { ...(config.cards || {}), welcome: { ...(config.cards?.welcome || {}), name: config.name } };
           else if (config.cards?.welcome) { const { name, ...rest } = config.cards.welcome; config.cards = { ...config.cards, welcome: rest }; }
           delete config.name;
@@ -675,6 +677,7 @@
         ...(home ? [] : [{ name: "layout", selector: { select: { mode: "list", options: [{ value: "rooms", label: "Rooms" }, { value: "home", label: "Home" }] } } }]),
         { name: "columns", selector: { number: { min: 2, max: 4, mode: "slider" } } },
         { name: "name", selector: { text: {} } },
+        ...(this._c.sections ? [] : [{ name: "right_now", selector: { boolean: {} } }]), // your own sections name the block themselves
         { name: "areas", selector: { area: { multiple: true, reorder: true } } },
         { name: "hide", selector: { entity: { multiple: true } } },
       ];

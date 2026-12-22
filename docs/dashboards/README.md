@@ -10,6 +10,7 @@ Let [the setup wizard](setup-wizard.md) make it for you, start from a ready-made
 | --- | --- |
 | [The setup wizard](setup-wizard.md) | Can Halcyon ask me a few questions and make the dashboard for me? |
 | [Build the Home layout](home-layout.md) | How do I make the dashboard from the readme, step by step, without YAML? |
+| [Arrange my home](arrange-my-home.md) | How do I move, hide and pin things on a ready-made dashboard, only for me? |
 | [Dashboard options](dashboard-options.md) | What can I set on a ready-made dashboard, in the form and in YAML? |
 | [Example layouts](example-layouts.md) | Is there a whole dashboard I can copy? Tablets, phones, a column per room, energy and cameras |
 | [The visual editor](visual-editor.md) | How do I change a card without YAML, or drag its devices and parts into order? |
@@ -26,7 +27,7 @@ Go to **Settings > Dashboards > Add dashboard**. Under **Community dashboards** 
 
 Both fill themselves in from your areas and devices, and update when you add a device. Put your devices in areas first: each area becomes a room. Without areas they're grouped by kind. A card for something you don't have is left out, so yours can look different from the pictures.
 
-Press the pencil to change the title, the columns, the rooms and the devices to leave out. To move or edit single cards, choose **Take control** from that form's menu.
+Press the pencil to change the title, the columns, the rooms and the devices to leave out. To move or edit single cards, choose **Take control** from that form's menu. Each person can also [arrange their own page](arrange-my-home.md), without changing anyone else's.
 
 ## Related
 

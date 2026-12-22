@@ -592,6 +592,16 @@
      "min": 0,
      "max": 12
     },
+    "lamp_colors": {
+     "label": "Lights in their own colour",
+     "help": "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first.",
+     "kind": "select",
+     "choices": [
+      "theme",
+      "on",
+      "off"
+     ]
+    },
     "hold_action": {
      "label": "When you hold a tile",
      "help": "Empty: nothing. An action without a target works on the tile's device.",
@@ -1332,6 +1342,73 @@
     "type": "custom:halcyon-remote-card"
    }
   },
+  "custom:halcyon-right-now-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: no title.",
+     "kind": "text"
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home.",
+     "kind": "area"
+    },
+    "hide": {
+     "label": "Leave out",
+     "help": "Or give a device, an entity or a whole area the label halcyon-hide.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "show": {
+     "label": "What to show",
+     "help": "Nothing ticked: all of it, but timers only when you turn them on.",
+     "kind": "select",
+     "choices": [
+      "safety",
+      "climate",
+      "doors",
+      "locks",
+      "timers",
+      "appliances",
+      "lights",
+      "media",
+      "vacuum"
+     ]
+    },
+    "timers": {
+     "label": "Show timers that are running",
+     "help": "Also the ones your automations use, such as for a light that goes off by itself. To show only some, add those under Your own.",
+     "kind": "boolean"
+    },
+    "open_after": {
+     "label": "A door counts after",
+     "help": "Minutes. Also for a lock left unlocked. Empty: 10.",
+     "kind": "number",
+     "min": 0,
+     "max": 720,
+     "unit_of_measurement": "min"
+    },
+    "max": {
+     "label": "Most items at once",
+     "help": "The rest is behind \"And 3 more\". Empty: 5.",
+     "kind": "number",
+     "min": 1,
+     "max": 20
+    },
+    "entities": {
+     "label": "Your own",
+     "help": "Such as a washing machine's time left, or a plug. Shown while it is on, runs or has time left, unless you say when.",
+     "kind": "object"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-right-now-card",
+    "grid_options": {
+     "columns": "full"
+    }
+   }
+  },
   "custom:halcyon-room-card": {
    "options": {
     "name": {
@@ -1361,6 +1438,16 @@
      "help": "Each gets an on and off switch.",
      "kind": "entity",
      "multiple": true
+    },
+    "lamp_colors": {
+     "label": "Lights in their own colour",
+     "help": "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first. The room glows softly in the same colours.",
+     "kind": "select",
+     "choices": [
+      "theme",
+      "on",
+      "off"
+     ]
     },
     "climate": {
      "label": "Thermostat",

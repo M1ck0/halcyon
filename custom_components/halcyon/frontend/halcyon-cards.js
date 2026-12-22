@@ -210,6 +210,29 @@
     "now.updates": "Updates",
     "now.ready": "{n} ready",
     "now.all_good": "Everything looks good",
+    // Right now card
+    "now.title": "Right now",
+    "now.quiet": "Nothing going on right now",
+    "now.and_more": "And {n} more",
+    "now.open_for": "Open for {time}",
+    "now.unlocked_for": "Unlocked for {time}",
+    "now.open_heating": "Open while heating",
+    "now.open_cooling": "Open while cooling",
+    "now.least": "at least {time}",
+    "now.leak": "Water leak",
+    "now.smoke": "Smoke",
+    "now.gas": "Gas",
+    "now.carbon_monoxide": "Carbon monoxide",
+    "now.doors": "{n} doors and windows open",
+    "now.longest": "Longest for {time}",
+    "now.lights.one": "{n} light on",
+    "now.lights.other": "{n} lights on",
+    "now.all_off": "Turn all off",
+    "now.lights_title": "Lights on",
+    "now.lights_off": "These lights are off.",
+    "now.playing": "Playing on {n} players",
+    "now.playing_title": "Playing now",
+    "now.doors_title": "Open doors and windows",
     "glance.label": "Glance screen. Touch to go back",
     "glance.more": "{n} more",
     // What's playing, on the Welcome card
@@ -564,6 +587,46 @@
     "update.failed": "Couldn't install: {error}",
     "update.backup": "Back up first",
     "update.backup_help": "A backup is made before it installs",
+    "arrange.title": "Arrange my home",
+    "arrange.note": "Only for you, on this dashboard. New devices still appear by themselves.",
+    "arrange.pinned": "Pinned",
+    "arrange.pin": "Pin a device",
+    "arrange.search": "Search for a device",
+    "arrange.none": "No device with that name",
+    "arrange.no_pins": "Nothing pinned yet. Pinned devices are at the top of the page.",
+    "arrange.blocks": "On this page",
+    "arrange.up": "Move {name} up",
+    "arrange.down": "Move {name} down",
+    "arrange.hide": "Hide {name}",
+    "arrange.show": "Show {name}",
+    "arrange.unpin": "Unpin {name}",
+    "arrange.drag": "Drag {name}",
+    "arrange.moved": "{name}: {n} of {all}",
+    "arrange.hidden": "{name} is hidden",
+    "arrange.shown": "{name} is shown",
+    "arrange.pinned_now": "{name} is pinned",
+    "arrange.unpinned": "{name} is no longer pinned",
+    "arrange.reset": "Usual layout",
+    "arrange.reset_said": "This is the usual layout. Press Done to keep it.",
+    "arrange.done": "Done",
+    "arrange.loading": "Loading",
+    "arrange.read_failed": "Couldn't read your arrangement. Close this and try again.",
+    "arrange.draft": "Your last changes are back. Press Done to keep them.",
+    "arrange.save_failed": "Couldn't save. Check the connection and try again.",
+    "arrange.block.welcome": "Welcome",
+    "arrange.block.modes": "Modes",
+    "arrange.block.weather": "Weather",
+    "arrange.block.climate": "Climate",
+    "arrange.block.media": "Music and TV",
+    "arrange.block.people": "People",
+    "arrange.block.security": "Security",
+    "arrange.block.vacuum": "Vacuum",
+    "arrange.block.sensors": "Sensors",
+    "arrange.block.energy": "Energy",
+    "arrange.block.agenda": "Agenda",
+    "arrange.block.devices": "Devices",
+    "arrange.block.camera": "Camera",
+    "arrange.block.right_now": "Right now",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -598,7 +661,7 @@
   const ownWords = (o) => {
     const out = {}, wrong = Array.isArray(o?.problems) ? [...o.problems] : [], stray = [];
     for (const [k, v] of Object.entries(o?.texts || {})) {
-      if (k.startsWith("wizard.")) continue; // the setup wizard reads its own (halcyon-wizard-build.js)
+      if (/^(wizard|themes)\./.test(k)) continue; // the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js)
       if (!has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
       else if (typeof v === "string") out[k] = v.replace(/[<>"]/g, (c) => ({ "<": "‹", ">": "›", '"': "”" })[c]);
     }
@@ -650,11 +713,12 @@
     PAINT.fillRect(0, 0, 1, 1); const [r, g, b] = PAINT.getImageData(0, 0, 1, 1).data;
     return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
   };
+  // relative luminance as WCAG measures it, of [r, g, b]
+  const lumOf = (rgb) => rgb.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
   // dark or light text, whichever reads better on this colour
   const inkFor = (c) => {
     const h = hexOf(c); if (!h) return "#111";
-    const L = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    const lum = lumOf([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
     return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#111" : "#fff";
   };
   const px = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 2) / 2 : d; };
@@ -663,6 +727,20 @@
   const devInk = (c, ink) => ink || (hex6(c) ? inkFor(c) : "#fff");
   const devPaint = (x, on) => on && x.color ? ` style="background:${esc(x.color)}; color:${esc(devInk(x.color, x.color_ink))}"`
     : !on && x.off_color ? ` style="background:${esc(x.off_color)}; color:${esc(devInk(x.off_color, x.off_color_ink))}" data-own-off` : "";
+  // the light a lamp gives now: { col, ink (black or white, whichever reads better on it), pct (brightness) }, or null while it is
+  // off or has no colour. Home Assistant works rgb_color out for lamps with only a colour temperature too
+  const lampOf = (s) => {
+    const rgb = s?.state === "on" ? s.attributes.rgb_color : null;
+    if (!Array.isArray(rgb) || rgb.length !== 3 || !rgb.every(Number.isFinite)) return null;
+    return { col: `rgb(${rgb.join(",")})`, ink: lumOf(rgb) > 0.179 ? "#000" : "#fff", pct: Math.min(100, Math.max(0, Math.round(num(s.attributes.brightness, 255) / 2.55))) };
+  };
+  // the same as values on an element, for LAMP_ON. The Room and Devices cards draw them only while lamp_colors (or the theme's
+  // halcyon-lamp-colors) is on. A dim lamp keeps 40% of its colour, so it still looks on. more: other values to add
+  const lampVars = (l, more = "") => ` style="--lamp:${l.col};--lamp-p:${Math.round(40 + l.pct * 0.6)}%;--lamp-ink:${l.ink}${more}"`;
+  const LAMP_VARS = / style="(--lamp:[^"]*)"/g;
+  // a light on a tile, or null when a colour picked for the tile or the card goes first
+  const lampTile = (card, x) => (!x.entity.startsWith("light.") || x.color || card._c.color || card._c.colors === false ? null : lampOf(card._s(x.entity)));
+  const tilePaint = (card, x, on) => { const l = on && lampTile(card, x); return l ? lampVars(l) : devPaint(x, on); };
   const OWN_OFF = `.tog[data-own-off] .muted { color:color-mix(in srgb, currentColor 75%, transparent); } .tog[data-own-off] .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
   const TPL = new Map(); // the last text each template gave, shared by all cards
   const BUSY_DEF = { climate: "linear-gradient(160deg,#238690 0%,#1b7f9e 100%)", fan: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)",
@@ -700,6 +778,7 @@
     // gradients: this card's own pick over the theme's and the theme menu's
     if (k.gradients === "on") set(["--halcyon-gradients-pick"], "on"), set(["--hx-g"], SHEEN);
     else if (k.gradients === "off") set(["--halcyon-gradients-pick"], "off"), set(["--hx-g"], "none");
+    if (C?.kindColors && c.lamp_colors != null) set(["--halcyon-lamp-colors"], c.lamp_colors === true || c.lamp_colors === "on" ? "on" : "off");
     for (const [name] of KIND_KEYS) { const kc = cssVal(k[name]); if (kc) { set([`--hx-${name}`], kc); set([`--hx-${name}-ink`], inkFor(kc)); } }
     // a kind's tiles while off (picked under When off > Each kind); a device's own off colour, set on the tile itself, still wins
     let offKinds = "";
@@ -716,7 +795,7 @@
     if (FONTS[k.font]) set(["--halcyon-font"], FONTS[k.font]);
     if (k.weight != null && Number.isFinite(+k.weight)) set(["--halcyon-weight-shift"], Math.min(300, Math.max(-300, +k.weight)));
     if (SHADOWS[k.shadow]) { set(["--ha-card-box-shadow", "--halcyon-tile-shadow"], SHADOWS[k.shadow]); card.push(`box-shadow:${SHADOWS[k.shadow]} !important`); }
-    const z = pct(k.scale, 50, 200); if (z && z !== 1) card.push(`zoom:${z}`);
+    const z = pct(k.scale, 50, 200); if (z && z !== 1) card.push(`zoom:calc(${z} * var(--halcyon-zoom, 1))`);
     // cards on a sky or photo keep their own white glass, unless a colour is picked here on purpose
     const ink = cssVal(k.tiles_ink), parts = ink && C ? tileParts(C) : "";
     const tileInk = parts ? ` ${parts} { color:${ink}; }` : "";
@@ -732,7 +811,8 @@
     :host { display:block; height:100%; }
     /* inside a page card's panel there is no grid row, so a card sizes to what it holds */
     :host([in-panel]) { height:auto; } :host([in-panel]) ha-card { height:auto; container-type:inline-size !important; }
-    ha-card { height:100%; box-sizing:border-box; position:relative; overflow:hidden; isolation:isolate; font-family:var(--halcyon-font, inherit); }
+    ha-card { height:100%; box-sizing:border-box; position:relative; overflow:hidden; isolation:isolate; font-family:var(--halcyon-font, inherit); zoom:var(--halcyon-zoom, 1); }
+    ha-card > * { --halcyon-zoom:1; } /* a card inside a card is that size already */
     button { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; border-radius:inherit; }
     /* for screen readers only: what you changed */
@@ -750,15 +830,16 @@
     .hx-bad { display:none !important; }
     .muted { color:var(--halcyon-muted, var(--secondary-text-color)); }
     .disp { font-family:var(--halcyon-font-display, inherit); letter-spacing:var(--halcyon-display-spacing, -.02em); }
-    /* big numbers (readings, the clock) take the theme's number font, weight and spacing where it sets them */
-    .dd b, h1.clock { font-family:var(--halcyon-num-font, inherit); letter-spacing:var(--halcyon-num-spacing, -.01em); }
-    .dd b { font-weight:calc(var(--halcyon-num-weight, 650) + var(--halcyon-weight-shift, 0)) !important; }
+    /* readings on tiles and the clock take the theme's number font, weight and spacing where it sets them. Every other big
+       number has its own, until a theme sets halcyon-number-font or halcyon-number-weight, which are for all of them */
+    .dd b, h1.clock { font-family:var(--halcyon-number-font, var(--halcyon-num-font, inherit)); letter-spacing:var(--halcyon-num-spacing, -.01em); }
+    .dd b { font-weight:calc(var(--halcyon-number-weight, var(--halcyon-num-weight, 650)) + var(--halcyon-weight-shift, 0)) !important; }
     .bubble { width:40px; height:40px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:20px;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-text-2, var(--primary-text-color)); }
     .on .bubble, .bubble.on { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .sky { color:#fff; }
     .sky .muted { color:rgba(255,255,255,.92); }
-    .glass { background:rgba(12,14,20,.46); border:1px solid rgba(255,255,255,.2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+    .glass { background:var(--halcyon-sky-panel, rgba(12,14,20,.46)); border:1px solid var(--halcyon-sky-line, rgba(255,255,255,.2)); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
     .empty { padding:20px; }
     .oops { padding:16px 20px; display:grid; gap:4px; }
     .oops b { color:color-mix(in srgb, var(--error-color, #db4437) 62%, var(--primary-text-color)); }
@@ -767,20 +848,20 @@
   // Skies drawn in CSS: no photos to download or license
   const SKY = `
     .bg { position:absolute; inset:0; z-index:-1; background:var(--sky); }
-    .bg::before { content:""; position:absolute; width:var(--orb-size, 110px); height:var(--orb-size, 110px); right:28px; top:22px; border-radius:50%; background:var(--orb); filter:blur(2px); box-shadow:var(--glow); }
-    .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.56), rgba(0,0,0,.42) 60%, rgba(0,0,0,.12)), linear-gradient(0deg, rgba(0,0,0,.3), transparent 50%); }
-    .morning { --sky:linear-gradient(165deg, #ffd2a8 0%, #f39b86 38%, #7d74c4 100%); --orb:radial-gradient(circle, #fff7dd 0 34%, #ffd48a 62%, transparent 70%); --glow:0 0 90px 30px rgba(255,214,150,.45); }
-    .day { --sky:linear-gradient(165deg, #8fd0ff 0%, #4f97e6 48%, #2c5cb8 100%); --orb:radial-gradient(circle, #fffbe8 0 32%, #ffe58a 60%, transparent 70%); --glow:0 0 110px 40px rgba(255,240,170,.45); }
-    .evening { --sky:linear-gradient(165deg, #ffb070 0%, #d1607d 42%, #4b3c8f 100%); --orb:radial-gradient(circle, #ffe9c4 0 30%, #ff9f5a 60%, transparent 70%); --glow:0 0 100px 36px rgba(255,150,90,.45); }
+    .bg::before { content:""; display:var(--halcyon-sky-orb, block); position:absolute; width:var(--orb-size, 110px); height:var(--orb-size, 110px); right:28px; top:22px; border-radius:50%; background:var(--orb); filter:blur(2px); box-shadow:var(--glow); }
+    .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 56%, transparent), color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 42%, transparent) 60%, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 12%, transparent)), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 30%, transparent), transparent 50%); }
+    .morning { --sky:var(--halcyon-sky-morning, linear-gradient(165deg, #ffd2a8 0%, #f39b86 38%, #7d74c4 100%)); --orb:radial-gradient(circle, #fff7dd 0 34%, #ffd48a 62%, transparent 70%); --glow:0 0 90px 30px rgba(255,214,150,.45); }
+    .day { --sky:var(--halcyon-sky-day, linear-gradient(165deg, #8fd0ff 0%, #4f97e6 48%, #2c5cb8 100%)); --orb:radial-gradient(circle, #fffbe8 0 32%, #ffe58a 60%, transparent 70%); --glow:0 0 110px 40px rgba(255,240,170,.45); }
+    .evening { --sky:var(--halcyon-sky-evening, linear-gradient(165deg, #ffb070 0%, #d1607d 42%, #4b3c8f 100%)); --orb:radial-gradient(circle, #ffe9c4 0 30%, #ff9f5a 60%, transparent 70%); --glow:0 0 100px 36px rgba(255,150,90,.45); }
     .night { --sky:radial-gradient(1.5px 1.5px at 12% 22%, #fff 60%, transparent), radial-gradient(1px 1px at 28% 64%, #fff 60%, transparent),
         radial-gradient(1.2px 1.2px at 44% 30%, #fff 60%, transparent), radial-gradient(1px 1px at 58% 74%, #dfe6ff 60%, transparent),
         radial-gradient(1.4px 1.4px at 70% 46%, #fff 60%, transparent), radial-gradient(1px 1px at 86% 82%, #fff 60%, transparent),
-        radial-gradient(1px 1px at 6% 80%, #cfd8ff 60%, transparent), linear-gradient(165deg, #26306a 0%, #121638 55%, #0a0c22 100%);
+        radial-gradient(1px 1px at 6% 80%, #cfd8ff 60%, transparent), var(--halcyon-sky-night, linear-gradient(165deg, #26306a 0%, #121638 55%, #0a0c22 100%));
       --orb:radial-gradient(circle at 38% 38%, #f4f2ea 0 40%, #cfcbbd 62%, transparent 70%); --glow:0 0 60px 10px rgba(210,215,255,.22); --orb-size:76px; }
-    .cloud { --sky:linear-gradient(165deg, #a9b6c8 0%, #74839a 50%, #4a566b 100%); --orb:radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.55), transparent 65%); --glow:none; }
-    .rain { --sky:linear-gradient(165deg, #6d7f99 0%, #47566f 50%, #2b3447 100%); --orb:radial-gradient(ellipse at 50% 60%, rgba(220,230,255,.35), transparent 65%); --glow:none; }
-    .snow { --sky:linear-gradient(165deg, #e4edf7 0%, #a9bcd4 50%, #6f829f 100%); --orb:radial-gradient(circle, rgba(255,255,255,.8), transparent 65%); --glow:none; }
-    .storm { --sky:linear-gradient(165deg, #4c4f6e 0%, #2d2f47 50%, #17182a 100%); --orb:radial-gradient(ellipse at 50% 60%, rgba(190,170,255,.35), transparent 65%); --glow:none; }
+    .cloud { --sky:var(--halcyon-sky-cloud, linear-gradient(165deg, #a9b6c8 0%, #74839a 50%, #4a566b 100%)); --orb:radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.55), transparent 65%); --glow:none; }
+    .rain { --sky:var(--halcyon-sky-rain, linear-gradient(165deg, #6d7f99 0%, #47566f 50%, #2b3447 100%)); --orb:radial-gradient(ellipse at 50% 60%, rgba(220,230,255,.35), transparent 65%); --glow:none; }
+    .snow { --sky:var(--halcyon-sky-snow, linear-gradient(165deg, #e4edf7 0%, #a9bcd4 50%, #6f829f 100%)); --orb:radial-gradient(circle, rgba(255,255,255,.8), transparent 65%); --glow:none; }
+    .storm { --sky:var(--halcyon-sky-storm, linear-gradient(165deg, #4c4f6e 0%, #2d2f47 50%, #17182a 100%)); --orb:radial-gradient(ellipse at 50% 60%, rgba(190,170,255,.35), transparent 65%); --glow:none; }
   `;
 
   // Entity ids by domain, shared by every card. Home Assistant hands all cards the same object on each update, so the
@@ -798,6 +879,23 @@
   };
   const countAll = (h) => { byDomain(h); return IDX.n; }; // how many entities there are, counted once for all cards
   // the states of one kind of entity, such as every update
+  // What a dashboard may show of a home, for the ready-made dashboards and the Right now card: not what is hidden, a setting or a
+  // diagnostic, in hide, or labelled halcyon-hide ("Halcyon hide" too; Home Assistant makes the label's ID halcyon_hide) on the
+  // entity, its device or its area
+  const hideLabel = (x) => (x?.labels || []).some((l) => l.replace(/-/g, "_") === "halcyon_hide");
+  const finder = (h, hide = new Set()) => {
+    const reg = h.entities || {}, devs = h.devices || {};
+    const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
+    const labelled = (id) => hideLabel(reg[id]) || hideLabel(devs[reg[id]?.device_id]) || hideLabel(h.areas?.[areaOf(id)]);
+    const visible = (id) => { const e = reg[id]; return !hide.has(id) && !!h.states[id] && !(e && (e.hidden || e.entity_category)) && !labelled(id); };
+    return { areaOf, labelled, visible };
+  };
+  // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
+  const doorsOf = (h, covers, sensors) => {
+    const reg = h.entities || {}, dc = (id) => h.states[id]?.attributes.device_class;
+    const gates = covers.filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
+    return [...gates, ...sensors.filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+  };
   const statesOf = (h, domain) => (byDomain(h).get(domain) || []).map((id) => h.states[id]).filter(Boolean);
   const ADOPT = "adoptedStyleSheets" in ShadowRoot.prototype && "replaceSync" in CSSStyleSheet.prototype;
   const SHEETS = new Map(); // kind of card -> its parsed styles
@@ -1110,6 +1208,21 @@
   const loadEditor = () => editorFile ||= import(new URL("halcyon-editor.js" + new URL(import.meta.url).search + (editorTries ? `&try=${editorTries}` : ""), import.meta.url).href)
     .catch((err) => { editorFile = null; editorTries++; throw err; });
   const editorEl = async (tag, set) => { await loadEditor(); return Object.assign(document.createElement(tag), set); };
+  // Safari lays out a size container (container-type) once without its contents when something inside it is replaced. The page is
+  // then shorter for a moment, and Safari cuts the scroll position to fit: on an iPhone the page jumped up, often to the top.
+  // So the section around a card keeps its height while the card is drawn again, until the new drawing has been laid out.
+  // The heights come from a ResizeObserver, so no redraw has to measure the page.
+  const TALL = new WeakMap(), HELD = new Map();
+  const tall = window.ResizeObserver && new ResizeObserver((es) => { for (const e of es) TALL.set(e.target, e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); });
+  const holdHeight = (el) => {
+    let box = el; while (box && box.localName !== "hui-grid-section") box = box.parentNode || box.host;
+    if (!tall || !box) return;
+    if (!TALL.has(box)) { TALL.set(box, 0); tall.observe(box); }
+    const h = TALL.get(box); if (!h) return;
+    if (!HELD.has(box)) box.style.minHeight = `${h}px`;
+    const n = (HELD.get(box) || 0) + 1; HELD.set(box, n);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (HELD.get(box) === n) { HELD.delete(box); box.style.minHeight = ""; } }));
+  };
   class HalcyonCard extends HTMLElement {
     // The card's editor (Edit card): its form, through halcyon-card-editor, which copes with settings richer than the form
     static getConfigElement() { return this.getConfigForm ? editorEl("halcyon-card-editor", { card: this }) : undefined; } // no form: YAML only
@@ -1389,11 +1502,13 @@
       const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
         + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
       if (sig === this._sig) return;
-      this._sig = sig;
+      const fresh = this._sig == null; this._sig = sig;
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
       const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      if (this._relight(html, own, fresh)) return;
+      holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
       if (!ADOPT) { r.innerHTML = `<style>${cardCss(this.constructor)}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
       else {
@@ -1421,6 +1536,17 @@
       });
       this._ro.disconnect();
       this.shadowRoot.querySelectorAll(".slider, .vol > .bar, input.vol").forEach((el) => this._ro.observe(el));
+    }
+    // While a lamp's colour or brightness is dragged only its values change (see lampVars). They're set on the tiles as they
+    // stand, so nothing is drawn again and the colour fades over. false: something else changed too, so the card is drawn
+    _relight(html, own, fresh) {
+      const vars = [...html.matchAll(LAMP_VARS)].map((m) => m[1]), bare = vars.length ? html.replace(LAMP_VARS, " style") : null, was = this._bare;
+      this._bare = bare;
+      if (fresh || !bare || bare !== was || this._ownCss !== own) return false;
+      const els = this.shadowRoot.querySelectorAll('[style^="--lamp:"]'); if (els.length !== vars.length) return false;
+      els.forEach((el, i) => { if (el.getAttribute("style") !== vars[i]) el.setAttribute("style", vars[i]); });
+      this.shadowRoot.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+      return true;
     }
     // A card that fails to draw shows what went wrong in its place, instead of staying blank (logged once per message)
     _safeHtml() {
@@ -2003,13 +2129,13 @@
     }
     /* min-height: the "now" card fills a card that is taller than it, such as one in a fixed-height grid row */
     .pnow { display:none; position:relative; overflow:hidden; color:#eef1f7; border-radius:inherit; min-height:100%; box-sizing:border-box;
-      background:linear-gradient(180deg, rgba(13,16,22,.35) 0%, rgba(13,16,22,.7) 100%), var(--pn-bg, none) center / cover, #121620; }
+      background:linear-gradient(180deg, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 35%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 70%, transparent) 100%), var(--pn-bg, none) center / cover, #121620; }
     .pin { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:16px; }
     .pts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .nt { display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; gap:2px; padding:0; color:inherit; }
     .nt.out { align-items:flex-end; text-align:right; }
     .nt span { display:flex; align-items:center; gap:5px; font-size:13px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:#d5dae6; --mdc-icon-size:16px; white-space:nowrap; }
-    .nt b { font-size:40px; font-weight:calc(var(--halcyon-num-weight, 650) + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-num-font, inherit); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .nt b { font-size:40px; font-weight:calc(var(--halcyon-number-weight, var(--halcyon-num-weight, 650)) + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-number-font, var(--halcyon-num-font, inherit)); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; margin-top:4px; }
     .nt small { font-size:12.5px; color:#aab2c3; white-space:pre; }
     .nls { border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; background:rgba(12,15,22,.8); border:var(--halcyon-line-width, 1px) solid rgba(255,255,255,.08); }
     .nr { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:0 12px 0 14px; box-sizing:border-box; text-align:left; font-size:14.5px; color:inherit; --mdc-icon-size:19px; }
@@ -2031,7 +2157,7 @@
     .pci small { font-size:11px; color:#aab2c3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     @container (max-width:520px) { .bg::before { --orb-size:70px; right:-14px; top:-14px; } .night .bg::before, .bg.night::before { --orb-size:54px; } .panel { display:none; } }
     .photo .bg::before, .has-panel .bg::before { display:none; }
-    .photo .bg::after { background:linear-gradient(90deg, rgba(13,16,22,.9) 0%, rgba(13,16,22,.65) 40%, rgba(13,16,22,.12) 100%), linear-gradient(0deg, rgba(13,16,22,.72) 0%, transparent 45%); }
+    .photo .bg::after { background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 90%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 65%, transparent) 40%, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 12%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 72%, transparent) 0%, transparent 45%); }
     .wrap { position:relative; height:100%; min-height:220px; box-sizing:border-box; padding:calc(24px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:space-between; gap:20px; }
     .row { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; }
     .top { min-width:0; }
@@ -2046,7 +2172,7 @@
     .greet { font-size:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin:2px 0 8px; }
     p { margin:0; font-size:16px; max-width:46ch; color:rgba(255,255,255,.9); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .panel { flex:none; width:min(290px, 40%); box-sizing:border-box; padding:12px; border-radius:calc(20px * var(--halcyon-round, 1));
-      background:rgba(10,13,20,.42); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+      background:var(--halcyon-sky-panel, rgba(10,13,20,.42)); border:1px solid var(--halcyon-sky-line, rgba(255,255,255,.14)); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
     .ph { display:flex; align-items:center; gap:6px; margin:0 2px 8px; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:rgba(255,255,255,.8); --mdc-icon-size:15px; }
     .pr { display:flex; align-items:center; gap:11px; width:100%; padding:5px; box-sizing:border-box; border-radius:calc(13px * var(--halcyon-round, 1)); color:#fff; }
     .pr:hover { background:rgba(255,255,255,.1); }
@@ -2070,10 +2196,10 @@
       grid-template-rows:minmax(0, 1fr) auto; } /* (the poster's row takes what the bar and buttons leave, so a short card never puts them over it) */
     .np.npw { grid-template-columns:minmax(160px, 250px) minmax(0, 1fr) 196px; }
     .np.nor { grid-template-columns:minmax(120px, 160px) minmax(0, 1fr); grid-template-areas:"poster info" "play play"; } .np.nor.npw { grid-template-columns:minmax(160px, 250px) minmax(0, 1fr); }
-    .np::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,12,18,.94) 0%, rgba(10,12,18,.8) 42%, rgba(10,12,18,.45) 68%, rgba(10,12,18,.82) 88%), linear-gradient(0deg, rgba(10,12,18,.85) 0%, rgba(10,12,18,.2) 55%); }
-    .npbg { position:absolute; inset:-30px; z-index:-2; background:linear-gradient(135deg, #8e9dff, #5b4fe0) center 30% / cover; filter:blur(28px) saturate(1.25); opacity:.85; }
+    .np::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 94%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 80%, transparent) 42%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 45%, transparent) 68%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 82%, transparent) 88%), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 85%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 20%, transparent) 55%); }
+    .npbg { position:absolute; inset:-30px; z-index:-2; background:var(--halcyon-media-art, linear-gradient(135deg, #8e9dff, #5b4fe0)) center 30% / cover; filter:blur(28px) saturate(1.25); opacity:.85; }
     .npp { grid-area:poster; aspect-ratio:2/3; width:100%; max-height:100%; min-height:0; border-radius:calc(16px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:48px;
-      background:linear-gradient(150deg, #8e9dff, #5b4fe0); box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
+      background:var(--halcyon-media-art, linear-gradient(150deg, #8e9dff, #5b4fe0)); box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
     .npw .npp { aspect-ratio:16/9; align-self:center; } .npp img { width:100%; height:100%; object-fit:cover; display:block; }
     .npi { grid-area:info; min-width:0; display:flex; flex-direction:column; gap:8px; align-self:center; }
     .npc { display:inline-flex; align-self:flex-start; align-items:center; gap:7px; padding:5px 12px 5px 5px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:rgba(255,255,255,.12); font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
@@ -2097,7 +2223,7 @@
     .np .ctl { display:flex; align-items:center; gap:12px; margin-top:4px; }
     .np .tc { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; color:#fff; background:rgba(255,255,255,.14); --mdc-icon-size:24px; }
     .np .tc:hover { background:rgba(255,255,255,.22); } .np .tc.sm { width:40px; height:40px; background:transparent; --mdc-icon-size:22px; }
-    .np .tc.big { width:60px; height:60px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:0 8px 22px rgba(0,0,0,.35); }
+    .np .tc.big { width:60px; height:60px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:var(--halcyon-control-shadow, 0 8px 22px rgba(0,0,0,.35)); }
     .npr { grid-area:remote; display:flex; flex-direction:column; align-items:center; gap:10px; align-self:center; }
     .np .tk { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#e6e9f0; background:rgba(255,255,255,.1); --mdc-icon-size:21px; }
     .np .tk:hover { background:rgba(255,255,255,.18); } .np .tk.muted { background:#ffb36b; color:#1a1206; } .np .tk.pw { color:#ff8a7a; }
@@ -2106,14 +2232,14 @@
     .dpad .tk { position:absolute; width:50px; height:50px; background:transparent; --mdc-icon-size:28px; }
     .dpad .u { top:4px; left:59px; } .dpad .d { bottom:4px; left:59px; } .dpad .l { left:4px; top:59px; } .dpad .r { right:4px; top:59px; }
     .dpad .ok { position:absolute; inset:48px; display:grid; place-items:center; padding:0; border-radius:50%; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-size:14px; letter-spacing:.04em; color:var(--halcyon-on-ink, #0f1222);
-      background:var(--hx-g, none), var(--halcyon-on, #8e9dff); box-shadow:0 6px 20px rgba(0,0,0,.35); }
+      background:var(--hx-g, none), var(--halcyon-on, #8e9dff); box-shadow:var(--halcyon-control-shadow, 0 6px 20px rgba(0,0,0,.35)); }
     .npv { display:flex; align-items:center; gap:8px; width:100%; } .npv .tk { width:38px; height:38px; flex:none; }
     .vb { position:relative; flex:1; height:38px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(255,255,255,.1); overflow:hidden; }
     .vb i { position:absolute; inset:0 auto 0 0; background:var(--hx-g, none), var(--halcyon-accent, #8e9dff); opacity:.85; }
     .vb span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:5px; font-size:12.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:15px; }
     @container (max-width:760px) {
       .np, .np.npw, .np.nor, .np.nor.npw { grid-template-columns:130px minmax(0, 1fr); grid-template-areas:"poster info" "play play" "remote remote"; grid-template-rows:auto; }
-      .np::after { background:linear-gradient(180deg, rgba(10,12,18,.55) 0%, rgba(10,12,18,.85) 50%, rgba(10,12,18,.92) 100%); }
+      .np::after { background:linear-gradient(180deg, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 55%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 85%, transparent) 50%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 92%, transparent) 100%); }
       .npr { display:grid; grid-template-columns:auto auto; grid-template-areas:"dpad top" "dpad keys" "dpad vol"; justify-content:center; column-gap:28px; }
       .npr .dpad { grid-area:dpad; } .npt { grid-area:top; } .npk { grid-area:keys; } .npv { grid-area:vol; width:190px; }
     }
@@ -2122,7 +2248,7 @@
     @container (max-width:560px) {
       .np, .np.npw, .np.nor, .np.nor.npw { grid-template-columns:62px minmax(0, 1fr); grid-template-areas:"chip chip" "poster title" "poster epl" "poster meta" "play play" "remote remote";
         grid-template-rows:auto auto auto 1fr auto auto; gap:4px 14px; padding:14px 14px 12px; min-height:0; height:auto; align-items:center; }
-      .np::after { background:linear-gradient(180deg, rgba(10,12,18,.3) 0%, rgba(10,12,18,.72) 38%, rgba(10,12,18,.94) 70%); }
+      .np::after { background:linear-gradient(180deg, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 30%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 72%, transparent) 38%, color-mix(in srgb, var(--halcyon-shade, rgb(10,12,18)) 94%, transparent) 70%); }
       .npbg { background-position:center 20%; }
       .npq { display:flex; gap:8px; position:absolute; top:14px; right:14px; z-index:1; } .npq .tk { width:36px; height:36px; --mdc-icon-size:19px; background:rgba(10,12,18,.45); }
       .npi { display:contents; } .npc { position:static; grid-area:chip; justify-self:stretch; max-width:none; margin-right:94px !important; padding:4px 10px 4px 4px; font-size:12px; margin:0 0 14px; }
@@ -2195,7 +2321,7 @@
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
       if (this._c.detail) return this._detail(s);
-      const a = s.attributes, h = new Date().getHours(), lang = this._h.locale?.language || navigator.language, compact = this._c.forecast === false;
+      const a = s.attributes, h = this.hour ?? new Date().getHours(), lang = this._h.locale?.language || navigator.language, compact = this._c.forecast === false; // hour: the theme editor shows each sky
       let sky = WX_SKY[s.state] || "cloud";
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
       const today = this._fc?.[0];
@@ -2292,8 +2418,8 @@
   };
   WeatherCard.css = SKY + `
     .bg::before { display:none; }
-    .photo .bg::after, .film .bg::after { background:linear-gradient(90deg, rgba(13,16,22,.78) 0%, rgba(13,16,22,.35) 60%, rgba(13,16,22,.15) 100%), linear-gradient(0deg, rgba(13,16,22,.5), transparent 60%); }
-    .film.night .bg::after { background:linear-gradient(90deg, rgba(8,10,16,.7) 0%, rgba(8,10,16,.25) 70%); }
+    .photo .bg::after, .film .bg::after { background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 78%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 35%, transparent) 60%, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 15%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(13,16,22)) 50%, transparent), transparent 60%); }
+    .film.night .bg::after { background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(8,10,16)) 70%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(8,10,16)) 25%, transparent) 70%); }
     .film .bg { background-color:#1a2130; background-size:cover; background-position:center; }
     .bg video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
     .film.storm .bg::before { display:block; inset:0; width:auto; height:auto; border-radius:0; filter:none; box-shadow:none; z-index:1;
@@ -2303,14 +2429,14 @@
     .wrap { position:relative; height:100%; min-height:140px; box-sizing:border-box; padding:calc(24px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:space-between; gap:16px; cursor:pointer; }
     .wrap > div:not(.bg) { text-shadow:0 1px 12px rgba(0,0,0,.45); }
     .now { display:flex; justify-content:space-between; gap:12px; }
-    .t { font-size:clamp(48px, 6vw, 68px); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:1; margin:6px 0 4px; }
+    .t { font-size:clamp(48px, 6vw, 68px); font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1; margin:6px 0 4px; }
     .c { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-bottom:4px; }
     .small { font-size:13px; }
     .big { --mdc-icon-size:64px; flex:none; filter:drop-shadow(0 6px 18px rgba(0,0,0,.25)); }
-    .big.sun { color:#ffc46b; }
+    .big.sun { color:var(--halcyon-weather-sun, #ffc46b); }
     .compact { flex-direction:row; align-items:center; min-height:150px; }
-    .compact .t { font-size:44px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing:-.02em; margin:4px 0; }
-    .compact .big { width:76px; text-align:center; color:#e9edf5; } .compact .big.sun { color:#ffc46b; }
+    .compact .t { font-size:44px; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); letter-spacing:-.02em; margin:4px 0; }
+    .compact .big { width:76px; text-align:center; color:#e9edf5; } .compact .big.sun { color:var(--halcyon-weather-sun, #ffc46b); }
     .days { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; padding:10px 6px; border-radius:calc(18px * var(--halcyon-round, 1)); }
     .d { display:flex; flex-direction:column; align-items:center; gap:4px; --mdc-icon-size:24px; }
     .d small { font-size:12px; color:rgba(255,255,255,.78); } .d b { font-size:15px; }
@@ -2325,12 +2451,30 @@
     .tog.on .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }
     .tog.on ha-state-icon { color:inherit; }
     .tog.on .muted { color:inherit; }
-    :host(:not([one-color])) .tog.on.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, #1d727a); color:var(--hx-kind_climate-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, #257450); color:var(--hx-kind_fan-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:var(--hx-g, none), var(--hx-kind_vacuum, #3a6aa6); color:var(--hx-kind_vacuum-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, #a84a63); color:var(--hx-kind_media-ink, #fff); }
-    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:var(--hx-g, none), var(--hx-kind_lock, #a5512f); color:var(--hx-kind_lock-ink, #fff); }
+    :host(:not([one-color])) .tog.on.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, var(--halcyon-kind-climate, #1d727a)); color:var(--hx-kind_climate-ink, var(--halcyon-kind-ink, #fff)); }
+    :host(:not([one-color])) .tog.on.k-fan, :host(:not([one-color])) .tog.on.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, var(--halcyon-kind-fan, #257450)); color:var(--hx-kind_fan-ink, var(--halcyon-kind-ink, #fff)); }
+    :host(:not([one-color])) .tog.on.k-vacuum, :host(:not([one-color])) .tog.on.k-lawn_mower, :host(:not([one-color])) .tog.on.k-valve { background:var(--hx-g, none), var(--hx-kind_vacuum, var(--halcyon-kind-vacuum, #3a6aa6)); color:var(--hx-kind_vacuum-ink, var(--halcyon-kind-ink, #fff)); }
+    :host(:not([one-color])) .tog.on.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, var(--halcyon-kind-media, #a84a63)); color:var(--hx-kind_media-ink, var(--halcyon-kind-ink, #fff)); }
+    :host(:not([one-color])) .tog.on.k-lock, :host(:not([one-color])) .tog.on.k-binary_sensor { background:var(--hx-g, none), var(--hx-kind_lock, var(--halcyon-kind-lock, #a5512f)); color:var(--hx-kind_lock-ink, var(--halcyon-kind-ink, #fff)); }
     :host(:not([one-color])) .tog.on.k-cover { background:color-mix(in srgb, var(--halcyon-on, var(--primary-color)) 26%, var(--halcyon-surface-2, rgba(127,127,127,.12))); color:inherit; }
+  `;
+
+  // lamp_colors: a light that is on takes the lamp's own colour (see lampVars), softer over the page's colour the dimmer it is.
+  // The text is black or white by the luminance of that mix, so it reads at 4.5:1 or more on any lamp, in any theme; a browser
+  // that can't work that out gets the full colour and the text picked for it. No shine on it, which would change the contrast.
+  // Monochrome has no colours, so there a light keeps the theme's highlight
+  const LAMP_INK = (c) => `color(from ${c} xyz-d65 calc(.9505 * clamp(0, (.179 - y) * 99999, 1)) clamp(0, (.179 - y) * 99999, 1) calc(1.089 * clamp(0, (.179 - y) * 99999, 1)))`;
+  const LAMP_ON = `
+    @container style(--halcyon-lamp-colors: on) and (not style(--halcyon-style: monochrome)) {
+      [style^="--lamp:"] { --lc:var(--lamp); --li:var(--lamp-ink); }
+      @supports (color: ${LAMP_INK("color-mix(in srgb, red 50%, blue)")}) {
+        [style^="--lamp:"] { --lc:color-mix(in srgb, var(--lamp) var(--lamp-p), var(--halcyon-bg, var(--primary-background-color, #fff))); --li:${LAMP_INK("var(--lc)")}; }
+      }
+      .tog.on[style^="--lamp:"] { background:var(--lc); color:var(--li); box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
+      .tog.on[style^="--lamp:"] button:focus-visible { outline-color:currentColor; }
+      .tog.on[style^="--lamp:"] .sw.on { background:currentColor; box-shadow:none; } .tog.on[style^="--lamp:"] .sw.on i { background:var(--lc); box-shadow:none; }
+      .tog.on[style^="--lamp:"] .dd .warn b { color:inherit; text-decoration:underline; }
+    }
   `;
 
   // ---------- A cover or valve as a row: its icon, name and "Open · 70%" on the left, up, stop and down on the right.
@@ -2355,6 +2499,9 @@
       <button class="bubble" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(nm)}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : card._icon(x.entity)}</button>
       <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="${lock ? "warn" : "muted"}">${esc(lock ? say("window.stays", { name: lock }) : moveText(card, s))}</small></button>
       <div class="cbs">${moveButtons(card, x.entity, lock)}</div></div>`; };
+  // the editor's "Lights in their own colour" field
+  const LAMP_FIELD = { name: "lamp_colors", selector: { select: { mode: "dropdown", options: [{ value: "theme", label: "As the theme says" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] } }, values: { theme: undefined, on: true, off: false } };
+  const LAMP_HELP = "A light that is on takes the lamp's colour, softer when it is dimmed. A colour you picked for the card or the tile goes first.";
   // the editor's "Up, stop and down" field: the covers and valves of entities that have controls: true
   const MOVE_HELP = "Covers and valves shown as a row with up, stop and down on the right, instead of a switch.";
   const MOVE_FIELD = { name: "ed_move_rows", selector: { entity: { multiple: true, domain: MOVES } } };
@@ -2407,6 +2554,7 @@
         { type: "grid", name: "", schema: [{ name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
           { name: "humidity", selector: { entity: { domain: "sensor", device_class: "humidity" } } }] },
         { name: "entities", selector: { entity: { multiple: true } } },
+        LAMP_FIELD,
         MOVE_FIELD,
         { type: "expandable", name: "", title: "Climate and shade", icon: "mdi:window-shutter-cog", schema: [
           { type: "grid", name: "", schema: [{ name: "climate", selector: { entity: { domain: "climate" } } }, { name: "climate_name", selector: { text: {} } }] },
@@ -2417,9 +2565,9 @@
         ] },
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
-        ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
+        lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
         shutter_presets: "Presets", navigation_path: "Page to open" })[s.name],
-      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
+      computeHelper: (s) => ({ entities: "Each gets an on and off switch.", lamp_colors: LAMP_HELP + " The room glows softly in the same colours.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
         climate: "A line with the room and target temperature, and − and +. Tap it for the thermostat.",
         shutters: "One line with up, stop and down for all of them. Tap its name to see each one.",
         windows: "Contacts. An open one shows on the lines, and warns while it heats or cools. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
@@ -2499,6 +2647,12 @@
         ${pre.length ? `<div class="pre">${pre.map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>` : ""}
         ${this._shadeOpen ? `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` : ""}`;
     }
+    // the light in the room: the brightest lamp for the icon, and up to three different colours for the glow
+    _glow(list) {
+      const lit = list.map((x) => lampTile(this, x)).filter(Boolean); if (!lit.length) return "";
+      const cols = [...new Map(lit.map((l) => [l.col, l])).values()].slice(0, 3);
+      return lampVars(lit.reduce((a, b) => (b.pct > a.pct ? b : a)), cols.map((l, i) => `;--g${i + 1}:${l.col.replace(")", `,${(0.1 + l.pct * 0.001).toFixed(3)})`)}`).join(""));
+    }
     _html() {
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
       const on = list.filter((x) => this._isOn(this._s(x.entity))).length;
@@ -2509,10 +2663,10 @@
       const cl = this._climateLine(wins), sh = this._shadeLines(wins);
       const block = cl || sh ? `<div class="shade">${cl}${cl && sh ? '<hr>' : ""}${sh}</div>` : "";
       const tiles = list.filter((x) => !isRow(x)).map((x) => { const s = this._s(x.entity); return `
-        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${devPaint(x, this._isOn(s))}>
+        <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${tilePaint(this, x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
-      return `<div class="wrap ${on ? "lit" : ""}">
+      return `<div class="wrap ${on ? "lit" : ""}"${this._glow(list)}>
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
           <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
           <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
@@ -2548,6 +2702,13 @@
     ${TILE_ON}
     .tog:active { transform:scale(.98); }
     .tog .tx { text-align:left; }
+    ${LAMP_ON}
+    /* the room glows in the colours of its lamps, a little more the brighter they are. It stands still */
+    @container style(--halcyon-lamp-colors: on) and (not style(--halcyon-style: monochrome)) {
+      .wrap.lit[style^="--lamp:"] { background:radial-gradient(120% 90% at 0% 0%, var(--g1), transparent 65%), radial-gradient(90% 80% at 100% 0%, var(--g2, transparent), transparent 65%), radial-gradient(100% 70% at 60% 100%, var(--g3, transparent), transparent 65%); }
+      .wrap.lit[style^="--lamp:"] > .head .bubble.on { background:var(--lc); color:var(--li); }
+      .wrap.lit[style^="--lamp:"] > .head .muted { color:var(--halcyon-text-2, var(--primary-text-color)); }
+    }
   `;
 
   // ---------- Climate: a dial with the target, the room temperature, +/- and the modes (an arc, or a ring of ticks)
@@ -2644,7 +2805,7 @@
     .val { stroke:var(--tone); }
     .knob { fill:#fff; stroke:var(--tone); stroke-width:5; }
     .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; pointer-events:none; }
-    .tgt { font-size:44px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; } .tgt span { font-size:24px; vertical-align:top; }
+    .tgt { font-size:44px; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; } .tgt span { font-size:24px; vertical-align:top; }
     .tgt.dual { font-size:30px; letter-spacing:-.02em; } .tgt.dual span { font-size:18px; }
     .mid .muted { font-size:14px; display:flex; align-items:center; gap:4px; --mdc-icon-size:16px; }
     .pm { position:absolute; bottom:4px; width:42px; height:42px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
@@ -2665,7 +2826,7 @@
     .td .cur { fill:var(--halcyon-text, var(--primary-text-color)); stroke:var(--ha-card-background, var(--card-background-color, #1c1c1c)); stroke-width:3; }
     .tt { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
     .tt small { text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .tt b { font-size:46px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .tt b { font-size:46px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
     .tt span { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .tt .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#fff; margin-right:6px; vertical-align:1px; }
     .is-off .tt b { color:var(--halcyon-muted, var(--secondary-text-color)); }
@@ -2910,7 +3071,7 @@
     .hero .bg { position:absolute; inset:0; z-index:-1; background:var(--pic) center / cover no-repeat; }
     .hero .bg::before { content:""; position:absolute; inset:0; background:inherit; filter:blur(30px) saturate(1.2); transform:scale(1.15); opacity:.5; }
     .hero .bg img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 25%; } .hero .bg img.blur { filter:blur(28px) saturate(1.3); transform:scale(1.2); }
-    .hero .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(9,11,16,.96) 0%, rgba(9,11,16,.85) 34%, rgba(9,11,16,.35) 64%, rgba(9,11,16,.1) 100%), linear-gradient(0deg, rgba(9,11,16,.9) 0%, rgba(9,11,16,0) 45%); }
+    .hero .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 96%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 85%, transparent) 34%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 35%, transparent) 64%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 10%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 90%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 0%, transparent) 45%); }
     .hero { align-items:flex-end; gap:28px; padding:32px 34px; box-sizing:border-box; }
     .hx { flex:1; min-width:0; max-width:620px; display:flex; flex-direction:column; gap:12px; } .hx .top { display:flex; gap:8px; }
     .hx .chip, .live { display:inline-flex; align-items:center; gap:5px; font-style:normal; font-size:11.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.12); color:#e6e9f2; --mdc-icon-size:14px; width:max-content; }
@@ -2927,7 +3088,7 @@
     .hx > small { font-size:12px; margin-top:-6px; color:var(--halcyon-muted, #9aa3b5); }
     .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
     .btns button { display:inline-flex; align-items:center; gap:7px; height:48px; padding:0 16px; border-radius:calc(16px * var(--halcyon-round, 1)); font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:20px; }
-    .btns .go { gap:8px; padding:0 22px 0 16px; background:#fff; color:#0d1016; font-size:15px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:24px; box-shadow:0 10px 30px rgba(0,0,0,.35); } .btns .go small { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:#5d6576; }
+    .btns .go { gap:8px; padding:0 22px 0 16px; background:#fff; color:#0d1016; font-size:15px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:24px; box-shadow:var(--halcyon-control-shadow, 0 10px 30px rgba(0,0,0,.35)); } .btns .go small { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:#5d6576; }
     .btns .sec { background:rgba(255,255,255,.12); color:#fff; backdrop-filter:blur(12px); } .btns .sec.warn { background:rgba(255,72,96,.28); color:#ffd7dc; }
     .btns .go.busy { opacity:.85; pointer-events:none; } .btns .go.busy ha-icon { animation:hx-spin 1s linear infinite; } @keyframes hx-spin { to { transform:rotate(360deg); } }
     .mpg .toast { position:sticky; bottom:12px; align-self:center; margin:14px auto 0; width:max-content; max-width:calc(100% - 24px); display:flex; align-items:center; gap:9px; padding:11px 18px; border-radius:calc(999px * var(--halcyon-round, 1));
@@ -2946,9 +3107,9 @@
     .im { position:relative; aspect-ratio:16/9; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center; background:color-mix(in srgb, currentColor 8%, transparent); box-shadow:0 0 0 1px color-mix(in srgb, currentColor 7%, transparent); }
     .ps .im { aspect-ratio:2/3; } .im .ph { --mdc-icon-size:30px; opacity:.35; }
     .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
-    .it:not(.ps) .im::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(0deg, rgba(0,0,0,.55), transparent 50%); }
+    .it:not(.ps) .im::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 55%, transparent), transparent 50%); }
     .it.cur .im { box-shadow:0 0 0 2px var(--halcyon-accent, var(--primary-color)); }
-    .wp { position:absolute; z-index:3; right:10px; bottom:12px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.95); color:#0d1016; --mdc-icon-size:22px; box-shadow:0 8px 20px rgba(0,0,0,.4); opacity:0; }
+    .wp { position:absolute; z-index:3; right:10px; bottom:12px; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.95); color:#0d1016; --mdc-icon-size:22px; box-shadow:var(--halcyon-control-shadow, 0 8px 20px rgba(0,0,0,.4)); opacity:0; }
     .it:hover .wp, .it.cur .wp, .it:focus-visible .wp { opacity:1; }
     .im .live.sm { position:absolute; z-index:3; left:10px; top:10px; font-size:10.5px; padding:4px 9px; }
     .im .bar { position:absolute; z-index:2; left:12px; right:60px; bottom:16px; height:4px; border-radius:99px; background:rgba(255,255,255,.25); overflow:hidden; } .im .bar i { display:block; height:100%; border-radius:inherit; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
@@ -2958,12 +3119,12 @@
     .it .tx em { font-style:normal; font-size:11.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .none { padding:24px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     @container (max-width: 760px) { .hero { min-height:0; padding:150px 18px 20px; border-radius:calc(20px * var(--halcyon-round, 1)); } .hero .bg img { object-position:center top; }
-      .hero .bg::after { background:linear-gradient(0deg, rgba(9,11,16,.97) 0%, rgba(9,11,16,.85) 45%, rgba(9,11,16,.25) 80%, rgba(9,11,16,.1) 100%); }
+      .hero .bg::after { background:linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 97%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 85%, transparent) 45%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 25%, transparent) 80%, color-mix(in srgb, var(--halcyon-shade, rgb(9,11,16)) 10%, transparent) 100%); }
       .hero .poster { display:none; } .logo img { max-height:80px; } .logo b { font-size:30px; } .sum { font-size:13px; } }
     ha-card:has(.mpg) { container-type:inline-size; }
     .wrap { position:relative; height:100%; box-sizing:border-box; padding:16px; display:flex; gap:18px; align-items:center; }
     .blur { position:absolute; inset:-30px; z-index:-1; background-size:cover; background-position:center; filter:blur(36px) saturate(1.4); opacity:.55; }
-    .art { color:#fff; } .art::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(0,0,0,.66), rgba(0,0,0,.42)); }
+    .art { color:#fff; } .art::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 66%, transparent), color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 42%, transparent)); }
     .art .muted { color:rgba(255,255,255,.9); }
     .cover { flex:none; width:clamp(96px, 30%, 150px); aspect-ratio:1; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; display:grid; place-items:center;
       background:var(--halcyon-surface-2, rgba(127,127,127,.15)); box-shadow:0 12px 30px rgba(0,0,0,.3); --mdc-icon-size:40px; }
@@ -3441,11 +3602,11 @@
     .sw-d.open:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .sw-ban { position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; height:118px; padding:14px 16px; background:#1a2130; border:0; font:inherit; color:#fff; text-align:left; cursor:pointer; overflow:hidden; }
     .sw-ban .bg { position:absolute; inset:0; background-color:#1a2130; background-size:cover; background-position:center; } .sw-ban .bg::before { display:none; }
-    .sw-ban .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,13,20,.05) 0%, rgba(10,13,20,.55) 100%); }
+    .sw-ban .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, color-mix(in srgb, var(--halcyon-shade, rgb(10,13,20)) 5%, transparent) 0%, color-mix(in srgb, var(--halcyon-shade, rgb(10,13,20)) 55%, transparent) 100%); }
     .sw-ban > :not(.bg) { position:relative; z-index:1; }
     .sw-dt { display:flex; flex-direction:column; gap:1px; min-width:0; text-shadow:0 1px 8px rgba(0,0,0,.45); } .sw-dt small { font-size:13px; color:#eef0f6; } .sw-dt b { font-size:22px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .sw-dtemp { display:flex; flex-direction:column; align-items:flex-end; text-shadow:0 1px 10px rgba(0,0,0,.45); }
-    .sw-dtemp b { font-size:50px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); letter-spacing:-.05em; line-height:.95; } .sw-dtemp span { font-size:13px; color:#eef0f6; white-space:pre; }
+    .sw-dtemp b { font-size:50px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); letter-spacing:-.05em; line-height:.95; } .sw-dtemp span { font-size:13px; color:#eef0f6; white-space:pre; }
     .sw-body { display:flex; flex-direction:column; gap:16px; padding:14px 16px 16px; }
     .sw-tip { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 10%, color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent)); }
     .sw-tip > span { flex:none; width:38px; height:38px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--c); color:#10141c; --mdc-icon-size:21px; }
@@ -3747,7 +3908,7 @@
     .seg button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .kwh { display:flex; align-items:baseline; gap:10px 8px; flex-wrap:wrap; }
     .wrap { container-type:inline-size; }
-    .kwh b { font-size:clamp(32px, 10.5cqi, 42px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .kwh b { font-size:clamp(32px, 10.5cqi, 42px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
     .kwh span { font-size:17px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .kwh em { font-style:normal; font-size:13px; line-height:28px; height:28px; padding:0 11px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap;
       color:var(--halcyon-muted, var(--secondary-text-color)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
@@ -3794,7 +3955,7 @@
     .pill.ok.on { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 12%, transparent); border-color:color-mix(in srgb, #7ee2a8 30%, transparent); }
     .ec { display:flex; flex-direction:column; gap:14px; padding:18px 18px 14px; border-radius:calc(22px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, color-mix(in srgb, currentColor 5%, transparent)); }
     .et { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
-    .tot b { font-size:clamp(38px, 8cqi, 44px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; } .tot span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tot b { font-size:clamp(38px, 8cqi, 44px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; } .tot span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:8px; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); } .meta b { color:var(--halcyon-text, var(--primary-text-color)); }
     .meta em { font-style:normal; font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); padding:3px 9px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
     .meta em.down { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 14%, transparent); } .meta em.up { color:#ff7a90; background:color-mix(in srgb, #ff7a90 14%, transparent); }
@@ -4224,7 +4385,7 @@
     .sts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
     .st { display:flex; flex-direction:column; gap:1px; min-width:0; padding:10px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .st small, .st span { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .st b { font-size:clamp(16px, 4.6cqi, 21px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .st b { font-size:clamp(16px, 4.6cqi, 21px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tps { display:flex; flex-direction:column; gap:8px; }
     .tp { display:flex; align-items:flex-start; gap:12px; padding:12px 13px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 11%, var(--halcyon-surface-2, rgba(127,127,127,.08))); }
     .tp .ic { flex:none; width:36px; height:36px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--c); color:#10141c; --mdc-icon-size:20px; }
@@ -4295,7 +4456,7 @@
     .wrap { position:relative; width:100%; height:100%; box-sizing:border-box; padding:calc(14px * var(--halcyon-pad, 1)) calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:6px; overflow:hidden; }
     .top { display:flex; align-items:center; gap:10px; position:relative; z-index:1; } .bubble { width:34px; height:34px; --mdc-icon-size:18px; }
     .n { font-size:14px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .v { font-size:30px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:1.1; position:relative; z-index:1; font-variant-numeric:tabular-nums; } .v small { font-size:15px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:3px; opacity:.7; }
+    .v { font-size:30px; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1.1; position:relative; z-index:1; font-variant-numeric:tabular-nums; } .v small { font-size:15px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:3px; opacity:.7; }
     svg { position:absolute; left:0; right:0; bottom:0; width:100%; height:max(22px, min(38%, calc(100% - 96px))); }
     .wrap { padding-bottom:28px; } /* room for the graph on a short card (22px tall there); on a taller card the words sit well above it */
     .a { fill:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 18%, transparent); }
@@ -4572,11 +4733,9 @@
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
       const on = s.state === "on", pct = this._key ?? (on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0);
-      const rgb = s.attributes.rgb_color, col = on && rgb ? `rgb(${rgb.join(",")})` : "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
+      const lamp = lampOf(s), col = lamp?.col || "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
       // the label on the fill: dark on a light colour, light on a dark one; on the bare track, the normal text colour
-      // relative luminance as WCAG measures it, so the label takes whichever of black or white reads better
-      const lum = rgb ? rgb.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0) : null;
-      const ink = pct < 18 ? "inherit" : lum == null ? "var(--halcyon-on-ink, var(--halcyon-ink, #111))" : 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0556 ? "#fff" : "#111";
+      const ink = pct < 18 ? "inherit" : lamp?.ink || "var(--halcyon-on-ink, var(--halcyon-ink, #111))";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
         ? [["warm_white", 255, 180, 107], ["soft_white", 255, 228, 196], ["white", 255, 255, 255], ["blue", 120, 170, 255], ["purple", 190, 130, 255], ["pink", 255, 110, 160]].map(([n, ...c]) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${say(`colour.${n}`)}"></button>`).join("") : "";
@@ -4819,10 +4978,11 @@
         { name: "search", selector: { boolean: {} }, default: true },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
+        LAMP_FIELD,
         { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
-      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
+      ], computeLabel: (s) => ({ title: "Title", entities: "Devices", lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
         search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", lamp_colors: LAMP_HELP, ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     static editorData(c) { return moveData(c); }
     static editorSave(config, old) { moveSave(config, old); }
@@ -4923,7 +5083,8 @@
         });
         if (look?.icon) icon = `<ha-icon icon="${esc(look.icon)}"></ha-icon>`;
         const holds = this._holdOf(x) ? " holds" : "";
-        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}">
+        const lamp = !large && isOn ? lampTile(this, x) : null;
+        if (!large) return `<div class="tog k-${esc(d)} ${isOn ? "on" : ""}${holds}"${lamp ? lampVars(lamp) : ""}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}">${icon}</button>
           <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name))}</b><small class="muted">${sub}</small></button></div>`;
         const data = this._data(x, s).slice(0, 3).map((r) => `<span${r.warn ? ' class="warn"' : ""}><b>${esc(r.v)}${r.u ? `<small>${esc(r.u.trim())}</small>` : ""}</b><span class="muted">${esc(r.l)}</span></span>`).join("");
@@ -4931,7 +5092,7 @@
         const ink = x.color_ink ? `; --busy-ink:${esc(x.color_ink)}` : "";
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
-        const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : devPaint(x, isOn);
+        const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : tilePaint(this, x, isOn);
         return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
           ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
@@ -4976,15 +5137,16 @@
     /* a tile whose status line says something: the deep accent of the panel tiles, or the warning colour */
     .tog.busy { background:var(--hx-g, none), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 42%, #171a40); color:#fff; box-shadow:var(--halcyon-tile-shadow, none); }
     /* each kind of device has its own colour while busy (busy_color sets one per device) */
-    .tog.busy.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, #238690); color:var(--hx-kind_climate-ink, #fff); }
-    .tog.busy.k-fan, .tog.busy.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, #2d8960); color:var(--hx-kind_fan-ink, #fff); }
-    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:var(--hx-g, none), var(--hx-kind_vacuum, #447cc0); color:var(--hx-kind_vacuum-ink, #fff); }
-    .tog.busy.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, #be5974); color:var(--hx-kind_media-ink, #fff); }
+    .tog.busy.k-climate { background:var(--hx-g, none), var(--hx-kind_climate, var(--halcyon-kind-climate, #238690)); color:var(--hx-kind_climate-ink, var(--halcyon-kind-ink, #fff)); }
+    .tog.busy.k-fan, .tog.busy.k-humidifier { background:var(--hx-g, none), var(--hx-kind_fan, var(--halcyon-kind-fan, #2d8960)); color:var(--hx-kind_fan-ink, var(--halcyon-kind-ink, #fff)); }
+    .tog.busy.k-vacuum, .tog.busy.k-lawn_mower { background:var(--hx-g, none), var(--hx-kind_vacuum, var(--halcyon-kind-vacuum, #447cc0)); color:var(--hx-kind_vacuum-ink, var(--halcyon-kind-ink, #fff)); }
+    .tog.busy.k-media_player { background:var(--hx-g, none), var(--hx-kind_media, var(--halcyon-kind-media, #be5974)); color:var(--hx-kind_media-ink, var(--halcyon-kind-ink, #fff)); }
     .tog.busy[style*="--busy"] { background:var(--busy); color:var(--busy-ink, #fff); } ${OWN_OFF}
     /* the styled looks paint a busy tile in their art colour instead */
     @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) {
       .tog.busy:not(.alert) { background:var(--hx-g, none), var(--halcyon-art-bg, var(--halcyon-surface-2)) !important; }
     }
+    ${LAMP_ON}
     .tog.busy.alert { background:var(--hx-g, none), #c0563a; }
     .tog.busy .bubble { background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; } .tog.busy .muted { color:color-mix(in srgb, currentColor 82%, transparent); }
     .dd .warn b { color:#ffb36b; } .tog.busy .dd .warn b { color:#ffe08a; }
@@ -5141,7 +5303,7 @@
     .hd { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
     .hd b { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; } .hd span { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .framed { min-height:0; border-radius:inherit; }
-    .framed::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 55%, rgba(0,0,0,.55)); }
+    .framed::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 55%, transparent)); }
     .lv { position:absolute; top:10px; right:10px; z-index:1; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:13px; background:rgba(10,12,18,.72); }
     .lv i { width:7px; height:7px; border-radius:50%; background:#ff5c5c; }
     .cn { position:absolute; left:16px; bottom:14px; z-index:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); text-shadow:0 1px 8px rgba(0,0,0,.5); }
@@ -6981,7 +7143,7 @@
     .edh { display:flex; flex-direction:column; gap:12px; padding:16px; margin:4px 0 10px; border-radius:calc(22px * var(--halcyon-round, 1)); background:linear-gradient(160deg, color-mix(in srgb, var(--c) 18%, var(--halcyon-surface-2, rgba(127,127,127,.14))), var(--halcyon-surface-2, rgba(127,127,127,.14)) 70%); }
     .edh-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
     .edh-t { display:flex; flex-direction:column; gap:2px; } .edh-t small { font-size:13px; color:var(--halcyon-muted); }
-    .edh-t b { font-size:44px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); } .edh-t b i { font-style:normal; font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:4px; opacity:.8; }
+    .edh-t b { font-size:44px; font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); } .edh-t b i { font-style:normal; font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:4px; opacity:.8; }
     .edh-t span { font-size:13px; color:color-mix(in srgb, var(--c) 70%, currentColor); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .co2h .edh-t span { color:inherit; }
     .edh-l { display:flex; flex-direction:column; align-items:flex-end; padding:8px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); }
@@ -6991,7 +7153,7 @@
     .edh-s span { font-size:12.5px; color:var(--halcyon-muted); } .edh-s span b { color:var(--primary-text-color, inherit); }
     .edc { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:14px 14px 10px; margin:10px 0; display:flex; flex-direction:column; gap:10px; }
     .edc-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-    .edc-s b { display:flex; align-items:baseline; gap:6px; font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edc-s b i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); opacity:.8; }
+    .edc-s b { display:flex; align-items:baseline; gap:6px; font-size:24px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edc-s b i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); opacity:.8; }
     .edc-s em { font-style:normal; font-size:12px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:99px; align-self:center; } .edc-s em.up { color:#ffb36b; background:rgba(255,179,107,.14); } .edc-s em.down { color:#7ee2a8; background:rgba(126,226,168,.14); }
     .edc-s span { display:block; font-size:12.5px; color:var(--halcyon-muted); margin-top:2px; }
     .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { white-space:nowrap; padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
@@ -7012,7 +7174,7 @@
     .edc-w { height:140px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
     /* a room's temperature: the reading on a comfort scale, and the last 24 hours */
     .ins { display:flex; flex-direction:column; gap:14px; padding:16px; margin:4px 0 10px; border-radius:calc(22px * var(--halcyon-round, 1)); background:linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--halcyon-surface-2, rgba(127,127,127,.14))), var(--halcyon-surface-2, rgba(127,127,127,.14)) 70%); }
-    .ins-now { display:flex; align-items:baseline; gap:12px; } .ins-now b { font-size:52px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; color:var(--c); font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); }
+    .ins-now { display:flex; align-items:baseline; gap:12px; } .ins-now b { font-size:52px; font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; color:var(--c); font-variant-numeric:tabular-nums; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); }
     .ins-now b i { font-style:normal; font-size:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:2px; opacity:.8; } .ins-now span { font-size:17px; font-weight:calc(620 + var(--halcyon-weight-shift, 0)); }
     .ins-bar { position:relative; height:10px; border-radius:calc(999px * var(--halcyon-round, 1)); background:linear-gradient(90deg, #6fd3ff 0%, #8ec9ff 22%, #7ee2a8 33%, #7ee2a8 56%, #f5d76e 67%, #ffb36b 78%, #ff7a90 100%); }
     .ins-bar::before { content:""; position:absolute; inset:0; border-radius:inherit; background:rgba(13,16,22,.45); }
@@ -7058,12 +7220,12 @@
     .vent { display:grid; grid-template-columns:minmax(0,1fr) 16px minmax(84px,.9fr) 16px minmax(0,1fr); grid-template-rows:auto auto; gap:8px 4px; align-items:center; }
     .vent .vp { display:flex; flex-direction:column; gap:2px; min-width:0; padding:10px 12px; text-align:left; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 20%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
     .vent .vp small { font-size:12px; color:var(--halcyon-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .vent .vp b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .vent .vp b i { font-style:normal; font-size:13px; opacity:.8; margin-left:1px; }
+    .vent .vp b { font-size:20px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .vent .vp b i { font-style:normal; font-size:13px; opacity:.8; margin-left:1px; }
     .vent .vp.none { visibility:hidden; } .vent .cold { --c:#6fb6ff; } .vent .warm { --c:#ffb36b; }
     .vent .ar { display:grid; place-items:center; color:var(--halcyon-muted); --mdc-icon-size:16px; }
     .vent .vu { grid-column:3; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:10px; text-align:center;
       border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
-    .vent .vu ha-icon { --mdc-icon-size:22px; color:var(--halcyon-accent, var(--primary-color)); } .vent .vu b { font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .vent .vu ha-icon { --mdc-icon-size:22px; color:var(--halcyon-accent, var(--primary-color)); } .vent .vu b { font-size:22px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
     .vent .vu small { font-size:11.5px; line-height:1.25; color:var(--halcyon-muted); max-width:96px; }
     .vent .outdoor { grid-area:1 / 1; } .vent .a1 { grid-area:1 / 2; } .vent .a2 { grid-area:1 / 4; } .vent .supply { grid-area:1 / 5; }
     .vent .exhaust { grid-area:2 / 1; } .vent .a3 { grid-area:2 / 2; } .vent .a4 { grid-area:2 / 4; } .vent .extract { grid-area:2 / 5; }
@@ -7118,14 +7280,14 @@
     ${TIP_CSS}
     div.big { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px; } /* the big number row only: icons and logos also carry the class big */
     div.big > div { text-align:center; display:flex; flex-direction:column; }
-    div.big b { font-size:60px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; } .big b small { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:0; color:var(--halcyon-muted); margin-left:2px; }
+    div.big b { font-size:60px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; } .big b small { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); line-height:0; color:var(--halcyon-muted); margin-left:2px; }
     div.big span { font-size:13.5px; color:var(--halcyon-muted); margin-top:6px; } .big.dim b { color:var(--halcyon-muted); }
     .tk { width:52px; height:52px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; transition:transform .1s; }
     .big .tk { width:58px; height:58px; --mdc-icon-size:26px; } .tk:active, .chips button:active, .acts button:active { transform:scale(.94); }
     ${BENTO_CSS}
     .sec > small { display:block; font-size:12.5px; color:var(--halcyon-muted); margin:0 0 8px 2px; }
     h3.sh { margin:0 2px; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
-    .stp { display:flex; align-items:center; gap:14px; } .stp b { min-width:64px; text-align:center; font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .stp { display:flex; align-items:center; gap:14px; } .stp b { min-width:64px; text-align:center; font-size:20px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
     .stp b small { font-size:13px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); margin-left:4px; color:var(--halcyon-muted); }
     .chips { display:flex; flex-wrap:wrap; gap:8px; }
     .chips button { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 15px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
@@ -7146,7 +7308,7 @@
     .pi-w.bad { color:var(--halcyon-red, #ff7a90); } .pi-note { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pi-none { padding:12px 14px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(22px * var(--halcyon-round, 1)); padding:18px 18px 14px; display:flex; flex-direction:column; gap:14px; }
-    .pc-big { display:flex; align-items:baseline; gap:6px; } .pc-big b { font-size:clamp(38px, 10.5cqi, 44px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+    .pc-big { display:flex; align-items:baseline; gap:6px; } .pc-big b { font-size:clamp(38px, 10.5cqi, 44px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
     .pc-big span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta { display:flex; align-items:center; gap:10px; height:26px; margin-top:8px; overflow:hidden; white-space:nowrap; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta b { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
@@ -7205,7 +7367,7 @@
     .tc { width:44px; height:44px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; color:#fff; background:rgba(255,255,255,.16); --mdc-icon-size:24px; }
     .tc:active { transform:scale(.9); background:rgba(255,255,255,.3); }
     .tc.sm { width:38px; height:38px; background:transparent; --mdc-icon-size:22px; }
-    .tc.big { width:58px; height:58px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:0 6px 18px rgba(0,0,0,.28); display:grid; place-items:center; place-content:center; padding:0; gap:0; } /* (not the .big row above) */
+    .tc.big { width:58px; height:58px; background:#fff; color:#15182a; --mdc-icon-size:32px; box-shadow:var(--halcyon-control-shadow, 0 6px 18px rgba(0,0,0,.28)); display:grid; place-items:center; place-content:center; padding:0; gap:0; } /* (not the .big row above) */
     .lg { display:grid; place-items:center; width:34px; height:34px; border-radius:calc(10px * var(--halcyon-round, 1)); background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); flex:none; }
     .lg svg { width:24px; } .lg.img { background:#11131a; overflow:hidden; } .lg.img img { width:100%; height:100%; object-fit:cover; }
     .lg.big { width:54px; height:54px; border-radius:calc(17px * var(--halcyon-round, 1)); } .lg.big svg { width:36px; }
@@ -7232,7 +7394,7 @@
     .dpad .u { top:6px; left:calc(50% - 28px); } .dpad .d { bottom:6px; left:calc(50% - 28px); } .dpad .l { left:6px; top:calc(50% - 28px); } .dpad .r { right:6px; top:calc(50% - 28px); }
     .dpad .ok { position:absolute; inset:27.6%; margin:0; padding:0; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-size:15px; letter-spacing:.04em;
       background:var(--hx-g, none), var(--halcyon-ok-1, color-mix(in srgb, var(--halcyon-accent, #8e9dff) 82%, #fff));
-      color:var(--halcyon-ok-ink, #0f1222); box-shadow:0 6px 20px color-mix(in srgb, var(--halcyon-accent, #6d6af0) 45%, transparent); }
+      color:var(--halcyon-ok-ink, #0f1222); box-shadow:var(--halcyon-control-shadow, 0 6px 20px color-mix(in srgb, var(--halcyon-accent, #6d6af0) 45%, transparent)); }
     .dpad .ok:active { transform:scale(.94); filter:brightness(1.12); }
     @media (max-width:640px) { .dpad { --dp:210px; } } /* the bottom sheet on a phone: a bigger pad for a thumb */
     /* TV: arrows or touchpad, and the keyboard. Drawn from the theme's own parts: the switch is its tab bar, the pad is the
@@ -7378,7 +7540,8 @@
   class HalcyonPopup extends HTMLElement {
     open(entityId, opts, still) {
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
-      const ha = document.querySelector("home-assistant"), hass = ha?.hass, s = hass?.states[entityId];
+      // inside: the theme editor's preview draws a pop-up in its page, with a made-up home and no window of its own
+      const inside = this.inside, ha = inside || document.querySelector("home-assistant"), hass = ha?.hass, s = hass?.states[entityId];
       if (!hass) return;
       this._h = hass; speak(this);
       const domain = entityId.split(".")[0], kind = (opts.card === "adaptive" ? "control" : opts.card) || (POPUP_CARD[domain] && !(domain === "sensor" && !Number.isFinite(parseFloat(s?.state))) ? POPUP_CARD[domain] : Object.keys(opts).length ? "control" : null);
@@ -7441,11 +7604,12 @@
         else if (this._gen !== st?.last_updated) { this._gen = st?.last_updated; body.innerHTML = this._generic(h, st, domain, txt); body.querySelectorAll("ha-state-icon").forEach((e) => { e.hass = h; e.stateObj = st; }); this._markdown(body, st); }
       };
       this._tick = () => { this._gen = null; tick(); };
+      if (inside) { tick(); d.setAttribute("open", ""); return; }
       tick(); this._t = setInterval(tick, 400);
       d.showModal(); backCloses(d, () => shut(d));
     }
-    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }
-    openCanvas(conf, title) {
+    // a pop-up of your own pieces, from a Canvas card's piece: { title, icon, width, pieces, ... }; tag: another card to show in it
+    openCanvas(conf, title, tag = "halcyon-canvas-card") {
       const ha = document.querySelector("home-assistant"); if (!ha?.hass) return;
       this._h = ha.hass; speak(this);
       if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); window.__halcyonStyle?.(this); noBroken(this.shadowRoot); }
@@ -7453,9 +7617,9 @@
         <header>${conf.icon ? `<ha-icon class="hi" icon="${esc(conf.icon)}"></ha-icon>` : ""}<span class="tx"><b>${esc(title)}</b></span>
           <button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>
         <div class="body"></div></div></dialog>`;
-      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement("halcyon-canvas-card");
+      const d = this.shadowRoot.querySelector("dialog"), card = this._card = document.createElement(tag);
       if (conf.width === "wide") d.style.setProperty("--cvw", "800px");
-      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: "custom:halcyon-canvas-card" });
+      card.toggleAttribute("in-pop", true); card.setConfig({ ...conf, type: `custom:${tag}` });
       this.shadowRoot.querySelector(".body").append(card);
       d.addEventListener("click", (ev) => { if (ev.target === d || (!ev.composedPath().includes(card) && ev.composedPath().some((n) => n.dataset?.act === "close"))) shut(d); });
       d.addEventListener("cancel", (ev) => { if (ev.target === d && isSheet()) { ev.preventDefault(); shut(d); } });
@@ -7613,6 +7777,193 @@
     ["kind_lock", "Locks and doors", "#a5512f", "Locks and door sensors", ["lock", "binary_sensor"]],
   ];
 
+  // ---------- Right now: what matters at this moment, found by itself: what needs a look, what finishes soon, what is on
+  // Kinds come from an entity's domain, device class and unit, never from its name or brand.
+  const NOW_KINDS = [["safety", "Leaks, smoke, gas and a triggered alarm"], ["climate", "Windows open while it heats or cools"], ["doors", "Doors, windows, garage doors and gates left open"], ["locks", "Locks left unlocked"],
+    ["timers", "Timers"], ["appliances", "Appliances with a time they finish"], ["lights", "Lights that are on"], ["media", "Music and TV"], ["vacuum", "Vacuums and mowers at work"]];
+  const NOW_SAFE = { moisture: [() => say("now.leak"), "mdi:water-alert"], smoke: [() => say("now.smoke"), "mdi:smoke-detector-variant-alert"], gas: [() => say("now.gas"), "mdi:gas-cylinder"], carbon_monoxide: [() => say("now.carbon_monoxide"), "mdi:molecule-co"] };
+  const NOW_RUN = ["run", "running", "in_use"], SECS = { ms: .001, s: 1, min: 60, h: 3600, d: 86400 };
+  class RightNowCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-right-now-card", grid_options: { columns: "full" } }; }
+    static getConfigForm(c) {
+      // timers have a switch of their own. A card that lists them under show has them there, to untick (no card: the docs, which name both)
+      const listed = [].concat(c?.show || []).includes("timers");
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { name: "show", selector: { select: { multiple: true, mode: "list", options: NOW_KINDS.filter(([k]) => k !== "timers" || !c || listed).map(([value, label]) => ({ value, label })) } } },
+        ...(listed ? [] : [{ name: "timers", selector: { boolean: {} } }]),
+        { type: "grid", name: "", schema: [{ name: "open_after", selector: { number: { min: 0, max: 720, mode: "box", unit_of_measurement: "min" } } }, { name: "max", selector: { number: { min: 1, max: 20, mode: "box" } } }] },
+        { name: "entities", selector: LIST([["entity", "Device or reading", ENT(), true], ["name", "Name", TXT], ["icon", "Icon", IC], ["state", "Only while it is", TXT], ["above", "Only above", NUM], ["below", "Only below", NUM], ["attention", "Needs a look: put it first", BOOL]], "name", "entity") },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide: "Leave out", show: "What to show", timers: "Show timers that are running", open_after: "A door counts after", max: "Most items at once", entities: "Your own" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide: "Or give a device, an entity or a whole area the label halcyon-hide.", show: "Nothing ticked: all of it, but timers only when you turn them on.", timers: "Also the ones your automations use, such as for a light that goes off by itself. To show only some, add those under Your own.",
+        open_after: "Minutes. Also for a lock left unlocked. Empty: 10.", max: "The rest is behind \"And 3 more\". Empty: 5.",
+        entities: "Such as a washing machine's time left, or a plug. Shown while it is on, runs or has time left, unless you say when." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
+    getCardSize() { return 2; }
+    connectedCallback() { timed(this); if (this._h) this._paint(); } // the times: looked at every 20 s, drawn again only when a minute shown changes
+    // Nothing here: a list of every door, lock and light would draw the card again on each change of brightness. _extra() is what
+    // it shows, so it draws only when that changes; _items() keeps what it takes to work that out small.
+    _deps() { return []; }
+    _extra() { return JSON.stringify(this._items().rows); }
+    _showing() { return this._items().rows.flatMap((r) => r.of || [r.id]); }
+    // The devices it could show, sorted by kind. Made again only when Home Assistant's registry or the number of entities
+    // changes, and every 10 minutes for a device class that came late, not when states change
+    _index() {
+      const h = this._h, c = this._c, n = countAll(h), t = Math.floor(Date.now() / 600000), was = this._ix;
+      if (was && was.c === c && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, new Set(ids(c.hide))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
+      const rooms = [].concat(c.areas || []), inRooms = rooms.length ? new Set(Object.values(h.areas || {}).filter((a) => rooms.includes(a.area_id) || rooms.includes(a.name)).map((a) => a.area_id)) : null;
+      const of = (d) => (by.get(d) || []).filter((id) => (!inRooms || inRooms.has(F.areaOf(id))) && F.visible(id)), dc = (id) => S[id].attributes.device_class;
+      const bin = of("binary_sensor"), k = { safety: [], climate: [], doors: [], locks: [], timers: [], appliances: [], lights: [], media: [], vacuum: [] };
+      if (on("safety")) k.safety = [...bin.filter((id) => NOW_SAFE[dc(id)]), ...of("alarm_control_panel")];
+      if (on("doors")) k.doors = doorsOf(h, of("cover"), bin);
+      if (on("locks")) k.locks = of("lock");
+      // only when asked for: nothing tells a kitchen timer from one an automation uses
+      if (c.timers === true || want.has("timers")) k.timers = of("timer");
+      if (on("lights")) k.lights = of("light");
+      if (on("media")) k.media = of("media_player");
+      if (on("vacuum")) k.vacuum = [...of("vacuum"), ...of("lawn_mower")];
+      // a window and the thermostats in its room
+      if (on("climate")) { const heat = of("climate"); k.climate = bin.filter((id) => dc(id) === "window").map((id) => { const a = F.areaOf(id); return [id, a ? heat.filter((x) => F.areaOf(x) === a) : []]; }).filter(([, l]) => l.length); }
+      // an appliance: a device that says it runs (a "running" sensor, or a status that can be run or running) and has a time
+      if (on("appliances")) {
+        const D = new Map(), add = (id, key) => { const d = reg[id]?.device_id; if (!d) return; let x = D.get(d); if (!x) D.set(d, (x = { runs: [], times: [] })); x[key].push(id); };
+        for (const id of bin) if (dc(id) === "running") add(id, "runs");
+        for (const id of of("sensor")) { const a = S[id].attributes; if (a.device_class === "timestamp") add(id, "times"); else if (a.device_class === "enum" && (a.options || []).some((o) => NOW_RUN.includes(o))) add(id, "runs"); }
+        k.appliances = [...D.values()].filter((x) => x.runs.length && x.times.length);
+      }
+      const all = [...k.safety, ...k.climate.flatMap(([id, l]) => [id, ...l]), ...k.doors, ...k.locks, ...k.timers, ...k.lights, ...k.media, ...k.vacuum, ...k.appliances.flatMap((x) => [...x.runs, ...x.times])];
+      // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was open
+      // then has been open for longer than Home Assistant can tell
+      const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
+      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], up: Date.parse(when[9]) <= up ? up : 0 });
+    }
+    // What shows now: { rows, lights }. Worked out again only when one of those devices changed or a minute has passed
+    _items() {
+      const ix = this._index(), S = this._h.states, min = Math.floor(Date.now() / 60000), words = speak(this), own = (Array.isArray(this._c.entities) ? this._c.entities : []).map(item).filter((x) => x.entity);
+      const list = [...ix.ids, ...own.map((x) => x.entity)], was = this._now;
+      if (was && was.ix === ix && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
+      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own, ix.up) });
+    }
+    _work(k, own, up) {
+      const S = this._h.states, t = Date.now(), wait = Math.max(0, num(this._c.open_after, 10)) * 60000, mine = new Set(own.map((x) => x.entity)), free = (id) => S[id] && !mine.has(id);
+      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"), // "2 h" stays on one line
+        ago = (s) => { const time = span(since(s)); return Date.parse(s.last_changed) <= up ? say("now.least", { time }) : time; };
+      const row = (id, value, tone = "", more = {}) => ({ id, label: this._name(id), value, tone, ...more });
+      const left = (ms) => (ms < 60000 ? say("np.left_under") : say("np.left", { time: this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v }));
+      const first = [], look = [], soon = [], rest = [];
+      for (const id of k.safety.filter(free)) { const s = S[id], x = NOW_SAFE[s.attributes.device_class];
+        if (id.startsWith("alarm") ? s.state === "triggered" : s.state === "on") first.push(row(id, x ? x[0]() : say("alarm.triggered"), "alert", { icon: x ? x[1] : "mdi:bell-ring" })); }
+      // a window open in a room that is heated or cooled counts at once, and not again as an open window
+      const seen = new Set();
+      for (const [id, l] of k.climate) { if (!free(id) || S[id].state !== "on") continue;
+        const does = l.map((c) => { const s = S[c], a = s?.attributes.hvac_action; return a ? { heating: "heat", preheating: "heat", cooling: "cool" }[a] : { heat: "heat", cool: "cool" }[s?.state]; }).find(Boolean);
+        if (does) { seen.add(id); look.push(row(id, does === "heat" ? say("now.open_heating") : say("now.open_cooling"), "warn")); } }
+      const open = [];
+      for (const id of k.doors.filter(free)) { const s = S[id], ms = since(s); if (seen.has(id) || !["on", "open"].includes(s.state) || !(ms >= wait)) continue;
+        open.push(row(id, ms < 60000 ? say("open") : say("now.open_for", { time: ago(s) }), "warn", { ms })); }
+      for (const id of k.locks.filter(free)) { const s = S[id], ms = since(s);
+        if (s.state === "jammed") first.push(row(id, this._state(s), "warn"));
+        else if (["unlocked", "open"].includes(s.state) && ms >= wait) look.push(row(id, ms < 60000 ? this._state(s) : say("now.unlocked_for", { time: ago(s) }), "warn")); }
+      open.sort((a, b) => b.ms - a.ms);
+      const doors = open.map(({ ms, ...r }) => r);
+      if (open.length > 3) look.push({ list: "doors", icon: "mdi:door-open", label: say("now.doors", { n: open.length }), value: open[0].ms < 60000 ? "" : say("now.longest", { time: ago(S[open[0].id]) }), tone: "warn", of: doors.map((r) => r.id) });
+      else look.push(...doors);
+      const ends = (id, ms, more) => soon.push({ ms, r: row(id, left(ms), "run", more) });
+      for (const id of k.timers.filter(free)) if (S[id].state === "active") { const ms = Date.parse(S[id].attributes.finishes_at) - t; if (Number.isFinite(ms)) ends(id, Math.max(0, ms)); }
+      // only while it runs, and only when exactly one of its times is ahead: with two, nobody can say which is the end
+      for (const x of k.appliances) { const times = x.times.filter(free).map((id) => [id, Date.parse(S[id].state) - t]).filter(([, ms]) => ms > 0 && ms < 864e5);
+        if (times.length === 1 && x.runs.some((id) => S[id]?.state === "on" || NOW_RUN.includes(S[id]?.state))) { const [id, ms] = times[0], dev = this._h.devices?.[this._h.entities?.[id]?.device_id]; ends(id, ms, { label: dev?.name_by_user || dev?.name || this._name(id), icon: "mdi:progress-clock" }); } }
+      // your own: a time or a time left counts down; anything else shows while it is on, or while what you asked for holds
+      for (const x of own) { const s = S[x.entity]; if (!s || ["unavailable", "unknown"].includes(s.state)) continue;
+        const a = s.attributes, n = num(s.state), more = { label: this._name(x.entity, x.name), ...(x.icon ? { icon: x.icon } : {}) }, asked = x.state != null || x.above != null || x.below != null;
+        if (!asked) {
+          const unit = a.device_class === "duration" ? SECS[a.unit_of_measurement] : null;
+          const ms = x.entity.startsWith("timer.") ? (s.state === "active" ? Math.max(1, Date.parse(a.finishes_at) - t) : 0) : a.device_class === "timestamp" ? Date.parse(s.state) - t : unit ? n * unit * 1000 : null;
+          if (ms != null) { if (ms > 0) { if (x.attention) first.push(row(x.entity, left(ms), "warn", more)); else ends(x.entity, ms, more); } continue; }
+        }
+        if (asked ? (x.state != null && ![].concat(x.state).map(String).includes(s.state)) || (x.above != null && !(n > num(x.above))) || (x.below != null && !(n < num(x.below))) : !this._isOn(s)) continue;
+        const v = this._value(s); (x.attention ? first : rest).push(row(x.entity, v.v + v.u, x.attention ? "warn" : "run", more)); }
+      soon.sort((a, b) => a.ms - b.ms);
+      // lights are one item. A group of lights isn't counted beside the lights in it
+      const known = new Set(k.lights), lights = k.lights.filter((id) => free(id) && S[id].state === "on" && ![].concat(S[id].attributes.entity_id || []).some((x) => known.has(x)));
+      const on = lights.length ? [{ list: "lights", icon: "mdi:lightbulb-group", label: say("now.lights", { n: lights.length }), value: lights.map((id) => this._name(id)).join(", "), tone: "run", of: lights }] : [];
+      // speakers that play in step are one item, the one that leads them; more than three players are one item with a list
+      const media = [];
+      for (const id of k.media.filter(free)) { const s = S[id], a = s.attributes, lead = a.group_members?.[0]; if (!["playing", "buffering"].includes(s.state) || (lead && lead !== id && k.media.includes(lead) && S[lead]?.state === s.state)) continue;
+        media.push(row(id, String(a.media_title || a.app_name || this._state(s)), "run")); }
+      if (media.length > 3) rest.push({ list: "media", icon: "mdi:play-circle-outline", label: say("now.playing", { n: media.length }), value: media.map((r) => r.label).join(", "), tone: "run", of: media.map((r) => r.id) });
+      else rest.push(...media);
+      for (const id of k.vacuum.filter(free)) if (["cleaning", "mowing"].includes(S[id].state)) rest.push(row(id, this._state(S[id]), "run"));
+      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights };
+    }
+    _act(act, el) {
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), list = el.dataset.list, { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : say("now.title"), "halcyon-right-now-list");
+    }
+    // a button: opens its pop-up, or for a kind of thing its list. No tap here switches anything
+    _row(r) {
+      return `<li><button class="it ${r.tone}" ${r.list ? `data-act="list" data-list="${r.list}"` : `data-act="more" data-e="${esc(r.id)}"`} title="${esc(r.label)}">
+        <span class="bubble">${r.icon ? `<ha-icon icon="${esc(r.icon)}"></ha-icon>` : this._icon(r.id)}</span><span class="tx"><b>${esc(r.label)}</b>${r.value ? `<small>${esc(r.value)}</small>` : ""}</span></button></li>`;
+    }
+    _calm(text) { return `<div class="calm"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${text}</span></div>`; }
+    _html() {
+      // one more than the most takes the place that "And 1 more" would
+      const { rows } = this._items(), most = Math.max(1, Math.round(num(this._c.max, 5))), max = rows.length === most + 1 ? most + 1 : most, more = rows.length - max, t = this._c.title;
+      return `<div class="now" role="group" aria-label="${esc(t || say("now.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${rows.length ? `<ul>${rows.slice(0, max).map((r) => this._row(r)).join("")}
+        ${more > 0 ? `<li><button class="it" data-act="list" data-list="all"><span class="bubble"><ha-icon icon="mdi:dots-horizontal"></ha-icon></span><span class="tx"><b>${say("now.and_more", { n: more })}</b></span></button></li>` : ""}</ul>` : this._calm(say("now.quiet"))}</div>`;
+    }
+  }
+  // as many beside each other as fit, so on a wide card one item or six take the same height as the line that says nothing goes on
+  RightNowCard.css = `
+    .now { box-sizing:border-box; min-height:100%; padding:calc(10px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; justify-content:center; gap:8px; }
+    h2 { margin:4px 6px 0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:8px; }
+    li { display:grid; min-width:0; }
+    .it { display:flex; align-items:center; gap:9px; min-width:0; min-height:60px; box-sizing:border-box; padding:7px 10px 7px 8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .it .bubble { width:36px; height:36px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+    .it.run .bubble { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .it.warn .bubble { background:var(--warning-color, #f5a524); color:#1f1700; }
+    .it.alert .bubble { background:color-mix(in srgb, var(--error-color, #e5484d) 24%, transparent); color:color-mix(in srgb, var(--error-color, #e5484d) 30%, var(--halcyon-text, var(--primary-text-color))); }
+    .it.alert { box-shadow:inset 0 0 0 2px var(--error-color, #e5484d); }
+    .tx { display:flex; flex-direction:column; gap:1px; min-width:0; color:var(--halcyon-text, var(--primary-text-color)); }
+    .tx b { font-size:14px; line-height:1.2; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+    .tx small { font-size:12.5px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .it.warn small, .it.alert small { white-space:normal; color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .calm { display:flex; align-items:center; gap:10px; min-height:60px; padding:0 10px; box-sizing:border-box; font-size:15px; --mdc-icon-size:22px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    @media (hover:hover) { .it:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 8%, var(--halcyon-surface-2, rgba(127,127,127,.12))); } }
+  `;
+  // The list in its pop-up: the lights with "Turn all off", the open doors, the players, or everything the card had no room for
+  class RightNowList extends RightNowCard {
+    static options = ["list"];
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.lights.map((id) => [id, this._level(id)])]); }
+    _level(id) { const s = this._s(id), b = num(s?.attributes.brightness); return Number.isFinite(b) ? `${Math.max(1, Math.round(b / 2.55))}%` : this._state(s); }
+    _act(act, el) {
+      if (act !== "alloff") return super._act(act, el);
+      const lights = this._items().lights; if (!lights.length) return;
+      this._hear([]); // one sentence for all of them, not one for each
+      this._h.callService("light", "turn_off", { entity_id: lights })?.then?.(() => setTimeout(() => { const n = this._items().lights.length; this._say(n ? say("now.lights", { n }) : say("now.lights_off")); }, 600), () => {});
+    }
+    _html() {
+      const n = this._items(), l = this._c.list;
+      if (l === "lights") return n.lights.length ? `<div class="now"><button class="off" data-act="alloff"><ha-icon icon="mdi:power"></ha-icon>${say("now.all_off")}</button>
+        <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("now.lights_off"));
+      const rows = l === "doors" ? n.doors : l === "media" ? n.media : n.rows;
+      return rows.length ? `<div class="now"><ul>${rows.map((r) => this._row(r)).join("")}</ul></div>` : this._calm(say("now.quiet"));
+    }
+  }
+  RightNowList.css = `${RightNowCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; } ul { grid-template-columns:1fr; }
+    .off { height:48px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); display:flex; align-items:center; justify-content:center; gap:8px; --mdc-icon-size:20px; font-size:15px;
+      font-weight:calc(650 + var(--halcyon-weight-shift, 0)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+  `;
+  if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
+
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
   // Options (all optional):
@@ -7624,16 +7975,127 @@
   //   extra: more cards at the end, any kind.
   // "Take control" in the dashboard menu turns it into ordinary cards you can edit one by one.
 
+  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices on the two ready-made dashboards.
+  // Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
+  // pins: [entity ids] }. The layout is made fresh each time and these are laid over it, so what is new still appears.
+  // halcyon-arrange.js is the panel, opened from the theme menu.
+  const ARRANGED = new Map(); // what this page read or saved last, by person and dashboard
+  const arrangePath = (h) => h?.panelUrl || location.pathname.split("/")[1] || "";
+  const arrangeKey = (path) => `halcyon_arrange_${path}`;
+  const texts = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string"))] : []);
+  const arrangement = (v) => { const a = plain(v) ? v : {}, out = { order: texts(a.order), hidden: texts(a.hidden), pins: texts(a.pins) }; return out.order.length || out.hidden.length || out.pins.length ? out : null; };
+  const readArranged = async (h, path) => {
+    const a = arrangement((await h.callWS({ type: "frontend/get_user_data", key: arrangeKey(path) }))?.value);
+    ARRANGED.set(`${h.user?.id}|${path}`, a); return a;
+  };
+  const saveArranged = async (h, path, value) => {
+    const a = arrangement(value); await h.callWS({ type: "frontend/set_user_data", key: arrangeKey(path), value: a });
+    ARRANGED.set(`${h.user?.id}|${path}`, a);
+  };
+  const arrangeRoot = () => document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot?.querySelector("ha-panel-lovelace")?.shadowRoot?.querySelector("hui-root");
+  // Home Assistant's own "refresh" of a dashboard: it makes the layout again and draws what changed
+  const arrangeAgain = (path) => { if (location.pathname.split("/")[1] === path) arrangeRoot()?.dispatchEvent(new CustomEvent("config-refresh", { bubbles: true, composed: true })); };
+  // Read before the page is drawn. An answer that takes longer than two seconds isn't waited for: the usual layout shows, and the
+  // person's own follows when it comes. When it fails, what this page knew before counts.
+  const myArrangement = async (h) => {
+    const path = arrangePath(h); if (!path || !h.user?.id || !h.callWS) return null;
+    const known = ARRANGED.get(`${h.user.id}|${path}`) ?? null; let late = false;
+    const read = readArranged(h, path).catch(() => known);
+    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) arrangeAgain(path); });
+    return Promise.race([read, new Promise((r) => setTimeout(() => { late = true; r(known); }, 2000))]);
+  };
+  // "Take control" writes out the page as it is on screen, for everyone. So while a ready-made dashboard's settings are open (el:
+  // its form in there), the page is the usual layout, and the person's own is back when they close
+  let USUAL = "";
+  const usualWhile = (el) => {
+    const h = document.querySelector("home-assistant")?.hass, path = location.pathname.split("/")[1]; let d = el;
+    while (d && !/^dialog-/.test(d.localName || "")) d = d.parentNode || d.host;
+    if (USUAL || !d || !ARRANGED.get(`${h?.user?.id}|${path}`) || !arrangeRoot()?.lovelace?.rawConfig?.strategy) return;
+    const shut = (e) => { if (e.detail?.dialog !== d.localName) return; window.removeEventListener("dialog-closed", shut); USUAL = ""; arrangeAgain(path); };
+    window.addEventListener("dialog-closed", shut); USUAL = path; arrangeAgain(path);
+  };
+  // the longest run of blocks that are still in the layout's own order: those stayed, the others were moved
+  const stayed = (order, at) => {
+    const best = order.map(() => 1), from = order.map(() => -1); let end = -1;
+    order.forEach((id, i) => { for (let j = 0; j < i; j++) if (at.get(order[j]) < at.get(id) && best[j] + 1 > best[i]) { best[i] = best[j] + 1; from[i] = j; } if (end < 0 || best[i] > best[end]) end = i; });
+    const out = new Set(); for (let i = end; i >= 0; i = from[i]) out.add(order[i]); return out;
+  };
+  // the layout's blocks (usual: their ids in its own order) in the person's order. A block they never saw goes after the one before
+  // it in the layout, of those they left in place; one that is gone is left out
+  const inOrder = (usual, mine) => {
+    const at = new Map(usual.map((id, i) => [id, i])), out = mine.filter((id) => at.has(id)); if (!out.length) return [...usual];
+    const fixed = stayed(out, at), had = new Set(out);
+    usual.forEach((id, i) => { if (had.has(id)) return; let j = i - 1; while (j >= 0 && !fixed.has(usual[j])) j--; out.splice(j < 0 ? 0 : out.indexOf(usual[j]) + 1, 0, id); fixed.add(id); });
+    return out;
+  };
+  // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
+  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4 };
+  const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
+    return c.type === "heading" ? 1 : k === "room" ? 1.5 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) : ROWS[k] || 3; };
+  const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
+  // Blocks in a person's order, as sections. Home Assistant puts sections beside each other in rows, each row as high as its
+  // highest section. So the blocks, always in their order, are cut into rows of sections that fill the width and end about level:
+  // of all the ways to cut them, the one with the least empty space, where cards keep about their usual width.
+  const cutSections = (blocks, cols) => {
+    const n = blocks.length, MOST = 9, seen = new Map(), best = Array(n + 1).fill(null); best[n] = { cost: 0, rows: [] };
+    const group = (i, j, span) => { // blocks i to j - 1 as one section: its height, and what is wrong with it
+      const key = `${i} ${j} ${span}`; if (seen.has(key)) return seen.get(key);
+      let high = 0, x = 0, line = 0, full = 0, cost = 0;
+      for (const b of blocks.slice(i, j)) for (const c of b.cards) {
+        const w = wideOf(c, span), was = wideOf(c, b.span), r = rowsOf(c);
+        if (x + w > span * 12) { high += line; x = 0; line = 0; } x += w; line = Math.max(line, r); full += w * r;
+        cost += w < was ? (was - w) * 1.2 : (w - was) / 3;
+      }
+      high += line; if (blocks[j - 1].heading) cost += 99; // a heading stays above what it is for
+      if (j < n && blocks[j - 1].section === blocks[j].section) cost += 1; // blocks that were in one section stay together when it's equal
+      const out = { high, cost: cost + (span * 12 * high - full) / 12 }; seen.set(key, out); return out;
+    };
+    // Row by row from the end. A row's empty space is its height times all columns, less what its sections fill, so for each place a
+    // row can have come to only the ways that are lower or better than the others are kept: quick with any number of columns
+    for (let i = n - 1; i >= 0; i--) {
+      const ways = Array.from({ length: cols + 1 }, () => new Map()); ways[cols].set(i, [{ top: 0, sum: 0 }]);
+      for (let left = cols; left >= 0; left--) for (const [at, list] of ways[left]) {
+        if (left < cols && (!left || at === n)) { // a row fills the width, except the last one
+          for (const w of list) { const cost = best[at].cost + w.sum + w.top * cols; if (best[i] && cost > best[i].cost - 1e-6) continue;
+            const row = []; for (let x = w; x.g; x = x.was) row.unshift(x.g); best[i] = { cost, rows: [...row, ...best[at].rows] }; }
+          continue;
+        }
+        for (let span = 1; span <= left; span++) for (let to = at + 1; to <= Math.min(n, at + MOST); to++) {
+          const g = group(at, to, span), next = ways[left - span], had = next.get(to) || [];
+          for (const w of list) { const top = Math.max(w.top, g.high), sum = w.sum + g.cost - g.high * span; if (had.some((x) => x.top <= top && x.sum <= sum)) continue;
+            for (let k = had.length; k--;) if (had[k].top >= top && had[k].sum >= sum) had.splice(k, 1);
+            had.push({ top, sum, was: w, g: { from: at, to, span } }); }
+          next.set(to, had);
+        }
+      }
+    }
+    return best[0].rows.map((g) => ({ type: "grid", ...(g.span > 1 ? { column_span: g.span } : {}), cards: blocks.slice(g.from, g.to).flatMap((b) => b.cards) }));
+  };
+
   class HalcyonDashboardStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) {
+      const plan = this.plan(config, hass), mine = USUAL && USUAL === arrangePath(hass) ? null : await myArrangement(hass).catch(() => null);
+      return { title: plan.title, views: [{ title: plan.title, path: "home", icon: "mdi:home-outline", type: "sections", max_columns: plan.columns, dense_section_placement: true, sections: mine ? this.arrange(plan, mine, hass) : plan.sections }] };
+    }
+    // the sections of one person's page
+    static arrange(plan, mine, hass) {
+      const pins = mine.pins.filter((id) => plan.visible(id)), usual = plan.blocks.map((b) => b.id), by = new Map(plan.blocks.map((b) => [b.id, b])), hidden = new Set(mine.hidden);
+      // a heading goes when nothing of what follows it is left
+      const titled = (all, i) => { for (let j = i + 1; j < all.length && !all[j].heading && all[j].section === all[i + 1].section; j++) if (all[j].keep || !hidden.has(all[j].id)) return true; return false; };
+      const order = inOrder(usual, mine.order), show = order.map((id) => by.get(id)).filter((b, i, all) => (b.keep || !hidden.has(b.id)) && (!b.heading || titled(all, i)));
+      const same = show.length === usual.length && show.every((b, i) => b.id === usual[i]), none = !show.some((b) => !b.heading);
+      // with everything hidden the usual page shows, unless something is pinned
+      const sections = same || (none && !pins.length) ? plan.sections : none ? [] : cutSections(show, plan.columns);
+      if (!pins.length) return sections;
+      return [{ type: "grid", column_span: plan.columns, cards: [{ type: "custom:halcyon-devices-card", title: say("arrange.pinned"), entities: pins, tabs: false, search: false, columns: Math.min(6, plan.columns * 2, Math.max(3, pins.length)), rows: 0, grid_options: { columns: "full", rows: "auto" } }] }, ...sections];
+    }
+    // the usual layout: its sections, and its blocks one by one, each with an id that stays the same when the home changes
+    static plan(config, hass) {
       config = { ...config };
-      const reg = hass.entities || {}, devs = hass.devices || {}, hide = new Set(config.hide || []);
-      const areaOf = (id) => reg[id]?.area_id || devs[reg[id]?.device_id]?.area_id || null;
-      // a label named halcyon-hide ("Halcyon hide" too) on an entity, its device or its area; Home Assistant makes the label's ID halcyon_hide
-      const off = (x) => (x?.labels || []).some((l) => l.replace(/-/g, "_") === "halcyon_hide");
-      for (const id of Object.keys(hass.states)) if (off(reg[id]) || off(devs[reg[id]?.device_id]) || off(hass.areas?.[areaOf(id)])) hide.add(id);
-      const visible = (id) => { const e = reg[id]; return !hide.has(id) && hass.states[id] && !(e && (e.hidden || e.entity_category)); };
+      const hide = new Set(config.hide || []);
+      const off = hideLabel, { areaOf, labelled, visible } = finder(hass, hide);
+      for (const id of Object.keys(hass.states)) if (labelled(id)) hide.add(id);
       const all = Object.keys(hass.states).filter(visible);
       const of = (...domains) => all.filter((id) => domains.includes(id.split(".")[0]));
       const dc = (id) => hass.states[id]?.attributes.device_class;
@@ -7645,9 +8107,7 @@
       const weather = of("weather")[0], climate = of("climate"), alarm = of("alarm_control_panel")[0], locks = of("lock");
       const scenes = of("scene", "script").slice(0, 6), players = of("media_player"), people = of("person");
       const vacuums = of("vacuum"), cals = of("calendar"), energy = of("sensor").find((id) => dc(id) === "energy"), power = of("sensor").find((id) => dc(id) === "power");
-      // garage doors and gates come first: as a cover, and not again as the door sensor of the same device
-      const gates = of("cover").filter((id) => ["garage", "gate", "door"].includes(dc(id))), gateDev = new Set(gates.map((id) => reg[id]?.device_id).filter(Boolean));
-      const doors = [...gates, ...of("binary_sensor").filter((id) => ["door", "window", "garage_door", "opening"].includes(dc(id)) && !gateDev.has(reg[id]?.device_id))];
+      const doors = doorsOf(hass, of("cover"), of("binary_sensor"));
       // the Security card shows six: up to three places are kept for garage doors and gates, however many locks there are
       const garage = doors.filter((id) => ["garage", "gate", "garage_door"].includes(dc(id))).slice(0, 3);
       const watch = [...new Set([...locks.slice(0, 6 - garage.length), ...garage, ...locks, ...doors])].slice(0, 6);
@@ -7680,21 +8140,23 @@
         const more = [].concat(cards || []).filter(plain); more.forEach((c) => own.add(c));
         if (!devices.length && !more.length) return null;
         const key = Object.keys(ICON).find((k) => a.name.toLowerCase().includes(k));
-        return [C("room", { name: a.name, icon: a.icon || ICON[key] || "mdi:home-outline",
-          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half }), ...more].map((c) => (own.has(c) ? c : Object.assign(c, { room: opts })));
+        const icon = a.icon || ICON[key] || "mdi:home-outline";
+        return { id: `room:${a.area_id}`, name: a.name, icon, cards: [C("room", { name: a.name, icon,
+          temperature: ents.find((id) => dc(id) === "temperature"), humidity: ents.find((id) => dc(id) === "humidity"), entities: devices, ...half }), ...more].map((c) => (own.has(c) ? c : Object.assign(c, { room: opts }))) };
       }).filter(Boolean);
       if (!rooms.length) { // no areas yet: one card per kind of device
         for (const [label, icon, d] of [["Lights", "mdi:lightbulb-group-outline", ["light"]], ["Switches", "mdi:toggle-switch-outline", ["switch", "fan", "humidifier"]], ["Blinds and doors", "mdi:window-shutter", ["cover", "lock", "valve"]]]) {
-          const e = of(...d).slice(0, 6); if (e.length) rooms.push([C("room", { name: label, icon, entities: e, ...half })]);
+          const e = of(...d).slice(0, 6); if (e.length) rooms.push({ id: `room:${label}`, name: label, icon, cards: [C("room", { name: label, icon, entities: e, ...half })] });
         }
       }
 
       // Blocks the layout is made of. config.sections picks which ones, in what order and how wide; config.cards adds options to them.
       const roomsAll = rooms;
       const B = {
+        right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
-        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length).flat(),
+        rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length), // blocks of their own, not cards
         weather: () => weather ? [C("weather", { entity: weather, ...half })] : [],
         climate: (o) => climate.slice(0, o.count || 1).map((e) => C("climate", { entity: e, ...half })),
         media: () => players.length ? [C("media", { entity: players.find((p) => hass.states[p].state === "playing") || players[0], ...full })] : [],
@@ -7728,29 +8190,49 @@
         { blocks: [{ camera: { card: { title: "Camera", ...R(7) } } }] },
         { blocks: [{ security: { card: R(7) } }] },
       ];
+      const arranged = !!config.sections;
       if (config.layout === "home" && !config.sections) config = { ...config, sections: HOME };
+      // right_now: true puts that card above the layout, over its whole width (your own sections name the block themselves)
+      if (config.right_now && !arranged) config = { ...config, sections: [{ blocks: ["right_now"], span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
-      const sections = [];
+      const sections = [], blocks = [], used = new Map();
+      const add = (section, span, b) => { const n = (used.get(b.id) || 0) + 1; used.set(b.id, n); if (n > 1) b.id += `#${n}`; blocks.push({ ...b, section, span, keep: b.cards.some((c) => c.phone_head) }); return b.cards; };
+      const ownBlock = (c) => ({ id: `card:${c.type}:${c.entity || c.title || c.name || ""}`, card: c, cards: [c] });
       for (const sdef of config.sections || DEFAULT) {
-        const list = Array.isArray(sdef) ? sdef : sdef.blocks || [];
-        const cards = list.flatMap((b) => {
-          if (typeof b === "object" && b.type) return [b]; // any card, as written
+        const list = Array.isArray(sdef) ? sdef : sdef.blocks || [], at = sections.length, span = sdef.span || 1;
+        const made = list.flatMap((b) => {
+          if (typeof b === "object" && b.type) return [ownBlock(b)]; // any card, as written
           const [key, opts] = typeof b === "string" ? [b, {}] : Object.entries(b)[0];
           // the layout's own settings first, then yours from config.cards
-          return (B[key]?.(opts || {}) || []).map((c) => { if (own.has(c)) return c; const { room, ...x } = c; return { ...x, ...(opts?.card || {}), ...(extra[key] || {}), ...room }; });
+          const finish = (c) => { if (own.has(c)) return c; const { room, ...x } = c; return { ...x, ...(opts?.card || {}), ...(extra[key] || {}), ...room }; };
+          const got = B[key]?.(opts || {}) || [];
+          return (key === "rooms" ? got : got.length ? [{ id: key, key, cards: got }] : []).map((x) => ({ ...x, cards: x.cards.map(finish) }));
         });
-        if (cards.length) sections.push({ type: "grid", ...((sdef.span || 1) > 1 ? { column_span: sdef.span } : {}), ...(sdef.heading ? {} : {}),
-          cards: sdef.heading ? [{ type: "heading", heading: sdef.heading, heading_style: "title" }, ...cards] : cards });
+        if (!made.length) continue;
+        const head = sdef.heading ? [{ id: `heading:${sdef.heading}`, name: sdef.heading, heading: true, cards: [{ type: "heading", heading: sdef.heading, heading_style: "title" }] }] : [];
+        sections.push({ type: "grid", ...(span > 1 ? { column_span: span } : {}), cards: [...head, ...made].flatMap((b) => add(at, span, b)) });
       }
-      if (config.extra?.length) sections.push({ type: "grid", column_span: 2, cards: config.extra });
-      return { title: config.title || "Home", views: [{ title: config.title || "Home", path: "home", icon: "mdi:home-outline", type: "sections", max_columns: config.columns || 3, dense_section_placement: true, sections }] };
+      if (config.extra?.length) { const at = sections.length; sections.push({ type: "grid", column_span: 2, cards: config.extra }); config.extra.forEach((c) => add(at, 2, ownBlock(c))); }
+      return { title: config.title || "Home", columns: Math.max(1, Math.round(num(config.columns, 3))), sections, blocks, visible };
     }
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
+  const BLOCK_ICON = { welcome: "mdi:hand-wave-outline", modes: "mdi:gesture-tap-button", weather: "mdi:weather-partly-cloudy", climate: "mdi:thermostat", media: "mdi:play-circle-outline", people: "mdi:account-multiple-outline",
+    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline" };
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
   }
+  // What the panel (halcyon-arrange.js) needs. blocks: the layout's blocks in the usual order, with a name to show
+  const blockName = (b, h) => { const c = b.card, k = b.key && `arrange.block.${b.key}`; if (b.name) return b.name; if (k && has(k)) return say(`arrange.block.${b.key}`); const t = c?.type || b.cards[0].type || "";
+    return String(c?.title || c?.name || c?.heading || h.states[c?.entity]?.attributes.friendly_name || (window.customCards || []).find((x) => `custom:${x.type}` === t)?.name?.replace(/^Halcyon | card$/g, "") || t.replace(/^custom:/, "")); };
+  window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, usual: usualWhile, inOrder,
+    // the strategy of the dashboard on screen, when it still makes itself; null for one with cards of its own
+    strategy: (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; },
+    blocks: (st, h) => HalcyonDashboardStrategy.plan(st.type === "custom:halcyon-home" ? { layout: "home", ...st } : st, h).blocks.map((b) => ({ id: b.id, name: blockName(b, h), icon: b.icon || BLOCK_ICON[b.key] || (b.heading ? "mdi:format-title" : "mdi:card-outline"), keep: b.keep })),
+    // every device a person can pin, by name; what the dashboard leaves out isn't offered
+    devices: (st, h) => { const { visible } = HalcyonDashboardStrategy.plan(st, h), room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
+      return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); } };
   // halcyon-strategies.js has usually registered stand-ins already (Home Assistant waits only 5 seconds for a strategy);
   // they wait for these. Without it (the cards added by hand as a resource), these are registered themselves.
   window.__halcyonStrategies = { halcyon: HalcyonDashboardStrategy, "halcyon-home": HalcyonHomeStrategy };
@@ -7792,7 +8274,7 @@
       `- Browser: ${navigator.userAgent}`, `- Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x, ${matchMedia("(pointer: coarse)").matches ? "touch" : "mouse"}`,
       `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${localStorage.getItem("halcyon-ui-off") ? "yes" : "no"}`, ""];
     for (const c of cards) {
-      const ent = [...new Set(c._deps?.() || [])].filter(Boolean).slice(0, 20);
+      const ent = [...new Set((c._showing || c._deps)?.call(c) || [])].filter(Boolean).slice(0, 20);
       lines.push(`### ${c.localName}`, "", "```yaml", "# config", JSON.stringify(clean(c._c), null, 2), "# entities",
         ...ent.map(entity), "```", "");
     }
@@ -8066,17 +8548,17 @@
     .n-run { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color));
       color:var(--halcyon-on-ink, #0d1016); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .n-fast { display:grid; justify-items:center; gap:4px; padding:12px 0 4px; width:100%; text-align:center; } .n-fl { font-size:15px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .n-fv { display:flex; align-items:flex-start; gap:10px; } .n-fv b { font-size:clamp(72px, 16cqi, 132px); line-height:1; font-weight:300; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .n-fv { display:flex; align-items:flex-start; gap:10px; } .n-fv b { font-size:clamp(72px, 16cqi, 132px); line-height:1; font-family:var(--halcyon-number-font, inherit); font-weight:var(--halcyon-number-weight, 300); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
     .n-fv em { font-style:normal; font-size:clamp(18px, 3.5cqi, 26px); margin-top:.5em; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-fsm { display:flex; justify-content:center; gap:calc(12px * var(--halcyon-gap, 1)); flex-wrap:wrap; }
     .n-fs { display:flex; align-items:baseline; gap:6px; padding:10px 18px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
-    .n-fs span { font-size:13px; margin-right:4px; color:var(--halcyon-muted, var(--secondary-text-color)); } .n-fs b { font-size:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
+    .n-fs span { font-size:13px; margin-right:4px; color:var(--halcyon-muted, var(--secondary-text-color)); } .n-fs b { font-size:20px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
     .n-fs em { font-style:normal; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-note { margin:0; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:calc(12px * var(--halcyon-gap, 1)); }
     .n-t { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:calc(16px * var(--halcyon-pad, 1)); min-width:0; display:grid; gap:8px; align-content:start; }
     .n-t > span { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); } .n-t > span i { width:9px; height:9px; border-radius:50%; }
-    .n-v { display:flex; align-items:baseline; gap:6px; min-width:0; } .n-v b { font-size:clamp(24px, 5.4cqi, 30px); font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .n-v { display:flex; align-items:baseline; gap:6px; min-width:0; } .n-v b { font-size:clamp(24px, 5.4cqi, 30px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .n-v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .n-pa { display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; }
     .n-t i.dl { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .n-t i.ul { background:var(--halcyon-teal, #5ec4b6); }
@@ -8086,7 +8568,7 @@
     .totals { gap:12px; container-type:inline-size; }
     /* wide: the label on top and a bigger number, three across */
     @container (min-width: 461px) { .totals .tg { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; } .totals .tt { grid-template-columns:1fr; gap:14px; padding:calc(16px * var(--halcyon-pad, 1)); }
-      .totals .tt > span { justify-self:start; } .totals .tt .v { order:0; margin-top:4px; } .totals .tt .v b { font-size:34px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .totals .tt .v em { font-size:15px; } } .th { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; } .th > b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+      .totals .tt > span { justify-self:start; } .totals .tt .v { order:0; margin-top:4px; } .totals .tt .v b { font-size:34px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); } .totals .tt .v em { font-size:15px; } } .th { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; } .th > b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .nowc { display:inline-flex; align-items:center; gap:8px; font-size:13px; height:28px; padding:0 11px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap;
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; --mdc-icon-size:16px; }
     .nowc > i { width:6px; height:6px; border-radius:50%; background:color-mix(in srgb, var(--halcyon-green, #7ee2a8) 55%, var(--halcyon-teal, #5ec4b6)); }
@@ -8094,7 +8576,7 @@
     .tg { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:calc(8px * var(--halcyon-gap, 1)); }
     .tt { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px 12px; padding:calc(14px * var(--halcyon-pad, 1)); border-radius:calc(20px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); min-width:0; }
     .tt > span { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); justify-self:end; } .tt .v { order:-1; display:flex; align-items:baseline; gap:6px; min-width:0; }
-    .tt .v b { font-size:24px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; } .tt .v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tt .v b { font-size:24px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; } .tt .v em { font-style:normal; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .split { grid-column:1 / -1; display:flex; height:8px; gap:3px; } .split i { min-width:3px; border-radius:999px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .split i + i { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 40%, var(--halcyon-surface-2, #1c212b)); }
     .split.none i { flex:1 !important; background:transparent; border:1.5px dashed color-mix(in srgb, currentColor 12%, transparent); } .split.none i + i { display:none; }
@@ -8119,7 +8601,7 @@
     b small { font-size:.5em; margin-left:4px; opacity:.7; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
     .now { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
     .rate { display:flex; flex-direction:column; gap:2px; min-width:0; }
-    .rate b { font-size:clamp(22px, 8cqi, 30px); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .rate b { font-size:clamp(22px, 8cqi, 30px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .chart { flex:1; min-height:40px; position:relative; }
     .chart svg, .plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
     .a { fill:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }
@@ -8144,7 +8626,7 @@
     .seg button.sel { background:var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-accent, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-ink, #fff)); }
     .bigs { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:12px; }
     .big { display:flex; flex-direction:column; gap:4px; padding:16px 18px; border-radius:calc(20px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); min-width:0; }
-    .big b { font-size:clamp(26px, 4vw, 44px); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .big b { font-size:clamp(26px, 4vw, 44px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .pa { display:flex; flex-wrap:wrap; column-gap:12px; font-size:12.5px; } .pa span { white-space:nowrap; } .pa small { font-size:inherit; margin-left:2px; }
     .plot { position:relative; height:clamp(180px, 30vh, 300px); margin:4px 0 22px; }
     .plot .max { position:absolute; top:-4px; left:0; font-size:12px; z-index:1; }
@@ -8160,7 +8642,7 @@
       border-radius:calc(18px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
     .tile .bubble { grid-row:span 2; width:40px; height:40px; background:color-mix(in srgb, currentColor 8%, transparent); }
     .tile span.muted { font-size:13px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .tile b { font-size:20px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .tile b small { font-size:.6em; }
+    .tile b { font-size:20px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .tile b small { font-size:.6em; }
     .devs { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:8px; }
     .dev { display:flex; align-items:center; gap:12px; padding:10px 14px; min-height:48px; box-sizing:border-box; border-radius:calc(14px * var(--halcyon-round, 1));
       background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:20px; min-width:0; }
@@ -8343,7 +8825,7 @@
     :host { transition:transform 4s ease-in-out; color:var(--halcyon-text, var(--primary-text-color)); }
     ha-card { height:100%; background:none; border:0; box-shadow:none; border-radius:0; backdrop-filter:none; -webkit-backdrop-filter:none; color:inherit; }
     .gl { height:100%; box-sizing:border-box; padding:40px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; font-family:var(--halcyon-font, inherit); }
-    time { font-size:clamp(88px, min(24vw, 38vh), 300px); line-height:1; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } time small { font-size:.28em; margin:0 .4em; }
+    time { font-size:clamp(88px, min(24vw, 38vh), 300px); line-height:1; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 500) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } time small { font-size:.28em; margin:0 .4em; }
     .gd { font-size:clamp(20px, 3vw, 34px); }
     .gw { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 12px; margin-top:8px; font-size:clamp(17px, 2.2vw, 24px); --mdc-icon-size:1.5em; } .gw b { font-size:1.3em; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     ul { list-style:none; margin:clamp(12px, 4vh, 40px) 0 0; padding:0; display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; max-width:min(560px, 100%); font-size:clamp(16px, 1.8vw, 20px); --mdc-icon-size:1.3em; }
@@ -9416,7 +9898,7 @@
     .si { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:22px; }
     .sm { --sc:var(--halcyon-accent, var(--primary-color)); } .si.now { background:var(--sc, var(--halcyon-on, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .stx { display:grid; gap:4px; min-width:0; flex:1; } .sw { font-size:calc(14px * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); } .sw.now { color:var(--sc, var(--halcyon-accent, var(--primary-color))); font-weight:calc(560 + var(--halcyon-weight-shift, 0)); }
-    .stx b { font-size:calc(20px * var(--k)); line-height:1.25; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); } .stx p { margin:0; font-size:calc(15px * var(--k)); line-height:1.5; max-width:64ch; text-wrap:pretty; }
+    .stx b { font-size:calc(20px * var(--k)); line-height:1.25; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 640) + var(--halcyon-weight-shift, 0)); } .stx p { margin:0; font-size:calc(15px * var(--k)); line-height:1.5; max-width:64ch; text-wrap:pretty; }
     .sbk { flex:none; font:inherit; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0; cursor:pointer; }
     .sb { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:5px; flex:none; }
     .sb button { font:inherit; color:var(--halcyon-muted, var(--secondary-text-color)); background:none; border:0; padding:6px 0 0; display:grid; gap:7px; justify-items:center; min-height:40px; cursor:pointer; border-radius:8px; }
@@ -9427,7 +9909,7 @@
     .sn2 { margin:0; flex:none; font-size:12.5px; line-height:1.5; color:var(--halcyon-muted, var(--secondary-text-color)); } .sn2 a { color:inherit; text-underline-offset:3px; }
     @container (max-width: 420px) { .sb .su { display:none; } .sb { gap:3px; } }
     .rg .g1 { stop-color:var(--on); } .rg .g2 { stop-color:color-mix(in srgb, var(--on) 60%, var(--halcyon-purple, #c79bff)); } .rg.solid .g2 { stop-color:var(--on); }
-    .sv1 { justify-content:center; gap:6px; } .sv1 b { font-size:calc(26px * var(--k)); line-height:1.2; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-font-display, inherit); }
+    .sv1 { justify-content:center; gap:6px; } .sv1 b { font-size:calc(26px * var(--k)); line-height:1.2; font-weight:calc(var(--halcyon-number-weight, 640) + var(--halcyon-weight-shift, 0)); font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); }
     .sv1 p { margin:0; font-size:calc(15px * var(--k)); line-height:1.45; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .l .li { --mdc-icon-size:1em; margin-left:6px; vertical-align:-.1em; opacity:.8; }
     .arm { display:grid; place-items:center; width:100%; height:100%; border-radius:inherit; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-size:calc(min(16px, 34cqh) * var(--k));
@@ -9446,7 +9928,7 @@
     .db i.live { background:repeating-linear-gradient(135deg, var(--halcyon-accent, var(--primary-color)) 0 5px, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
     .gl .db::after { content:""; position:absolute; inset:auto 0 var(--gl); height:2px; background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 45%, transparent); }
     .dst { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:10px; flex:none; } .dst div { display:grid; gap:2px; min-width:0; }
-    .dst b { font-size:calc(20px * var(--k)); line-height:1.2; font-weight:calc(640 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; font-family:var(--halcyon-font-display, inherit); white-space:nowrap; } .dst .muted { font-size:13px; }
+    .dst b { font-size:calc(20px * var(--k)); line-height:1.2; font-weight:calc(var(--halcyon-number-weight, 640) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); white-space:nowrap; } .dst .muted { font-size:13px; }
     .db i.now { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 70%, var(--halcyon-surface-2, rgba(127,127,127,.2))); }
     /* field: a box to type a number or words into */
     .k-field { align-items:stretch; }
@@ -9864,6 +10346,7 @@
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
+    ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],

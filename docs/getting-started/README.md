@@ -29,5 +29,6 @@ From nothing to a finished dashboard in two steps. You don't write any YAML, and
 | See what each card does | [Cards](../cards/README.md) |
 | Control a device no card covers | [The Adaptive card](../adaptive-card/README.md) |
 | Change colours and spacing | [Themes and styling](../themes/README.md) |
+| Make a theme of my own | [The theme editor](../themes/theme-editor.md) |
 | Use it on a phone or a wall tablet | [Phones](../dashboards/phones.md), [Wall tablets](../dashboards/wall-tablets.md) |
 | Fix something | [Help](../help/README.md) |

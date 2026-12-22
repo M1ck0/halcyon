@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.10.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.11.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -29,10 +29,11 @@ Written for Halcyon 1.10.0 and Home Assistant 2026.12. Each card's options are i
 
 ## How a Halcyon dashboard is put together
 
-Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds three things you work with:
+Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-three cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-four cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
+- **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
 Use Home Assistant's **sections** view (`type: sections`). The [example layouts](../dashboards/example-layouts.md) all do. A view has `sections`, each section has `cards`, and each card sets its size in `grid_options` (a section is 12 columns wide).
@@ -79,6 +80,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A map of a network or a house: boxes joined by lines, with what is up and down | `halcyon-diagram-card` | `nodes`, a tree of boxes: each takes `name`, `icon`, `entity` (up, off or down), `info` (readings such as CPU), `children` (the row under it, joined by lines), `inside` (boxes in it, with `columns`), `items` (small tiles such as services, with `url`) or `items_from: { entity, attribute }` (a list such as network devices), `wide`, `url`, `navigation_path`, `tap_action`, and on the canvas `side` and `lanes`. `view: canvas` starts as a map to drag and zoom, `toggle: false` hides the Canvas and List switch. |
 | Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
+| Only what matters at this moment | `halcyon-right-now-card` | Needs no settings; give it `grid_options: { columns: full }`. Appliances with only a number of minutes left go in `entities`. |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |
@@ -167,6 +169,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-diagram-card` | [Diagram card](../cards/diagram.md#all-options) |
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
+| `halcyon-right-now-card` | [Right now card](../cards/right-now.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |
 | `halcyon-security-card` | [Security card](../cards/security.md#all-options) |
 | `halcyon-light-card` | [Light card](../cards/light.md#all-options) |
@@ -205,14 +208,15 @@ strategy:
     - { type: custom:halcyon-sensor-card, entity: sensor.office_co2 }
 ```
 
-Blocks: `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
+Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
 
 ## Dashboard-wide settings
 
 - **Phones, app-like:** `halcyon: { phone_nav: [home, energy, cameras] }` at the top of the dashboard's configuration (next to `views`, not on a card) hides the top bar on phones and puts those views in a floating bar at the bottom. `true` takes every view with an icon. See [Phones](../dashboards/phones.md).
 - **Tabs at the bottom on phones:** give each view an `icon`.
-- **A wall tablet:** add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons. To hide only the buttons, the person picks **Hide the header buttons** in the theme menu on that tablet; there's no YAML for it.
-- **For family or guests:** the person picks **Simple mode** in the theme menu, for a device or their account; there's no YAML for it. It hides editing, search and settings, but protects nothing. See [Simple mode](../dashboards/simple-mode.md).
+- **A wall tablet:** add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons. To hide only the buttons, the person picks **Hide the header buttons** in the theme menu, under **More settings**, on that tablet; there's no YAML for it.
+- **For family or guests:** the person picks **Simple mode** in the theme menu, under **More settings**, for a device or their account; there's no YAML for it. It hides editing, search and settings, but protects nothing. See [Simple mode](../dashboards/simple-mode.md).
+- **Each person's own order:** on a strategy dashboard, the person opens **Arrange my home** in the theme menu, under **More settings**, to move and hide blocks and pin devices for their own account; there's no YAML for it. It stops working after **Take control**. See [Arrange my home](../dashboards/arrange-my-home.md).
 - **Pop-ups:** any card, Home Assistant's own included, can open the Halcyon pop-up with `tap_action: { action: fire-dom-event, halcyon_popup: climate.bedroom_ac }`. See [The Halcyon pop-up](../popups/README.md).
 
 ## A complete example
@@ -283,6 +287,7 @@ These are easy to get wrong. Each was checked against the code of 1.8.0.
 - **The Style options are `look:`, not `style:`.** `color` and `color_ink` sit at the top level of the card, beside `look`, not inside it. On the Devices and Modes cards `style` is a different option (the kind of tiles, or `chips`).
 - **A console line saying a card "doesn't know the option" is real: you have a typo.** (Halcyon 1.5.0 also printed it for `look` on the Welcome, Media, Page and Adaptive cards, and for `colors` on the Devices and Room cards. Those two work on every card; newer versions don't warn about them.)
 - **`colors: false` on the Devices or Room card** gives every tile that's on the theme's accent instead of a colour for its kind.
+- **`lamp_colors: true` on the Devices or Room card** gives a light that's on the lamp's own colour. It's off by default; a `color` on the card or the tile goes first.
 - **The Devices card's `tabs` in YAML is `true`, `false` or `phone`.** The form shows "Never" but saves `false`. Written by hand, `tabs: never` still shows the tabs.
 - **Quote `on` and `off`.** `when: "on"` on a reading, `gradients: "on"` in `look`. Unquoted, some YAML readers turn them into true and false, and the option stops matching.
 - **The main entity must be the right kind.** A light given to the climate card stops the card with a message saying so. Other entities of an unexpected kind only print a hint in the console, and the card may quietly skip them.

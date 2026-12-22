@@ -128,6 +128,9 @@ const tests = {
     const one = W.tidyNames(h, { names: { "light.a": "Kitchen light 2", "light.e": "Bedside" } }); assert.ok(one.find((x) => x.id === "light.a").on); assert.ok(!one.some((x) => x.id === "light.e")); // their own name stays
     assert.equal(new Set(W.tidyNames(h, {}).map((x) => x.to)).size, 5);
   },
+  "look for me: what is connected already counts, also after it was unticked"() {
+    const h = home(FULL), here = W.kindsHere(h); assert.ok(here.includes("lights") && here.includes("cameras")); assert.deepEqual(here, W.KINDS.filter((k) => W.counts(h)[k.id]).map((k) => k.id)); assert.deepEqual(W.kindsHere(home([])), []);
+  },
   "found on the network: the kinds of device"() {
     assert.deepEqual(W.kindsOf(["hue", "sonos", "homekit_controller", "tplink"]), ["lights", "media"]); assert.deepEqual(W.kindsOf([]), []);
   },

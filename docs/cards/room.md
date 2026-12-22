@@ -19,6 +19,27 @@ entities: [light.kitchen, switch.coffee_machine]
 
 A tile that's on takes a colour for its kind. You can set a colour for a kind, or for one device, while on and while off. See [Colours for each kind and each device](../themes/card-style.md#colours-for-each-kind-and-each-device).
 
+## Lights in their own colour
+
+With `lamp_colors: true`, a light that's on takes the colour the lamp gives, and the whole card glows softly in the colours of its lamps. A dimmed lamp has a softer tile.
+
+<img src="../screenshots/lamp-colours.webp" width="720" alt="The same Room card twice. On the left, with lamp_colors, three lights are red, amber and orange, and the card glows in those colours. On the right, without it, all three have the theme's accent">
+
+```yaml
+type: custom:halcyon-room-card
+name: Living room
+icon: mdi:sofa
+lamp_colors: true
+entities: [light.living_room, light.shelf_strip, light.floor_lamp]
+```
+
+- In the visual editor it's **Lights in their own colour**. It's off unless you or your theme turn it on.
+- It works for coloured lamps and for lamps that go from warm to cool white. A lamp that only dims, or only goes on and off, has no colour to show and keeps the theme's.
+- The text turns black or white, whichever reads better on that colour.
+- A colour you picked goes first: a tile's own `color`, the card's `color`, and `colors: false`.
+- **Monochrome** has no colours, so there a light looks as it always does.
+- For every card at once, set `halcyon-lamp-colors: "on"` in [a theme of your own](../themes/your-own-theme.md#skies-photos-players-and-kinds-of-device). `lamp_colors: false` turns it off again on one card.
+
 ## Common setups
 
 ### Open the room's own page
@@ -102,6 +123,7 @@ In the visual editor, pick them under **Up, stop and down**.
 | `windows` | list of entities (binary_sensor, input_boolean) | Contacts. An open one shows as a warning. Each can be `{ entity, name, cover }`; `cover` keeps that shutter up while it is open |
 | `shade_position` | number (0 to 100) | Where Shade moves the shutters. Empty: 30 |
 | `shutter_presets` | list of `{ name, position, icon }` | Your own buttons in place of Open, Shade and Closed. `[]` for none |
+| `lamp_colors` | true/false | `true`: a light that's on takes the lamp's own colour, softer when it's dimmed, and the room glows in the same colours. Left out, the theme decides (off in the ten themes). See [Lights in their own colour](#lights-in-their-own-colour) |
 | `colors` | true/false | `false` gives every tile that's on the theme's accent, in place of a colour for its kind |
 
 Each device in `entities` can be a plain entity, or `{ entity, name, icon, color, color_ink, controls }`:

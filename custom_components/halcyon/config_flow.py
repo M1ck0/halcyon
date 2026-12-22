@@ -39,7 +39,7 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             return self.async_create_entry(data=user_input)
         opts = self.config_entry.options
-        return self.async_show_form(step_id="init", description_placeholders={"setup": "/halcyon-setup"}, data_schema=vol.Schema({
+        return self.async_show_form(step_id="init", description_placeholders={"setup": "/halcyon-setup", "themes": "/halcyon-themes"}, data_schema=vol.Schema({
             vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
             vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,

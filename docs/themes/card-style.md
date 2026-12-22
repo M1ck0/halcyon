@@ -58,6 +58,8 @@ So a tile can have one colour while on and another while off. A tile with a stat
 
 <img src="../screenshots/editor-off-colours.webp" width="600" alt="When off with Each device open: the TV dark and the bed light pale yellow in the Off preview">
 
+Lights can also take the colour the lamp gives: see [Lights in their own colour](../cards/room.md#lights-in-their-own-colour).
+
 A field that shows **Theme** has no colour of its own and follows the card. Pick a colour and it shows **Use theme**; press that to take the colour off again.
 
 Each group (Colours, Shape and spacing, Text) has a switch at the end that takes just that group back to the theme. **Back to the theme's look** clears the whole Style part.

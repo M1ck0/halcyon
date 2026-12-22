@@ -2,7 +2,7 @@
 
 # Integration options
 
-Six settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change.
+Six settings for the whole of Halcyon. Open them under **Settings > Devices & services > Halcyon > Configure**, and refresh your browser after a change. The same window has links to the [setup wizard](../dashboards/setup-wizard.md) and the [theme editor](../themes/theme-editor.md).
 
 ## All options
 

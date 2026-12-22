@@ -5,7 +5,8 @@ import { home, SERVICES } from "./home.js";
 const ha = document.createElement("home-assistant");
 document.body.append(ha);
 const errors = [];
-addEventListener("error", (e) => errors.push(e.message || "a script failed"));
+// a browser says "ResizeObserver loop" when it lays something out one frame later, as on a slow computer: not a script that failed
+addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message || "a script failed"); });
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
 // the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
@@ -717,7 +718,7 @@ test("Room card: Shade moves the shutters to its position", () => {
 
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
-  weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
+  "right-now": [{ open_after: 0 }], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
@@ -1182,6 +1183,492 @@ for (const strategy of ["halcyon", "halcyon-home"]) for (const [what, locks, cov
   ["without one, six locks", LOCKS, { "cover.terrace": "door" }, LOCKS.slice(0, 6)],
   ["with two locks, everything fits", LOCKS.slice(0, 2), { "cover.terrace": "door", ...GARAGE }, [...LOCKS.slice(0, 2), "cover.garage", "cover.gate", "cover.terrace"]],
 ]) test(`Ready-made dashboard ${strategy}: ${what}`, async () => { const got = await watched(strategy, locks, covers); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); });
+
+// ---------- The theme editor: a click lands on what is on top at that spot, so nothing may lie over a control
+test("Theme editor: every control takes a click on itself, and a switch changes once", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const colours = { "halcyon-bg": "#ffffff", "halcyon-surface": "#ffffff", "halcyon-text": "#111111", "halcyon-accent": "#3344cc", "halcyon-gradients": "on" }, name = "Halcyon Modern";
+  const hass = { ...home(), themes: { default_theme: name, darkMode: false, themes: { [name]: { modes: { light: colours, dark: colours } } } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: {}, builtin: [name], files: [] } : {}) };
+  const el = document.createElement("halcyon-theme-editor"), all = (s) => [...el.shadowRoot.querySelectorAll(s)]; el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); tap(el, "[data-a=new]"); await wait(50); all("details").forEach((d) => { d.open = true; }); await wait(50);
+    const top = (x) => { x.scrollIntoView({ block: "center" }); const r = x.getBoundingClientRect(); return el.shadowRoot.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); };
+    const covered = all(".ctl :is(input, select, button)").filter((x) => x.checkVisibility({ visibilityProperty: true }) && !x.contains(top(x))).map((x) => x.id || x.className);
+    if (covered.length) fail(`something lies over ${show(covered)}`);
+    const switches = all("[role=switch]"); if (!switches.length) fail("no switches");
+    for (const x of switches) for (const [where, press] of [["switch", () => top(x).click()], ["text", () => find(el, `label[for="${x.id}"]`).click()]]) {
+      const was = x.checked, steps = el.d.past.length; press();
+      if (x.checked === was || el.d.past.length !== steps + 1) fail(`a click on the ${where} of ${x.id} made ${el.d.past.length - steps} changes`);
+    }
+  } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
+
+// A setting that changes nothing is worse than none. Each one is changed, and something in the part of the preview it opens has to look different.
+test("Theme editor: every setting changes something in the preview", async () => {
+  const M = await import("/halcyon_static/halcyon-theme-model.js"); await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const { readThemes } = await import("/tests/themes.mjs"), name = "Halcyon Modern", builtin = readThemes(await (await fetch("/themes.yaml")).text()), called = [];
+  const hass = { ...home(), callService: async (...a) => { called.push(a); }, themes: { default_theme: name, darkMode: false, themes: { [name]: builtin[name] } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: {}, builtin: [name], files: [] } : {}) };
+  // Home Assistant's own card and icons, as far as a theme reaches them, and the styles Halcyon hands to every card
+  const part = (tag, css, html) => customElements.get(tag) || customElements.define(tag, class extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = `<style>${css}</style>${html}`; } });
+  part("ha-card", ":host { display:block; border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color)); }", "<slot></slot>");
+  for (const tag of ["ha-icon", "ha-state-icon"]) part(tag, ":host { display:inline-flex; width:var(--mdc-icon-size, 24px); height:var(--mdc-icon-size, 24px); fill:currentColor; }", "");
+  const sheets = (await (await fetch("/halcyon_static/halcyon-ui.css")).text()).split("/*@").slice(1).map((b) => [b.slice(0, b.indexOf("*/")), b.slice(b.indexOf("*/") + 2)]).filter(([to]) => to.split(",").some((x) => x.trim() === "*-card")).map(([, css]) => { const c = new CSSStyleSheet(); c.replaceSync(css); return c; });
+  const dress = () => { for (const x of el._cards) if (x.shadowRoot && !x.dressed) { x.dressed = true; x.shadowRoot.adoptedStyleSheets = [...x.shadowRoot.adoptedStyleSheets, ...sheets]; } };
+  const el = document.createElement("halcyon-theme-editor"); el.hass = hass; el.style.width = "1300px"; document.body.append(el);
+  const LOOK = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderTopWidth", "borderTopLeftRadius", "boxShadow", "fontFamily", "fontWeight", "fontSize", "textTransform", "backdropFilter", "filter", "fill", "stroke", "opacity", "zoom", "textShadow", "display"];
+  const look = () => { dress(); const out = [], walk = (root) => { (root.host ? root : el.shadowRoot).getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }); // colours fade in
+    for (const x of [root, ...root.querySelectorAll("*")]) { if (!x.getBoundingClientRect) continue; const r = x.getBoundingClientRect(); if (r.width && r.height && x.checkVisibility({ visibilityProperty: true })) { out.push(r.x | 0, r.y | 0, r.width | 0, r.height | 0); for (const part of [null, "::before", "::after"]) { const c = getComputedStyle(x, part); if (!part || c.content !== "none") for (const k of LOOK) out.push(c[k]); } } if (x.shadowRoot) walk(x.shadowRoot); } }; walk(find(el, ".stage")); return out.join("|"); };
+  const still = async () => { let was = ""; for (let i = 0, same = 0; i < 40 && same < 3; i++) { await wait(40); const now = look(); same = now === was ? same + 1 : 0; was = now; } return was; };
+  const row = (key) => [...el.shadowRoot.querySelectorAll(".ctl .set")].find((r) => r.dataset.k === key);
+  const change = (key, to) => { const x = row(key).querySelector("input, select"); if (x.type === "checkbox") { x.click(); return; } x.value = to ?? (x.tagName === "SELECT" ? [...x.options].map((o) => o.value).filter((v) => v && v !== "?" && v !== x.value).pop() : x.type === "color" ? "#ff00aa" : +x.value === +x.max ? x.min : x.max); for (const e of ["input", "change"]) x.dispatchEvent(new Event(e, { bubbles: true })); };
+  try {
+    await wait(50); tap(el, "[data-a=new]"); await wait(50); const nothing = [], start = el.d.theme;
+    for (const g of M.GROUPS) for (const item of g.items) {
+      const [key, , o] = item, view = M.viewOf(g, item) || "home"; if (el.view !== view) { el._show(view); await still(); }
+      if (o.only) { change("halcyon-style", o.only); el._show(view); await still(); if (row(key).querySelector("input").disabled) fail(`${key} can't be used in ${o.only}`); }
+      const was = look(); change(key); await wait(0); if (el.view !== view) fail(`${key} opens ${el.view}, not ${view}`); if (look() === was) nothing.push(key);
+      el.d.theme = start; el._paint(); el._sync(); await wait(0);
+    }
+    if (nothing.length) fail(`these change nothing: ${nothing.join(", ")}`);
+    if (called.length) fail(`the preview called ${show(called)}`);
+  } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
+
+// ---------- Safari lays a section out empty while a card in it is drawn again, and cuts the page's scroll position to the shorter page
+test("Any card: its section keeps its height during a redraw, and lets go after it", async () => {
+  const el = card("devices", { entities: ["light.desk", "switch.kettle"] }), box = document.createElement("hui-grid-section");
+  box.style.display = el.style.display = "block"; document.body.append(box); (box.shadowRoot || box.attachShadow({ mode: "open" })).append(el);
+  const redraw = (state) => { el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state } } }; };
+  redraw("changed"); await wait(150); // the first drawing in the section, and its height noted
+  const was = box.offsetHeight; if (was < 50) fail(`the section is ${was}px high before the redraw`);
+  redraw("off"); redraw("on"); // twice before the next frame: the second may not let go early
+  const drawn = [...el.shadowRoot.childNodes]; el.shadowRoot.replaceChildren(); // what Safari's first layout sees
+  const during = box.offsetHeight; el.shadowRoot.append(...drawn);
+  if (during < was) fail(`the section went from ${was}px to ${during}px during the redraw`);
+  await wait(150); if (box.style.minHeight) fail(`the section still has min-height ${box.style.minHeight}`);
+});
+
+// ---------- The theme menu in the header: a short first page, and the rest under More settings
+test("Theme menu: styles and light or dark first, the rest under More settings", async () => {
+  ha.hass = { ...home(), connection: { sendMessagePromise: async () => ({ value: {} }) } }; // what the account keeps
+  await import("/halcyon_static/halcyon-theme-menu.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const look = { "halcyon-surface": "#fff", "halcyon-accent": "#55f", modes: { light: {}, dark: {} } }, kept = { ...localStorage };
+  const box = document.createElement("div"), menu = document.createElement("halcyon-theme-menu"), sent = [];
+  menu.hass = { themes: { themes: { "Halcyon Modern": look, "Halcyon Dot": look }, default_theme: "Halcyon Modern" }, selectedTheme: { theme: "Halcyon Modern" }, panels: { "halcyon-setup": {}, "halcyon-themes": {} } };
+  box.className = "action-items"; box.append(menu); document.body.append(box); box.addEventListener("settheme", (e) => sent.push(e.detail));
+  const has = (s) => !!menu.shadowRoot.querySelector(s), set = async (name, v) => { const el = find(menu, `[data-set=${name}]`); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); await wait(5); };
+  try {
+    tap(menu, ".open"); await wait(5);
+    if (has("select") || !has("[data-go='/halcyon-themes']")) fail("the first page should hold the styles and the plus only");
+    tap(menu, "[data-style='Halcyon Dot']"); tap(menu, "[data-mode=dark]");
+    if (!same(sent, [{ theme: "Halcyon Dot" }, { dark: true }])) fail(`sent ${show(sent)}`);
+    await wait(5); tap(menu, "[data-page=more]");
+    if (has("[data-style]") || !has("[data-go='/halcyon-setup']")) fail("More settings should hold the setup and no styles");
+    await set("glance", "5"); await set("grad", "on"); await set("simple", "device");
+    const now = ["halcyon-glance", "halcyon-gradients", "halcyon-simple"].map((k) => localStorage.getItem(k));
+    if (!same(now, ["5", "on", "1"])) fail(`kept ${show(now)}`);
+    if (has("[data-go]")) fail("simple mode still shows the setup");
+    await set("simple", "off"); tap(menu, ".hide");
+    if (!menu.hasAttribute("folded")) fail("the header buttons did not fold");
+    tap(menu, ".back"); tap(menu, ".open"); await wait(5);
+    if (!has("[data-style]")) fail("it should open on the first page again");
+    tap(menu, "[data-page=more]"); await set("grad", "auto");
+  } finally { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); box.remove(); }
+});
+
+// ---------- Arrange my home: a person's own order, hidden blocks and pinned devices, laid over a dashboard that still makes itself
+const HOMES = ["halcyon", "halcyon-home"], account = {}; // what each person's account keeps
+const person = (id, path = "my-home", change) => { const h = home(); h.user = { ...h.user, id }; h.panelUrl = path; h.states["light.hall"].attributes.friendly_name = "Hall"; h.areas = { kitchen: { area_id: "kitchen", name: "Kitchen", labels: [] }, den: { area_id: "den", name: "Den", labels: [] }, loft: { area_id: "loft", name: "Loft", labels: [] } };
+  Object.assign(h.entities["light.hall"], { area_id: "kitchen" }); Object.assign(h.entities["light.desk"], { area_id: "den" }); Object.assign(h.entities["switch.kettle"], { area_id: "loft" });
+  h.callWS = async (m) => { const mine = (account[id] ||= {}); if (m.type === "frontend/get_user_data") return { value: mine[m.key] ?? null }; if (m.type === "frontend/set_user_data") { mine[m.key] = structuredClone(m.value); return null; } return []; };
+  change?.(h); return h; };
+const madeBy = async (strategy, h, conf = {}) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(conf, h)).views[0].sections;
+const kinds = (sections) => sections.flatMap((s) => s.cards.map((c) => c.type.replace(/^custom:halcyon-|-card$/g, "") + (c.type.includes("room") ? `:${c.name}` : "")));
+const keeps = (id, value, path = "my-home") => { (account[id] ||= {})[`halcyon_arrange_${path}`] = value; };
+const forget = () => { for (const k of Object.keys(account)) delete account[k]; };
+const inRow = (sections, cols) => { let left = cols; const rows = [[]]; for (const s of sections) { const n = s.column_span || 1; if (n > left) { rows.push([]); left = cols; } rows.at(-1).push(s); left -= n; } return rows; };
+for (const strategy of HOMES) {
+  test(`Arrange my home (${strategy}): nothing arranged, or nothing usable saved, is the usual page`, async () => {
+    forget(); const usual = await madeBy(strategy, { ...person("ana"), user: undefined });
+    if (!same(await madeBy(strategy, person("ana")), usual)) fail("nothing saved changed the page");
+    for (const junk of [null, 5, "x", [], {}, { order: "weather", hidden: { a: 1 }, pins: [null, 4] }, { order: ["gone"], hidden: ["also gone"], pins: ["light.gone"] }]) { keeps("ana", junk); if (!same(await madeBy(strategy, person("ana")), usual)) fail(`${show(junk)} changed the page`); }
+  });
+  test(`Arrange my home (${strategy}): two people have their own, on each dashboard`, async () => {
+    forget(); keeps("ana", { order: ["weather"], hidden: ["security"], pins: ["light.hall"] }); keeps("ben", { hidden: ["weather"] });
+    const ana = await madeBy(strategy, person("ana")), ben = await madeBy(strategy, person("ben")), cy = await madeBy(strategy, person("cy")), other = await madeBy(strategy, person("ana", "cabin"));
+    if (kinds(ana)[0] !== "devices" || !same(ana[0].cards[0].entities, ["light.hall"]) || kinds(ana).includes("security") || !kinds(ana).includes("weather")) fail(`Ana has ${kinds(ana)}`);
+    if (kinds(ben).includes("weather") || !kinds(ben).includes("security") || ben[0].cards[0].title === "Pinned") fail(`Ben has ${kinds(ben)}`);
+    if (!same(cy, other) || !kinds(cy).includes("weather")) fail("someone else, or another dashboard, changed too");
+  });
+  test(`Arrange my home (${strategy}): a read that fails or takes long gives the usual page`, async () => {
+    forget(); const dee = `dee ${strategy}`; keeps(dee, { hidden: ["weather"] }); const usual = await madeBy(strategy, person("nobody"));
+    if (!same(await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => Promise.reject(new Error("no")); })), usual)) fail("a failed read");
+    const t = performance.now(), slow = await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => new Promise(() => {}); })); if (!same(slow, usual) || performance.now() - t > 3500) fail("a slow read");
+    if (kinds(await madeBy(strategy, person(dee))).includes("weather")) fail("a good read"); // and from here on a failed one keeps what is known
+    if (kinds(await madeBy(strategy, person(dee, "my-home", (h) => { h.callWS = () => Promise.reject(new Error("no")); }))).includes("weather")) fail("a failed read after a good one brought it back");
+  });
+}
+test("Arrange my home: what is new appears after what it follows, and what is gone is skipped", async () => {
+  forget(); keeps("ana", { order: ["energy", "room:kitchen", "welcome", "modes", "room:den", "room:loft", "room:sold", "weather", "climate", "media", "people", "security", "vacuum", "sensors"], hidden: ["room:loft"], pins: ["light.sold", "light.desk"] });
+  const rooms = async (change) => kinds(await madeBy("halcyon", person("ana", "my-home", change))).filter((k) => /^room|welcome/.test(k));
+  if (!same(await rooms(), ["room:Kitchen", "welcome", "room:Den"])) fail(show(await rooms()));
+  const more = await rooms((h) => { h.areas = { ...h.areas, attic: { area_id: "attic", name: "Attic", labels: [] } }; h.states["light.new"] = { ...h.states["light.hall"], entity_id: "light.new" }; h.entities["light.new"] = { entity_id: "light.new", area_id: "attic" }; });
+  if (!same(more, ["room:Kitchen", "welcome", "room:Den", "room:Attic"])) fail(`with a new room: ${show(more)}`);
+  const lamp = await madeBy("halcyon", person("ana", "my-home", (h) => { h.states["light.second"] = { ...h.states["light.hall"], entity_id: "light.second" }; h.entities["light.second"] = { entity_id: "light.second", area_id: "kitchen" }; }));
+  if (!JSON.stringify(lamp.flatMap((s) => s.cards).find((c) => c.name === "Kitchen")).includes("light.second")) fail("a new device in a moved room is missing");
+  const less = await rooms((h) => { h.areas = { den: h.areas.den }; delete h.states["light.desk"]; h.states["light.hall"].state = "off"; Object.assign(h.entities["light.hall"], { area_id: "den" }); }); if (!same(less, ["welcome", "room:Den"])) fail(`with rooms gone: ${show(less)}`);
+});
+test("Arrange my home: the page ends level on a wide screen, and a phone has the person's order", async () => {
+  const st = customElements.get("ll-strategy-dashboard-halcyon-home"), usual = window.__halcyonArrange.blocks({ type: "custom:halcyon-home" }, person("ana")).map((b) => b.id); let looked = 0;
+  for (const columns of [2, 3, 4]) for (const id of usual) for (let to = 0; to < usual.length; to++) {
+    forget(); const order = usual.filter((x) => x !== id); order.splice(to, 0, id); keeps("ana", { order }); const sections = (await st.generate({ columns }, person("ana"))).views[0].sections, had = sections.flatMap((s) => s.cards);
+    if (!same(kinds(sections), order.map((x) => x))) fail(`${id} to ${to}: ${kinds(sections)}`); if (same(order, usual)) continue;
+    const rows = inRow(sections, columns); for (const [i, row] of rows.entries()) { if (i < rows.length - 1 && row.reduce((n, s) => n + (s.column_span || 1), 0) !== columns) fail(`${id} to ${to}, ${columns} columns: a row isn't full`); }
+    if (had.some((c) => !c.grid_options)) fail("a card lost its size"); looked++;
+  }
+  if (looked < 60) fail(`only ${looked}`);
+});
+test("Arrange my home: headings, cards of your own and hiding everything", async () => {
+  const conf = { sections: [{ heading: "Rooms", blocks: ["rooms"] }, { blocks: [{ type: "tile", entity: "light.hall" }, { type: "tile", entity: "light.hall" }, "weather"] }], extra: [{ type: "markdown", content: "Hi" }] };
+  const ids = window.__halcyonArrange.blocks({ type: "custom:halcyon", ...conf }, person("ana")).map((b) => b.id); if (new Set(ids).size !== ids.length) fail(`the same id twice: ${ids}`);
+  const page = async (v) => { forget(); keeps("ana", v); return kinds(await madeBy("halcyon", person("ana"), conf)); };
+  const no = await page({ hidden: ids.filter((x) => x.startsWith("room:")) }); if (!same(no, ["tile", "tile", "weather", "markdown"])) fail(`a heading without its rooms: ${no}`);
+  if (!same(await page({ hidden: ids }), await page(null))) fail("hiding everything should show the usual page");
+  const head = window.__halcyonArrange.blocks({ type: "custom:halcyon", cards: { welcome: { phone_head: true } } }, person("ana")); if (!head[0].keep) fail("the block with the phone's theme menu can be hidden");
+});
+test("Arrange my home: the Right now card at the top is a block like the others", async () => {
+  const st = { type: "custom:halcyon-home", right_now: true }, list = window.__halcyonArrange.blocks(st, person("ana")); if (list[0].id !== "right_now" || list[0].name !== "Right now") fail(show(list[0]));
+  forget(); keeps("ana", { order: ["welcome", "right_now", ...list.slice(2).map((b) => b.id)] }); let page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (!same(page.slice(0, 2), ["welcome", "right-now"])) fail(`moved: ${page}`);
+  keeps("ana", { hidden: ["right_now"] }); page = kinds(await madeBy("halcyon-home", person("ana"), { right_now: true })); if (page.includes("right-now") || page[0] !== "welcome") fail(`hidden: ${page}`);
+});
+test("Arrange my home: hiding everything with a device pinned leaves only the pinned devices", async () => {
+  const ids = window.__halcyonArrange.blocks({ type: "custom:halcyon-home" }, person("ana")).map((b) => b.id); forget(); keeps("ana", { hidden: ids, pins: ["light.hall"] });
+  const page = await madeBy("halcyon-home", person("ana")); if (!same(kinds(page), ["devices"]) || page[0].cards[0].title !== "Pinned") fail(show(kinds(page)));
+});
+test("Arrange my home: quick with many rooms and many columns, and columns written as text", async () => {
+  const many = (h) => { for (let i = 0; i < 30; i++) { h.areas[`r${i}`] = { area_id: `r${i}`, name: `R${i}`, labels: [] }; h.states[`light.r${i}`] = { ...h.states["light.hall"], entity_id: `light.r${i}` }; h.entities[`light.r${i}`] = { entity_id: `light.r${i}`, area_id: `r${i}` }; } };
+  forget(); keeps("ana", { hidden: ["people"] });
+  for (const columns of [8, 12, "4"]) { const t = performance.now(), page = await madeBy("halcyon", person("ana", "my-home", many), { columns }), took = performance.now() - t; if (took > 1500) fail(`${columns} columns took ${Math.round(took)} ms`);
+    if (kinds(page).filter((k) => k.startsWith("room:R")).length !== 30) fail("a room is missing"); for (const [i, row] of inRow(page, +columns).slice(0, -1).entries()) if (row.reduce((n, x) => n + (x.column_span || 1), 0) !== +columns) fail(`${columns} columns: row ${i + 1} isn't full`); }
+});
+test("Arrange my home: while the dashboard's settings are open the page is the usual one, so Take control writes that out", async () => {
+  forget(); const h = person("ana"), usual = await madeBy("halcyon-home", person("nobody")); keeps("ana", { hidden: ["weather"] }); if (kinds(await madeBy("halcyon-home", h)).includes("weather")) fail("not arranged to begin with");
+  const made = (tag) => document.createElement(tag), top = made("home-assistant"), main = made("home-assistant-main"), panel = made("ha-panel-lovelace"), root = made("hui-root"), dialog = made("dialog-dashboard-strategy-editor"), form = made("div"), was = location.pathname; let asked = 0; ha.before(top); // a page of its own, gone after the test
+  for (const [a, b] of [[top, main], [main, panel], [panel, root]]) a.attachShadow({ mode: "open" }).append(b); dialog.attachShadow({ mode: "open" }).append(form); document.body.append(dialog); root.lovelace = { rawConfig: { strategy: { type: "custom:halcyon-home" } } }; root.addEventListener("config-refresh", () => asked++); top.hass = h;
+  history.replaceState(null, "", `/my-home/home${location.search}`);
+  try {
+    window.__halcyonArrange.usual(form); if (asked !== 1 || !same(await madeBy("halcyon-home", h), usual)) fail("the settings are open, and the page is still the person's own");
+    window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "ha-more-info-dialog" } })); if (asked !== 1) fail("another dialog closing ended it");
+    window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: dialog.localName } })); if (asked !== 2 || kinds(await madeBy("halcyon-home", h)).includes("weather")) fail("the person's own page isn't back");
+    forget(); await madeBy("halcyon-home", h); window.__halcyonArrange.usual(form); if (asked !== 2) fail("it drew the page again for someone who arranged nothing");
+  } finally { history.replaceState(null, "", was + location.search); top.remove(); dialog.remove(); }
+});
+
+// the panel, on a dashboard root as the header has it
+const panel = async (h, strategy = { type: "custom:halcyon-home" }) => {
+  for (let i = 0; i < 200 && document.querySelector("halcyon-arrange")?.shadowRoot?.querySelector("dialog:not([open])"); i++) await wait(5); // one that is closing: its event comes a moment later
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); ha.hass = h; const root = document.createElement("div"); root.hass = h; root.lovelace = { rawConfig: { strategy } };
+  const { open } = await import("/halcyon_static/halcyon-arrange.js"), was = location.pathname; history.replaceState(null, "", `/${h.panelUrl}/home${location.search}`); const el = open(root); await el.done; history.replaceState(null, "", was + location.search); return el; };
+const listed = (el, list = "order") => [...el.shadowRoot.querySelectorAll(`[data-list=${list}] li`)].map((x) => x.dataset.id), hit = (el, id, act) => tap(el, `li[data-id="${id}"] [data-a=${act}]`);
+const kept = (id = "ana") => account[id]?.["halcyon_arrange_my-home"];
+test("Arrange my home, the panel: move, hide, pin, Done, and Usual layout", async () => {
+  forget(); (account.ana = {}).halcyon = { gradients: "on" }; let el = await panel(person("ana")); const usual = listed(el), focus = () => el.shadowRoot.activeElement?.getAttribute("aria-label"), said = () => el.shadowRoot.querySelector(".sr").textContent;
+  hit(el, "weather", "up"); if (listed(el).indexOf("weather") !== usual.indexOf("weather") - 1 || focus() !== "Move Weather up" || said() !== `Weather: 2 of ${usual.length}`) fail(`${listed(el)}; focus on ${focus()}; said ${said()}`);
+  hit(el, usual[0], "up"); if (listed(el)[0] !== usual[0]) fail("the first one moved up"); hit(el, "security", "eye"); if (focus() !== "Show Security" || said() !== "Security is hidden") fail(`${focus()}, ${said()}`);
+  tap(el, "[data-a=find]"); const box = find(el, "input"); box.value = "hall kitch"; box.dispatchEvent(new Event("input", { bubbles: true })); tap(el, ".found [data-a=add]"); if (!same(listed(el, "pins"), ["light.hall"])) fail(`pinned ${listed(el, "pins")}`);
+  if (kept() !== undefined) fail("saved before Done"); tap(el, "[data-a=done]"); await wait(20); if (el.isConnected) fail("Done left the panel open");
+  const v = kept(); if (v.order.indexOf("weather") !== 1 || !same(v.hidden, ["security"]) || !same(v.pins, ["light.hall"])) fail(show(v)); if (!same(account.ana.halcyon, { gradients: "on" })) fail("other settings changed");
+  el = await panel(person("ana")); if (listed(el)[1] !== "weather" || !find(el, '[data-id="security"]').classList.contains("off")) fail("it opened without what was saved");
+  tap(el, "[data-a=reset]"); if (!same(listed(el), usual) || !same(kept(), v)) fail("Usual layout should change the list, and nothing saved yet"); tap(el, "[data-a=done]"); await wait(20); if (kept() !== null) fail(`after Usual layout: ${show(kept())}`);
+  el = await panel(person("ana")); hit(el, "weather", "eye"); tap(el, "[data-a=close]"); await wait(20); if (kept() !== null) fail("closing saved it"); called();
+});
+test("Arrange my home, the panel: what is away for now stays saved, and a failed save or read says so", async () => {
+  forget(); keeps("ana", { order: ["energy", "room:sold", "welcome"], hidden: ["garden", "weather"], pins: ["light.sold", "light.hall"] }); let el = await panel(person("ana"));
+  hit(el, "weather", "eye"); tap(el, "[data-a=done]"); await wait(20); const v = kept(); if (!same(v.hidden, ["garden"]) || !same(v.pins, ["light.sold", "light.hall"])) fail(show(v));
+  let ok = false; const h = person("ana"), ws = h.callWS; h.callWS = (m) => (m.type.includes("set_") && !ok ? Promise.reject(new Error("no")) : ws(m)); el = await panel(h); hit(el, "weather", "eye"); tap(el, "[data-a=done]"); await wait(20);
+  reads(el, ".msg", "Couldn't save. Check the connection and try again."); ok = true; tap(el, "[data-a=done]"); await wait(20); if (el.isConnected || !kept().hidden.includes("weather")) fail("the second try didn't save");
+  el = await panel(person("ana", "my-home", (x) => { x.callWS = () => Promise.reject(new Error("no")); })); reads(el, ".msg", "Couldn't read your arrangement. Close this and try again."); if (!find(el, "[data-a=done]").disabled) fail("Done could save over it"); tap(el, "[data-a=close]");
+});
+test("Arrange my home, the panel: changes not kept yet are back after the page loads again, and gone after closing", async () => {
+  forget(); let el = await panel(person("ana")); const usual = listed(el); hit(el, "weather", "eye"); hit(el, usual[1], "up"); const order = listed(el); el.remove(); // as when the page goes: no close
+  const other = await panel(person("ben")); if (!same(listed(other), usual) || other.shadowRoot.querySelector("li.off")) fail("someone else got them"); other.remove();
+  hit((el = await panel(person("ana"))), "weather", "eye"); hit(el, "weather", "eye"); el.remove(); el = await panel(person("ana"));
+  if (!find(el, '[data-id="weather"]').classList.contains("off")) fail("they aren't back"); reads(el, ".msg", "Your last changes are back. Press Done to keep them."); tap(el, "[data-a=close]"); await wait(20);
+  el = await panel(person("ana")); if (!same(listed(el), usual) || find(el, ".msg").textContent) fail("they are back after closing"); if (same(order, usual)) fail("nothing was moved"); tap(el, "[data-a=close]"); await wait(20); if (kept() !== undefined) fail("saved without Done");
+});
+test("Arrange my home, the panel: a new block isn't a change of yours, and a failed read doesn't say Loading", async () => {
+  forget(); let el = await panel(person("ana")); const ids = listed(el); tap(el, "[data-a=close]"); await wait(20); keeps("ana", { order: ["weather", ...ids.filter((x) => !["weather", "energy"].includes(x))] });
+  el = await panel(person("ana")); if (el._changed()) fail("opening it counts as a change"); el.shadowRoot.querySelector("dialog").dispatchEvent(new MouseEvent("click", { clientX: 1, clientY: 1, bubbles: true })); await wait(20); if (el.isConnected) fail("a click beside it didn't close it");
+  el = await panel(person("ana", "my-home", (x) => { x.callWS = () => Promise.reject(new Error("no")); })); if (find(el, ".body").textContent.trim()) fail(find(el, ".body").textContent); tap(el, "[data-a=close]"); await wait(20);
+});
+test("Arrange my home, the panel: dragging a row by its handle", async () => {
+  forget(); const el = await panel(person("ana")), usual = listed(el), grip = find(el, `li[data-id="${usual[0]}"] .grip`), at = (id) => { const r = find(el, `li[data-id="${id}"]`).getBoundingClientRect(); return r.top + r.height / 2; };
+  const ev = (type, y, on = window) => on.dispatchEvent(new PointerEvent(type, { pointerId: 7, isPrimary: true, clientX: 40, clientY: y, bubbles: true, composed: true, cancelable: true, pointerType: "touch" }));
+  ev("pointerdown", at(usual[0]), grip); ev("pointermove", at(usual[2]) + 4); await wait(120); const during = grip.isConnected; ev("pointerup", at(usual[2]) + 200); await wait(30);
+  if (!during || listed(el).indexOf(usual[0]) < 2 || !same([...listed(el)].sort(), [...usual].sort())) fail(show(listed(el))); tap(el, "[data-a=close]"); await wait(20);
+});
+test("Theme menu: Arrange my home only on a ready-made dashboard that makes itself, and not in simple mode", async () => {
+  await import("/halcyon_static/halcyon-theme-menu.js"); const was = { ...localStorage }, h = person("ana"); if (!customElements.get("hui-root")) customElements.define("hui-root", class extends HTMLElement {});
+  const root = document.createElement("hui-root"), box = document.createElement("div"), menu = document.createElement("halcyon-theme-menu"); root.attachShadow({ mode: "open" }).append(box); box.className = "action-items"; box.append(menu); document.body.append(root); root.hass = h; menu.hass = h;
+  const there = (lovelace) => { root.lovelace = lovelace; menu._more = true; menu._fill(); return !!menu.shadowRoot.querySelector(".arrange"); };
+  try {
+    for (const type of ["custom:halcyon", "custom:halcyon-home"]) if (!there({ rawConfig: { strategy: { type } } })) fail(`not on ${type}`);
+    for (const x of [{ rawConfig: { views: [] } }, { rawConfig: { halcyon: { setup: true }, views: [] } }, { rawConfig: { strategy: { type: "map" } } }, { editMode: true, rawConfig: { strategy: { type: "custom:halcyon" } } }, undefined]) if (there(x)) fail(`it is there on ${show(x)}`);
+    const pick = find(menu, "[data-set=simple]"); pick.value = "device"; pick.dispatchEvent(new Event("change", { bubbles: true })); await wait(5); if (there({ rawConfig: { strategy: { type: "custom:halcyon" } } })) fail("it is there in simple mode");
+    find(menu, "[data-set=simple]").value = "off"; find(menu, "[data-set=simple]").dispatchEvent(new Event("change", { bubbles: true }));
+  } finally { localStorage.clear(); for (const [k, v] of Object.entries(was)) localStorage.setItem(k, v); root.remove(); }
+});
+test("Arrange my home, the panel: it reads well in all ten themes, light and dark", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), page = document.documentElement, was = page.getAttribute("style"), bad = []; let seen = 0;
+  forget(); keeps("ana", { hidden: ["weather"], pins: ["light.hall"] }); const el = await panel(person("ana")), pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const bright = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const over = (node, ink) => { const up = []; for (let n = node; n; n = n.parentElement) up.unshift(getComputedStyle(n).backgroundColor); pen.fillStyle = "#808080"; pen.fillRect(0, 0, 1, 1); for (const c of [getComputedStyle(page).getPropertyValue("--halcyon-bg"), ...up, ...(ink ? [getComputedStyle(node).color] : [])]) { pen.fillStyle = "transparent"; pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); } return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  try {
+    for (const [name, t] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(t.modes)) {
+      page.removeAttribute("style"); for (const [k, v] of Object.entries({ ...t, ...t.modes[mode] })) if (typeof v === "string") page.style.setProperty(`--${k}`, v);
+      for (const [sel, min] of [["h2", 4.5], ["header p", 4.5], ["h3", 4.5], [".nm b", 4.5], [".nm small", 4.5], ["li.off .nm b", 4.5], ["li [data-a=eye]", 3], [".grip", 3], ["[data-a=reset]", 4.5], ["[data-a=done]", 4.5], ["[data-a=find]", 4.5]]) {
+        const x = find(el, sel), [a, b] = [bright(over(x, true)), bright(over(x))].sort((m, n) => n - m), c = (a + 0.05) / (b + 0.05); seen++; if (c < min) bad.push(`${name} ${mode}, ${sel}: ${c.toFixed(2)}`); }
+    }
+  } finally { if (was == null) page.removeAttribute("style"); else page.setAttribute("style", was); tap(el, "[data-a=close]"); await wait(20); }
+  if (seen < 180) fail(`only ${seen} looked at`); if (bad.length) fail(bad.slice(0, 20).join("\n"));
+});
+
+// ---------- lamp_colors: tiles and the room's glow in the lamps' own colours
+const PEN = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+const rgbOf = (c) => { PEN.clearRect(0, 0, 1, 1); PEN.fillStyle = c; PEN.fillRect(0, 0, 1, 1); return [...PEN.getImageData(0, 0, 1, 1).data]; };
+const lumOf = (c) => rgbOf(c).slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lumOf(a), lumOf(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const paintOf = (el, s) => { const c = getComputedStyle(find(el, s)); return { bg: c.backgroundColor, ink: c.color }; };
+let turn = 0; // each a new report from the lamp
+const lamp = (attributes, state = "on") => ({ "light.desk": { ...home().states["light.desk"], state, last_updated: `t${++turn}`, attributes: { friendly_name: "Desk", ...attributes } } });
+// a card whose lamp gives this light (without the fade, so its colours can be read at once)
+function lit(name, config, attributes) {
+  const el = card(name, { css: ".tog, .tog * { transition:none !important; }", ...config }); el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(attributes) } }; return el;
+}
+const ORANGE = { rgb_color: [255, 120, 0], brightness: 255 }, TILE = ".tog.k-light", LARGE = { style: "large", tabs: false, search: false };
+const LAMP_CARDS = [["room", {}], ["devices", { tabs: false, search: false }], ["devices", LARGE]];
+
+test("Lamp colours: off unless the card or the theme turns them on", () => {
+  const root = document.documentElement.style, has = (el) => same(rgbOf(paintOf(el, TILE).bg).slice(0, 3), [255, 120, 0]);
+  try {
+    for (const [name, more] of LAMP_CARDS) {
+      const c = { entities: ["light.desk"], ...more }; root.removeProperty("--halcyon-lamp-colors");
+      if (has(lit(name, c, ORANGE))) fail(`${name}: on by itself`);
+      if (!has(lit(name, { ...c, lamp_colors: true }, ORANGE))) fail(`${name}: the option does nothing`);
+      root.setProperty("--halcyon-lamp-colors", "on");
+      if (!has(lit(name, c, ORANGE))) fail(`${name}: the theme's setting does nothing`);
+      if (has(lit(name, { ...c, lamp_colors: false }, ORANGE))) fail(`${name}: false does not go before the theme`);
+      root.setProperty("--halcyon-style", "monochrome");
+      if (has(lit(name, { ...c, lamp_colors: true }, ORANGE))) fail(`${name}: a colour in Monochrome`);
+      root.removeProperty("--halcyon-style");
+    }
+  } finally { root.removeProperty("--halcyon-lamp-colors"); root.removeProperty("--halcyon-style"); }
+});
+test("Lamp colours: a colour of your own, colors: false and a lamp without a colour go first", () => {
+  for (const [name, more] of LAMP_CARDS) {
+    const c = { entities: ["light.desk"], lamp_colors: true, ...more };
+    for (const [what, el] of [["the tile's colour", lit(name, { ...c, entities: [{ entity: "light.desk", color: "#123456" }] }, ORANGE)], ["the card's colour", lit(name, { ...c, color: "#123456" }, ORANGE)],
+      ["colors: false", lit(name, { ...c, colors: false }, ORANGE)], ["a lamp without a colour", lit(name, c, { brightness: 255 })], ["a lamp with rgb_color: null", lit(name, c, { rgb_color: null })]])
+      if (find(el, TILE).getAttribute("style")?.includes("--lamp") || find(el, ".wrap").getAttribute("style")?.includes("--lamp")) fail(`${name}: ${what} lost`);
+  }
+});
+test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all ten themes", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = [];
+  const lamps = { orange: [255, 120, 0], red: [255, 0, 0], green: [0, 255, 0], "dark blue": [0, 0, 255], "very dark blue": [0, 0, 60], "pale yellow": [255, 250, 205], white: [255, 255, 255], grey: [118, 118, 118], pink: [255, 110, 160], black: [0, 0, 0] };
+  const was = root.getAttribute("style"); let seen = 0;
+  try {
+    for (const [name, t] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(t.modes)) {
+      root.removeAttribute("style"); for (const [k, v] of Object.entries({ ...t, ...t.modes[mode] })) if (typeof v === "string") root.style.setProperty(`--${k}`, v);
+      if (t["halcyon-style"] === "monochrome") continue;
+      for (const [what, rgb_color] of Object.entries(lamps)) for (const brightness of [1, 60, 128, 255]) {
+        const el = lit("devices", { ...LARGE, entities: ["light.desk"], lamp_colors: true }, { rgb_color, brightness }), at = `${name} ${mode}, ${what} at ${brightness}`;
+        const { bg, ink } = paintOf(el, TILE), sw = paintOf(el, ".sw").bg, knob = paintOf(el, ".sw i").bg; seen++;
+        for (const [part, a, b, min] of [["text", ink, bg, 4.5], ["small text", paintOf(el, ".ds").ink, bg, 4.5], ["the switch", sw, bg, 3], ["its knob", knob, sw, 3]]) { const c = contrast(a, b); if (!(c >= min)) bad.push(`${at}: ${part} ${c.toFixed(2)}`); }
+        // the icon sits on a bubble that is the text's colour, faint
+        const [i, b] = [rgbOf(ink), rgbOf(bg)], bubble = `rgb(${[0, 1, 2].map((k) => Math.round(i[k] * 0.12 + b[k] * 0.88))})`, c = contrast(ink, bubble); if (c < 3) bad.push(`${at}: icon ${c.toFixed(2)}`);
+      }
+      // the room's name and readings, where its glow is strongest
+      for (const [what, rgb_color] of Object.entries(lamps)) {
+        const el = lit("room", { name: "Den", temperature: "sensor.temperature", entities: ["light.desk"], lamp_colors: true }, { rgb_color, brightness: 255 }), g = getComputedStyle(find(el, ".wrap")).getPropertyValue("--g1");
+        PEN.clearRect(0, 0, 1, 1); for (const c of ["--halcyon-bg", "--halcyon-surface"]) { PEN.fillStyle = getComputedStyle(root).getPropertyValue(c); PEN.fillRect(0, 0, 1, 1); } PEN.fillStyle = g; PEN.fillRect(0, 0, 1, 1);
+        const under = `rgb(${[...PEN.getImageData(0, 0, 1, 1).data].slice(0, 3)})`;
+        for (const s of [".head small", ".count"]) { const c = contrast(paintOf(el, s).ink, under); if (c < 4.5) bad.push(`${name} ${mode}, the room's ${s} in ${what} light: ${c.toFixed(2)}`); }
+      }
+      const far = (brightness) => { const b = rgbOf(paintOf(lit("room", { entities: ["light.desk"], lamp_colors: true }, { ...ORANGE, brightness }), TILE).bg); return [255, 120, 0].reduce((n, v, i) => n + Math.abs(v - b[i]), 0); };
+      const steps = [1, 128, 255].map(far); if (!(steps[0] > steps[1] && steps[1] > steps[2])) bad.push(`${name} ${mode}: brightness makes no difference, ${show(steps)}`);
+    }
+  } finally { if (was == null) root.removeAttribute("style"); else root.setAttribute("style", was); }
+  if (seen < 600) fail(`only ${seen} looked at`); if (bad.length) fail(`${bad.length}: ${bad.slice(0, 12).join("\n")}`);
+});
+test("Lamp colours: the room glows in up to three colours, and not when its lamps are off", () => {
+  const el = card("room", { entities: ["light.desk", "light.hall", "switch.kettle"], lamp_colors: true });
+  const put = (a, b) => { el.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(ORANGE, a), "light.hall": { ...ha.hass.states["light.hall"], state: b, attributes: { friendly_name: "Hall", rgb_color: [0, 80, 255], brightness: 90 } } } }; return find(el, ".wrap").getAttribute("style") || ""; };
+  const both = put("on", "on"); if (!/--g1:rgb\(255,120,0,/.test(both) || !/--g2:rgb\(0,80,255,/.test(both)) fail(`both on: ${both}`);
+  if (!getComputedStyle(find(el, ".wrap")).backgroundImage.includes("255, 120, 0")) fail("the glow is not drawn");
+  if (put("off", "off")) fail("still glows with the lamps off");
+});
+test("Lamp colours: dragging a colour or the brightness changes the tile and draws nothing again", () => {
+  for (const [name, more] of LAMP_CARDS.slice(0, 2)) {
+    const el = lit(name, { entities: ["light.desk", "switch.kettle"], lamp_colors: true, ...more }, ORANGE), tile = find(el, TILE), was = tile.getAttribute("style");
+    for (let i = 1; i <= 20; i++) el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": lamp({ rgb_color: [255, 120 + i, i * 5], brightness: 255 - i * 5 })["light.desk"] } };
+    if (find(el, TILE) !== tile) fail(`${name}: drawn again`);
+    if (tile.getAttribute("style") === was || !tile.getAttribute("style").includes("rgb(255,140,100)")) fail(`${name}: the tile kept ${tile.getAttribute("style")}`);
+    el.hass = { ...ha.hass, states: { ...ha.hass.states, "switch.kettle": { ...ha.hass.states["switch.kettle"], state: "on" } } };
+    if (!find(el, ".tog.k-switch").classList.contains("on")) fail(`${name}: another device's change was missed`);
+    el.hass = { ...ha.hass, states: { ...ha.hass.states, ...lamp(ORANGE, "off") } };
+    if (find(el, TILE).matches(".on, [style]")) fail(`${name}: still looks on when off`);
+  }
+});
+test("Lamp colours: the editor's choice is saved as true, false or nothing", async () => {
+  for (const name of ["room", "devices"]) {
+    const ed = document.createElement("halcyon-card-editor"), C = customElements.get(`halcyon-${name}-card`); ed.card = C;
+    const f = JSON.stringify(C.getConfigForm().schema).includes('"lamp_colors"'); if (!f) fail(`${name}: not in the form`);
+    const field = C.getConfigForm().schema.find((x) => x.name === "lamp_colors"); if (!same([field.values.on, field.values.off, field.values.theme ?? null], [true, false, null])) fail(`${name}: saves ${show(field.values)}`);
+  }
+});
+
+// ---------- Right now card: what it finds, in what order, and that it draws only when that changes
+const MIN = 60000, ago = (m) => new Date(Date.now() - m * MIN).toISOString(), ahead = (m) => new Date(Date.now() + m * MIN + 5000).toISOString();
+// a home with only these: id -> [state, attributes, { minutes since it changed, area, device, ... of the registry }]
+function nowCard(config, things = {}, more = {}) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(); hass.states = {}; hass.entities = {}; Object.assign(hass, more);
+  const put = (id, [state, attributes = {}, { since = 30, ...reg } = {}]) => { hass.states[id] = { entity_id: id, state, attributes: { friendly_name: id.split(".")[1], ...attributes }, last_changed: ago(since), last_updated: ago(since), context: {} }; hass.entities[id] ??= { entity_id: id, platform: "demo", ...reg }; };
+  for (const [id, x] of Object.entries(things)) put(id, x);
+  const el = document.createElement("halcyon-right-now-card"); el.setConfig({ type: "custom:halcyon-right-now-card", ...config }); el.hass = hass; document.body.append(el);
+  // a device changes, as Home Assistant tells the cards: a new states object, with the other devices as they were
+  el.change = (id, x) => { ha.hass = Object.assign(hass, { states: { ...hass.states } }); put(id, x); el.hass = { ...hass }; };
+  return el;
+}
+const nowRows = (el) => [...el.shadowRoot.querySelectorAll(".it")].map((b) => [b.querySelector("b").textContent, b.querySelector("small")?.textContent ?? ""].join(": ").replace(/\u00a0/g, " "));
+const nowIs = (el, ...want) => { const got = nowRows(el); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); };
+const nowList = async (el, list) => { tap(el, `[data-list=${list}]`); await wait(20); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-right-now-list") || fail("no list opened"); };
+const WASHER = { "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] };
+const calm = (el) => { nowIs(el); if (find(el, ".calm").textContent !== "Nothing going on right now") fail("no calm line"); };
+
+test("Right now card: one calm line with nothing going on", () => {
+  calm(nowCard({}));
+  calm(nowCard({}, { "light.a": ["off"], "lock.a": ["locked"], "binary_sensor.d": ["off", { device_class: "door" }], "media_player.a": ["paused"], "vacuum.a": ["docked"], "timer.a": ["idle"], "binary_sensor.m": ["on", { device_class: "motion" }], "light.gone": ["unavailable"] }));
+});
+test("Right now card: what needs a look, then what finishes, then what is on", () => {
+  nowIs(nowCard({ max: 20, timers: true }, {
+    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
+    "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
+  }, { devices: { w: { id: "w", name: "Washing machine" } } }),
+  "leak: Water leak", "home: Triggered", "back: jammed", "front: Unlocked for 30 min", "garage: Open for 3 h", "eggs: 5 min left", "Washing machine: 42 min left", "2 lights on: a, b", "tv: A film", "robot: cleaning");
+});
+test("Right now card: a door counts after open_after minutes, 10 unless you say", () => {
+  const D = (since) => ({ "binary_sensor.door": ["on", { device_class: "door" }, { since }] });
+  calm(nowCard({}, D(9))); nowIs(nowCard({}, D(11)), "door: Open for 11 min"); calm(nowCard({ open_after: 30 }, D(29))); nowIs(nowCard({ open_after: 0 }, D(0)), "door: Open");
+});
+test("Right now card: what was open when Home Assistant started has been open for at least that long", () => {
+  const rest = Object.fromEntries([...Array(12)].map((x, i) => [`sensor.s${i}`, ["1", {}, { since: 40 }]]));
+  nowIs(nowCard({}, { ...rest, "binary_sensor.old": ["on", { device_class: "door" }, { since: 39 }], "lock.front": ["unlocked", {}, { since: 40 }], "binary_sensor.new": ["on", { device_class: "door" }, { since: 20 }] }), "front: Unlocked for at least 40 min", "old: Open for at least 39 min", "new: Open for 20 min");
+});
+test("Right now card: the same garage door isn't there twice, and four open doors are one item with a list", async () => {
+  nowIs(nowCard({}, { "cover.garage": ["open", { device_class: "garage" }, { device_id: "g" }], "binary_sensor.garage": ["on", { device_class: "garage_door" }, { device_id: "g" }], "cover.blind": ["open", { device_class: "blind" }] }), "garage: Open for 30 min");
+  const el = nowCard({}, Object.fromEntries([1, 2, 3, 4].map((n) => [`binary_sensor.w${n}`, ["on", { device_class: "window" }, { since: n * 20 }]])));
+  nowIs(el, "4 doors and windows open: Longest for 80 min");
+  nowIs(await nowList(el, "doors"), "w4: Open for 80 min", "w3: Open for 60 min", "w2: Open for 40 min", "w1: Open for 20 min"); called();
+});
+test("Right now card: speakers in step are one item, and four players are one with a list", async () => {
+  const G = { group_members: ["media_player.a", "media_player.b"], media_title: "Song" }, P = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`media_player.p${i}`, ["playing", { media_title: `S${i}` }]]));
+  nowIs(nowCard({}, { "media_player.a": ["playing", G], "media_player.b": ["playing", G] }), "a: Song"); if (nowRows(nowCard({}, P(3))).length !== 3) fail("three players should each show");
+  const el = nowCard({}, P(4)); nowIs(el, "Playing on 4 players: p0, p1, p2, p3"); nowIs(await nowList(el, "media"), "p0: S0", "p1: S1", "p2: S2", "p3: S3"); called();
+});
+test("Right now card: a window open while its room heats or cools counts at once, and once", () => {
+  const W = (state, a, area = "x") => ({ "binary_sensor.window": ["on", { device_class: "window" }, { since: 1, area_id: "x" }], "climate.a": [state, a, { area_id: area }] });
+  nowIs(nowCard({}, W("heat", { hvac_action: "heating" })), "window: Open while heating"); nowIs(nowCard({}, W("cool", {})), "window: Open while cooling");
+  calm(nowCard({}, W("heat", { hvac_action: "idle" }))); calm(nowCard({}, W("off", {}))); calm(nowCard({}, W("heat", { hvac_action: "heating" }, "y")));
+  nowIs(nowCard({ open_after: 0 }, W("heat", { hvac_action: "heating" })), "window: Open while heating");
+});
+test("Right now card: an appliance only when it runs and has exactly one time ahead", () => {
+  const T = { device_class: "timestamp" }, R = { device_id: "w" }, st = (s) => ({ "sensor.w_status": [s, { device_class: "enum", options: ["ready", "run"] }, R] });
+  nowIs(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R] }), "w_end: 1 h 30 min left");
+  calm(nowCard({}, { ...st("ready"), "sensor.w_end": [ahead(90), T, R] }));                                                  // not running
+  calm(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R], "sensor.w_other": [ahead(20), T, R] }));               // two times ahead
+  nowIs(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(90), T, R], "sensor.w_start": [ago(20), T, R] }), "w_end: 1 h 30 min left"); // when it started doesn't count
+  calm(nowCard({}, { ...st("run"), "sensor.w_end": [ahead(3000), T, R] })); calm(nowCard({}, { "sensor.phone_alarm": [ahead(90), T, { device_id: "p" }] }));
+});
+test("Right now card: your own items", () => {
+  const H = { "sensor.left": ["25", { device_class: "duration", unit_of_measurement: "min" }], "sensor.done": ["0", { device_class: "duration", unit_of_measurement: "min" }], "switch.pump": ["on"], "switch.idle": ["off"], "sensor.bin": ["Paper"], "sensor.water": ["12", { unit_of_measurement: "%" }] };
+  nowIs(nowCard({ entities: [{ entity: "sensor.left", name: "Dryer" }, "sensor.done", "switch.pump", "switch.idle", { entity: "sensor.bin", state: "Paper" }, { entity: "sensor.water", below: 20, attention: true }, { entity: "sensor.water", above: 20 }, "sensor.missing"] }, H),
+    "water: 12%", "Dryer: 25 min left", "pump: on", "bin: Paper");
+  nowIs(nowCard({ entities: [{ entity: "light.a", name: "Porch" }] }, { "light.a": ["on"], "light.b": ["on"] }), "1 light on: b", "Porch: on"); // yours isn't found a second time
+});
+test("Right now card: areas, show, hide, the halcyon-hide label and hidden entities", () => {
+  const areas = { k: { area_id: "k", name: "Kitchen", labels: [] }, h: { area_id: "h", name: "Hall", labels: ["halcyon-hide"] } }, devices = { d: { id: "d", labels: ["halcyon_hide"] } };
+  const H = { "light.k": ["on", {}, { area_id: "k" }], "light.free": ["on"], "light.h": ["on", {}, { area_id: "h" }], "light.dev": ["on", {}, { device_id: "d" }], "light.label": ["on", {}, { labels: ["halcyon_hide"] }], "light.hidden": ["on", {}, { hidden: true }], "light.led": ["on", {}, { entity_category: "config" }], "vacuum.v": ["cleaning"] };
+  nowIs(nowCard({}, H, { areas, devices }), "2 lights on: k, free", "v: cleaning"); nowIs(nowCard({ areas: ["k"] }, H, { areas, devices }), "1 light on: k"); nowIs(nowCard({ areas: ["Kitchen"] }, H, { areas, devices }), "1 light on: k");
+  nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
+});
+test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
+  is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
+  is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
+  // the ready-made dashboards: the same, and cards: { right_now: { timers: true } } turns them on
+  const S = customElements.get("ll-strategy-dashboard-halcyon"), made = async (x) => (await S.generate({ type: "custom:halcyon", right_now: true, ...x }, ha.hass)).views.flatMap((v) => v.sections || []).flatMap((x) => x.cards).find((c) => c.type === "custom:halcyon-right-now-card") || fail("no Right now card");
+  if ((await made({})).timers) fail("the dashboard turned timers on"); if ((await made({ cards: { right_now: { timers: true } } })).timers !== true) fail("the dashboard can't turn timers on");
+  // the editor: a switch, or for a card that lists them under show, their tick there
+  const names = (c) => { const f = customElements.get("halcyon-right-now-card").getConfigForm(c).schema; return [f.some((x) => x.name === "timers"), f.find((x) => x.name === "show").selector.select.options.some((o) => o.value === "timers")]; };
+  if (!same([names({}), names({ show: ["lights"] }), names({ show: ["timers"] })], [[true, false], [true, false], [false, true]])) fail("the editor doesn't offer timers in one place");
+});
+test("Right now card: most items at once, and the rest behind 'And 3 more'", async () => {
+  const H = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`timer.t${n}`, ["active", { finishes_at: ahead(n) }]]));
+  const el = nowCard({ max: 2, timers: true }, H); nowIs(el, "t1: 1 min left", "t2: 2 min left", "And 3 more: "); if (nowRows(await nowList(el, "all")).length !== 5) fail("the list is not whole");
+  for (const max of [5, 4]) if (nowRows(nowCard({ max, timers: true }, H)).length !== 5 || nowRows(nowCard({ max, timers: true }, H)).some((x) => /more/.test(x))) fail(`five with a most of ${max} should all show`); // "And 1 more" would take the same place
+});
+test("Right now card: a tap switches nothing; 'Turn all off' is in the list, for the lights that are on", async () => {
+  const el = nowCard({ entities: ["switch.pump"], open_after: 0 }, { "light.a": ["on", { brightness: 128 }], "light.b": ["on"], "light.c": ["off"], "light.all": ["on", { entity_id: ["light.a", "light.b"] }], "switch.pump": ["on"], "lock.a": ["unlocked"], "cover.g": ["open", { device_class: "gate" }], "media_player.m": ["playing"], "vacuum.v": ["cleaning"] });
+  for (const b of el.shadowRoot.querySelectorAll("button")) b.click(); called(); await wait(20);
+  document.querySelectorAll("halcyon-popup").forEach((x) => x.remove());
+  const list = await nowList(el, "lights"); nowIs(list, "a: 50%", "b: on"); for (const b of list.shadowRoot.querySelectorAll(".it")) b.click(); called();
+  tap(list, "[data-act=alloff]"); called(["light.turn_off", { entity_id: ["light.a", "light.b"] }]);
+});
+test("Right now card: the list doesn't say that all lights are off when it only knows some rooms", async () => {
+  const el = nowCard({ areas: ["den"] }, { "light.den": ["on", {}, { area_id: "den" }], "light.hall": ["on", {}, { area_id: "hall" }] }, { areas: { den: { area_id: "den", name: "Den" }, hall: { area_id: "hall", name: "Hall" } } }), list = await nowList(el, "lights");
+  const h = { ...ha.hass, states: { ...ha.hass.states, "light.den": { ...ha.hass.states["light.den"], state: "off" } } }; ha.hass = h; list.hass = h; reads(list, ".calm", "These lights are off.");
+});
+test("Right now card: draws only when what it shows changes, and never sorts the home again for it", () => {
+  const H = { "light.a": ["on", { brightness: 10 }], "sensor.power": ["5"], "media_player.m": ["playing", { media_title: "Song" }] }, el = nowCard({}, H), box = find(el, ".now"), ix = el._ix, kept = (what) => { if (find(el, ".now") !== box) fail(`drawn again for ${what}`); };
+  let looked = 0; const work = el._work; el._work = function (...a) { looked++; return work.apply(this, a); };
+  el.change("sensor.power", ["6"]); kept("a sensor it doesn't show"); if (looked) fail("worked it out again for a sensor it doesn't show");
+  el.change("light.a", ["on", { brightness: 200 }]); kept("brightness"); el.change("media_player.m", ["playing", { media_title: "Song", media_position: 9 }]); kept("the place in a song");
+  if (el._ix !== ix) fail("sorted the whole home again");
+  el.change("light.a", ["off"]); nowIs(el, "m: Song"); if (el._ix !== ix) fail("sorted the whole home again when a light went off");
+  el.change("light.new", ["on"]); nowIs(el, "1 light on: new", "m: Song");
+});
+test("Right now card: quiet for screen readers, with a name for the card and for each button", () => {
+  const el = nowCard({}, { "light.a": ["on"] }), r = el.shadowRoot;
+  if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); if (find(el, ".now").getAttribute("aria-label") !== "Right now") fail("the card has no name");
+  for (const b of r.querySelectorAll("button")) if (!b.textContent.trim()) fail("a button without a name"); if ([...r.querySelectorAll("ha-icon")].some((i) => i.textContent)) fail("an icon with words");
+});
+test("Right now card: readable in all ten themes, light and dark", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = []; let checked = 0;
+  const cv = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const lum = (d) => [0, 1, 2].reduce((n, i) => { const v = d[i] / 255; return n + (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  const paint = (layers) => { cv.clearRect(0, 0, 1, 1); for (const c of layers) { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); } return cv.getImageData(0, 0, 1, 1).data; };
+  // every colour behind an element, the page's first
+  const behind = (el) => { const out = []; for (let n = el; n; n = n.parentElement || n.getRootNode().host) if (n !== root && n !== document.body) out.unshift(getComputedStyle(n).backgroundColor); return [getComputedStyle(root).getPropertyValue("--halcyon-bg") || "#fff", ...out]; };
+  for (const [name, th] of Object.entries(T)) for (const mode of Object.keys(th.modes || {})) {
+    const { modes, ...top } = th, set = Object.entries({ ...top, ...modes[mode] }).filter(([, v]) => v != null); for (const [k, v] of set) root.style.setProperty(`--${k}`, v);
+    const el = nowCard({ open_after: 0 }, { "light.a": ["on"], "lock.a": ["unlocked"], "binary_sensor.l": ["on", { device_class: "smoke" }] }); el.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
+    for (const x of el.shadowRoot.querySelectorAll(".tx b, .tx small, .bubble")) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble") ? 3 : 4.5; checked++;
+      if (r < need) bad.push(`${name} ${mode} ${x.closest(".it").className} ${x.localName}: ${r.toFixed(2)}`); }
+    for (const [k] of set) root.style.removeProperty(`--${k}`);
+  }
+  if (checked < 150) fail(`only ${checked} checked`); if (bad.length) fail(bad.join("\n"));
+});
+for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard ${strategy}: Right now only when you ask for it`, async () => {
+  const make = async (c) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(c, home())).views[0].sections, has = (s) => show(s).includes("halcyon-right-now-card");
+  if (has(await make({}))) fail("it is there by itself"); const s = await make({ right_now: true, hide: ["light.desk"] });
+  if (s[0].cards[0]?.type !== "custom:halcyon-right-now-card" || !same(s[0].cards[0].hide, ["light.desk"]) || s.length !== (await make({})).length + 1) fail(`first section ${show(s[0])}`);
+  if (!has(await make({ sections: [["right_now"]] }))) fail("the block does nothing");
+});
 
 const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
 for (const [name, run] of Object.entries(tests)) {

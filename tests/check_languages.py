@@ -1,5 +1,5 @@
-"""Checks the words on the cards and in the setup wizard: the English tables in halcyon-cards.js and halcyon-wizard-build.js, and
-their copy, frontend/languages/en.json.
+"""Checks the words on the cards, in the setup wizard and in the theme editor: the English tables in halcyon-cards.js,
+halcyon-wizard-build.js and halcyon-theme-model.js, and their copy, frontend/languages/en.json.
 
 Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
 break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
@@ -40,14 +40,15 @@ def check_text(where: str, key: str, text: object) -> None:
 
 
 editor = (FRONTEND / "halcyon-editor.js").read_text(encoding="utf-8")
-code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor, flags=re.M)
+arrange = (FRONTEND / "halcyon-arrange.js").read_text(encoding="utf-8")
+code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor + arrange, flags=re.M)
 keys = {base(k) for k in english}
 used = set(re.findall(r'\bsay\("([^"]+)"', code))
 used |= {k for a, b in re.findall(r'\bsay\([^"`()]*\? "([^"]+)" : "([^"]+)"', code) for k in (a, b)}
 # say(`hvac.${...}`) and word2("mode", ...) pick from a group of keys
 groups = set(re.findall(r"\bsay\(`([\w.]+\.)\$\{", code)) | {g + "." for g in re.findall(r'\bword2\("(\w+)"', code)}
 for key in sorted(used - keys):
-    problems.append(f"halcyon-cards.js or halcyon-editor.js: say(\"{key}\") is not in the English table")
+    problems.append(f"halcyon-cards.js, halcyon-editor.js or halcyon-arrange.js: say(\"{key}\") is not in the English table")
 for key in sorted(k for k in keys - used if not any(k.startswith(g) for g in groups)):
     problems.append(f"English table: no card uses {key}")
 for key, text in english.items():
@@ -77,6 +78,31 @@ for key, text in wizard.items():
     if not key.startswith("wizard."):
         problems.append(f"the wizard's table: {key} has to start with wizard.")
 english |= wizard
+
+# the theme editor's table: the same rules, and every key starts with themes.
+model = (FRONTEND / "halcyon-theme-model.js").read_text(encoding="utf-8")
+at = model.index("export const EN = {\n")
+to = model.index("\n};", at)
+lines = [x for x in model[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+editor_words = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', model[at:to], re.M)}
+if len(lines) != len(editor_words):
+    problems.append("the theme editor's table: one \"key\": \"text\", per line, and no key twice")
+code = re.sub(r"^\s*//.*$", "", model[:at] + model[to:] + (FRONTEND / "halcyon-theme-editor.js").read_text(encoding="utf-8"), flags=re.M)
+offered = set(re.findall(r'"((?:halcyon|app|sidebar|ha|primary|secondary|accent|card|divider|warning)-[\w-]+)"', code))
+used = set(re.findall(r'"(themes\.[\w.-]*\w)"', code)) | set(re.findall(r'say\(`(themes\.[\w.]+)`', code))
+shapes = [re.compile(r"[\w-]*".join(re.escape(p) for p in re.split(r"\$\{[^}]*\}", x))) for x in set(re.findall(r"`(themes\.[^`]*\$\{[^`]*)`", code)) if x not in ("themes.set.${key}", "themes.hint.${key}")]
+stems = {k.rpartition(".")[0] if k.rpartition(".")[2] in PLURALS and f"{k.rpartition('.')[0]}.other" in editor_words else k for k in editor_words}
+for key in sorted(used - stems):
+    problems.append(f"the theme editor: \"{key}\" is not in its table")
+for key in sorted(k for k in stems - used if not any(s.fullmatch(k) for s in shapes)):
+    if key.startswith(("themes.set.", "themes.hint.")) and (key.rpartition(".")[2] in offered or key.startswith("themes.set.halcyon-sky-")):
+        continue
+    problems.append(f"the theme editor's table: nothing uses {key}")
+for key, text in editor_words.items():
+    check_text("the theme editor's table", key, text)
+    if not key.startswith("themes."):
+        problems.append(f"the theme editor's table: {key} has to start with themes.")
+english |= editor_words
 
 copy, text_en = FRONTEND / "languages" / "en.json", json.dumps(english, ensure_ascii=False, indent=2) + "\n"
 if "--write" in sys.argv:

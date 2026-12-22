@@ -61,8 +61,11 @@ export const EN = {
     "wizard.have.text": "Tap everything you have. Don't worry if it isn't connected yet, that is the next step.",
     "wizard.have.scan": "I don't know, look for me",
     "wizard.have.scanning": "Looking around your home",
-    "wizard.have.scan_found": "Found on your network: {names}. We ticked what we could, so check the list below.",
-    "wizard.have.scan_none": "Nothing new showed up on your network. That's normal for many devices. Tick what you have yourself.",
+    "wizard.have.scan_here.one": "{n} kind of device is already connected. We ticked it below.",
+    "wizard.have.scan_here.other": "{n} kinds of device are already connected. We ticked them below.",
+    "wizard.have.scan_found": "Found on your network, and you can connect it in the next step: {names}.",
+    "wizard.have.scan_missing": "Is something missing? Tick it yourself. Many devices can't be found this way.",
+    "wizard.have.scan_none": "Nothing is connected yet, and nothing showed up on your network. That's normal for many devices. Tick what you have yourself.",
     "wizard.have.found.one": "{n} already here",
     "wizard.have.found.other": "{n} already here",
     "wizard.kind.lights": "Lights",
@@ -368,7 +371,7 @@ export const EN = {
     "wizard.done.phone_app": "Use it every day? Get the app called Home Assistant from the App Store or Google Play. It finds your home by itself, and it can also tell who is home.",
     "wizard.done.later": "Still to connect",
     "wizard.done.later_text": "We put a reminder in Home Assistant's notifications too.",
-    "wizard.done.again": "New device or a different idea? Run this setup again whenever you want. It is under the palette button at the top of your dashboard.",
+    "wizard.done.again": "New device or a different idea? Run this setup again whenever you want. It is under the palette button at the top of your dashboard, in More settings.",
     "wizard.done.sidebar": "Keep this setup in the menu on the left too",
     "wizard.later.note": "Still to connect: {names}.",
     "wizard.later.go": "Carry on",
@@ -386,7 +389,7 @@ export const EN = {
     "wizard.tour.pages_text": "Rooms, cameras and the rest each have their own page here.",
     "wizard.tour.look": "Change how it looks",
     "wizard.tour.look_text": "Colours, light and dark are under this button.",
-    "wizard.tour.look_setup": "Colours, light and dark are under this button. So is the setup, for when you want to change something.",
+    "wizard.tour.look_setup": "Colours, light and dark are under this button. So is the setup, in More settings, for when you want to change something.",
     "wizard.new.title": "New: {name}",
     "wizard.new.text": "Which room is it in?",
     "wizard.new.add": "Add it",
@@ -551,6 +554,7 @@ export function tidyNames(h, a = {}) {
 }
 
 // What Home Assistant found on the network: the kinds of device those brands make. A brand that makes several counts for its first
+export const kindsHere = (h) => { const n = counts(h); return KINDS.filter((k) => n[k.id]).map((k) => k.id); }; // what works in Home Assistant already
 export const kindsOf = (domains) => [...new Set(domains.map((d) => KINDS.find((k) => k.brands.some((b) => b.d === d))?.id).filter(Boolean))];
 
 // ---------- A device that is connected after the setup. Known: every device and entity that was here when the dashboard was made
