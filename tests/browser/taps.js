@@ -537,6 +537,52 @@ test("Readings just below zero are 0°, not -0°", async () => {
   const cold = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.6 }));
   if (!/^[-−]1°$/.test(find(cold, ".t").textContent)) fail(`-0.6° is shown as ${find(cold, ".t").textContent}`);
 });
+test("Devices card: a large tile is a group with two buttons side by side, its switch and its name, never one inside the other", async () => {
+  const el = card("devices", { style: "large", entities: ["light.desk", "sensor.temperature"] }), tiles = [...el.shadowRoot.querySelectorAll(".dev")];
+  const inner = (x) => x.matches("button, [role=button], [role=switch], [tabindex]"), nested = [...el.shadowRoot.querySelectorAll("button, [role=button], [role=switch]")].filter((b) => { for (let n = b.parentElement; n; n = n.parentElement) if (inner(n)) return true; return false; });
+  if (nested.length) fail(`${nested.length} buttons sit inside another: ${nested[0].outerHTML.slice(0, 80)}`);
+  if (tiles.length !== 2 || tiles.some((t) => t.getAttribute("role") !== "group" || !t.getAttribute("aria-label") || !t.querySelector("button.dm"))) fail(`the tiles are ${tiles.map((t) => t.outerHTML.slice(0, 120)).join(" ")}`);
+  // the name opens the device, with a tap and so with Enter or Space; so does a tap anywhere else on the tile; the switch only switches
+  const was = opened(); tap(el, ".dev .dm"); await wait(20); if (opened() !== was + 1) fail("the name opens nothing");
+  document.querySelectorAll("halcyon-popup").forEach((x) => x.remove()); tap(el, ".dev .dd, .dev .dt .bubble"); await wait(20); if (opened() !== 1) fail("a tap on the tile opens nothing");
+  document.querySelectorAll("halcyon-popup").forEach((x) => x.remove()); tap(el, ".dev .sw"); await wait(20); if (opened()) fail("the switch opens the device"); called(["light.toggle", { entity_id: "light.desk" }]);
+});
+// ---------- Numbers as the person's Home Assistant profile says (Number format), and values that aren't numbers
+test("Numbers follow the number format in the person's profile, not the browser's language", async () => {
+  const shown = async (locale) => { const h = sky("sunny", { temperature: 1234.4 }); h.locale = { ...h.locale, ...locale }; return find(await drawn("weather", { entity: "weather.home", forecast: false }, h), ".t").textContent; };
+  const got = [await shown({ number_format: "comma_decimal" }), await shown({ number_format: "decimal_comma" }), await shown({ number_format: "space_comma" }), await shown({ number_format: "none" }), await shown({ number_format: "language", language: "de" })];
+  const want = ["1,234°", "1.234°", /^1[\u202f\u00a0 ]234°$/, "1234°", "1.234°"];
+  got.forEach((g, i) => { if (want[i] instanceof RegExp ? !want[i].test(g) : g !== want[i]) fail(`shows ${show(got)}`); });
+  // and a card that is already drawn follows a change of the profile
+  const h = sky("sunny", { temperature: 1234.4 }), el = await drawn("weather", { entity: "weather.home", forecast: false }, h);
+  el.hass = { ...h, locale: { ...h.locale, number_format: "decimal_comma" } }; await wait(0);
+  if (find(el, ".t").textContent !== "1.234°") fail(`after the change it shows ${find(el, ".t").textContent}`);
+  await shown({}); // (back to the home's own format for the tests that follow)
+});
+test("A brightness or a volume that isn't a number is left out, never NaN%", () => {
+  for (const [name, config, id, attributes] of [["devices", { style: "large", entities: ["light.desk"] }, "light.desk", { brightness: "unknown" }], ["devices", { style: "large", entities: ["media_player.speaker"] }, "media_player.speaker", { volume_level: "unknown" }],
+    ["media", { entity: "media_player.speaker" }, "media_player.speaker", { volume_level: "unknown" }], ["adaptive", { entity: "media_player.speaker" }, "media_player.speaker", { volume_level: "unknown" }], ["adaptive", { entity: "light.desk" }, "light.desk", { brightness: "unknown" }]]) {
+    const el = card(name, config), h = ha.hass; h.states[id] = { ...h.states[id], state: id.startsWith("light") ? "on" : "playing", last_updated: "2027-01-01T00:00:00Z", attributes: { ...h.states[id].attributes, ...attributes } }; el.hass = { ...h };
+    const text = el.shadowRoot.textContent + [...el.shadowRoot.querySelectorAll("[aria-label], [style], [value], [aria-valuetext]")].map((x) => `${x.getAttribute("aria-label")} ${x.getAttribute("style")} ${x.getAttribute("value")} ${x.getAttribute("aria-valuetext")}`).join(" ");
+    if (/NaN/.test(text)) fail(`${name} with ${show(attributes)} says NaN: ${text.match(/.{0,40}NaN.{0,20}/)[0]}`);
+  }
+});
+test("A picture's address with a quote or a bracket stays inside its url() and breaks no styling", () => {
+  const el = card("welcome", { image: "/local/it's (1).jpg\"); color:red; x:url(" }), bg = el.shadowRoot.querySelector("[style*=background-image]") || fail("the picture isn't drawn");
+  if (bg.style.color || !/it%27s%20%281%29\.jpg/.test(bg.style.backgroundImage)) fail(`the style is ${bg.getAttribute("style")}`);
+});
+test("Canvas card: a piece that can be tapped says its name and its value to a screen reader", () => {
+  const el = canvas([{ type: "text", entity: "sensor.temperature", name: "Hall", tap_action: { action: "more-info" } }, { type: "text", text: "Night", name: "Night", tap_action: { action: "perform-action", perform_action: "scene.turn_on", target: { entity_id: "scene.night" } } }]);
+  const [a, b] = [...el.shadowRoot.querySelectorAll("[data-act=piece]")].map((x) => x.getAttribute("aria-label"));
+  if (!/^Hall, .+/.test(a) || b !== "Night") fail(`they say ${show([a, b])}`);
+});
+test("Adaptive card: draws again each minute while nothing plays, and every 5 seconds while something does", () => {
+  const draws = (id, state) => { const el = card("adaptive", { entity: id }), h = ha.hass; h.states[id] = { ...h.states[id], state }; el.hass = { ...h }; let n = 0; const html = el._html.bind(el); el._html = () => { n++; return html(); };
+    const Real = Date; let t = Math.ceil(Real.now() / 60000) * 60000 + 1000; window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } };
+    try { el._paint(); n = 0; for (let i = 0; i < 6; i++) { t += 5000; el._paint(); } } finally { window.Date = Real; } return n; };
+  const quiet = draws("media_player.speaker", "paused"), playing = draws("media_player.speaker", "playing");
+  if (quiet !== 0 || playing !== 6) fail(`in 30 seconds it drew ${quiet} times while paused and ${playing} times while playing`);
+});
 test("Welcome and Media cards: the picture of what plays has a name for a screen reader", async () => {
   const media = card("media", { entity: "media_player.speaker" }), cover = find(media, "button.cover").getAttribute("aria-label");
   if (!cover) fail("the Media card's picture has no name");
@@ -1259,6 +1305,11 @@ test("Adaptive card: a temperature's last 24 hours has a bar for each hour, by t
   const { hass } = hourly((t) => ({ mean: 20 + ((t / 36e5) % 5), min: 19, max: 26 }));
   const el = await panelOf(hass, "sensor.temperature"), bars = [...el.shadowRoot.querySelectorAll(".inc-b .b i")], filled = bars.filter((b) => parseFloat(b.style.height) > 0).length;
   if (bars.length !== 24 || filled !== 24) fail(`${filled} of ${bars.length} hours have a bar`);
+});
+test("Adaptive card: the hours under the bars say half past where the clock is half an hour off, by the hour", async () => {
+  const { hass, top } = hourly((t) => ({ mean: 20, min: 19, max: 26 })), half = new Date(top).getMinutes() !== 0;
+  const el = await panelOf(hass, "sensor.temperature"), labels = [...el.shadowRoot.querySelectorAll(".inc-x span")].map((x) => x.textContent).filter(Boolean);
+  if (!labels.length || labels.some((l) => /:30/.test(l) !== half)) fail(`with the clock ${half ? "half an hour off" : "on the hour"} the labels are ${show(labels)}`);
 });
 test("Adaptive card: a temperature with no reading for a day says so, by the hour", async () => {
   // the sensor went away a day ago: the recorder still has the hour before that, and the chart has nothing to draw
