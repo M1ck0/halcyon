@@ -2,7 +2,7 @@
 
 # Health card
 
-Is everything at home still working? One calm line says so. When a device is offline or a battery runs low, it says how many things need a look, and a tap opens the list with what to try.
+Is everything at home still working? One calm line says so. When a device is offline, a battery runs low, the automatic backup failed or Home Assistant asks for a repair, it says how many things need a look, and a tap opens the list with what to try.
 
 <img src="../screenshots/card-health.webp" width="640" alt="The Health card saying that four things need a look, the same card saying that everything is working, and the list with a leak sensor, a hub with three devices and a freezer plug that are offline, each with what to try">
 
@@ -17,12 +17,14 @@ It needs no settings and finds everything by itself.
 
 ## What it finds
 
-It looks for two things only:
+It looks for four things only:
 
 - **A device that is offline**: everything the device is for is unavailable in Home Assistant, for at least 15 minutes. *Unknown* isn't offline.
 - **A battery that is low**: at 15% or less, or a battery sensor that says it is low.
+- **A backup that didn't run**: Home Assistant's automatic backup failed, or the last good one is more than 8 days old. See [Backups and repairs](#backups-and-repairs).
+- **A repair**: what Home Assistant itself asks you to fix, under **Settings > Repairs**.
 
-The most important comes first: smoke, gas and leak sensors, then locks and alarms, then the rest, and low batteries last. Smoke, gas and leak sensors count after 5 minutes.
+The most important comes first: smoke, gas and leak sensors, then locks and alarms, then the rest, and low batteries last. Smoke, gas and leak sensors count after 5 minutes. The backup stands with the offline devices. A repair that Home Assistant calls critical stands with the locks, one that is only a warning with the low batteries.
 
 **A whole hub is one line.** When all devices of one integration, or all devices behind one hub, are offline, it says "All 12 devices offline" once instead of twelve times.
 
@@ -41,7 +43,7 @@ A tap on the card opens the list. Each line has the device, its room, what is wr
 
 Administrators also get:
 
-- **Device page**, which opens the device in Home Assistant's settings (**Integration page** for a whole integration);
+- **Device page**, which opens the device in Home Assistant's settings (**Integration page** for a whole integration, **Backups** for the backup, **Repairs** for a repair);
 - **Repairs** and **Batteries**, at the bottom, which open Home Assistant's own pages for those;
 - **I know about this**.
 
@@ -52,6 +54,30 @@ For what you know and can't fix today, such as the pool sensor in winter. Press 
 - **It ends by itself.** Once the device is back, or its battery is replaced, Halcyon forgets it. If it breaks again, you hear about it again.
 - **Count it again** on the line undoes it.
 - Only administrators can press it, because it also silences a smoke or leak sensor for everyone. In [simple mode](../dashboards/simple-mode.md) the buttons are hidden.
+- **On the backup** it holds until the next good backup.
+- **On a repair** it is Home Assistant's own **Ignore**. The line is gone from the card, and you undo it on Home Assistant's Repairs page, under **Show ignored repairs**.
+
+## Backups and repairs
+
+Both are about the whole home, so a card with `areas` leaves them out. Everyone sees the lines; only administrators get the buttons, since nobody else can open those pages.
+
+**The backup** is Home Assistant's own automatic backup, under **Settings > System > Backups**. The card says so when the last try failed, and when the last good one is older than 8 days, or what you set:
+
+```yaml
+type: custom:halcyon-health-card
+backup_after: 2                         # a backup every night: say so after two days without one
+```
+
+- If no automatic backup was ever tried, the card says nothing. You may well back up another way.
+- A backup that is running isn't a failed one.
+- `backup_after: 0` leaves backups out. So does the backup's "last successful" sensor under `hide`.
+
+**Repairs** are listed one by one, each with Home Assistant's own title in your language. What you ignored in Home Assistant isn't listed. To leave them all out:
+
+```yaml
+type: custom:halcyon-health-card
+repairs: false
+```
 
 ## Phone alerts
 
@@ -68,7 +94,7 @@ It goes by the same rules as this card, with these differences:
 
 | | This card | Phone alerts |
 | --- | --- | --- |
-| What | Every device, and batteries | Smoke, gas, carbon monoxide and leak sensors, and locks |
+| What | Every device, batteries, the backup and repairs | Smoke, gas, carbon monoxide and leak sensors, and locks |
 | After | 15 minutes; 5 for smoke, gas and leak sensors | 15 minutes for all of them, or what you choose under **After how long** |
 | Leave out a device | `hide`, `hide_devices` or the label `halcyon-hide` | Only the label `halcyon-hide` |
 
@@ -130,6 +156,8 @@ strategy:
 | `battery_below` | 0 to 100 | A battery at this percentage or less is low. `0`: no batteries. Default 15 |
 | `include` | list | `lights` and `media`: also lamps, and music and TV players, that are offline. Default: neither |
 | `safety` | true/false | Count smoke, gas and leak sensors that are offline. `false`: [leave them to a Right now card](#beside-a-right-now-card). Default `true` |
+| `backup_after` | days | Says so when Home Assistant's last good [automatic backup](#backups-and-repairs) is older than this, or when the last one failed. `0`: no backups. Not with `areas`. Default 8 |
+| `repairs` | true/false | List what Home Assistant asks you to [repair](#backups-and-repairs). Not with `areas`. Default `true` |
 
 It also takes the [options every card shares](shared-options.md).
 
@@ -138,6 +166,8 @@ It also takes the [options every card shares](shared-options.md).
 - **A device that has been offline for days says "at least 20 min", or is missing after a restart.** Home Assistant starts counting again when it restarts. The device is back after `offline_after` minutes, and nobody knows how long it was gone before.
 - **A device with a flat battery isn't there.** Many devices keep their last reading when their battery is empty, so to Home Assistant they aren't offline. If it doesn't know the battery either, the card can't tell.
 - **An offline lamp doesn't show.** Lamps are left out until you [include them](#lamps-music-and-tv).
+- **A failed backup doesn't show.** The card reads the sensors of Home Assistant's own backup, which can be turned off. Check that **Last successful automatic backup** and **Last attempted automatic backup** exist under **Settings > Devices & services > Backup**. A backup made by an app or another tool isn't seen.
+- **A repair shows its integration's name, not a title.** Home Assistant has no title for it in your language.
 - **A device that is always offline.** Press **I know about this**, or leave it out for good with `hide_devices` or the label `halcyon-hide`.
 - **There is no "I know about this".** Only administrators see it, and not in simple mode. If you just updated Halcyon, restart Home Assistant.
 - **A low battery has no "since".** Home Assistant doesn't keep when a battery got low.

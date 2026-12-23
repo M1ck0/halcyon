@@ -1,4 +1,4 @@
-"""What people said they know about on the Health card: "I know about this" on an offline device or a low battery.
+"""What people said they know about on the Health card: "I know about this" on an offline device, a low battery or the backup.
 
 Kept for the whole home in Home Assistant's own storage (.storage/halcyon.health). Everyone who is signed in can read it, and
 only administrators can change it, since it also quiets the card for a smoke or leak sensor on everyone's screen. A problem is
@@ -36,7 +36,7 @@ MOST = 500  # problems kept
 MOST_ENTITIES = 5000  # in one problem: a whole hub can be behind it
 RISE = 5  # a battery that wavers around the limit isn't a new one
 # what is wrong, and with which device, hub or entity (its ID in Home Assistant)
-KEY = re.compile(r"(offline|battery|hub):[A-Za-z0-9_.\-]{1,255}")
+KEY = re.compile(r"(offline|battery|hub|backup):[A-Za-z0-9_.\-]{1,255}")
 
 
 def _key(value: Any) -> str:
@@ -134,8 +134,16 @@ class Known:
         states = [s for s in map(self.hass.states.get, item["entities"]) if s]
         if key.startswith("battery:"):
             return bool(states) and all(_charged(s, item["limit"]) for s in states)
+        if key.startswith("backup:"):  # its entity is the time of the last good backup: fixed by a newer one
+            since = dt_util.parse_datetime(item["at"])
+            return any(_later(s, since) for s in states)
         # unknown says nothing yet: many devices are that for a moment after a restart
         return any(s.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) for s in states)
+
+
+def _later(state: State, since: Any) -> bool:
+    when = dt_util.parse_datetime(state.state) if since else None
+    return bool(when) and when > since
 
 
 def _charged(state: State, limit: float) -> bool:

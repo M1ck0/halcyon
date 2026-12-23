@@ -32,7 +32,7 @@ Halcyon has twenty-seven cards. Add one from **Add card** by typing "Halcyon", a
 | How to use less energy, or pay less | [Energy tips](energy-tips.md) | Your use today, this week and this month, and tips from your own history: the cheap rate, always-on use, a device using more than usual |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
-| Whether everything still works | [Health](health.md) | Devices that are offline and batteries that run low, with what to try; one calm line when all is well |
+| Whether everything still works | [Health](health.md) | Devices that are offline, batteries that run low, a backup that failed and Home Assistant's repairs, with what to try; one calm line when all is well |
 | What happened today | [Today](today.md) | Who came home, doors that opened, the alarm, a washing machine that finished; one calm line when there is nothing to tell |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
 | A map of your network or your house | [Diagram](diagram.md) | Boxes in a tree joined by lines: what is up and what is down, readings, and lists such as services and devices |
