@@ -24,6 +24,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Security card: a lock, door or window that is offline.** The card said **All secure** and **Everything is closed** while a lock or a door sensor in its list was offline, unknown or no longer in Home Assistant, so nobody knew. It now says how many need a look and that they can't be checked, and their rows turn amber. Your own line (`message`) can also be a template when the card has an alarm. See [A lock or sensor that is offline](docs/cards/security.md#a-lock-or-sensor-that-is-offline).
 - **Right now card: a smoke, gas or leak sensor that is offline.** The card said that nothing was going on while such a sensor couldn't warn you. It now shows after 5 minutes. See [What it shows](docs/cards/right-now.md#what-it-shows).
 - **Canvas card with a keyboard:** Enter and Space now work on every piece that does something when you tap it.
 

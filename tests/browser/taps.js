@@ -394,6 +394,41 @@ test("Security card: as tall as its list, so no device is out of sight", () => {
   const box = find(el, ".list").getBoundingClientRect(), out = [...el.shadowRoot.querySelectorAll(".r")].filter((r) => { const b = r.getBoundingClientRect(); return b.right > box.right + 1 || b.bottom > box.bottom + 1; });
   if (out.length) fail(`${out.length} devices out of sight`);
 });
+// the card's two top lines: "All secure / Everything is closed"
+const securityLines = (el) => `${find(el, ".al .tx b").textContent.trim()} / ${find(el, ".al .tx small").textContent.trim()}`;
+const securitySays = (config, change) => securityLines(card("security", config, change));
+test("Security card: all secure when every lock and door is closed", () => {
+  const says = securitySays({ entities: ["lock.front_door", "binary_sensor.window"] }, { "binary_sensor.window": "off" });
+  if (says !== "All secure / Everything is closed") fail(`it says: ${says}`);
+});
+for (const state of ["unavailable", "unknown"]) test(`Security card: a lock that is ${state} is not counted as closed`, () => {
+  const el = card("security", { entities: ["lock.front_door", "binary_sensor.window"] }, { "lock.front_door": state, "binary_sensor.window": "off" });
+  const says = securityLines(el);
+  if (says !== "1 needs a look / 1 can't be checked") fail(`it says: ${says}`);
+  if (!find(el, ".lk").classList.contains("warn")) fail("the shield still looks like all is well");
+  if (!find(el, '[data-e="lock.front_door"] b').classList.contains("bad")) fail("the lock's row looks closed");
+  if (!find(el, '[data-e="binary_sensor.window"] b').classList.contains("ok")) fail("the window's row doesn't look closed");
+});
+test("Security card: a door sensor that is not in Home Assistant is not counted as closed", () => {
+  const says = securitySays({ entities: ["lock.front_door", "binary_sensor.gone"] });
+  if (says !== "1 needs a look / 1 can't be checked") fail(`it says: ${says}`);
+});
+test("Security card: something open goes before what can't be checked", () => {
+  const says = securitySays({ entities: ["lock.front_door", "lock.back_door", "binary_sensor.window"] }, { "lock.front_door": "unavailable", "binary_sensor.window": "off" });
+  if (says !== "2 need a look / Something is open") fail(`it says: ${says}`);
+});
+test("Security card: with an alarm, the line under it says what can't be checked", () => {
+  const says = securitySays({ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"] }, { "lock.front_door": "unavailable", "binary_sensor.window": "off" });
+  if (says !== "Disarmed / 1 can't be checked") fail(`it says: ${says}`);
+});
+test("Security card: a camera or a lamp that is off is not something to check", () => {
+  const says = securitySays({ entities: ["lock.front_door", "light.hall", "switch.kettle"] }, { "switch.kettle": "unavailable" });
+  if (says !== "All secure / Everything is closed") fail(`it says: ${says}`);
+});
+test("Security card: your own line can be a template, also under an alarm", () => {
+  const el = card("security", { alarm: "alarm_control_panel.home", message: "{{ 1 }}" });
+  if (find(el, ".al .tx small").textContent.includes("{{")) fail("the template is shown as it was written");
+});
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
 for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {

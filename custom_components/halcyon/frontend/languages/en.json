@@ -358,6 +358,8 @@
   "security.secure": "All secure",
   "security.need_look.one": "{n} needs a look",
   "security.need_look.other": "{n} need a look",
+  "security.lost.one": "{n} can't be checked",
+  "security.lost.other": "{n} can't be checked",
   "arm.home": "Home",
   "arm.away": "Away",
   "arm.night": "Night",

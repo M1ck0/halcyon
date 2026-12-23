@@ -407,6 +407,8 @@
     "security.secure": "All secure",
     "security.need_look.one": "{n} needs a look",
     "security.need_look.other": "{n} need a look",
+    "security.lost.one": "{n} can't be checked",
+    "security.lost.other": "{n} can't be checked",
     "arm.home": "Home",
     "arm.away": "Away",
     "arm.night": "Night",
@@ -4724,19 +4726,21 @@
       if (a.attributes.code_format) return this._more(this._c.alarm); // needs a code: Home Assistant's own keypad
       this._call(`alarm_control_panel.${el.dataset.svc}`, { entity_id: this._c.alarm });
     }
-    // bad: open, unlocked or a problem; ok: closed, locked or running; idle: off or missing
-    _look(s) {
-      if (!s) return "idle";
-      const d = s.entity_id.split(".")[0];
+    // bad: open, unlocked or a problem; lost: a lock, door, window or cover that is offline, unknown or not there, so nobody
+    // knows whether it is closed; ok: closed, locked or running; idle: off or missing
+    _look(s, id) {
+      const d = String(s?.entity_id || id || "").split(".")[0], guard = ["binary_sensor", "lock", "cover"].includes(d);
+      if (!s) return guard ? "lost" : "idle";
       if (["unlocked", "open", "opening", "jammed", "triggered", "problem"].includes(s.state) || (d === "binary_sensor" && s.state === "on" && BAD_CLASS.includes(s.attributes.device_class))) return "bad";
-      if (["binary_sensor", "lock", "cover"].includes(d)) return "ok";
+      if (guard) return ["unavailable", "unknown"].includes(s.state) ? "lost" : "ok";
       return ["off", "unavailable", "unknown", "idle", "standby"].includes(s.state) ? "idle" : "ok";
     }
     _html() {
       const a = this._s(this._c.alarm), st = a?.state || "";
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
-      const issues = list.filter((x) => this._look(this._s(x.entity)) === "bad").length;
-      const rows = list.map((x) => { const s = this._s(x.entity), k = this._look(s);
+      // what can't be checked needs a look as much as what is open: the card never says "all secure" about a door it can't see
+      const looks = list.map((x) => this._look(this._s(x.entity), x.entity)), issues = looks.filter((k) => k === "bad").length, lost = looks.filter((k) => k === "lost").length;
+      const rows = list.map((x, i) => { const s = this._s(x.entity), k = looks[i] === "lost" ? "bad" : looks[i];
         return `<button class="r" data-act="more" data-e="${esc(x.entity)}"><span class="ic ${k}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}</span>
           <span class="n">${esc(this._name(x.entity, x.name))}</span><b class="${k}"><i></i>${esc(x.states ? this._value(s, x).v : this._state(s))}</b></button>`; }).join("");
       let head;
@@ -4746,11 +4750,11 @@
           pending: [say("alarm.pending"), "mdi:shield-alert-outline", "warn"], triggered: [say("alarm.triggered"), "mdi:bell-ring", "alert"] }[st] || [this._state(a), "mdi:shield-outline", "off"];
         const btn = (svc, label, on) => `<button class="arm ${on ? "on" : ""}" data-act="arm" data-svc="${svc}">${label}</button>`;
         head = `<button class="al ${AL[2]}" data-act="more" data-e="${esc(this._c.alarm)}"><span class="shield"><ha-icon icon="${AL[1]}"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._c.message || (list.length ? (issues ? say("open_count", { n: issues }) : say("security.closed")) : this._name(this._c.alarm)))}</small></span></button>
+          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._text(this._c.message) || (list.length ? (issues ? say("open_count", { n: issues }) : lost ? say("security.lost", { n: lost }) : say("security.closed")) : this._name(this._c.alarm)))}</small></span></button>
           <div class="arms">${btn("alarm_disarm", say("off"), st === "disarmed")}${btn("alarm_arm_home", say("arm.home"), st === "armed_home")}${btn("alarm_arm_away", say("arm.away"), st === "armed_away")}${btn("alarm_arm_night", say("arm.night"), st === "armed_night")}</div>`;
       } else {
-        head = `<div class="al"><span class="lk ${issues ? "warn" : ""}"><ha-icon icon="${issues ? "mdi:shield-alert-outline" : "mdi:shield-check-outline"}"></ha-icon></span>
-          <span class="tx"><b class="disp">${issues ? say("security.need_look", { n: issues }) : say("security.secure")}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? say("security.open") : say("security.closed")))}</small></span></div>`;
+        head = `<div class="al"><span class="lk ${issues || lost ? "warn" : ""}"><ha-icon icon="${issues || lost ? "mdi:shield-alert-outline" : "mdi:shield-check-outline"}"></ha-icon></span>
+          <span class="tx"><b class="disp">${issues || lost ? say("security.need_look", { n: issues + lost }) : say("security.secure")}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? say("security.open") : lost ? say("security.lost", { n: lost }) : say("security.closed")))}</small></span></div>`;
       }
       const ai = item(this._c.action), ac = ai.entity, as = this._s(ac);
       let action = "";
