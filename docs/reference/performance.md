@@ -14,60 +14,76 @@ How long Halcyon takes to load and what it costs while a page is open, on a low-
 | Low-end tablet | The same | 1280 by 800 | Weak Wi-Fi: 10 Mbit/s, 40 ms |
 | Mid-range phone | Pixel 5 (4.6 times slower) | 390 by 844 | 9 Mbit/s, 60 ms |
 
-The pages are three from a demo home with made-up devices: **Home** (11 cards), **Ground floor** (24 cards) and **Showcase** (12 large Adaptive cards with photos, the heaviest page there). Each number is the middle one of 5 to 12 runs, with the old and the new version taking turns, on 20 December 2026 with Home Assistant 2026.12.2. "New" is 1.9.0.
+The connection is slowed outside the browser, by a small program between it and Home Assistant that lets only so many bytes through each second and delays them. Files and Home Assistant's live data then cost what they weigh on the wire. Chrome's own setting for a slow connection counts the live data unpacked, at more than four times its weight, which makes the low-end phone look about 2 s slower than it is.
+
+The pages are three from a demo home with made-up devices: **Home** (11 cards), **Ground floor** (24 cards) and **Showcase** (12 large Adaptive cards with photos, the heaviest page there). Each time is the middle one of five visits, with 1.9.0 and 1.12.0 taking turns in the same browser, on 23 December 2026 with Home Assistant 2026.12.3.
+
+Earlier versions of this page gave other times. They were measured another way, in a smaller demo home, and don't compare with these.
 
 ## What gets downloaded
 
-| | 1.8.1 | New |
+| | 1.9.0 | 1.12.0 |
 | --- | --- | --- |
-| Everything a page needs, compressed | 470 KB | 260 KB |
-| The visual editors | included | 45 KB more, the first time you open one |
+| Everything a page needs, compressed | 260 KB | 325 KB |
+| The visual editors, the first time you open one | 47 KB more | 57 KB more |
 
-The browser keeps these files until Halcyon changes. Fonts and weather videos come on top, when a page uses them.
+A page needs four scripts and a style sheet. The browser keeps them until Halcyon changes. Fonts come on top (20 KB on Home, 105 KB on Showcase, which uses four), and weather pictures and videos when a page has them. The setup wizard and the theme editor are files of their own, loaded only when you open them.
 
-Halcyon has grown since these were measured. With the cards added after 1.9.0, a page needs about 310 KB in 1.11.0 and about 330 KB in 1.12.0, and the visual editors are about 60 KB. The times below are those of 1.9.0 and haven't been measured again.
+On every visit, Home Assistant also sends the home itself over its live connection: about 140 KB on the wire in the demo home. Halcyon's themes are about 15 KB of that.
 
 ## Until all cards are drawn
 
+From opening the address until the last card has its content. That includes Home Assistant starting up, with its own files already on the device: its page frame is there after about 3 s on the two low-end devices and after 0.9 s on the mid-range phone.
+
 **The first visit**, and the first one after an update, when Halcyon's files aren't on the device yet:
-
-| Page | Low-end phone, 1.8.1 | Low-end phone, new |
-| --- | --- | --- |
-| Home | 5.0 s | **4.3 s** |
-| Ground floor | 5.0 s | **4.4 s** |
-| Showcase | 5.2 s | **4.5 s** |
-
-**Every visit after that**, with the new version:
 
 | Page | Low-end phone | Low-end tablet | Mid-range phone |
 | --- | --- | --- | --- |
-| Home | 4.2 s | 2.1 s | 1.1 s |
-| Ground floor | 4.2 s | 2.8 s | 1.2 s |
-| Showcase | 4.5 s | 3.0 s | 1.2 s |
+| Home | 3.8 s | 3.5 s | 1.1 s |
+| Ground floor | 3.7 s | 3.6 s | 1.1 s |
+| Showcase | 4.1 s | 4.1 s | 1.1 s |
 
-These are the same as in 1.8.1: the smaller files help only when they have to be downloaded, and on a fast connection the first visit didn't change by more than the runs differ among themselves (about 0.3 s). The time includes Home Assistant starting up, with its own files already on the device.
+**Every visit after that:**
+
+| Page | Low-end phone | Low-end tablet | Mid-range phone |
+| --- | --- | --- | --- |
+| Home | 3.5 s | 3.5 s | 1.0 s |
+| Ground floor | 3.7 s | 3.5 s | 1.0 s |
+| Showcase | 4.1 s | 4.0 s | 1.1 s |
+
+A first visit takes about as long as a later one, even on slow 4G. A slow device spends most of the time starting Home Assistant, and Halcyon's files come in meanwhile. That is also why 1.12.0, with 65 KB more to download than 1.9.0, is hardly slower here: measured side by side, it takes under 0.1 s longer on a first visit and the same after that.
+
+**A faster device on a slow connection** is where the download shows. The mid-range phone on the slow 4G above:
+
+| Page | First visit, 1.9.0 | First visit, 1.12.0 | Every visit after that |
+| --- | --- | --- | --- |
+| Home | 2.6 s | 2.9 s | 2.0 s |
+| Ground floor | 2.6 s | 2.9 s | 2.0 s |
+| Showcase | 2.7 s | 3.0 s | 2.2 s |
+
+There the first visit waits for the file with the cards, which takes 2.6 s to arrive, and the 65 KB that came after 1.9.0 cost 0.3 s of it.
 
 ## While a page is open
 
 Home Assistant tells every card about every change in the house. This is how long all cards on the page together take to look at one change that isn't theirs, in a home with 4000 extra entities. For a smooth screen, everything has to fit in 16 ms.
 
-| Page | Low-end phone, 1.8.1 | Low-end phone, new | Low-end tablet, 1.8.1 | Low-end tablet, new |
-| --- | --- | --- | --- | --- |
-| Showcase | 7.1 ms | **2.0 ms** | 10.1 ms | **2.3 ms** |
-| Home | 3.0 ms | 3.4 ms | 3.0 ms | 3.2 ms |
-| Ground floor | 0.3 ms | 0.3 ms | 0.3 ms | 0.4 ms |
+| Page | Low-end phone | Low-end tablet |
+| --- | --- | --- |
+| Showcase | 3.1 ms | 3.6 ms |
+| Home | 2.9 ms | 2.2 ms |
+| Ground floor | 0.3 ms | 0.3 ms |
 
-The gain is in the Adaptive and Control cards. The small differences on the other two pages are within what the runs differ among themselves.
+Each is the average of 240 changes. 1.9.0 took the same: the two are closer together than two runs of one version, which differ by up to a millisecond.
 
-**With nothing happening**, the processor is busy for this much of the time, with the new version:
+**With nothing happening**, the processor is busy for this much of the time:
 
 | Page | Low-end phone | Low-end tablet |
 | --- | --- | --- |
-| Home | 2% | 3% |
-| Ground floor | under 1% | 4% |
-| Showcase | 6% | 36% |
+| Home | about 1% | 1 to 2% |
+| Ground floor | under 1% | under 1% |
+| Showcase | 15% | 20% |
 
-These vary a lot from run to run. Showcase is high because its cards have endless animations in their own `css`, such as a pulsing light. On the tablet more of them are in view at once.
+1.9.0 was within 1% of these. Showcase is high because its cards have endless animations in their own `css`, such as a pulsing light. On the tablet more of them are in view at once.
 
 ## Make a slow screen faster
 
