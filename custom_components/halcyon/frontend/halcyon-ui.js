@@ -7,13 +7,20 @@
 (() => {
   if (window.__halcyonUI) return;
   window.__halcyonUI = true;
+  // This browser's storage, when it has one that works. Storage that is blocked, missing or full (a private window, a kiosk app,
+  // a full disk) must never stop Halcyon: reading gives nothing, and what can't be written is skipped
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked or full */ } },
+    del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+  };
   // Kill switch for one browser: localStorage["halcyon-ui-off"] = "1" (then reload)
-  if (localStorage.getItem("halcyon-ui-off")) return;
+  if (store.get("halcyon-ui-off")) return;
 
   // Which dashboard is open, for CSS: <html data-halcyon-page="...">, and <html data-halcyon-kiosk> on wall panels.
   // Kiosk: the address decides. A page opened with ?kiosk is in kiosk; while it is, every page it moves to keeps ?kiosk
   // in the address, so a reload stays in kiosk. An address without ?kiosk opens normally.
-  sessionStorage.removeItem("halcyon-kiosk"); // 1.1.0 and older kept kiosk per tab, even after the address changed
+  try { sessionStorage.removeItem("halcyon-kiosk"); } catch { /* no storage */ } // 1.1.0 and older kept kiosk per tab, even after the address changed
   let kiosk = new URLSearchParams(location.search).has("kiosk");
   // Which dashboards get Halcyon's header (the pill bar of views, the round buttons) and its theme menu: the ones that are
   // Halcyon's own, meaning their configuration has a halcyon: key, a Halcyon dashboard strategy or any Halcyon card.
@@ -30,7 +37,7 @@
   // so the next load decides at once (a dashboard never seen before counts as Halcyon's until its configuration arrives)
   window.__halcyonOwn = (root) => {
     if (!root) return true;
-    const page = location.pathname.split("/")[1] || "", cached = localStorage.getItem(OWN + page);
+    const page = location.pathname.split("/")[1] || "", cached = store.get(OWN + page);
     if (root.getRootNode()?.host?.localName === "ha-panel-energy") return true;
     if (no.includes(page)) return false;
     if (scopeAll || yes.includes(page) || new URLSearchParams(location.search).has("kiosk")) return true;
@@ -40,7 +47,7 @@
     if (v === undefined) {
       v = !!(l.config?.halcyon || cfg.halcyon || /custom:halcyon/.test(JSON.stringify(cfg)));
       ownSeen.set(cfg, v);
-      try { localStorage.setItem(OWN + page, v ? "1" : "0"); } catch {}
+      store.set(OWN + page, v ? "1" : "0");
     }
     return v;
   };
@@ -50,7 +57,7 @@
   // The person's own theme; before Home Assistant connects, the one it saved in this browser
   const mine = (h) => {
     if (h) return h.selectedTheme?.theme || h.themes?.default_theme || "";
-    try { return JSON.parse(localStorage.getItem("selectedTheme") || "null")?.theme || ""; } catch (e) { return ""; }
+    try { return JSON.parse(store.get("selectedTheme") || "null")?.theme || ""; } catch (e) { return ""; }
   };
   // The dashboard's own theme. "match" follows the person's style: a Halcyon theme as it is, and a theme from another set
   // the Halcyon theme with the same style name ("Acme Condensed" gives "Halcyon Condensed"), else Halcyon Modern.
@@ -233,7 +240,7 @@
     if (!h?.themes?.themes) { // not connected yet: the copy from the last visit
       if (lookKey) return;
       lookKey = "cached";
-      try { const c = JSON.parse(localStorage.getItem(LOOK + page()) || "null"); if (c?.name === name && c.css) look.replaceSync(c.css); } catch (e) {}
+      try { const c = JSON.parse(store.get(LOOK + page()) || "null"); if (c?.name === name && c.css) look.replaceSync(c.css); } catch (e) {}
       return;
     }
     const t = h.themes.themes[name], dark = !!h.themes.darkMode, key = t ? name + "|" + dark : "none";
@@ -243,7 +250,7 @@
     const vars = { ...t, ...(t.modes?.[dark ? "dark" : "light"] || t.modes?.dark || t.modes?.light || {}) };
     const css = `:root{${Object.entries(vars).filter(([k, v]) => k !== "modes" && /^[\w-]+$/.test(k) && (typeof v === "string" || typeof v === "number") && !/[{};]/.test(String(v)))
       .map(([k, v]) => `--${k}:${v} !important`).join(";")};color-scheme:${dark ? "dark" : "light"}}`;
-    try { look.replaceSync(css); localStorage.setItem(LOOK + page(), JSON.stringify({ name, css })); } catch (e) { look.replaceSync(""); }
+    try { look.replaceSync(css); store.set(LOOK + page(), JSON.stringify({ name, css })); } catch (e) { look.replaceSync(""); }
   }
   gate();
   const early = setInterval(() => gate() && clearInterval(early), 250);
@@ -272,7 +279,7 @@
   // The views of each dashboard with a bottom bar, kept in this browser, so the next load hides the top bar and draws the
   // bar from the first frame instead of after the dashboard's configuration arrives
   const NAV = "halcyon-phone-nav:";
-  const navOf = (d) => { try { return JSON.parse(localStorage.getItem(NAV + d) || "null"); } catch (e) { return null; } };
+  const navOf = (d) => { try { return JSON.parse(store.get(NAV + d) || "null"); } catch (e) { return null; } };
   navEl.addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-path]"); if (!b) return;
     history.pushState(null, "", b.dataset.path);
@@ -292,13 +299,13 @@
     const cfg = stale ? null : root?.lovelace?.config;
     let views = navOf(dash);
     // Only dashboards have a bar: not Settings or another page, whatever an earlier version kept for it in this browser
-    if (views && h?.panels && h.panels[dash]?.component_name !== "lovelace") { views = null; localStorage.removeItem(NAV + dash); }
+    if (views && h?.panels && h.panels[dash]?.component_name !== "lovelace") { views = null; store.del(NAV + dash); }
     if (cfg) { // the configuration decides once it is there, and the copy in this browser follows it
       const want = cfg.halcyon?.phone_nav;
       views = want ? (cfg.views || []).map((v, i) => ({ path: v.path || String(i), icon: v.icon, name: v.title || v.path || "" }))
         .filter((v) => v.icon && (want === true || (Array.isArray(want) && want.includes(v.path)))) : null;
       if (views && Array.isArray(want)) views.sort((x, y) => want.indexOf(x.path) - want.indexOf(y.path));
-      if (views?.length) localStorage.setItem(NAV + dash, JSON.stringify(views)); else { views = null; localStorage.removeItem(NAV + dash); }
+      if (views?.length) store.set(NAV + dash, JSON.stringify(views)); else { views = null; store.del(NAV + dash); }
       if (!views) last = null; else if (last?.cfg !== cfg) last = { cfg, dash, bells: bells(cfg) };
       if (last) last.views = views;
     }
@@ -328,14 +335,14 @@
   window.addEventListener("settheme", () => { setTimeout(gate, 100); setTimeout(gate, 700); }, true);
 
 
-  const cached = localStorage.getItem(KEY);
+  const cached = store.get(KEY);
   if (cached) apply(cached);
   fetch(SRC, { cache: "no-cache" })
     .then((r) => (r.ok ? r.text() : null))
     .then((t) => {
       if (!t || t === cached) return;
-      localStorage.setItem(KEY, t);
-      apply(t);
+      apply(t); // shown first, then kept: where storage is full, the new styling still shows, where it stayed the old copy for ever
+      store.set(KEY, t);
     })
     .catch(() => {});
 })();
@@ -350,7 +357,7 @@
   const SIZES = [["mobile", "mdi:cellphone", "Mobile", 0, 390], ["tablet", "mdi:tablet", "Tablet", 768, 820], ["desktop", "mdi:monitor", "Desktop", 1024, 1200], ["wide", "mdi:monitor-screenshot", "Wide", 1280, 1600]];
   const sizeOf = (w) => SIZES.reduce((hit, x) => (w >= x[3] ? x[0] : hit), "mobile");
   const auto = () => sizeOf(innerWidth);
-  const saved = () => { const v = localStorage.getItem(KEY); return v === "phone" ? "mobile" : SIZES.some((x) => x[0] === v) ? v : null; };
+  const saved = () => { const v = store.get(KEY); return v === "phone" ? "mobile" : SIZES.some((x) => x[0] === v) ? v : null; };
   const deepFind = (root, sel) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
@@ -411,7 +418,7 @@
         b.type = "button"; b.dataset.size = id; b.setAttribute("aria-label", label);
         b.title = `${label}: ${next ? (from ? `${from} to ${next[3] - 1} px` : `under ${next[3]} px`) : `${from} px and wider`} (shown at ${id === sizeOf(innerWidth) ? innerWidth : typical} px)`;
         b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span>${label}</span>`;
-        b.addEventListener("click", () => { localStorage.setItem(KEY, id); fit(dlg); });
+        b.addEventListener("click", () => { store.set(KEY, id); fit(dlg); });
         bar.append(b);
       }
       // a card with parts that turn on and off can be previewed as it is now, with everything on, or with everything off,

@@ -9,6 +9,13 @@ const t = (key, v) => esc(W.say(key, v));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = () => location.pathname.split("/")[1];
 const LATER = "halcyon-new-later"; // until when this browser doesn't ask about new devices
+// This browser's storage, when it has one that works. Storage that is blocked, missing or full (a private window, a kiosk app,
+// a full disk) must never stop Halcyon: reading gives nothing, and what can't be written is skipped
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked or full */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+};
 
 const STYLE = `
 :host { --a:var(--halcyon-accent, var(--primary-color)); --on:var(--halcyon-on, var(--a)); --on-ink:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); --s:var(--halcyon-surface, var(--card-background-color)); --s2:var(--halcyon-surface-2, var(--secondary-background-color));
@@ -57,11 +64,11 @@ async function tips(root, h) {
 let note;
 const drop = () => { note?.remove(); note = null; };
 async function news(root) {
-  const h = root.hass; drop(); if (Number(localStorage.getItem(LATER)) > Date.now()) return;
+  const h = root.hass; drop(); if (Number(store.get(LATER)) > Date.now()) return;
   const s = await h.callWS({ type: "halcyon/wizard/get", keys: ["dashboard", "built", "known"] }).catch(() => null); if (!s?.known || s.dashboard !== page()) return;
   const old = new Set(s.known); if (Object.keys(h.devices).every((d) => old.has(d)) && Object.keys(h.states).every((id) => old.has(id) || h.entities[id]?.device_id || /^(sensor|binary_sensor|person|zone|sun|script|scene|automation|input_\w+)\./.test(id))) return; // nothing new: the usual case
   await words(h); const list = W.newThings(h, s.built, s.known); if (!list.length || !root.isConnected || note) return;
-  const later = () => { localStorage.setItem(LATER, Date.now() + 864e5); drop(); }, put = (html) => { drop(); note = layer(`<section class="box note" aria-label="${t("wizard.title")}">${html}</section>`); note.shadowRoot.querySelector(".x")?.addEventListener("click", later); return (q) => note.shadowRoot.querySelector(q); };
+  const later = () => { store.set(LATER, Date.now() + 864e5); drop(); }, put = (html) => { drop(); note = layer(`<section class="box note" aria-label="${t("wizard.title")}">${html}</section>`); note.shadowRoot.querySelector(".x")?.addEventListener("click", later); return (q) => note.shadowRoot.querySelector(q); };
   const x = `<button class="x" aria-label="${t("wizard.new.later")}" title="${t("wizard.new.later")}"><ha-icon icon="mdi:close"></ha-icon></button>`;
   if (list.length > 4) { put(`<div class="top"><ha-icon icon="mdi:creation-outline"></ha-icon><div><h2>${t("wizard.new.many", { n: list.length })}</h2><p>${t("wizard.new.many_text")}</p></div>${x}</div><div class="end"><a class="btn go" href="/halcyon-setup#rooms">${t("wizard.new.many_go")}</a></div>`); return; }
   const it = list[0], nm = { name: it.name }, areas = Object.values(h.areas).sort((p, q) => p.name.localeCompare(q.name)), at = it.area || W.guessRoom(h, it.name);
@@ -78,7 +85,7 @@ async function news(root) {
       // one the person changed by hand stays marked as theirs
       await h.callWS({ type: "halcyon/wizard/save", state: { known: [...new Set([...(got.known || []), it.key])], built: keep(got.built), answers: keep(got.answers), ...(W.markOf(now) === got.mark ? { mark: saved } : {}) } });
       text = on ? W.say(made.where === "room" ? "wizard.new.in_room" : made.where === "page" ? "wizard.new.on_page" : "wizard.new.saved", { ...nm, room: made.room, page: made.page && W.say(`wizard.page.${made.page}`) }) : W.say("wizard.new.hidden", nm);
-    } catch (e) { text = W.say("wizard.problem", { error: e?.message || e?.code || "?" }); localStorage.setItem(LATER, Date.now() + 36e5); }
+    } catch (e) { text = W.say("wizard.problem", { error: e?.message || e?.code || "?" }); store.set(LATER, Date.now() + 36e5); }
     put(`<div role="status">${esc(text)}</div>`); await wait(5000); drop(); if (root.isConnected) news(root);
   };
   q(".add").onclick = () => act(true); q(".off").onclick = () => act(false);
@@ -92,7 +99,7 @@ export async function visit(root) {
   busy = true; const first = was[3] !== root; was = [h.devices, h.entities, page(), root];
   try {
     if (first) { const d = await h.callWS({ type: "frontend/get_user_data", key: "halcyon_tips" }); if (!d?.value?.seen) await tips(root, h); }
-    if (h.user.is_admin && root.isConnected && !localStorage.getItem("halcyon-simple") && !localStorage.getItem("halcyon-simple-account")) await news(root);
+    if (h.user.is_admin && root.isConnected && !store.get("halcyon-simple") && !store.get("halcyon-simple-account")) await news(root);
   } finally { busy = false; }
 }
 // away from the dashboard, its note goes too

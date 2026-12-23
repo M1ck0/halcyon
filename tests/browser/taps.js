@@ -544,6 +544,61 @@ test("Welcome and Media cards: the picture of what plays has a name for a screen
   if (!pic) fail("the Welcome card has no player"); if (!pic.getAttribute("aria-label")) fail("the Welcome card's picture has no name");
 });
 
+// ---------- Memory: a card that left the page for good is let go. Four kinds of card were in a list that kept them, and the
+// home as they last saw it, until an answer came that often never does
+// draws a card, takes it off the page and gives back only a weak reference to it
+const gone = async (tag, config) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home();
+  let el = document.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); el.hass = { ...hass }; await wait(10);
+  const ref = new WeakRef(el); el.remove(); el = null;
+  return ref;
+};
+test("Memory: the Right now, Health, Today and ad-blocking cards are let go once they leave the page", async () => {
+  if (typeof gc !== "function") fail("this browser has no gc(): node tests/test_cards.mjs starts it with one");
+  const refs = [];
+  for (const [tag, config] of [["halcyon-right-now-card", {}], ["halcyon-health-card", {}], ["halcyon-today-card", {}], ["halcyon-ad-blocking", { entity: "switch.kettle", pihole: {} }], ["halcyon-room-card", { name: "Desk", entities: ["light.desk"] }]]) refs.push([tag, await gone(tag, config)]);
+  card("light", { entity: "light.hall" }).remove(); // a new home: nothing of the last one is the page's any more
+  let held = refs;
+  for (let i = 0; i < 30 && held.length; i++) { await wait(40); gc(); await wait(10); held = held.filter(([, r]) => r.deref()); }
+  if (held.length) fail(`still in memory after they left: ${held.map(([tag]) => tag).join(", ")}`);
+});
+
+// ---------- A browser whose storage is blocked, missing or full (a private window, a kiosk app, a full disk): the page styling
+// and the theme menu still load. Each runs in a page of its own, an empty frame, with the storage it is given
+const STORAGE = {
+  blocked: () => { throw new DOMException("The operation is insecure.", "SecurityError"); },
+  missing: () => null,
+  full: () => ({ getItem: () => null, removeItem() {}, setItem() { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); } }),
+};
+const frameWith = async (storage, script) => {
+  document.querySelectorAll("body > iframe").forEach((x) => x.remove());
+  const f = document.createElement("iframe"), soon = (what) => wait(8000).then(() => fail(`${what} didn't load in 8 seconds`));
+  f.srcdoc = "<!doctype html><title>An empty page</title>";
+  await Promise.race([new Promise((ok) => { f.onload = ok; document.body.append(f); }), soon("the empty page")]);
+  const w = f.contentWindow, failed = [];
+  for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(w, k, { configurable: true, get: storage });
+  w.addEventListener("error", (e) => failed.push(e.message)); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
+  const s = w.document.createElement("script"); s.type = "module"; s.src = new URL(`/halcyon_static/${script}`, location.href).href;
+  await Promise.race([new Promise((ok) => { s.onload = s.onerror = ok; w.document.head.append(s); }), soon(script)]);
+  await wait(250);
+  return { w, failed };
+};
+for (const [kind, storage] of Object.entries(STORAGE)) {
+  test(`Storage that is ${kind}: the page styling still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-ui.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    const rules = w.document.adoptedStyleSheets.reduce((n, sh) => n + sh.cssRules.length, 0);
+    if (rules < 5) fail(`the page has ${rules} rules of Halcyon's styling`);
+  });
+  test(`Storage that is ${kind}: the theme menu still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-theme-menu.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    if (!w.customElements.get("halcyon-theme-menu")) fail("there is no theme menu");
+  });
+}
+
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
 const ROOM3 = { name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] };
@@ -1694,7 +1749,8 @@ function nowCard(config, things = {}, more = {}) {
 const nowRows = (el) => [...el.shadowRoot.querySelectorAll(".it")].map((b) => [b.querySelector("b").textContent, b.querySelector("small")?.textContent ?? ""].join(": ").replace(/\u00a0/g, " "));
 const nowIs = (el, ...want) => { const got = nowRows(el); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); };
 const nowList = async (el, list) => { tap(el, `[data-list=${list}]`); await wait(20); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-right-now-list") || fail("no list opened"); };
-const WASHER = { "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] };
+// made when a test asks for it: made once as the page loaded, its 42 minutes read 41 in a run that took over half a minute to get here
+const washer = () => ({ "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] });
 const calm = (el) => { nowIs(el); if (find(el, ".calm").textContent !== "Nothing going on right now") fail("no calm line"); };
 
 test("Right now card: one calm line with nothing going on", () => {
@@ -1703,7 +1759,7 @@ test("Right now card: one calm line with nothing going on", () => {
 });
 test("Right now card: what needs a look, then what finishes, then what is on", () => {
   nowIs(nowCard({ max: 20, timers: true }, {
-    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
+    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...washer(), "timer.off": ["paused", { remaining: "0:05:00" }],
     "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
   }, { devices: { w: { id: "w", name: "Washing machine" } } }),
   "leak: Water leak", "home: Triggered", "back: jammed", "front: Unlocked for 30 min", "garage: Open for 3 h", "eggs: 5 min left", "Washing machine: 42 min left", "2 lights on: a, b", "tv: A film", "robot: cleaning");
@@ -1754,7 +1810,7 @@ test("Right now card: areas, show, hide, the halcyon-hide label and hidden entit
   nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
 });
 test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
-  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...washer() }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
   const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
   is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
   is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
@@ -1813,6 +1869,8 @@ test("Right now, Health and Today cards: readable in all eleven themes, light an
     for (const x of [el, hc, hl, td].flatMap((c) => [...c.shadowRoot.querySelectorAll("time, .note, .log, h2, .tx b, .tx small, .bubble, .pr p, .room, h3, .do button")])) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble, .log") ? 3 : 4.5; checked++;
       if (r < need) bad.push(`${name} ${mode} ${x.closest(".it, .pr, .do, .now").className} ${x.localName}: ${r.toFixed(2)}`); }
     for (const [k] of set) root.style.removeProperty(`--${k}`);
+    // off the page again: each look has a connection of its own, and cards left with different ones ask each other to draw without end
+    for (const c of [el, hc, hl, td]) c.remove();
   }
   if (checked < 150) fail(`only ${checked} checked`); if (bad.length) fail(bad.join("\n"));
 });
@@ -2260,14 +2318,6 @@ test("Canvas card: the new pieces read well in all eleven themes, light and dark
   if (seen < 700) fail(`only ${seen} looked at`); if (bad.length) fail([...new Set(bad)].slice(0, 60).join("\n"));
 });
 
-const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
-for (const [name, run] of Object.entries(tests)) {
-  if (only && !name.toLowerCase().includes(only)) continue;
-  errors.length = 0; let problem = "";
-  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
-  results.push({ name, problem });
-}
-await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });
 // ---------- The Adaptive card's boxes: a colour per state for the dot, and a line per state
 test("Adaptive card: a box takes its own colours and lines for open and closed", () => {
   const G = { name: "Bath", entity: "binary_sensor.window", text: "Window open", off_text: "Window closed", color_on: "orange", color_off: "#3ec46d" };
@@ -2279,3 +2329,14 @@ test("Adaptive card: a box takes its own colours and lines for open and closed",
   const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
   if (plain.getAttribute("style")) fail("a state without a colour got one");
 });
+
+// ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
+const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
+for (const [name, run] of Object.entries(tests)) {
+  if (only && !name.toLowerCase().includes(only)) continue;
+  errors.length = 0; let problem = "";
+  await fetch("/now", { method: "POST", body: name }).catch(() => {});
+  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
+  results.push({ name, problem });
+}
+await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });

@@ -36,6 +36,8 @@ Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard
 
 Home Assistant 2026.6 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
+Halcyon also works where a browser keeps nothing between visits: a private window, a kiosk app with storage turned off, or a tablet with a full disk. There it only forgets what it would keep in that browser, such as the glance screen and simple mode for that device, and Home Assistant's own pages get their look a moment later on each load.
+
 ## What happens after a Home Assistant update?
 
 Your devices, automations and dashboards keep working. Halcyon styles Home Assistant's own pages from the outside without changing its files, so a new version can still move things, and a page may look stock until the next Halcyon release. A test installs Halcyon into the current Home Assistant and the beta every week, to catch that early.
@@ -62,7 +64,7 @@ Halcyon is made with the help of AI tools, for styling, research and docs. I dec
 
 ## How do I turn it off?
 
-To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
+To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**: its scripts and its loading screen are gone from the next page load, without a restart, and its themes stay in the theme menu until Home Assistant restarts. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
 
 ## Related
 

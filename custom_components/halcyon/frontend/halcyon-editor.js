@@ -414,7 +414,7 @@
       });
       schema.splice(0, schema.length, ...titled(schema, c));
       // Simple: the card's main settings and Style, plus any part where something is already set; All settings: every part
-      if (this._all === undefined) this._all = localStorage.getItem("halcyon-editor-all") === "1";
+      if (this._all === undefined) { try { this._all = localStorage.getItem("halcyon-editor-all") === "1"; } catch { this._all = false; } }
       const leaves = (sch) => sch.reduce((n, f) => n + (f.schema ? leaves(f.schema) : f.name ? 1 : 0), 0);
       this._hidden = 0;
       if (!this._all) {
@@ -498,7 +498,7 @@
       dlg._hxPart = p;
       window.dispatchEvent(new CustomEvent("halcyon-preview-part", { detail: dlg }));
     }
-    _mode(all) { this._all = all; localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); this._render(); }
+    _mode(all) { this._all = all; try { localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); } catch { /* no storage: for this visit only */ } this._render(); }
     // a card can warn about what its settings need (ADB, a player that can't do it) above the form
     _notes() {
       const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);

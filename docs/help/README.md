@@ -24,6 +24,7 @@ Find what you see in the table. If it isn't there, look at the page of the card:
 | A card says why it can't draw, such as "Pick a weather entity" | A required option is missing, or the entity isn't in Home Assistant. Open the card's editor and pick it there. |
 | Something clashes with card-mod or another custom card | Halcyon needs neither: each card takes `look` and `css`. Take the other card or card-mod off the page and see if the problem goes away. |
 | You want Halcyon off on one screen only | Run `localStorage.setItem("halcyon-ui-off", "1")` in that browser's console and reload. |
+| A wall tablet forgets the glance screen or simple mode for that device after a reload | Its browser keeps nothing between visits: a private window, a kiosk app with storage turned off, or a full disk. Halcyon works there, but can't remember what it keeps in that browser. Turn storage on in the kiosk app, or free some space. |
 
 ## Problems with one thing
 
