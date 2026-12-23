@@ -3807,6 +3807,22 @@
     .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
     .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }`;
+  // One list for the whole dashboard: a Favourites card with no list of its own shows the dashboard's. That is
+  // halcyon: { favorites: [...] } at the top of the dashboard's configuration, or else the list of the first Favourites card that
+  // has one. Read once for each configuration of the dashboard
+  let FAV_SHARED = { cfg: null, raw: null, list: null, from: "", n: 0 }, FAV_ROOT = null;
+  const favFull = (l) => Array.isArray(l) && l.some(plain);
+  const favShared = () => {
+    if (!FAV_ROOT?.isConnected) FAV_ROOT = glanceRoot() || null; // (the dashboard's own element stays while its page is open)
+    const S = FAV_SHARED, L = FAV_ROOT?.lovelace, cfg = L?.config || null, raw = L?.rawConfig || null;
+    if (S.cfg === cfg && S.raw === raw) return S;
+    let list = [raw?.halcyon?.favorites, cfg?.halcyon?.favorites].find(favFull) || null, from = list ? "settings" : "";
+    const look = (x, view) => { if (list || !x || typeof x !== "object") return;
+      if (x.type === "custom:halcyon-favorites-card" && favFull(x.favorites)) { list = x.favorites; from = `view:${view}`; return; }
+      for (const v of Array.isArray(x) ? x : Object.values(x)) look(v, view); };
+    for (const v of Array.isArray(cfg?.views) ? cfg.views : []) look(v, plain(v) ? String(v.title || v.path || "") : "");
+    return (FAV_SHARED = { cfg, raw, list, from, n: S.n + 1 });
+  };
   class FavoritesCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
     static getConfigForm() {
@@ -3838,6 +3854,8 @@
     static editorSees = ["favorites"];
     // what the editor tells you before you find out on the sofa: players that need ADB, players that can't do what a favourite asks
     static editorNotes(c, h) {
+      if (!favFull(c.favorites)) { const s = favShared(), n = (s.list || []).filter(plain).length, where = s.from === "settings" ? "It is in the dashboard's configuration, under halcyon: favorites." : s.from.slice(5) ? `It is the list of the Favourites card on ${s.from.slice(5)}: change it there.` : "It is the list of the dashboard's first Favourites card that has one: change it there.";
+        return s.list ? [{ type: "info", title: "Shows the dashboard's list", text: `This card has no favourites of its own, so it shows the dashboard's ${n === 1 ? "one favourite" : `${n} favourites`}. ${where} Add a favourite here to give this card its own list.` }] : []; }
       if (!h || !Array.isArray(c.favorites)) return [];
       const out = new Map(), add = (type, text, title, fav, link) => { const n = out.get(text) || { type, text, title, link, favs: [] }; if (fav && !n.favs.includes(fav)) n.favs.push(fav); out.set(text, n); };
       const favs = c.favorites.filter(plain).map((f) => { const m = plain(f.media) ? f.media : {}; return { ...f, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music" }; });
@@ -3873,7 +3891,9 @@
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
     getCardSize() { return 3; }
-    _favs() { return (Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
+    // its own list, or the dashboard's when it has none (a player's panel only ever has its own)
+    _list() { return favFull(this._c.favorites) ? this._c.favorites : favShared().list || []; }
+    _favs() { return (this._list ? this._list() : Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
       const m = plain(f.media) ? f.media : {}, md = m.metadata || {};
       return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || say("fav.one"), thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
     }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === say("fav.one") ? tvApp(f.app).name : f.name }); }
@@ -3886,7 +3906,7 @@
       return this._c.last_first === false || !last || !l.includes(last) ? l : [last, ...l.filter((x) => x !== last)];
     }
     _deps() { const f = this._favs(); return [...new Set([...f.flatMap((x) => this._speakers(x)), ...f.flatMap((x) => favIds(x.target))])]; }
-    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}`; }
+    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}|${favFull(this._c.favorites) ? "" : favShared().n}`; }
     // a picture: a link, or an upload (Home Assistant signs a link for it, asked again before it runs out)
     _img(v) {
       const id = typeof v === "string" ? v : v?.media_content_id; if (!id) return "";

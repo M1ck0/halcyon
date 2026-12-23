@@ -442,6 +442,38 @@ test("Favourites card: a favourite plays on its own speaker", () => {
   called(["media_player.play_media", on("media_player.speaker", { media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" })]);
 });
 
+// ---------- Favourites card: one list for the whole dashboard
+// a dashboard page of its own around the test, as Home Assistant builds it, with this configuration
+const dashboard = async (lovelace, run) => {
+  const made = (tag) => document.createElement(tag), top = made("home-assistant"), main = made("home-assistant-main"), panel = made("ha-panel-lovelace"), root = made("hui-root"); ha.before(top);
+  for (const [a, b] of [[top, main], [main, panel], [panel, root]]) a.attachShadow({ mode: "open" }).append(b); root.lovelace = lovelace; top.hass = ha.hass;
+  try { await run(root); } finally { top.remove(); }
+};
+const favNames = (el) => [...el.shadowRoot.querySelectorAll(".fi b")].map((b) => b.textContent);
+const ROCK = { name: "Rock", media_content_id: "http://example.com/rock.mp3", media_content_type: "music" }, RAIN = { name: "Rain", media_content_id: "http://example.com/rain.mp3", media_content_type: "music" };
+test("Favourites card: a card with no list of its own shows the dashboard's, from its settings or from the first card that has one", async () => {
+  const other = { type: "custom:halcyon-favorites-card", favorites: [ROCK, RAIN] }, views = [{ title: "Home", sections: [{ cards: [{ type: "custom:halcyon-favorites-card", favorites: [] }] }] }, { title: "Music", sections: [{ type: "grid", cards: [{ type: "vertical-stack", cards: [other] }] }] }];
+  await dashboard({ config: { views } }, () => { for (const own of [{}, { favorites: [] }, { favorites: "x" }]) { const names = favNames(card("favorites", own)); if (!same(names, ["Rock", "Rain"])) fail(`with ${show(own)}: ${show(names)}`); }
+    if (!same(favNames(card("favorites", { favorites: [{ name: "Mine", media_content_id: "http://example.com/mine.mp3" }] })), ["Mine"])) fail("its own list lost to the dashboard's"); });
+  await dashboard({ config: { views }, rawConfig: { halcyon: { favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }] }, views } }, () => { if (!same(favNames(card("favorites", {})), ["Jazz"])) fail("the list in the dashboard's settings doesn't come first"); });
+  await dashboard({ config: { halcyon: { favorites: [] }, views: [{ cards: [{ type: "custom:halcyon-favorites-card" }] }] } }, () => { const el = card("favorites", {}); if (favNames(el).length || !find(el, ".none")) fail("a list out of nowhere"); });
+  const el = card("favorites", {}); if (favNames(el).length) fail("a list where there is no dashboard"); // a pop-up on another page
+});
+test("Favourites card: a shared favourite plays, with the card's own speakers", async () => {
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, () => { const el = card("favorites", { speakers: ["media_player.speaker"] }); tap(el, "[data-act=fav]"); tap(el, "[data-act=favto]");
+    called(["media_player.play_media", on("media_player.speaker", { media_content_id: ROCK.media_content_id, media_content_type: "music" })]); });
+});
+test("Favourites card: the dashboard's list follows when it is changed", async () => {
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, (root) => { const el = card("favorites", {}); if (!same(favNames(el), ["Rock"])) fail(show(favNames(el)));
+    root.lovelace = { config: { halcyon: { favorites: [ROCK, RAIN] }, views: [] } }; el.hass = { ...ha.hass }; if (!same(favNames(el), ["Rock", "Rain"])) fail(`after a change: ${show(favNames(el))}`); });
+});
+test("Favourites card: its editor says where the list comes from", async () => {
+  const notes = (c) => customElements.get("halcyon-favorites-card").editorNotes(c, ha.hass).map((n) => n.text);
+  await dashboard({ config: { views: [{ title: "Music", cards: [{ type: "custom:halcyon-favorites-card", favorites: [ROCK, RAIN] }] }] } }, () => { const n = notes({ favorites: [] }); if (n.length !== 1 || !n[0].includes("2 favourites") || !n[0].includes("on Music")) fail(show(n)); if (notes({ favorites: [ROCK] }).some((x) => x.includes("dashboard"))) fail("a note on a card with its own list"); });
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, () => { const n = notes({}); if (n.length !== 1 || !n[0].includes("one favourite") || !n[0].includes("halcyon: favorites")) fail(show(n)); });
+  if (notes({}).length) fail("a note without a dashboard list");
+});
+
 const JAZZ = { name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }, jazz = (id) => ["media_player.play_media", on(id, { media_content_id: JAZZ.media_content_id, media_content_type: "music" })];
 test("Adaptive card: a favourite plays on the card's player", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [JAZZ] }), "[data-act=fav]"); called(jazz("media_player.kitchen")); });
 test("Adaptive card: a favourite with a target plays there", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [{ ...JAZZ, target: "media_player.speaker" }] }), "[data-act=fav]"); called(jazz("media_player.speaker")); });
