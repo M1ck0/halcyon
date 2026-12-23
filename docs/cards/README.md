@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-four cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -32,6 +32,8 @@ Halcyon has twenty-four cards. Add one from **Add card** by typing "Halcyon", an
 | How to use less energy, or pay less | [Energy tips](energy-tips.md) | Your use today, this week and this month, and tips from your own history: the cheap rate, always-on use, a device using more than usual |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
+| Whether everything still works | [Health](health.md) | Devices that are offline and batteries that run low, with what to try; one calm line when all is well |
+| What happened today | [Today](today.md) | Who came home, doors that opened, the alarm, a washing machine that finished; one calm line when there is nothing to tell |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
 | A map of your network or your house | [Diagram](diagram.md) | Boxes in a tree joined by lines: what is up and what is down, readings, and lists such as services and devices |
 | **The house as a whole** | | |

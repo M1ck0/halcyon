@@ -27,6 +27,8 @@ On a device that was already open, **My account** counts after a reload.
 - [Arrange my home](arrange-my-home.md) in the theme menu. A page that was arranged before stays that way.
 - The buttons at the top of a device's window in Home Assistant, such as settings and history.
 - **All settings** in Halcyon's pop-ups, and **More** beside the apps of a TV. A link you named yourself with `footer` stays.
+- **I know about this**, and the links to settings, in the list of the [Health card](../cards/health.md).
+- The button to Home Assistant's **Activity** page on the [Today card](../cards/today.md).
 - The **Repairs** and **Updates** rows on a phone's [Welcome card](phones.md#the-welcome-card-on-a-phone).
 
 Devices work as before, and links you put on a card yourself stay. If a dashboard is already in edit mode, its buttons show until you are done.

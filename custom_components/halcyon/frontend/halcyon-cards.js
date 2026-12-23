@@ -1,6 +1,6 @@
 // Halcyon cards: ready-made dashboard cards in the Halcyon style. They show up in "Add card" with a visual editor.
-// Welcome, Weather, Room, Climate, Media, Modes, Energy, Energy tips, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
-// Network and Vacuum, plus the Halcyon pop-up. They work with any theme and look their best with a Halcyon one.
+// docs/cards/README.md lists them all; the Halcyon pop-up is in this file too. They work with any theme and look their best
+// with a Halcyon one.
 // Plain custom elements: each card redraws only when one of its own entities changes, and has no load animations.
 (() => {
   if (window.__halcyonCards) return;
@@ -9,8 +9,15 @@
   const DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/", ADB_DOCS = `${DOCS}devices/android-tv-adb.md`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  // the start of an hour as Home Assistant's history counts hours: on the hour in UTC. That is the hour on the clock too, except
+  // where the clock is half or three quarters of an hour off (India, Nepal, central Australia): there its hours start at half past
+  const hourOf = (t = Date.now()) => Math.floor(+t / 36e5) * 36e5;
   const FMT = []; // a number format per count of decimals: making one is slow, using it isn't
-  const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= new Intl.NumberFormat(undefined, { minimumFractionDigits: d, maximumFractionDigits: d })).format(n) : "–");
+  // signDisplay "negative": -0.4° with no decimals is 0°, not -0°. A browser from before 2023 doesn't know the word and writes -0
+  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d }; try { return new Intl.NumberFormat(undefined, { ...o, signDisplay: "negative" }); } catch { return new Intl.NumberFormat(undefined, o); } };
+  const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= numFmt(d)).format(n) : "–");
+  // a temperature with its degree sign, or a dash alone when there is none
+  const deg = (v, d = 0) => (Number.isFinite(num(v)) ? `${fmt(num(v), d)}°` : "–");
   // hour and minute as the person set it in their Home Assistant profile (12 or 24 hours), else as their language does
   const hm = (h) => ({ hour: "2-digit", minute: "2-digit", ...(h?.locale?.time_format === "12" ? { hour12: true } : h?.locale?.time_format === "24" ? { hourCycle: "h23" } : {}) });
   const ids = (list) => (list || []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
@@ -233,6 +240,81 @@
     "now.playing": "Playing on {n} players",
     "now.playing_title": "Playing now",
     "now.doors_title": "Open doors and windows",
+    "now.offline": "Offline: it can't warn you",
+    "now.offline_many": "{n} of its sensors can't warn you",
+    "now.offline_title": "Sensors that are offline",
+    // Health card
+    "health.title": "Health check",
+    "health.fine": "Everything is working",
+    "health.fine_else": "Everything else is working",
+    "health.see_rest": "Tap to see what isn't",
+    "health.look.one": "{n} thing needs a look",
+    "health.look.other": "{n} things need a look",
+    "health.known_count.one": "{n} you know about",
+    "health.known_count.other": "{n} you know about",
+    "health.known_title": "You know about these",
+    "health.offline": "Offline",
+    "health.offline_for": "Offline for {time}",
+    "health.hub_for": "All {n} devices offline for {time}",
+    "health.battery": "Battery at {n}%",
+    "health.battery_low": "Battery low",
+    "health.try_hub": "Check that the hub has power and is connected to your network, then restart it.",
+    "health.try_safety": "It can't warn you until it is back. Check its power, or change its battery.",
+    "health.try_battery_offline": "Its battery is probably empty. Change it, then wait a few minutes.",
+    "health.try_quiet": "Check that it is switched on, also at the wall.",
+    "health.try_power": "Check that it has power, then turn it off and on again.",
+    "health.try_battery": "Change or charge its battery soon.",
+    "health.device": "Device page",
+    "health.integration": "Integration page",
+    "health.repairs": "Repairs",
+    "health.batteries": "Batteries",
+    "health.know": "I know about this",
+    "health.know_name": "I know about this: {name}",
+    "health.unknow": "Count it again",
+    "health.unknow_name": "Count it again: {name}",
+    "health.known_said": "{name} no longer counts",
+    "health.unknown_said": "{name} counts again",
+    "health.failed": "Couldn't save that. Check the connection and try again.",
+    "today.title": "Today at home",
+    "today.hours_title.one": "The last hour",
+    "today.hours_title.other": "The last {n} hours",
+    "today.quiet": "Nothing to tell yet today",
+    "today.quiet_hours.one": "Nothing to tell from the last hour",
+    "today.quiet_hours.other": "Nothing to tell from the last {n} hours",
+    "today.no_history": "Home Assistant keeps no history here, so this list starts when the page opens.",
+    "today.activity": "Activity",
+    "today.last": "last {time}",
+    "today.came.one": "Came home",
+    "today.came.other": "Came home {n} times",
+    "today.left.one": "Left",
+    "today.left.other": "Left {n} times",
+    "today.opened.one": "Opened",
+    "today.opened.other": "Opened {n} times",
+    "today.unlocked.one": "Unlocked",
+    "today.unlocked.other": "Unlocked {n} times",
+    "today.finished.one": "Finished",
+    "today.finished.other": "Finished {n} times",
+    "today.ran.one": "Stopped running",
+    "today.ran.other": "Ran {n} times",
+    "today.ran_for": "Ran for {time}",
+    "today.cleaned.one": "Back from cleaning",
+    "today.cleaned.other": "Back from cleaning {n} times",
+    "today.mowed.one": "Back from mowing",
+    "today.mowed.other": "Back from mowing {n} times",
+    "today.armed": "Armed",
+    "today.times": "{what}, {n} times",
+    "today.still_open": "{what}, still open",
+    "today.still_unlocked": "{what}, still unlocked",
+    "today.still": "{what}, still going on",
+    "today.longest": "{what}, longest {time}",
+    "today.lasted": "{what}, for {time}",
+    "today.gone": "Went offline",
+    "today.gone_for": "Offline for {time}, then back",
+    "today.back": "Back online",
+    "today.offline_times": "Offline {n} times",
+    "today.offline_times_back": "Offline {n} times, then back",
+    "today.hub_gone": "All {n} devices went offline",
+    "today.hub_back": "All {n} devices are back",
     "glance.label": "Glance screen. Touch to go back",
     "glance.more": "{n} more",
     // What's playing, on the Welcome card
@@ -332,6 +414,8 @@
     "security.secure": "All secure",
     "security.need_look.one": "{n} needs a look",
     "security.need_look.other": "{n} need a look",
+    "security.lost.one": "{n} can't be checked",
+    "security.lost.other": "{n} can't be checked",
     "arm.home": "Home",
     "arm.away": "Away",
     "arm.night": "Night",
@@ -551,6 +635,15 @@
     "canvas.field_send": "Set",
     "canvas.list_empty": "Nothing here yet",
     "canvas.lights_on": "{n} on",
+    "canvas.room_lights.one": "{n} light on",
+    "canvas.room_lights.other": "{n} lights on",
+    "canvas.room_dark": "Lights off",
+    "canvas.room_devices.one": "{n} device",
+    "canvas.room_devices.other": "{n} devices",
+    "canvas.device": "Device",
+    "canvas.device_before": "Previous: {name}",
+    "canvas.device_after": "Next: {name}",
+    "canvas.played": "{at} of {all}",
     "diagram.all_up": "All {n} up",
     "diagram.down": "{n} of {all} down",
     "diagram.empty": "Add boxes under nodes in the card's YAML",
@@ -627,6 +720,8 @@
     "arrange.block.devices": "Devices",
     "arrange.block.camera": "Camera",
     "arrange.block.right_now": "Right now",
+    "arrange.block.health": "Health check",
+    "arrange.block.today": "Today at home",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -636,6 +731,10 @@
   const has = (key) => key in EN;
   const word2 = (group, key) => (has(`${group}.${key}`) ? say(`${group}.${key}`) : key ?? "");
   const wx = (st) => word2("wx", st);
+  // a weather service that is offline knows nothing about the sky: cards say Offline, not "unavailable"
+  const wxOff = (s) => !s || s.state === "unavailable" || s.state === "unknown";
+  // a day's high and low. Some services give no low: then the high alone
+  const hiLo = (f) => (Number.isFinite(num(f?.templow)) ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("weather.hi", { hi: fmt(num(f?.temperature), 0) }));
   // Halcyon comes in English. Texts in another language, or other English ones, are the person's own file for the language of
   // their Home Assistant profile, in <config>/halcyon/translations. Called by each card before it draws; the answer changes when
   // the words arrive, so the card knows to draw again. They are kept in this browser, so the next visit has them at once, also
@@ -764,6 +863,24 @@
     vacuum: "mdi:robot-vacuum", media_player: "mdi:cast", climate: "mdi:thermostat", water_heater: "mdi:water-boiler", humidifier: "mdi:air-humidifier", conversation: "mdi:forum" };
   const domIcon = (s, on) => { const dc = DC_ICON[s?.attributes?.device_class], d = DOM_ICON[String(s?.entity_id || "").split(".")[0]];
     return dc || (Array.isArray(d) ? d[on ? 1 : 0] : d) || "mdi:devices"; };
+  // A gradient behind a card: gradient: { colors: [two or three], direction, strength }, or just the list of colours. A
+  // colour by name follows the theme and is mixed softly into the card's own colour, so the text on it stays readable;
+  // card is the card's own colour; anything else is a CSS colour, used as it is
+  const GRAD_DIR = { down: "180deg", up: "0deg", right: "90deg", left: "270deg", diagonal: "135deg", diagonal_up: "45deg" };
+  const gradOf = (g) => {
+    const o = Array.isArray(g) ? { colors: g } : g && typeof g === "object" ? g : null, list = (Array.isArray(o?.colors) ? o.colors : []).map(cssVal).filter(Boolean).slice(0, 3); if (list.length < 2) return null;
+    const deg = Number(o.direction); return { list, dir: GRAD_DIR[o.direction] || (o.direction != null && o.direction !== "" && Number.isFinite(deg) ? `${deg}deg` : "180deg"), k: Math.min(100, Math.max(5, num(o.strength, 25))) };
+  };
+  // base: the card's own colour. clear: how much of the page shows through, in percent
+  const gradCss = (g, base = "var(--halcyon-surface, var(--ha-card-background, var(--card-background-color, #fff)))", clear = 0) => {
+    const o = gradOf(g); if (!o) return "";
+    const stop = (v) => { const c = v === "card" ? base : CV_COLORS.includes(v) ? `color-mix(in srgb, ${v === "accent" ? cvColor(v) : `var(--halcyon-${v}, ${v})`} ${o.k}%, ${base})` : v; return clear ? `color-mix(in srgb, ${c} ${100 - clear}%, transparent)` : c; };
+    return `linear-gradient(${o.dir}, ${o.list.map(stop).join(", ")})`;
+  };
+  // dark or white text on a gradient of colours of your own, when the same one reads on all of them
+  const gradInk = (g) => { const o = gradOf(g); if (!o || o.list.some((v) => v === "card" || CV_COLORS.includes(v) || !hexOf(v))) return ""; const inks = new Set(o.list.map(inkFor)); return inks.size === 1 ? [...inks][0] : ""; };
+  // the quieter text on a gradient: a little stronger than the theme's own, as the colour behind it is
+  const gradMuted = (ink) => `color-mix(in srgb, ${ink || "var(--halcyon-text, var(--primary-text-color))"} 84%, transparent)`;
   const lookCss = (c, C) => {
     const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
     const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
@@ -772,7 +889,10 @@
     else if (cssVal(c.color_ink)) set(["--halcyon-on-ink"], cssVal(c.color_ink));
     set(["--ha-card-background", "--card-background-color", "--halcyon-surface"], cssVal(k.background));
     set(["--halcyon-surface-2"], cssVal(k.tiles));
+    const grad = gradCss(k.gradient), gink = grad && !cssVal(k.text) ? gradInk(k.gradient) : ""; 
     const tx = cssVal(k.text); set(["--halcyon-text", "--halcyon-ink", "--primary-text-color"], tx); if (tx) card.push(`color:${tx}`);
+    if (gink) { set(["--halcyon-text", "--primary-text-color"], gink); card.push(`color:${gink}`); }
+    if (grad && !cssVal(k.secondary)) set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], gradMuted(tx || gink));
     set(["--halcyon-muted", "--halcyon-text-2", "--secondary-text-color"], cssVal(k.secondary));
     set(["--halcyon-line", "--ha-card-border-color"], cssVal(k.border));
     // gradients: this card's own pick over the theme's and the theme menu's
@@ -800,7 +920,8 @@
     const ink = cssVal(k.tiles_ink), parts = ink && C ? tileParts(C) : "";
     const tileInk = parts ? ` ${parts} { color:${ink}; }` : "";
     const glass = C?.glassLook ? C.glassLook({ tiles: cssVal(k.tiles), tiles_ink: cssVal(k.tiles_ink), secondary: cssVal(k.secondary), accent: acc, ink: acc ? cssVal(c.color_ink) || inkFor(acc) : cssVal(c.color_ink) }) : "";
-    return (v.length ? `:host { ${v.join("; ")}; }` : "") + (card.length ? ` ha-card { ${card.join("; ")}; }` : "") + tileInk + offKinds + glass;
+    // (the Page card has no card of its own around its cards, so its main card gets it)
+    return (v.length ? `:host { ${v.join("; ")}; }` : "") + (grad ? ` ha-card:not(:has(.pg)) { background:${grad} !important; }` : "") + (card.length ? ` ha-card { ${card.join("; ")}; }` : "") + tileInk + offKinds + glass;
   };
   // the glass parts of the sky cards, for tiles and secondary text picked under Style
   const glassRules = (tiles, text) => ({ tiles: t, tiles_ink: ti, secondary: m }) => (t ? `${tiles} { background:${t} !important; }` : "") + (ti ? `${tiles} { color:${ti} !important; }` : "") + (m ? `${text} { color:${m} !important; }` : "");
@@ -1080,11 +1201,21 @@
     }
     return out;
   };
+  // A list of cards that share a timer or an answer. It holds them weakly: a card that left the page for good is let go by the
+  // browser, with the home as the card last saw it. A plain Set kept both in memory until the next answer came, which for some
+  // lists is never. A card that is only off the page for now (another view is open) stays in the list and isn't drawn
+  const cardList = () => {
+    const refs = new Set(), of = new WeakMap();
+    return {
+      add(el) { if (!of.has(el)) { const r = new WeakRef(el); of.set(el, r); refs.add(r); } },
+      *[Symbol.iterator]() { for (const r of [...refs]) { const el = r.deref(); if (el) yield el; else refs.delete(r); } },
+    };
+  };
   // cards with a time condition look again every 20 s (only a card whose items change draws anything)
-  const TIMED = new Set();
+  const TIMED = cardList();
   const timed = (el) => {
     TIMED.add(el);
-    TIMED.t ||= setInterval(() => { for (const x of TIMED) { if (!x.isConnected) TIMED.delete(x); else x._paint(); } }, 20000);
+    TIMED.t ||= setInterval(() => { for (const x of TIMED) if (x.isConnected) x._paint(); }, 20000);
     TIMED.t.unref?.(); // (in Node, where the docs are checked, it doesn't keep the process running)
   };
   // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
@@ -1958,7 +2089,7 @@
       const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
       const sharp = N && !!(art.still || art.bg);
       return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${esc(bgPic)}')"` : ""}></div>
-        <button class="npp" data-act="more" data-e="${esc(id)}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
+        <button class="npp" data-act="more" data-e="${esc(id)}" aria-label="${esc(this._name(id))}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
         <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? say("np.choose") : paused ? say("paused") : say("playing")}</div>
           <h2>${esc(N ? m.title : a.media_title)}</h2>${meta ? `<div class="npm">${esc(meta)}</div>` : ""}${sub ? `<div class="nps">${esc(sub)}</div>` : ""}${epBlock}</div>
         <div class="npl">${dur > 0 ? `<div class="bar"><i style="width:${Math.min(100, (pos / dur) * 100).toFixed(2)}%"></i></div><div class="tm"><b>${clock(pos)}</b><span>${esc(leftTxt)}</span></div>` : ""}
@@ -1967,8 +2098,9 @@
             ${f & 32 ? ms("media_player.media_next_track", "mdi:skip-next", say("next"), "sm") : ""}${k("vol_up", "mdi:volume-plus", say("volume_up"), "phv")}</div></div>${remote}</div>`;
     }
     _summary() {
-      const w = this._s(this._c.weather), parts = [];
-      if (w) parts.push(say("welcome.outside", { t: fmt(num(w.attributes.temperature), 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
+      const w = this._s(this._c.weather), parts = [], t = num(w?.attributes.temperature);
+      // an offline weather service has no temperature and no sky: nothing about outside, sooner than a dash and "unavailable" in a sentence
+      if (!wxOff(w) && Number.isFinite(t)) parts.push(say("welcome.outside", { t: fmt(t, 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
       // status LEDs and other config lights (an entity category) are not room lights
       const lights = this._pick(["light"], (s) => s.state === "on" && !this._h.entities?.[s.entity_id]?.entity_category).length;
       parts.push(lights ? say("welcome.lights_on", { n: lights }) : say("welcome.lights_off"));
@@ -2081,7 +2213,7 @@
         return `<button class="pci" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pcp">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ""}<ha-icon icon="mdi:play"></ha-icon></span><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`; }).join("")}</div></div>` : "";
       return `<div class="pnow"${clip ? ` style="--pn-bg:url('${CLIPS}wx-${clip}.jpg')"` : ""}><div class="pin">
         <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>${say("inside")}</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `${say("humidity")} ${Math.round(hum)}%` : esc(o.inside_name || say("inside"))}</small></button>
-          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wx(w.state))}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("outside")}</small></button>` : ""}</div>
+          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${wxOff(w) ? "mdi:cloud-off-outline" : WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wxOff(w) ? say("offline") : wx(w.state))}</span><b>${deg(w.attributes.temperature)}</b><small>${!wxOff(w) && f?.temperature != null ? hiLo(f) : say("outside")}</small></button>` : ""}</div>
         <div class="nls">${rows.join("")}</div>${pm ? `<div class="pcw pm">${pm}</div>` : ""}${cw}</div></div>`;
     }
     _html() {
@@ -2324,22 +2456,23 @@
       const a = s.attributes, h = this.hour ?? new Date().getHours(), lang = this._h.locale?.language || navigator.language, compact = this._c.forecast === false; // hour: the theme editor shows each sky
       let sky = WX_SKY[s.state] || "cloud";
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
-      const today = this._fc?.[0];
-      const facts = [today ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : "",
+      // offline: the word for it, a dash for the temperature, and no high and low from a forecast that may be old
+      const off = wxOff(s), today = off ? null : this._fc?.[0];
+      const facts = [today?.temperature != null ? hiLo(today) : "",
         !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
         a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}'); background-size:cover; background-position:center"`
         : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
-      const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
-      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(wx(s.state));
+      const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${off ? "mdi:cloud-off-outline" : WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
+      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
       if (compact) return `<div class="${cls} compact" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
-        <div><div class="muted">${name} · ${cond}</div><div class="t disp">${fmt(num(a.temperature), 0)}°</div><div class="muted small">${facts}</div></div>${icon}</div>`;
+        <div><div class="muted">${name} · ${cond}</div><div class="t disp">${deg(a.temperature)}</div><div class="muted small">${facts}</div></div>${icon}</div>`;
       const days = (this._fc || []).slice(0, 5).map((f) => `<div class="d"><small>${esc(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }))}</small>
-          <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${fmt(num(f.temperature), 0)}°</b><small>${fmt(num(f.templow), 0)}°</small></div>`).join("");
+          <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${deg(f.temperature)}</b><small>${Number.isFinite(num(f.templow)) ? deg(f.templow) : "&nbsp;"}</small></div>`).join("");
       return `<div class="${cls}" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div class="now"><div><div class="muted">${name}</div>
-          <div class="t disp">${fmt(num(a.temperature), 0)}°</div><div class="c">${cond}</div>
+          <div class="t disp">${deg(a.temperature)}</div><div class="c">${cond}</div>
           <div class="muted small">${facts}</div></div>${icon}</div>
         ${days ? `<div class="days glass">${days}</div>` : ""}</div>`;
     }
@@ -2399,18 +2532,19 @@
       tiles.push(tile("rain", say("rain"), fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? say("rain.heavy") : mm >= 4 ? say("rain.steady") : say("rain.light")) : say("rain.none")));
       const night = today && darkNow, clip = this._c.video !== false && !this._c.image ? wxClip(st, night) : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
-      const big = Math.round(num(today ? a.temperature : d.temperature));
+      // a reading that isn't there is left out or a dash, never NaN°: the day's low on some services, all of them while one is offline
+      const range = [today && Number.isFinite(num(d.temperature)) ? `↑ ${deg(d.temperature)}` : "", Number.isFinite(num(d.templow)) ? `↓ ${deg(d.templow)}` : ""].filter(Boolean).join("  ");
       return `<div class="sw-d open"><button class="sw-ban" data-act="wxday" data-i="${i}" aria-expanded="true"><div class="bg"${bg}></div>
-          <div class="sw-dt"><small>${esc(today ? say("today") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(wx(st))}</b></div>
-          <div class="sw-dtemp"><b>${big}°</b><span>${today ? `↑ ${Math.round(num(d.temperature))}°  ↓ ${Math.round(num(d.templow))}°` : `↓ ${Math.round(num(d.templow))}°`}</span></div></button>
+          <div class="sw-dt"><small>${esc(today ? say("today") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(today && wxOff(w) ? say("offline") : wx(st))}</b></div>
+          <div class="sw-dtemp"><b>${deg(today ? a.temperature : d.temperature)}</b><span>${range}</span></div></button>
         <div class="sw-body"><div class="sw-tip" style="--c:${tip[2]}"><span><ha-icon icon="${tip[1]}"></ha-icon></span><div><b>${esc(tip[0])}</b><small>${esc(rain)}</small></div></div>
-          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = Math.round(num(x.temperature)); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? say("now") : hh(x.datetime)}</span>
-            ${ic(x.condition, x.datetime)}<b style="color:${tc(t)}">${t}°</b>${num(x.precipitation, 0) >= 0.1 ? `<em>${fmt(num(x.precipitation), 1)}</em>` : ""}</div>`; }).join("")}</div>` : ""}
+          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = num(x.temperature); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? say("now") : hh(x.datetime)}</span>
+            ${ic(x.condition, x.datetime)}<b${Number.isFinite(t) ? ` style="color:${tc(t)}"` : ""}>${deg(t)}</b>${num(x.precipitation, 0) >= 0.1 ? `<em>${fmt(num(x.precipitation), 1)}</em>` : ""}</div>`; }).join("")}</div>` : ""}
           <div class="bento">${tiles.join("")}</div></div></div>`;
     };
     const row = (d, i) => { const l = num(d.templow, num(d.temperature)), h = num(d.temperature);
       return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${pu}` : ""}</em>
-        <i>${Math.round(l)}°</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i style="color:${tc(h)}">${Math.round(h)}°</i></button>`; };
+        <i>${deg(l)}</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i${Number.isFinite(h) ? ` style="color:${tc(h)}"` : ""}>${deg(h)}</i></button>`; };
     const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${icon(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
         <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>${say("weather")}</b></div><button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
     return `<div class="sw">${head}<div class="sw-list">${days.map((d, i) => (i === sel ? open(d, i) : row(d, i))).join("") || `<div class="empty muted">${say("weather.waiting")}</div>`}</div>
@@ -3048,7 +3182,7 @@
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="media_player.${svc}" data-e="${esc(this._c.entity)}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
       return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${esc(pic)}')"></div>` : ""}
-        <button class="cover" data-act="more" data-e="${esc(this._c.entity)}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
+        <button class="cover" data-act="more" data-e="${esc(this._c.entity)}" aria-label="${esc(this._name(this._c.entity, this._c.name))}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
@@ -4616,19 +4750,21 @@
       if (a.attributes.code_format) return this._more(this._c.alarm); // needs a code: Home Assistant's own keypad
       this._call(`alarm_control_panel.${el.dataset.svc}`, { entity_id: this._c.alarm });
     }
-    // bad: open, unlocked or a problem; ok: closed, locked or running; idle: off or missing
-    _look(s) {
-      if (!s) return "idle";
-      const d = s.entity_id.split(".")[0];
+    // bad: open, unlocked or a problem; lost: a lock, door, window or cover that is offline, unknown or not there, so nobody
+    // knows whether it is closed; ok: closed, locked or running; idle: off or missing
+    _look(s, id) {
+      const d = String(s?.entity_id || id || "").split(".")[0], guard = ["binary_sensor", "lock", "cover"].includes(d);
+      if (!s) return guard ? "lost" : "idle";
       if (["unlocked", "open", "opening", "jammed", "triggered", "problem"].includes(s.state) || (d === "binary_sensor" && s.state === "on" && BAD_CLASS.includes(s.attributes.device_class))) return "bad";
-      if (["binary_sensor", "lock", "cover"].includes(d)) return "ok";
+      if (guard) return ["unavailable", "unknown"].includes(s.state) ? "lost" : "ok";
       return ["off", "unavailable", "unknown", "idle", "standby"].includes(s.state) ? "idle" : "ok";
     }
     _html() {
       const a = this._s(this._c.alarm), st = a?.state || "";
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
-      const issues = list.filter((x) => this._look(this._s(x.entity)) === "bad").length;
-      const rows = list.map((x) => { const s = this._s(x.entity), k = this._look(s);
+      // what can't be checked needs a look as much as what is open: the card never says "all secure" about a door it can't see
+      const looks = list.map((x) => this._look(this._s(x.entity), x.entity)), issues = looks.filter((k) => k === "bad").length, lost = looks.filter((k) => k === "lost").length;
+      const rows = list.map((x, i) => { const s = this._s(x.entity), k = looks[i] === "lost" ? "bad" : looks[i];
         return `<button class="r" data-act="more" data-e="${esc(x.entity)}"><span class="ic ${k}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}</span>
           <span class="n">${esc(this._name(x.entity, x.name))}</span><b class="${k}"><i></i>${esc(x.states ? this._value(s, x).v : this._state(s))}</b></button>`; }).join("");
       let head;
@@ -4638,11 +4774,11 @@
           pending: [say("alarm.pending"), "mdi:shield-alert-outline", "warn"], triggered: [say("alarm.triggered"), "mdi:bell-ring", "alert"] }[st] || [this._state(a), "mdi:shield-outline", "off"];
         const btn = (svc, label, on) => `<button class="arm ${on ? "on" : ""}" data-act="arm" data-svc="${svc}">${label}</button>`;
         head = `<button class="al ${AL[2]}" data-act="more" data-e="${esc(this._c.alarm)}"><span class="shield"><ha-icon icon="${AL[1]}"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._c.message || (list.length ? (issues ? say("open_count", { n: issues }) : say("security.closed")) : this._name(this._c.alarm)))}</small></span></button>
+          <span class="tx"><b class="disp">${esc(AL[0])}</b><small class="muted">${esc(this._text(this._c.message) || (list.length ? (issues ? say("open_count", { n: issues }) : lost ? say("security.lost", { n: lost }) : say("security.closed")) : this._name(this._c.alarm)))}</small></span></button>
           <div class="arms">${btn("alarm_disarm", say("off"), st === "disarmed")}${btn("alarm_arm_home", say("arm.home"), st === "armed_home")}${btn("alarm_arm_away", say("arm.away"), st === "armed_away")}${btn("alarm_arm_night", say("arm.night"), st === "armed_night")}</div>`;
       } else {
-        head = `<div class="al"><span class="lk ${issues ? "warn" : ""}"><ha-icon icon="${issues ? "mdi:shield-alert-outline" : "mdi:shield-check-outline"}"></ha-icon></span>
-          <span class="tx"><b class="disp">${issues ? say("security.need_look", { n: issues }) : say("security.secure")}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? say("security.open") : say("security.closed")))}</small></span></div>`;
+        head = `<div class="al"><span class="lk ${issues || lost ? "warn" : ""}"><ha-icon icon="${issues || lost ? "mdi:shield-alert-outline" : "mdi:shield-check-outline"}"></ha-icon></span>
+          <span class="tx"><b class="disp">${issues || lost ? say("security.need_look", { n: issues + lost }) : say("security.secure")}</b><small class="muted">${esc(this._text(this._c.message) || (issues ? say("security.open") : lost ? say("security.lost", { n: lost }) : say("security.closed")))}</small></span></div>`;
       }
       const ai = item(this._c.action), ac = ai.entity, as = this._s(ac);
       let action = "";
@@ -5613,13 +5749,13 @@
   };
 
   // the day's numbers from Pi-hole (halcyon/pihole_stats), shared by every card on the page and asked for once a minute
-  const PI = { data: null, at: 0, busy: false, tried: 0, err: null, cards: new Set() };
+  const PI = { data: null, at: 0, busy: false, tried: 0, err: null, cards: cardList() };
   const piStats = (card) => {
     PI.cards.add(card);
     if (!PI.busy && Date.now() - PI.at > 60e3 && Date.now() - PI.tried > 30e3) {
       PI.busy = true; PI.tried = Date.now();
       card._h.callWS({ type: "halcyon/pihole_stats" }).then((r) => { PI.data = r; PI.at = Date.now(); PI.err = null; }, (e) => { PI.err = e?.code === "unknown_command" ? "Restart Home Assistant once to load Pi-hole's detailed numbers" : e?.message || "Pi-hole did not answer"; })
-        .finally(() => { PI.busy = false; for (const c of PI.cards) c.isConnected ? c._redraw() : PI.cards.delete(c); });
+        .finally(() => { PI.busy = false; for (const c of PI.cards) if (c.isConnected) c._redraw(); });
     }
     return PI.data;
   };
@@ -6549,7 +6685,7 @@
       const id = this._c.entity, D = this._ed;
       if (this._edBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._edBusy = true;
-      const now = new Date(), hour = new Date(now); hour.setMinutes(0, 0, 0);
+      const now = new Date(), hour = new Date(hourOf(now));
       const today = new Date(now); today.setHours(0, 0, 0, 0);
       const fromH = new Date(today); fromH.setDate(fromH.getDate() - 30);
       const fromD = new Date(today); fromD.setDate(fromD.getDate() - 61);
@@ -6579,7 +6715,7 @@
       const hh = (d) => d.toLocaleTimeString(C.locale || lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
       const w = num(this._s(C.power)?.state, NaN), on = w > 3, name = C.name || this._name(id).replace(/ energy$/i, "");
       const today = new Date(now); today.setHours(0, 0, 0, 0);
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
+      const hourT = D?.hour ?? hourOf(now), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
       const priceAt = (t) => T.price(new Date(t + 18e5)), dayOf = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
       // each day from its hours, so every hour gets its own rate
       const dK = new Map(), dC = new Map(), dN = new Map();
@@ -6656,7 +6792,7 @@
       const id = this._c.entity, D = this._cd;
       if (this._cdBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._cdBusy = true;
-      const now = new Date(), hour = new Date(now).setMinutes(0, 0, 0), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
+      const now = new Date(), hour = hourOf(now), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
       const home = [].concat(this._c.home || []).filter(Boolean), ask = (list, start, period, types, units) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: now.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) });
       Promise.all([ask([id], from, "hour", ["mean"]), home.length ? ask(home, from, "hour", ["change"], { energy: "kWh" }) : {}, home.length ? ask(home, hour, "5minute", ["change"], { energy: "kWh" }) : {}])
         .then(([air, use, run]) => {
@@ -6674,7 +6810,7 @@
       const C = this._c, o = plain(C.carbon) ? C.carbon : {}, L = carbonLimits(o), lang = C.locale || this._h.locale?.language, g = num(s.state) * carbonScale(s), V = carbonLevel(g, L), ok = Number.isFinite(g);
       const raw = this._carbonData(), D = raw && !raw.err ? raw : null, R = this._edRange || "day", H = 36e5, now = new Date(), today = new Date(now).setHours(0, 0, 0, 0);
       const hh = (d) => d.toLocaleTimeString(lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)), fossil = pctOf(this._s(o.fossil)), low = 100 - fossil;
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
+      const hourT = D?.hour ?? hourOf(now), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
       const back = (n) => { const x = new Date(today); x.setDate(x.getDate() - n); return x.getTime(); };
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), between = (a, b) => [...means].filter(([t]) => t >= a && t < b).map(([, v]) => v);
       const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
@@ -6719,7 +6855,7 @@
       const id = this._c.entity, ac = this._c.climate, I = this._in;
       if (this._inBusy || !this._h?.callWS || (I && I.id === id && Date.now() - I.at < 5 * 60e3)) return I?.id === id ? I : null;
       this._inBusy = true;
-      const now = new Date(), from = new Date(now.getTime() - 24 * 36e5); from.setMinutes(0, 0, 0);
+      const now = new Date(), from = new Date(hourOf(now.getTime() - 24 * 36e5));
       const mid = new Date(now); mid.setHours(0, 0, 0, 0);
       Promise.all([
         this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Math.min(from, mid)).toISOString(), end_time: now.toISOString(), statistic_ids: [id], period: "hour", types: ["mean", "min", "max"] }),
@@ -6775,17 +6911,19 @@
       // the last 24 hours: a bar for each hour (its mean), coloured like the scale, with the hours the climate device ran underneath
       let chart = "";
       if (I && I.rows.length) {
-        const start = new Date(now); start.setMinutes(0, 0, 0);
+        const start = new Date(hourOf(now));
         const by = new Map(I.rows.map((r) => [r.t, r])), off = (x) => !x || ["off", "unavailable", "unknown"].includes(x);
         const ran = (t0, t1) => { let st = null; for (const a of I.acs) { if (a.t <= t0) st = a.s; else break; } return !off(st) || I.acs.some((a) => a.t > t0 && a.t < t1 && !off(a.s)); };
         const hrs = []; for (let i = 23; i >= 0; i--) { const t = start.getTime() - i * 36e5, r = by.get(t); hrs.push({ t, v: i === 0 && !r && Number.isFinite(temp) ? temp : r?.mean, ac: !!C.climate && ran(t, t + 36e5) }); }
         const vals = hrs.map((x) => x.v).filter(Number.isFinite), y0 = Math.floor(Math.min(...vals) - 1), y1 = Math.ceil(Math.max(...vals) + 0.5);
         const hh = (t) => new Date(t).toLocaleTimeString(this._c.locale || this._h.locale?.language, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
-        chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
+        // no hour with a reading (the sensor has been away for a day): the words below, not a scale from Infinity° to -Infinity°
+        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
           <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
           <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
-      } else chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${I ? "No history yet" : "Loading…"}</div></div>`;
+      }
+      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${!I ? "Loading…" : I.rows.length ? "No readings" : "No history yet"}</div></div>`;
       const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
       return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, `Updated ${ago}`, ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
         control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(acName)} controls</button></div>` : "" };
@@ -7783,6 +7921,112 @@
     ["timers", "Timers"], ["appliances", "Appliances with a time they finish"], ["lights", "Lights that are on"], ["media", "Music and TV"], ["vacuum", "Vacuums and mowers at work"]];
   const NOW_SAFE = { moisture: [() => say("now.leak"), "mdi:water-alert"], smoke: [() => say("now.smoke"), "mdi:smoke-detector-variant-alert"], gas: [() => say("now.gas"), "mdi:gas-cylinder"], carbon_monoxide: [() => say("now.carbon_monoxide"), "mdi:molecule-co"] };
   const NOW_RUN = ["run", "running", "in_use"], SECS = { ms: .001, s: 1, min: 60, h: 3600, d: 86400 };
+  // "3 h", or "at least 3 h" for what was already so when Home Assistant started (up), since nobody knows how long before that
+  const lasted = (card, from, up) => {
+    const time = card._value({ state: new Date(from).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"); // "2 h" stays on one line
+    return from <= up ? say("now.least", { time }) : time;
+  };
+
+  // ---------- Is everything working: devices that are offline and batteries that run low, for the Health and the Right now card.
+  // It goes by device: one is offline when everything it is for (not its settings and diagnostics) is unavailable.
+  // Entities worked out from others: they can keep a value while their device is gone, or be gone along with it
+  const HELPERS = new Set(["group", "template", "utility_meter", "derivative", "integration", "statistics", "min_max", "threshold", "trend", "filter", "history_stats", "bayesian", "mold_indicator", "generic_thermostat", "generic_hygrostat", "powercalc"]);
+  // a lamp or a player that is offline is often only switched off at the wall. With one of these on board it isn't just that
+  const LOUD = ["lock", "alarm_control_panel", "camera", "climate", "cover", "valve", "vacuum", "lawn_mower", "water_heater", "siren"];
+  const LAMPS = 5; // when all lamps of one hub are offline and there are this many, it is the hub and not the wall switches
+  const SAFE_WAIT = 5; // minutes, for smoke, gas and leak sensors
+  let HEALTH = null;
+  // Every device with what can be wrong with it, for all cards on the page. Made again when Home Assistant's registry or the
+  // number of entities changes, and every 10 minutes for a device class that came late, not when states change
+  const healthIndex = (h) => {
+    const n = countAll(h), t = Math.floor(Date.now() / 600000), reg = h.entities || {}, devs = h.devices || {}, was = HEALTH;
+    if (was && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
+    const S = h.states, F = finder(h), all = new Map(), dom = (id) => id.slice(0, id.indexOf(".")), dc = (id) => S[id].attributes.device_class;
+    const safe = (id) => dom(id) === "binary_sensor" && !!NOW_SAFE[dc(id)], guard = (id) => ["lock", "alarm_control_panel"].includes(dom(id));
+    for (const id of Object.keys(S)) {
+      const e = reg[id], dev = devs[e?.device_id], d = dom(id), battery = dc(id) === "battery" && (d === "sensor" || d === "binary_sensor");
+      // a service in the cloud isn't a device; a phone comes and goes, and its owner sees its battery
+      if (dev?.entry_type === "service" || e?.platform === "mobile_app" || HELPERS.has(e?.platform)) continue;
+      if (!dev && !battery && !safe(id) && !guard(id)) continue;
+      const key = dev ? e.device_id : id; let x = all.get(key);
+      if (!x) all.set(key, (x = { key, dev: dev || null, main: [], cells: [], charging: [] }));
+      // it charges itself, or someone does so every day: vacuums, mowers, cars and what else is on the move
+      if (d === "vacuum" || d === "lawn_mower" || (d === "device_tracker" && S[id].attributes.source_type === "gps")) x.charges = true;
+      if (d === "binary_sensor" && dc(id) === "battery_charging") x.charging.push(id);
+      if (e?.hidden || F.labelled(id)) continue;
+      x.area ||= dev?.area_id || F.areaOf(id);
+      if (battery) x.cells.push(id); // (often a diagnostic)
+      else if (!e?.entity_category && d !== "device_tracker" && d !== "update") x.main.push(id); // (a router says "away", and an update stays known)
+    }
+    const list = [...all.values()].filter((x) => x.main.length || x.cells.length), entries = new Map(), hubs = new Map();
+    const put = (map, key, x) => { if (!key) return; const l = map.get(key); if (l) l.push(x); else map.set(key, [x]); };
+    for (const x of list) {
+      const has = (...k) => x.main.some((id) => k.includes(dom(id)));
+      x.safe = x.main.filter(safe); x.guard = x.main.some(guard); x.lamp = has("light");
+      x.quiet = (x.lamp || has("media_player")) && !x.safe.length && !has(...LOUD);
+      x.id = x.safe[0] || x.main.find(guard) || x.main.find((id) => !["sensor", "binary_sensor", "button", "event"].includes(dom(id))) || x.main[0] || x.cells[0]; // what stands for it: its icon and its pop-up
+      if (x.dev && x.main.length) { put(entries, x.dev.config_entry_id || x.dev.primary_config_entry || x.dev.config_entries?.[0], x); put(hubs, x.dev.via_device_id, x); }
+    }
+    // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was so
+    // then has been for longer than Home Assistant can tell
+    const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
+    return (HEALTH = { n, t, reg: h.entities, devs: h.devices, areas: h.areas, list, by: all, entries, hubs, up: Date.parse(when[9]) <= up ? up : 0 });
+  };
+  // What is wrong now, the most important first: [{ key, kind: hub | offline | battery, rank, x or of, since, level, entities, known }].
+  // o: { hide, devices: sets to leave out; rooms: a set, or null for all; below: %; wait: minutes; include: lights, media }
+  const healthOf = (h, o) => {
+    const ix = healthIndex(h), S = h.states, t = Date.now(), out = [], down = new Map(), done = new Set(), low = new Map();
+    const mine = (list) => (o.hide.size ? list.filter((id) => !o.hide.has(id)) : list), gone = (x) => !!x.dev && o.devices.has(x.key);
+    const still = (x) => x.quiet && !o.include.has(x.lamp ? "lights" : "media"), here = (x) => !o.rooms || o.rooms.has(x.area);
+    const slow = Math.max(0, o.wait) * 60000, soon = Math.min(slow, SAFE_WAIT * 60000), rank = (l) => (l.some((x) => x.safe.length) ? 0 : l.some((x) => x.guard) ? 1 : 3);
+    for (const x of ix.list) {
+      if (gone(x)) continue;
+      const main = mine(x.main);
+      if (main.length && main.every((id) => S[id]?.state === "unavailable")) down.set(x, { main, since: Math.max(...main.map((id) => Date.parse(S[id].last_changed) || 0)) });
+      if (!x.cells.length || x.charges || !(o.below > 0) || x.charging.some((id) => S[id]?.state === "on")) continue;
+      const cells = mine(x.cells).map((id) => { const s = S[id]; return { id, level: id.startsWith("binary") ? (s?.state === "on" ? -1 : NaN) : num(s?.state) }; }).filter((c) => c.level <= o.below);
+      if (cells.length) low.set(x, cells);
+    }
+    // all devices of one integration, or behind one hub, are one line. It waits until most of them have been gone long enough
+    const group = (key, all, hub) => {
+      const list = all.filter((x) => !gone(x) && mine(x.main).length);
+      if (list.length < 2 || !list.every((x) => down.has(x) && !done.has(x)) || (list.every(still) && !(list.length >= LAMPS && list.every((x) => x.lamp)))) return;
+      const since = list.map((x) => down.get(x).since).sort((a, b) => a - b)[list.length >> 1];
+      if (t - since < (list.some((x) => x.safe.length) ? soon : slow)) return;
+      for (const x of list) done.add(x); if (hub) done.add(ix.by.get(key));
+      if (list.some(here)) out.push({ key: `hub:${key}`, kind: "hub", rank: Math.min(2, rank(list)), of: list, hub, since, entities: list.flatMap((x) => down.get(x).main) });
+    };
+    if (down.size > 1) { for (const [key, l] of ix.entries) group(key, l); for (const [key, l] of ix.hubs) group(key, l, h.devices[key]); }
+    for (const [x, { main, since }] of down) if (!done.has(x) && !still(x) && here(x) && t - since >= (x.safe.length ? soon : slow)) out.push({ key: `offline:${x.key}`, kind: "offline", rank: rank([x]), x, since, entities: main });
+    for (const [x, cells] of low) if (here(x) && !done.has(x) && (!down.has(x) || still(x))) { const level = Math.min(...cells.map((c) => c.level < 0 ? Infinity : c.level));
+      out.push({ key: `battery:${x.key}`, kind: "battery", rank: x.safe.length || x.guard ? 4 : 5, x, level: level === Infinity ? null : level, entities: cells.map((c) => c.id) }); }
+    // known: someone said so, and it hasn't come back and gone again since (what was gone when Home Assistant started may be the same)
+    for (const p of out) { const k = KNOWN.map.get(p.key); p.known = !!k && !(p.since > Date.parse(k.at) && p.since > ix.up); }
+    return out;
+  };
+  // "I know about this", for the whole home: kept by Halcyon's integration (health.py), which also forgets it once it is fixed.
+  // One subscription for all cards. can: false with an older integration, and then the cards work without it
+  const KNOWN = { map: new Map(), can: false, n: 0, conn: null, late: 0, cards: cardList() };
+  const askKnown = (card) => {
+    KNOWN.cards.add(card);
+    const conn = card._h.connection; if (!conn?.subscribeMessage || (KNOWN.conn === conn && !(KNOWN.late && Date.now() > KNOWN.late))) return;
+    Object.assign(KNOWN, { conn, late: 0, can: false, map: new Map() });
+    const got = (m) => { if (KNOWN.conn !== conn || !plain(m?.known)) return; KNOWN.map = new Map(Object.entries(m.known)); KNOWN.can = true; KNOWN.n++;
+      for (const x of KNOWN.cards) if (x.isConnected) x._paint(); };
+    Promise.resolve(conn.subscribeMessage(got, { type: "halcyon/health/known" })).catch(() => { if (KNOWN.conn === conn) KNOWN.late = Date.now() + 600000; }); // asked again in 10 minutes
+  };
+  const roomSet = (h, areas) => { const l = [].concat(areas || []); return l.length ? new Set(Object.values(h.areas || {}).filter((a) => l.includes(a.area_id) || l.includes(a.name)).map((a) => a.area_id)) : null; };
+  // the name of a device, or of the hub or integration that all of them belong to
+  const HUB_ASKED = new Set();
+  const healthName = (card, p) => {
+    const h = card._h, own = (d) => d?.name_by_user || d?.name;
+    if (p.kind !== "hub") return own(p.x.dev) || card._name(p.x.id);
+    const parents = new Set(p.of.map((x) => x.dev.via_device_id)), hub = p.hub || (parents.size === 1 ? h.devices[[...parents][0]] : null); if (own(hub)) return own(hub);
+    const key = h.entities[p.of[0].id]?.platform || "", title = h.localize?.(`component.${key}.title`);
+    if (!title && key && !HUB_ASKED.has(key)) { HUB_ASKED.add(key); h.loadBackendTranslation?.("title", key)?.then?.(() => card._redraw(), () => {}); }
+    return title || key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  };
+
   class RightNowCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-right-now-card", grid_options: { columns: "full" } }; }
     static getConfigForm(c) {
@@ -7814,8 +8058,8 @@
     _index() {
       const h = this._h, c = this._c, n = countAll(h), t = Math.floor(Date.now() / 600000), was = this._ix;
       if (was && was.c === c && was.n === n && was.t === t && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas) return was;
-      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, new Set(ids(c.hide))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
-      const rooms = [].concat(c.areas || []), inRooms = rooms.length ? new Set(Object.values(h.areas || {}).filter((a) => rooms.includes(a.area_id) || rooms.includes(a.name)).map((a) => a.area_id)) : null;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), F = finder(h, (this._hide = new Set(ids(c.hide)))), want = new Set([].concat(c.show || [])), on = (k) => !want.size || want.has(k);
+      const inRooms = roomSet(h, c.areas);
       const of = (d) => (by.get(d) || []).filter((id) => (!inRooms || inRooms.has(F.areaOf(id))) && F.visible(id)), dc = (id) => S[id].attributes.device_class;
       const bin = of("binary_sensor"), k = { safety: [], climate: [], doors: [], locks: [], timers: [], appliances: [], lights: [], media: [], vacuum: [] };
       if (on("safety")) k.safety = [...bin.filter((id) => NOW_SAFE[dc(id)]), ...of("alarm_control_panel")];
@@ -7836,27 +8080,32 @@
         k.appliances = [...D.values()].filter((x) => x.runs.length && x.times.length);
       }
       const all = [...k.safety, ...k.climate.flatMap(([id, l]) => [id, ...l]), ...k.doors, ...k.locks, ...k.timers, ...k.lights, ...k.media, ...k.vacuum, ...k.appliances.flatMap((x) => [...x.runs, ...x.times])];
-      // When Home Assistant started: the earliest change, when at least ten things changed within three minutes of it. What was open
-      // then has been open for longer than Home Assistant can tell
-      const when = Object.values(S).map((s) => s.last_changed).filter(Boolean).sort(), up = Date.parse(when[0]) + 180000;
-      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], up: Date.parse(when[9]) <= up ? up : 0 });
+      return (this._ix = { c, n, t, reg: h.entities, devs: h.devices, areas: h.areas, k, ids: [...new Set(all)], rooms: inRooms, safe: on("safety") });
     }
     // What shows now: { rows, lights }. Worked out again only when one of those devices changed or a minute has passed
     _items() {
       const ix = this._index(), S = this._h.states, min = Math.floor(Date.now() / 60000), words = speak(this), own = (Array.isArray(this._c.entities) ? this._c.entities : []).map(item).filter((x) => x.entity);
       const list = [...ix.ids, ...own.map((x) => x.entity)], was = this._now;
-      if (was && was.ix === ix && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
-      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), ...this._work(ix.k, own, ix.up) });
+      // smoke, gas and leak sensors that are offline, as the Health card finds them; not the ones someone knows about
+      if (ix.safe) askKnown(this);
+      const mute = ix.safe ? healthOf(this._h, { hide: this._hide, devices: new Set(), rooms: ix.rooms, below: 0, wait: SAFE_WAIT, include: new Set() }).filter((p) => p.rank === 0 && !p.known) : [];
+      const quiet = JSON.stringify(mute.map((p) => [p.key, p.since, p.entities.length]));
+      if (was && was.ix === ix && was.quiet === quiet && was.min === min && was.words === words && was.vis === this._visKey && was.list.length === list.length && list.every((id, i) => was.list[i] === id && was.seen[i] === S[id])) return was;
+      return (this._now = { ix, min, words, vis: this._visKey, list, seen: list.map((id) => S[id]), quiet, ...this._work(ix.k, own, healthIndex(this._h).up, mute) });
     }
-    _work(k, own, up) {
+    _work(k, own, up, mute) {
       const S = this._h.states, t = Date.now(), wait = Math.max(0, num(this._c.open_after, 10)) * 60000, mine = new Set(own.map((x) => x.entity)), free = (id) => S[id] && !mine.has(id);
-      const since = (s) => t - Date.parse(s.last_changed), span = (ms) => this._value({ state: new Date(t - ms).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0"), // "2 h" stays on one line
-        ago = (s) => { const time = span(since(s)); return Date.parse(s.last_changed) <= up ? say("now.least", { time }) : time; };
+      const since = (s) => t - Date.parse(s.last_changed), ago = (s) => lasted(this, Date.parse(s.last_changed), up);
       const row = (id, value, tone = "", more = {}) => ({ id, label: this._name(id), value, tone, ...more });
       const left = (ms) => (ms < 60000 ? say("np.left_under") : say("np.left", { time: this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v }));
       const first = [], look = [], soon = [], rest = [];
       for (const id of k.safety.filter(free)) { const s = S[id], x = NOW_SAFE[s.attributes.device_class];
         if (id.startsWith("alarm") ? s.state === "triggered" : s.state === "on") first.push(row(id, x ? x[0]() : say("alarm.triggered"), "alert", { icon: x ? x[1] : "mdi:bell-ring" })); }
+      // one that is offline can't warn anyone. A hub with all its sensors is one item, with a list
+      const dumb = mute.flatMap((p) => (p.of || [p.x]).filter((x) => x.safe.length)).map((x) => row(x.id, say("now.offline"), "warn", { label: healthName(this, { x }) }));
+      for (const p of mute) { const l = (p.of || [p.x]).filter((x) => x.safe.length);
+        if (l.length > 1) first.push({ list: "offline", icon: "mdi:lan-disconnect", label: healthName(this, p), value: say("now.offline_many", { n: l.length }), tone: "warn", of: l.map((x) => x.id) });
+        else first.push(dumb.find((r) => r.id === l[0].id)); }
       // a window open in a room that is heated or cooled counts at once, and not again as an open window
       const seen = new Set();
       for (const [id, l] of k.climate) { if (!free(id) || S[id].state !== "on") continue;
@@ -7898,12 +8147,12 @@
       if (media.length > 3) rest.push({ list: "media", icon: "mdi:play-circle-outline", label: say("now.playing", { n: media.length }), value: media.map((r) => r.label).join(", "), tone: "run", of: media.map((r) => r.id) });
       else rest.push(...media);
       for (const id of k.vacuum.filter(free)) if (["cleaning", "mowing"].includes(S[id].state)) rest.push(row(id, this._state(S[id]), "run"));
-      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights };
+      return { rows: [...first, ...look, ...soon.map((x) => x.r), ...on, ...rest], doors, media, lights, dumb };
     }
     _act(act, el) {
       if (act !== "list") return;
       const p = document.createElement("halcyon-popup"), list = el.dataset.list, { type, title, css, look, ...from } = this._c; popupHost().append(p);
-      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : say("now.title"), "halcyon-right-now-list");
+      p.openCanvas({ ...from, list }, list === "lights" ? say("now.lights_title") : list === "doors" ? say("now.doors_title") : list === "media" ? say("now.playing_title") : list === "offline" ? say("now.offline_title") : say("now.title"), "halcyon-right-now-list");
     }
     // a button: opens its pop-up, or for a kind of thing its list. No tap here switches anything
     _row(r) {
@@ -7940,7 +8189,7 @@
   // The list in its pop-up: the lights with "Turn all off", the open doors, the players, or everything the card had no room for
   class RightNowList extends RightNowCard {
     static options = ["list"];
-    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.lights.map((id) => [id, this._level(id)])]); }
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.doors, n.media, n.dumb, n.lights.map((id) => [id, this._level(id)])]); }
     _level(id) { const s = this._s(id), b = num(s?.attributes.brightness); return Number.isFinite(b) ? `${Math.max(1, Math.round(b / 2.55))}%` : this._state(s); }
     _act(act, el) {
       if (act !== "alloff") return super._act(act, el);
@@ -7952,7 +8201,7 @@
       const n = this._items(), l = this._c.list;
       if (l === "lights") return n.lights.length ? `<div class="now"><button class="off" data-act="alloff"><ha-icon icon="mdi:power"></ha-icon>${say("now.all_off")}</button>
         <ul>${n.lights.map((id) => this._row({ id, label: this._name(id), value: this._level(id), tone: "run" })).join("")}</ul></div>` : this._calm(say("now.lights_off"));
-      const rows = l === "doors" ? n.doors : l === "media" ? n.media : n.rows;
+      const rows = l === "doors" ? n.doors : l === "media" ? n.media : l === "offline" ? n.dumb : n.rows;
       return rows.length ? `<div class="now"><ul>${rows.map((r) => this._row(r)).join("")}</ul></div>` : this._calm(say("now.quiet"));
     }
   }
@@ -7963,6 +8212,368 @@
       font-weight:calc(650 + var(--halcyon-weight-shift, 0)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
   `;
   if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
+
+  // ---------- Health: one line that says whether everything is working, and behind it what isn't and what to try
+  class HealthCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-health-card", grid_options: { columns: "full" } }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide_devices", selector: { device: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
+        { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
+        { name: "safety", default: true, selector: { boolean: {} } },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
+    getCardSize() { return 1; }
+    connectedCallback() { timed(this); if (this._h) this._paint(); }
+    // as on the Right now card: _extra() is what it shows, so it draws only when that changes
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.known, KNOWN.can]); }
+    // safety: false leaves what the Right now card beside it shows, a smoke, gas or leak sensor (or its hub) that is offline, out of the
+    // line. Never without a word: it then says that everything else is working
+    _counted(rows) { return this._c.safety === false ? rows.filter((r) => r.rank !== 0) : rows; }
+    _items() {
+      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
+      const all = healthOf(h, { hide: new Set(ids(c.hide)), devices: new Set([].concat(c.hide_devices || [])), rooms: roomSet(h, c.areas), below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+    }
+    // a problem in words: what it is, where, what is wrong and what to try
+    _line(p, up) {
+      const h = this._h, x = p.x, hub = p.kind === "hub", label = healthName(this, p), room = hub ? "" : h.areas?.[x.area]?.name || "";
+      const what = hub ? say("health.hub_for", { n: p.of.length, time: lasted(this, p.since, up) }) : p.kind === "battery" ? (p.level == null ? say("health.battery_low") : say("health.battery", { n: Math.round(p.level) }))
+        : Date.now() - p.since < 60000 ? say("health.offline") : say("health.offline_for", { time: lasted(this, p.since, up) });
+      const help = hub ? say("health.try_hub") : p.kind === "battery" ? say("health.try_battery") : x.safe.length ? say("health.try_safety") : x.cells.length ? say("health.try_battery_offline") : x.quiet ? say("health.try_quiet") : say("health.try_power");
+      const dev = hub ? p.hub?.id : x.dev?.id, kind = hub ? h.entities[p.of[0].id]?.platform : "";
+      return { key: p.key, id: hub ? "" : p.kind === "battery" ? p.entities[0] : x.id, icon: hub ? "mdi:lan-disconnect" : "", label, room, what, help, rank: p.rank, level: p.level ?? 0, known: p.known,
+        path: dev ? `/config/devices/device/${dev}` : kind ? `/config/integrations/integration/${kind}` : "", names: hub ? p.of.map((d) => healthName(this, { x: d })).join(", ") : "" };
+    }
+    _calm(text) { return RightNowCard.prototype._calm(text); }
+    _html() {
+      const { rows: all, known } = this._items(), rows = this._counted(all), t = this._c.title, n = rows.length, sub = n ? rows.map((r) => r.label).join(", ") : all.length ? say("health.see_rest") : say("health.known_count", { n: known.length });
+      return `<div class="now" role="group" aria-label="${esc(t || say("health.title"))}">${t ? `<h2 class="disp">${esc(t)}</h2>` : ""}${all.length || known.length ? `<button class="it ${n ? "warn" : "ok"}" data-act="list" aria-haspopup="dialog">
+        <span class="bubble"><ha-icon icon="${n ? "mdi:alert-circle-outline" : "mdi:check-circle-outline"}"></ha-icon></span><span class="tx"><b>${n ? say("health.look", { n }) : say("health.fine_else")}</b><small>${esc(sub)}</small></span><ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : this._calm(say("health.fine"))}</div>`;
+    }
+    _act(act) {
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas(from, say("health.title"), "halcyon-health-list");
+      // back to this line when it closes: the button that opened it may have been drawn again since, and then the browser can't
+      p.shadowRoot?.querySelector("dialog")?.addEventListener("close", () => setTimeout(() => { if (document.activeElement === document.body) this.shadowRoot.querySelector("[data-act=list]")?.focus({ preventScroll: true }); }));
+    }
+  }
+  HealthCard.css = `${RightNowCard.css}
+    .it { width:100%; text-align:start; } .it .tx { flex:1; } .it.warn .tx small { white-space:nowrap; font-weight:inherit; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .go { flex:none; --mdc-icon-size:22px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    /* half a phone wide: all of its words, without the arrow */
+    .now { container-type:inline-size; } @container (max-width:240px) { .it .go { display:none; } .it .tx b { -webkit-line-clamp:3; } .it.warn .tx small, .it.ok .tx small { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; } }
+  `;
+  // The list in its pop-up. Nothing here switches a device
+  class HealthList extends HealthCard {
+    static options = ["in-pop"];
+    _problem(r) {
+      const admin = this._h.user?.is_admin, b = `<span class="bubble">${r.icon ? `<ha-icon icon="${r.icon}"></ha-icon>` : this._icon(r.id)}</span><span class="tx"><b>${esc(r.label)}</b>${r.room ? `<span class="room">${esc(r.room)}</span>` : ""}<small>${esc(r.what)}</small></span>`;
+      const act = r.known ? "forget" : "know";
+      return `<li class="pr ${r.known ? "known" : ""}">${r.id ? `<button class="it warn" data-act="more" data-e="${esc(r.id)}">${b}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : `<div class="it warn">${b}</div>`}
+        ${r.names ? `<p class="names">${esc(r.names)}</p>` : ""}<p>${esc(r.help)}</p>
+        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
+          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration")}</button>` : ""}</div>` : ""}
+        ${this._bad === r.key ? `<p class="bad" role="alert">${say("health.failed")}</p>` : ""}</li>`;
+    }
+    _html() {
+      const { rows, known } = this._items(), h = this._h, admin = h.user?.is_admin, link = (path, icon, text) => `<button data-act="go" data-path="${path}"><ha-icon icon="${icon}"></ha-icon>${text}</button>`;
+      const links = admin ? [h.config?.components?.includes("repairs") ? link("/config/repairs", "mdi:wrench-outline", say("health.repairs")) : "", h.panels?.maintenance ? link("/maintenance", "mdi:battery-heart-variant", say("health.batteries")) : ""].join("") : "";
+      return `<div class="now">${rows.length ? `<ul>${rows.map((r) => this._problem(r)).join("")}</ul>` : this._calm(known.length ? say("health.fine_else") : say("health.fine"))}
+        ${known.length ? `<h3>${say("health.known_title")}</h3><ul>${known.map((r) => this._problem(r)).join("")}</ul>` : ""}${links ? `<div class="do foot">${links}</div>` : ""}</div>`;
+    }
+    _act(act, el) {
+      const { key, path } = el.dataset;
+      // to the page first, then close: the other way round, closing would step back in the browser's history and away from it
+      if (act === "go") { this._nav(path); this.getRootNode().querySelector("dialog")?.close(); return; }
+      if (act !== "know" && act !== "forget") return;
+      const now = this._items(), name = [...now.rows, ...now.known].find((r) => r.key === key)?.label || "", entities = now.entities.get(key); if (!entities) return;
+      this._hear([]); this._bad = "";
+      const below = num(this._c.battery_below, 15);
+      this._h.callWS({ type: `halcyon/health/${act}`, key, ...(act === "know" ? { entities, limit: Math.min(100, Math.max(1, below)) } : {}) }).then(() => {
+        this._say(act === "know" ? say("health.known_said", { name }) : say("health.unknown_said", { name }));
+        // it moved to the other part of the list, and its button with it
+        setTimeout(() => [...this.shadowRoot.querySelectorAll("[data-key]")].find((b) => b.dataset.key === key)?.focus({ preventScroll: true }), 60);
+      }, () => { this._bad = key; this._redraw(); });
+    }
+  }
+  HealthList.css = `${HealthCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; justify-content:flex-start; } ul { grid-template-columns:minmax(0, 1fr); gap:12px; }
+    h3 { margin:8px 6px 0; font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color)); }
+    .pr { display:flex; flex-direction:column; gap:8px; padding:4px 4px 12px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .pr .it { background:none; } .pr .it .tx small { white-space:normal; color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .known .bubble { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); color:inherit; }
+    .room { font-size:12.5px; line-height:1.3; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .pr p { margin:0 10px; font-size:13.5px; line-height:1.4; color:var(--halcyon-text, var(--primary-text-color)); } .pr p.names { font-size:12.5px; color:var(--halcyon-text-2, var(--secondary-text-color)); } .pr p.bad { font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    .do { display:var(--halcyon-simple, flex); flex-wrap:wrap; gap:8px; margin:0 8px; } /* simple mode: no way into settings, and nothing to change for the whole home */
+    .do button { min-height:44px; padding:0 14px; display:flex; align-items:center; gap:7px; font-size:13.5px; --mdc-icon-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color));
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+    .foot { margin:0 2px; }
+    @media (hover:hover) { .do button:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 15%, transparent); } }
+  `;
+  if (!customElements.get("halcyon-health-list")) customElements.define("halcyon-health-list", HealthList);
+
+  // ---------- Today at home: a short list of what happened, from Home Assistant's own history and then from what changes live.
+  // Kinds come from an entity's domain and device class, never from its name. It only tells what a state change itself says: not
+  // who did it, and nothing about a change that nobody saw (a device that was offline meanwhile, or Home Assistant that was off)
+  const TODAY_KINDS = [["people", "People who come home and leave"], ["doors", "Doors, garage doors and gates that open"], ["windows", "Windows that open"], ["locks", "Locks that are unlocked"], ["alarm", "The alarm: armed, disarmed, triggered"],
+    ["safety", "Leaks, smoke and gas"], ["appliances", "Appliances that finish"], ["vacuum", "Vacuums and mowers that come back"], ["offline", "Devices that go offline and come back"]];
+  const LONG = 600000; // open for this long is worth a mention
+  const OFF_WAIT = 15; // minutes a device is offline before it counts, as on the Health card
+  // What the cards on this page know: per entity its changes as [time, state], asked for once, then added to from the states as
+  // they change. A key that starts with ~ is a device's: it holds only whether that is there ("+") or not ("-")
+  let DAY = null;
+  const HOLE = 90000; // nobody looked for this long (another page was open, or the connection was gone): what happened meanwhile is asked for
+  const dayFor = (h) => { const conn = h.connection || h.callWS; if (DAY?.conn !== conn) DAY = { conn, rows: new Map(), again: new Map(), boots: [], from: new Map(), seen: new Map(), cards: cardList(), n: 0, at: 0, busy: 0, late: 0, none: false, hole: new Set(), miss: new Set() }; return DAY; };
+  const dayRow = (key, s) => (key[0] === "~" ? (s === "unavailable" ? "-" : "+") : s || "unavailable");
+  const dayAdd = (D, key, more) => {
+    const all = [...(D.rows.get(key) || []), ...more].sort((a, b) => a[0] - b[0]), out = [];
+    for (const r of all) if (out[out.length - 1]?.[1] !== r[1]) out.push(r);
+    D.rows.set(key, out); D.n++;
+  };
+  // what changed since the last look. While Home Assistant starts, everything that comes back counts as not there yet
+  const dayFeed = (h) => {
+    const D = DAY; if (!D || D.conn !== (h.connection || h.callWS)) return;
+    if (h.connected === false) { D.lost = true; return; }
+    const t = Date.now(), up = !h.config?.state || h.config.state === "RUNNING";
+    if (D.at && (t - D.at > HOLE || D.lost)) { D.since = D.hole.size ? Math.min(D.since, D.at - 10000) : D.at - 10000; D.hole = new Set(D.from.keys()); }
+    D.at = t; D.lost = false; if (D.states === h.states && D.up === up) return;
+    if (up && D.up === false) D.boots.push(t);
+    D.states = h.states; D.up = up;
+    for (const key of D.from.keys()) {
+      const id = key[0] === "~" ? key.slice(1) : key, s = up ? h.states[id] : undefined; if (D.seen.has(key) && D.seen.get(key) === s) continue;
+      const v = key[0] === "~" && !up ? null : dayRow(key, s?.state); D.seen.set(key, s); if (v == null) continue;
+      const list = D.rows.get(key), last = list?.[list.length - 1]; if (last?.[1] === v) continue;
+      dayAdd(D, key, [[Math.max(s ? Date.parse(s.last_changed) || t : t, last ? last[0] + 1 : 0), v]]);
+    }
+  };
+  const dayAsk = (h, keys, from) => {
+    const D = dayFor(h), wait = D.none || D.late > Date.now(); if (wait) for (const k of keys) if (!D.from.has(k)) { D.from.set(k, from); if (!D.none) D.miss.add(k); D.states = null; }
+    const want = wait ? [] : keys.filter((k) => D.hole.has(k) || D.miss.has(k) || !(D.from.get(k) <= from)); if (!want.length) return dayFeed(h);
+    // after a hole only from there on; otherwise from the start
+    const since = Math.min(...want.map((k) => (D.hole.has(k) && !D.miss.has(k) && D.from.get(k) <= from ? D.since : from)));
+    for (const k of want) { D.hole.delete(k); D.miss.delete(k); D.from.set(k, Math.min(from, D.from.get(k) ?? from)); }
+    D.states = null; dayFeed(h); D.busy++;
+    const by = new Map(); for (const k of want) { const id = k.replace("~", ""); by.set(id, [...(by.get(id) || []), k]); }
+    const done = () => { D.busy--; D.n++; for (const c of D.cards) if (c.isConnected) c._paint(); };
+    // only states, no attributes. Not "minimal_response": that leaves out the states Home Assistant writes again when it restarts
+    h.callWS({ type: "history/history_during_period", start_time: new Date(since).toISOString(), entity_ids: [...by.keys()], no_attributes: true }).then((r) => {
+      for (const [id, list] of Object.entries(r || {})) for (const k of by.get(id) || []) {
+        D.again.set(k, [...(D.again.get(k) || []), ...list.filter((x, i) => i && x.s === list[i - 1].s).map((x) => (x.lc ?? x.lu) * 1000)]);
+        dayAdd(D, k, list.map((x) => [(x.lc ?? x.lu) * 1000, dayRow(k, x.s)]).filter(([t]) => t > 0));
+      }
+      done();
+    }, (e) => { // no history at all in this Home Assistant, or no answer this time: then again in a minute
+      if (e?.code === "unknown_command") D.none = true; else { D.late = Date.now() + 60000; for (const k of want) D.miss.add(k); }
+      done(); });
+  };
+  // When Home Assistant restarted: the last time as the Health card sees it, what this page saw, and every time that many
+  // devices were written again with the state they had, or came back together
+  const bootsOf = (D, keys, up) => {
+    const out = [...D.boots, ...(up ? [up - 180000] : [])], back = [], known = keys.filter((k) => D.rows.get(k)?.length).length;
+    for (const k of keys) { for (const t of D.again.get(k) || []) back.push([t, k, 1]); const l = D.rows.get(k) || []; for (let i = 1; i < l.length; i++) if (["unavailable", "unknown", "-"].includes(l[i - 1][1])) back.push([l[i][0], k, 0]); }
+    back.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < back.length; i++) { const t = back[i][0], near = new Set(), again = new Set(); let j = i; for (; j < back.length && back[j][0] < t + 60000; j++) { near.add(back[j][1]); if (back[j][2]) again.add(back[j][1]); }
+      if (again.size >= Math.min(known, Math.max(3, known * .3)) || near.size >= Math.max(5, known * .3)) { out.push(t - 1000); i = j - 1; } }
+    return out;
+  };
+  // An entity's changes as stretches: { c: what it was, was: before that, t: since when (NaN: nobody saw it begin), end, lost: nobody saw
+  // it end }. as: a state in the words of its kind, or null for one in between, such as "arming". After a restart nothing counts
+  // for the first minute (settle), nor what an entity says first in the first three
+  const stretches = (rows, as, boots, settle = 60000, again = []) => {
+    const out = []; let gone = true, prev = -Infinity;
+    for (const [t, s] of rows || []) {
+      if (s === "unavailable" || s === "unknown") { gone = true; continue; }
+      const c = as(s), last = out[out.length - 1]; if (c == null) continue;
+      const blind = gone || boots.some((a) => t >= a && (t <= a + settle || (t <= a + 180000 && prev < a && !again.some((x) => x >= a && x < t)))); prev = t; gone = false;
+      if (last?.c === c) continue;
+      if (last) { if (blind) last.lost = true; else last.end = t; }
+      out.push({ c, was: last && !blind ? last.c : null, from: last && !blind ? last.t : NaN, t: last && !blind ? t : NaN });
+    }
+    if (gone && out.length) out[out.length - 1].lost = true; // it is offline now
+    return out;
+  };
+  const APPLIANCE = (s) => (NOW_RUN.includes(s) ? "run" : /paus|hold|interrupt|delay|wait|action/.test(s) ? null : /abort|cancel|fail|error/.test(s) ? "stop" : "done");
+  class TodayCard extends HalcyonCard {
+    static getStubConfig() { return { type: "custom:halcyon-today-card" }; }
+    static getConfigForm() {
+      return { schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "people", default: true, selector: { boolean: {} } },
+        { name: "show", selector: { select: { multiple: true, mode: "list", options: TODAY_KINDS.map(([value, label]) => ({ value, label })) } } },
+        { name: "areas", selector: { area: { multiple: true } } },
+        { name: "hide", selector: { entity: { multiple: true } } },
+        { type: "grid", name: "", schema: [{ name: "hours", selector: { number: { min: 1, max: 72, mode: "box", unit_of_measurement: "h" } } }, { name: "max", selector: { number: { min: 1, max: 20, mode: "box" } } }] },
+      ], computeLabel: (s) => ({ title: "Title", people: "Show who comes home and leaves", show: "What to show", areas: "Rooms", hide: "Leave out", hours: "How far back", max: "Most rows at once" })[s.name],
+      computeHelper: (s) => ({ title: "Empty: Today at home.", people: "Turn off for a screen that guests can see.", show: "Nothing ticked: all of it but windows.", areas: "Empty: the whole home. With rooms chosen, people are left out: they belong to no room.",
+        hide: "Or give a device, an entity or a whole area the label halcyon-hide.", hours: "Empty: since midnight.", max: "The rest is behind \"And 3 more\". Empty: 5." })[s.name] };
+    }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 2 }; }
+    getCardSize() { return 5; }
+    connectedCallback() { timed(this); if (this._h) { dayFeed(this._realH); this._paint(); } }
+    // also while the card is off the screen and doesn't draw, so nothing is missed
+    set hass(h) { if (DAY) dayFeed(h); super.hass = h; }
+    get hass() { return this._h; }
+    _extra() { const n = this._items(); return JSON.stringify([n.rows, n.wait, n.none]); }
+    _start() { const n = num(this._c.hours); if (n > 0) return Date.now() - Math.min(72, n) * 3600000;
+      return this._h.locale?.time_zone === "server" ? Math.round((Date.now() / 1000 - clockNow(this._h).secs) / 60) * 60000 : new Date().setHours(0, 0, 0, 0); }
+    // The devices it follows, by kind. Made again only when Home Assistant's registry or the number of entities changes
+    _index() {
+      const h = this._h, c = this._c, H = healthIndex(h), was = this._ix; if (was && was.c === c && was.H === H) return was;
+      const S = h.states, reg = h.entities || {}, by = byDomain(h), hide = new Set(ids(c.hide)), F = finder(h, hide), want = new Set([].concat(c.show || [])), rooms = roomSet(h, c.areas), dc = (id) => S[id].attributes.device_class;
+      const on = (k) => (want.size ? want.has(k) : k !== "windows");
+      // (a group says the same as the devices in it)
+      const of = (d) => (by.get(d) || []).filter((id) => F.visible(id) && reg[id]?.platform !== "group" && (d === "person" || (!Array.isArray(S[id].attributes.entity_id) && (!rooms || rooms.has(F.areaOf(id))))));
+      const bin = of("binary_sensor"), list = [], add = (kind, l, more) => { for (const id of l) list.push({ kind, id, ...more }); };
+      if (on("people") && c.people !== false && (!rooms || c.people === true)) add("people", of("person"));
+      const doors = doorsOf(h, of("cover"), bin), window = (id) => dc(id) === "window"; if (on("doors")) add("doors", doors.filter((id) => !window(id))); if (on("windows")) add("doors", doors.filter(window));
+      if (on("locks")) add("locks", of("lock")); if (on("alarm")) add("alarm", of("alarm_control_panel")); if (on("safety")) add("safety", bin.filter((id) => NOW_SAFE[dc(id)]));
+      if (on("vacuum")) add("vacuum", [...of("vacuum"), ...of("lawn_mower")]);
+      // an appliance, as on the Right now card: it says that it runs, and has a time. Its status says more than a sensor that is on or off
+      if (on("appliances")) {
+        const D = new Map(), put = (id, k) => { const d = reg[id]?.device_id; if (!d) return; let x = D.get(d); if (!x) D.set(d, (x = {})); x[k] ||= id; };
+        for (const id of bin) if (dc(id) === "running") put(id, "bin");
+        for (const id of of("sensor")) { const a = S[id].attributes; if (a.device_class === "timestamp") put(id, "time"); else if (a.device_class === "enum" && (a.options || []).some((o) => NOW_RUN.includes(o))) put(id, "status"); }
+        for (const [d, x] of D) if (x.time && (x.status || x.bin)) list.push({ kind: "appliances", id: x.status || x.bin, plain: !x.status, dev: h.devices?.[d] });
+      }
+      // Of each device one entity is enough to see it go, the one that changes least: a button, a switch or a battery, not a reading
+      const devices = !on("offline") ? [] : H.list.filter((x) => !x.quiet).map((x) => ({ x, main: x.main.filter((id) => !hide.has(id)), here: !rooms || rooms.has(x.area) })).filter((d) => d.main.length);
+      const loud = (id) => { const k = id.slice(0, id.indexOf(".")), cls = dc(id); return k === "button" || k === "event" ? 0 : k === "binary_sensor" ? (["motion", "occupancy", "moving", "vibration", "sound"].includes(cls) ? 3 : 1) : k !== "sensor" ? 1 : cls === "battery" ? 2 : cls === "enum" || cls === "timestamp" ? 3 : 4; };
+      for (const d of devices) d.rep = "~" + [...d.main, ...d.x.cells].sort((a, b) => loud(a) - loud(b))[0];
+      return (this._ix = { c, H, list, devices, keys: [...new Set([...list.map((x) => x.id), ...devices.map((d) => d.rep)])] });
+    }
+    _items() {
+      const ix = this._index(), words = speak(this), min = Math.floor(Date.now() / 60000), start = this._start(), D = dayFor(this._realH); D.cards.add(this);
+      dayAsk(this._realH, ix.keys, start); askKnown(this); const was = this._now;
+      if (was && was.D === D && was.ix === ix && was.n === D.n && was.min === min && was.words === words && was.known === KNOWN.n) return was;
+      const rows = this._rows(ix, D, start);
+      return (this._now = { D, ix, n: D.n, min, words, known: KNOWN.n, rows, wait: D.busy > 0 && !rows.length, none: D.none });
+    }
+    _rows(ix, D, start) {
+      const h = this._h, boots = bootsOf(D, ix.keys, ix.H.up), groups = new Map(), now = Date.now();
+      // e: { t, ms: how long, open: still so }
+      const put = (id, verb, icon, e, more) => { if (!(e.t >= start && e.t <= now + 60000)) return; const key = `${id}|${verb}`; let g = groups.get(key); if (!g) groups.set(key, (g = { id, verb, icon, e: [], ...more })); g.e.push(e); };
+      const how = (x) => ({ t: x.t, ms: x.end ? x.end - x.t : 0, open: !x.end && !x.lost });
+      for (const { kind, id, plain: bare, dev } of ix.list) {
+        const cls = h.states[id]?.attributes.device_class, runs = (as) => stretches(D.rows.get(id), as, boots, kind === "people" ? 180000 : 60000, D.again.get(id)).filter((x) => x.was != null);
+        if (kind === "people") for (const x of runs((s) => (s === "home" ? s : "away"))) put(id, x.c === "home" ? "came" : "left", x.c === "home" ? "mdi:home-import-outline" : "mdi:home-export-outline", { t: x.t });
+        else if (kind === "doors") { const icon = { window: "mdi:window-open-variant", garage: "mdi:garage-open", garage_door: "mdi:garage-open", gate: "mdi:gate-open" }[cls] || "mdi:door-open";
+          for (const x of runs((s) => ({ on: "open", open: "open", opening: "open", off: "shut", closed: "shut" })[s])) if (x.c === "open") put(id, "opened", icon, how(x)); }
+        else if (kind === "locks") for (const x of runs((s) => ({ locked: "locked", unlocked: "free", open: "free" })[s])) { if (x.c === "free") put(id, "unlocked", "mdi:lock-open-variant-outline", how(x)); }
+        else if (kind === "alarm") { for (const x of runs((s) => (s === "disarmed" || s === "triggered" || s.startsWith("armed") ? s : null))) if (x.was !== "triggered" || x.c === "disarmed") // (after an alarm it arms itself again)
+          put(id, x.c, x.c === "triggered" ? "mdi:bell-ring" : x.c === "disarmed" ? "mdi:shield-off-outline" : "mdi:shield-lock-outline", x.c === "triggered" ? how(x) : { t: x.t }); }
+        else if (kind === "safety") { for (const x of runs((s) => (s === "on" ? "on" : "off"))) if (x.c === "on") put(id, "safety", NOW_SAFE[cls]?.[1], how(x), { what: NOW_SAFE[cls]?.[0]() }); }
+        else if (kind === "vacuum") { const mow = id.startsWith("lawn"); for (const x of runs((s) => ({ cleaning: "run", mowing: "run", docked: "dock" })[s])) if (x.c === "dock") put(id, mow ? "mowed" : "cleaned", mow ? "mdi:robot-mower-outline" : "mdi:robot-vacuum", { t: x.t }); }
+        else { const label = dev?.name_by_user || dev?.name; // a sensor that is only on or off can't tell done from paused, so it says how long it ran
+          for (const x of runs(bare ? (s) => (s === "on" ? "run" : "done") : APPLIANCE)) if (x.c === "done" && x.was === "run" && !(x.t - x.from < LONG / 2)) put(id, bare ? "ran" : "finished", "mdi:check-circle-outline", { t: x.t, ms: x.t - x.from || 0 }, { label }); }
+      }
+      const rows = [...groups.values()].map((g) => this._line(g)).concat(this._gone(ix, D, start));
+      return rows.sort((a, b) => b.t - a.t || a.label.localeCompare(b.label));
+    }
+    _for(ms) { return this._value({ state: ms / 1000, attributes: {} }, { format: "duration" }).v.replace(/ /g, "\u00a0"); }
+    _line({ id, verb, icon, e, what, label }) {
+      e.sort((a, b) => a.t - b.t);
+      const last = e[e.length - 1], n = e.length, open = !!last.open, most = Math.max(...e.map((x) => x.ms || 0)), armed = verb.startsWith("armed");
+      const times = (text) => (n > 1 ? say("today.times", { what: text, n }) : text);
+      let text = armed ? times(has(`alarm.${verb.slice(6)}`) ? say(`alarm.${verb.slice(6)}`) : say("today.armed")) : what ? times(what) : verb === "disarmed" || verb === "triggered" ? times(say(`alarm.${verb}`)) : say(`today.${verb}`, { n });
+      if (verb === "ran" && n === 1 && most) text = say("today.ran_for", { time: this._for(most) });
+      else if (open) text = say(verb === "opened" ? "today.still_open" : verb === "unlocked" ? "today.still_unlocked" : "today.still", { what: text });
+      else if (most >= LONG && verb !== "finished" && verb !== "ran") text = n > 1 ? say("today.longest", { what: text, time: this._for(most) }) : verb === "opened" ? say("now.open_for", { time: this._for(most) }) : verb === "unlocked" ? say("now.unlocked_for", { time: this._for(most) }) : say("today.lasted", { what: text, time: this._for(most) });
+      return { id, icon, t: last.t, n, label: label || this._name(id), text, tone: open && (what || verb === "triggered") ? "alert" : "" };
+    }
+    // Devices that were offline, by the Health card's rules: all they are for is unavailable, for 15 minutes or 5 for a smoke or
+    // leak sensor, and a whole hub is one row. The one entity that is followed only says where to look; the device's others decide
+    _gone(ix, D, start) {
+      const h = this._h, now = Date.now(), out = [], more = new Set(), found = new Map(), least = (x) => (x.safe.length ? SAFE_WAIT : OFF_WAIT) * 60000;
+      const gaps = (key) => stretches(D.rows.get(key), (s) => s, []).filter((x) => x.c === "-").map((x) => [Number.isNaN(x.t) ? -Infinity : x.t, x.end || Infinity]);
+      const long = (x, [a, b]) => b >= start && Math.min(b, now) - Math.max(a, start) >= (x.safe.length ? SAFE_WAIT : OFF_WAIT) * 60000;
+      for (const d of ix.devices) {
+        const seen = gaps(d.rep).filter((g) => long(d.x, g)); if (!seen.length) continue;
+        const others = d.main.map((id) => "~" + id).filter((x) => x !== d.rep); for (const x of others) if (!D.from.has(x)) more.add(x);
+        // from when the last of them went to when the first came back
+        const list = seen.map((g) => others.reduce(([a, b], x) => { const o = gaps(x).find(([c, e]) => c < b && e > a) || [b, a]; return [Math.max(a, o[0]), Math.min(b, o[1])]; }, g))
+          .filter((g) => long(d.x, g) && !(g[1] === Infinity && KNOWN.map.has(`offline:${d.x.key}`))); // (someone knows about it: only that it is back)
+        if (list.length) found.set(d.x, list);
+      }
+      if (more.size) dayAsk(this._realH, [...more], start);
+      const row = (id, key, label, list, n) => {
+        const seen = list.filter(([a, b]) => a >= start || (b < Infinity && b >= start)); if (!seen.length) return;
+        const [a, b] = seen[seen.length - 1], back = b < Infinity, ms = b - a, many = seen.length > 1;
+        const text = n ? (back ? say("today.hub_back", { n }) : say("today.hub_gone", { n })) : many ? say(back ? "today.offline_times_back" : "today.offline_times", { n: seen.length }) : !back ? say("today.gone") : ms < Infinity ? say("today.gone_for", { time: this._for(ms) }) : say("today.back");
+        out.push({ id, key, icon: back ? "mdi:lan-check" : "mdi:lan-disconnect", t: back ? b : a, n: seen.length, label, text, tone: back ? "" : "warn" });
+      };
+      const mine = new Map(ix.devices.map((d) => [d.x, d])), done = new Set();
+      const group = (key, all, hub) => {
+        const list = all.filter((x) => mine.has(x)); if (list.length < 2 || !list.every((x) => found.has(x) && !done.has(x))) return;
+        const last = list.map((x) => { const l = found.get(x); return l[l.length - 1]; }), a = Math.max(...last.map((g) => g[0])), b = Math.max(...last.map((g) => g[1])); if (a >= Math.min(...last.map((g) => g[1])) || (b === Infinity && last.some((g) => g[1] < b))) return;
+        for (const x of list) done.add(x); if (hub) done.add(ix.H.by.get(key));
+        if (KNOWN.map.has(`hub:${key}`) && b === Infinity) return;
+        if (list.some((x) => mine.get(x).here)) row("", `hub:${key}`, healthName(this, { kind: "hub", of: list, hub }), [[a, b]], list.length);
+      };
+      if (found.size > 1) { for (const [key, l] of ix.H.entries) group(key, l); for (const [key, l] of ix.H.hubs) group(key, l, h.devices[key]); }
+      for (const [x, list] of found) if (!done.has(x) && mine.get(x).here) row(x.id, x.key, healthName(this, { x }), list);
+      return out;
+    }
+    _when(r) {
+      const o = { ...hm(this._h), ...(this._h.locale?.time_zone === "server" && this._h.config?.time_zone ? { timeZone: this._h.config.time_zone } : {}) }, lang = this._h.locale?.language || undefined, d = new Date(r.t);
+      const day = (x) => x.toLocaleDateString("en-CA", { timeZone: o.timeZone }), time = d.toLocaleTimeString(lang, o), t = day(d) === day(new Date()) ? time : `${d.toLocaleDateString(lang, { weekday: "short", timeZone: o.timeZone })} ${time}`;
+      return `<time datetime="${d.toISOString()}">${esc(r.n > 1 ? say("today.last", { time: t }) : t)}</time>`;
+    }
+    // a button that opens the device's pop-up. No tap here switches anything
+    _row(r) {
+      const b = `<span class="bubble"><ha-icon icon="${r.icon}"></ha-icon></span><span class="tx"><b>${esc(r.label)}</b><small>${esc(r.text)}</small></span>${this._when(r)}`;
+      return `<li>${r.id ? `<button class="it ${r.tone}" data-act="more" data-e="${esc(r.id)}" title="${esc(r.label)}">${b}</button>` : `<div class="it ${r.tone}">${b}</div>`}</li>`;
+    }
+    _heading() { const n = num(this._c.hours), t = this._c.title; return typeof t === "string" && t ? t : n > 0 ? say("today.hours_title", { n }) : say("today.title"); }
+    _log() { return this._h.panels?.logbook ? `<button class="log" data-act="log" aria-label="${say("today.activity")}" title="${say("today.activity")}"><ha-icon icon="mdi:format-list-bulleted-type"></ha-icon></button>` : ""; }
+    _none() { const n = num(this._c.hours); return `<div class="calm"><ha-icon icon="mdi:home-clock-outline"></ha-icon><span>${n > 0 ? say("today.quiet_hours", { n }) : say("today.quiet")}</span></div>`; }
+    _html() {
+      const { rows, wait, none } = this._items(), most = Math.max(1, Math.round(num(this._c.max, 5))), max = rows.length === most + 1 ? most + 1 : most, more = rows.length - max, t = this._heading();
+      return `<div class="now" role="group" aria-label="${esc(t)}">${this._c.title === false ? "" : `<div class="hd"><h2 class="disp">${esc(t)}</h2>${this._log()}</div>`}
+        ${rows.length ? `<ul>${rows.slice(0, max).map((r) => this._row(r)).join("")}${more > 0 ? `<li><button class="it" data-act="list" aria-haspopup="dialog"><span class="bubble"><ha-icon icon="mdi:dots-horizontal"></ha-icon></span><span class="tx"><b>${say("now.and_more", { n: more })}</b></span></button></li>` : ""}</ul>` : wait ? `<div class="calm"><span>${say("loading")}…</span></div>` : this._none()}
+        ${none ? `<p class="note">${say("today.no_history")}</p>` : ""}</div>`;
+    }
+    _act(act) {
+      // to the page first, then close: the other way round, closing would step back in the browser's history and away from it
+      if (act === "log") { this._nav("/logbook"); this.getRootNode().querySelector?.("dialog")?.close(); return; }
+      if (act !== "list") return;
+      const p = document.createElement("halcyon-popup"), { type, title, css, look, ...from } = this._c; popupHost().append(p);
+      p.openCanvas(from, this._heading(), "halcyon-today-list");
+      p.shadowRoot?.querySelector("dialog")?.addEventListener("close", () => setTimeout(() => { if (document.activeElement === document.body) this.shadowRoot.querySelector("[data-act=list]")?.focus({ preventScroll: true }); }));
+    }
+  }
+  TodayCard.css = `${RightNowCard.css}
+    .now { justify-content:flex-start; } ul { grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .hd { display:flex; align-items:center; gap:8px; min-height:44px; } .hd h2 { flex:1; min-width:0; margin:0 6px; overflow-wrap:anywhere; color:var(--halcyon-text, var(--primary-text-color)); }
+    .log { display:var(--halcyon-simple, flex); flex:none; width:44px; height:44px; align-items:center; justify-content:center; border-radius:50%; --mdc-icon-size:20px; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .it { width:100%; text-align:start; } .it .tx { flex:1; } .it .tx small { white-space:normal; }
+    time { flex:none; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .note { margin:0 6px 4px; font-size:12.5px; line-height:1.4; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    @media (hover:hover) { .log:hover { background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); } div.it:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); } }
+  `;
+  // Everything the card had no room for, in its pop-up
+  class TodayList extends TodayCard {
+    static options = ["in-pop"];
+    _html() { const { rows, none } = this._items(); return `<div class="now">${rows.length ? `<ul>${rows.map((r) => this._row(r)).join("")}</ul>` : this._none()}${none ? `<p class="note">${say("today.no_history")}</p>` : ""}
+      ${this._h.panels?.logbook ? `<div class="do"><button data-act="log"><ha-icon icon="mdi:format-list-bulleted-type"></ha-icon>${say("today.activity")}</button></div>` : ""}</div>`; }
+  }
+  TodayList.css = `${TodayCard.css}
+    ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; }
+    .now { padding:4px 2px; gap:12px; } ul { grid-template-columns:minmax(0, 1fr); }
+    .do { display:var(--halcyon-simple, flex); } .do button { min-height:44px; padding:0 14px; display:flex; align-items:center; gap:7px; font-size:13.5px; --mdc-icon-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color));
+      border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 9%, transparent); }
+  `;
+  if (!customElements.get("halcyon-today-list")) customElements.define("halcyon-today-list", TodayList);
 
   // ---------- Halcyon dashboard: builds the whole Halcyon layout from your own areas and devices.
   // New dashboard, then "strategy: { type: custom:halcyon }" (or pick Halcyon where Home Assistant lists strategies).
@@ -8029,7 +8640,7 @@
     return out;
   };
   // About how many rows of the sections grid a card takes when it sets its own height. Only used to line up an arranged page.
-  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4 };
+  const ROWS = { welcome: 3.9, modes: 2.2, weather: 5.7, climate: 5.8, media: 3.1, people: 2.8, security: 6.9, vacuum: 2.8, sensor: 2, energy: 5.2, agenda: 3, devices: 6, camera: 4, "right-now": 1.4, health: 1.4, today: 3 };
   const rowsOf = (c) => { const n = c.grid_options?.rows, k = /^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]; if (Number.isFinite(n)) return n;
     return c.type === "heading" ? 1 : k === "room" ? 1.5 + Math.ceil(Math.min(6, (c.entities || []).length) / 2) : ROWS[k] || 3; };
   const wideOf = (c, span) => { const n = c.grid_options?.columns; return n === "full" || c.type === "heading" ? span * 12 : Math.min(span * 12, Number.isFinite(n) ? n : 12); };
@@ -8154,6 +8765,9 @@
       const roomsAll = rooms;
       const B = {
         right_now: () => [C("right-now", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
+        health: () => [C("health", { ...(config.areas ? { areas: config.areas } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
+        // (with rooms chosen the card leaves people out, unless it is told to show them)
+        today: () => [C("today", { ...(config.areas ? { areas: config.areas, people: true } : {}), ...(config.hide?.length ? { hide: config.hide } : {}), ...full })],
         welcome: () => [C("welcome", { weather, entities: [temps[0], alarm, locks[0]].filter(Boolean), ...full })],
         modes: () => modeSel ? [C("modes", { entity: modeSel, ...full })] : scenes.length ? [C("modes", { entities: scenes, ...full })] : [],
         rooms: (o) => roomsAll.slice(o.from || 0, o.to ?? roomsAll.length), // blocks of their own, not cards
@@ -8192,8 +8806,9 @@
       ];
       const arranged = !!config.sections;
       if (config.layout === "home" && !config.sections) config = { ...config, sections: HOME };
-      // right_now: true puts that card above the layout, over its whole width (your own sections name the block themselves)
-      if (config.right_now && !arranged) config = { ...config, sections: [{ blocks: ["right_now"], span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
+      // right_now, health and today: true put those cards above the layout, over its whole width (your own sections name the blocks themselves)
+      const top = ["right_now", "health", "today"].filter((k) => config[k]);
+      if (top.length && !arranged) config = { ...config, sections: [{ blocks: top, span: num(config.columns, 3) }, ...(config.sections || DEFAULT)] };
       const extra = config.cards || {};
       const sections = [], blocks = [], used = new Map();
       const add = (section, span, b) => { const n = (used.get(b.id) || 0) + 1; used.set(b.id, n); if (n > 1) b.id += `#${n}`; blocks.push({ ...b, section, span, keep: b.cards.some((c) => c.phone_head) }); return b.cards; };
@@ -8218,7 +8833,7 @@
   }
   // The same strategy with the Home layout, so it can be picked in Add dashboard without writing any YAML
   const BLOCK_ICON = { welcome: "mdi:hand-wave-outline", modes: "mdi:gesture-tap-button", weather: "mdi:weather-partly-cloudy", climate: "mdi:thermostat", media: "mdi:play-circle-outline", people: "mdi:account-multiple-outline",
-    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline" };
+    security: "mdi:shield-home-outline", vacuum: "mdi:robot-vacuum", sensors: "mdi:gauge", energy: "mdi:lightning-bolt-outline", agenda: "mdi:calendar-outline", devices: "mdi:view-grid-outline", camera: "mdi:cctv", right_now: "mdi:clock-check-outline", health: "mdi:heart-pulse", today: "mdi:home-clock-outline" };
   class HalcyonHomeStrategy extends HTMLElement {
     static getConfigElement() { return editorEl("halcyon-strategy-editor"); }
     static async generate(config, hass) { return HalcyonDashboardStrategy.generate({ layout: "home", ...config }, hass); }
@@ -8272,7 +8887,7 @@
     const lines = ["### Setup", "",
       `- Halcyon: ${new URL(import.meta.url).searchParams.get("v") || "?"}`, `- Home Assistant: ${h?.config?.version || "?"}`,
       `- Browser: ${navigator.userAgent}`, `- Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x, ${matchMedia("(pointer: coarse)").matches ? "touch" : "mouse"}`,
-      `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${localStorage.getItem("halcyon-ui-off") ? "yes" : "no"}`, ""];
+      `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${(() => { try { return localStorage.getItem("halcyon-ui-off") ? "yes" : "no"; } catch { return "can't tell, this browser blocks storage"; } })()}`, ""];
     for (const c of cards) {
       const ent = [...new Set((c._showing || c._deps)?.call(c) || [])].filter(Boolean).slice(0, 20);
       lines.push(`### ${c.localName}`, "", "```yaml", "# config", JSON.stringify(clean(c._c), null, 2), "# entities",
@@ -8654,7 +9269,7 @@
   // card you pick, as big as the screen allows (a camera, a 3D plan, a map, a picture); on the right the device panel's
   // blocks (hints, tiles, chips, bars, links, updates, lists), set under side: like a device panel card.
   class PageCard extends HalcyonCard {
-    static options = ["card", "side", "button", "height", "flat", "more", "aspect", "long", "joined"]; // options it reads that its editor doesn't show
+    static options = ["card", "side", "button", "height", "flat", "more", "aspect", "long", "joined", "cards", "widths"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { const cam = stub(hass, ["camera"])[0];
       return { type: "custom:halcyon-page-card", title: "Camera", icon: "mdi:cctv", entity: cam, card: { type: "picture-entity", entity: cam, show_name: false, show_state: false } }; }
     static getConfigForm() {
@@ -8664,9 +9279,11 @@
         { name: "entity", selector: { entity: {} } }, { name: "status", selector: { text: { multiline: true } } },
         { type: "expandable", name: "", title: "Main card", icon: "mdi:card-outline", schema: [{ name: "card", selector: { object: {} } }] },
         { type: "expandable", name: "", title: "Side panel", icon: "mdi:dock-right", schema: [{ name: "side", selector: { object: {} } }] },
-      ], computeLabel: (s) => ({ title: "Title", subtitle: "Line above the title", icon: "Icon", entity: "Status from",
+        { type: "expandable", name: "", title: "Or a row of cards", icon: "mdi:view-column-outline", schema: [{ name: "cards", selector: { object: {} } }, { name: "widths", selector: { text: {} } }] },
+      ], computeLabel: (s) => ({ cards: "Cards side by side", widths: "Their widths", title: "Title", subtitle: "Line above the title", icon: "Icon", entity: "Status from",
           status: "Status line", card: "Card", side: "Cards" })[s.name],
       computeHelper: (s) => ({ entity: "Optional.", status: "Your own words. Empty: what the device is doing now.",
+        cards: "Instead of a main card: a list of cards next to each other, in YAML. On a phone they stack.", widths: "Such as 2, 1, 1: the first is twice as wide as the others. More cards go on the next line.",
         card: "Any card, shown large on the left, in YAML.", side: "The cards on the right, in YAML." })[s.name] };
     }
     getGridOptions() { return { columns: "full", rows: "auto" }; }
@@ -8699,7 +9316,13 @@
         ${b?.style === "pill" ? `<button class="pb pill ${lit ? "on" : ""}" data-act="btn">${esc(lit ? b.name_on || "On" : b.name || "Off")}</button>`
         : b ? ((nm) => `<button class="pb ${lit ? "on" : ""} ${nm ? "" : "round"}" data-act="btn" aria-label="${esc(nm || b.label || ((b.icon || "mdi:power") === "mdi:power" ? "Power" : "Button"))}"><ha-icon icon="${esc(b.icon || "mdi:power")}"></ha-icon>${nm ? esc(nm) : ""}</button>`)(lit && b.name_on ? b.name_on : b.name) : ""}`;
     }
+    // cards: a row of cards with widths of your own, such as 2, 1, 1. The next cards go on the next line in the same widths
+    _widths() { const w = (Array.isArray(this._c.widths) ? this._c.widths : String(this._c.widths ?? "").split(/[,\s:/]+/)).map(Number).filter((x) => x > 0 && x <= 12).slice(0, 6); return w.length ? w : Array((this._c.cards || []).length < 4 ? Math.max(1, (this._c.cards || []).length) : 3).fill(1); }
     _html() {
+      if (Array.isArray(this._c.cards)) { const w = this._widths(), top = Math.max(...w);
+        // half as wide: two to a line, and a card that is wider than the others on a line of its own
+        const half = w.length > 2 && w.some((x) => x < top) ? `@container (min-width:560px) and (max-width:879px) { ${w.map((x, k) => (x === top ? `.row > :nth-child(${w.length}n + ${k + 1}) { grid-column:1 / -1; }` : "")).join(" ")} }` : "";
+        return `<style>${half}</style><div class="pg one rows">${this._c.title || this._c.subtitle ? `<div class="hd">${this._head()}</div>` : `<div class="hd" hidden></div>`}<div class="row${w.length < 2 ? " single" : ""}" style="--w:${w.map((x) => `minmax(0, ${x}fr)`).join(" ")}"></div></div>`; }
       const h = this._c.height;
       // flat: true, for a card that is a panel of its own (a device panel): no frame, no black box, as tall as it needs
       // long: true lets the panel on the right run down the page instead of scrolling inside itself
@@ -8716,6 +9339,7 @@
       this._mount();
     }
     async _mount() {
+      if (Array.isArray(this._c.cards)) return this._mountRow();
       const key = JSON.stringify([this._c.card, this._c.side, this._c.more]);
       if (this._mkey !== key) {
         this._mkey = key; this._main = this._side = null; this._below = [];
@@ -8733,7 +9357,21 @@
       if (side && (side.children.length !== right.length || right.some((el, i) => side.children[i] !== el))) side.replaceChildren(...right);
     }
   }
+  PageCard.prototype._mountRow = async function () {
+    const key = JSON.stringify(this._c.cards);
+    if (this._mkey !== key) {
+      this._mkey = key; this._main = this._side = null; this._below = [];
+      try { const helpers = await window.loadCardHelpers(); if (this._mkey !== key) return;
+        this._below = this._c.cards.filter(isObj).map((x) => { const el = helpers.createCardElement(x); el.setAttribute("in-row", ""); return el; }); } catch { return; }
+    }
+    const row = this.shadowRoot.querySelector(".row"); for (const el of this._below) el.hass = this._h;
+    if (row && (row.children.length !== this._below.length || this._below.some((el, i) => row.children[i] !== el))) row.replaceChildren(...this._below);
+  };
   PageCard.css = `
+    /* cards side by side in widths of their own, and under each other on a phone */
+    .hd[hidden] { display:none; } .rows .hd { padding-inline:4px; }
+    .row { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--ha-section-grid-column-gap, 14px); align-items:stretch; } .row > * { display:block; min-width:0; }
+    @container (min-width:560px) { .row:not(.single) { grid-template-columns:repeat(2, minmax(0, 1fr)); } } @container (min-width:880px) { .row:not(.single) { grid-template-columns:var(--w); } }
     ha-card:has(.pg) { container-type:inline-size; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; overflow:visible; }
     .pg { display:grid; grid-template-columns:minmax(0, 1fr); gap:calc(18px * var(--halcyon-gap, 1)); align-items:start; }
     @container (min-width:880px) { .pg:not(.one) { grid-template-columns:minmax(0, 1fr) minmax(340px, 32%); }
@@ -8885,7 +9523,8 @@
   const cvBack = (p) => p?.type === "picture" && !!p.card_background, CV_NONE = [0, 0, 0, 0];
   // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
   // pictures may lie over other pieces without pushing them away
-  const cvHolds = (p) => (p?.type === "picture" || p?.type === "room") && !cvBack(p), cvLayer = (p) => cvHolds(p) || p?.type === "line";
+  const cvRowRoom = (p) => p?.type === "room" && p.layout === "row"; // a room as a row of a list, not a shape on a map
+  const cvHolds = (p) => (p?.type === "picture" || p?.type === "room") && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
     if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
       && (!cvHolds(pieces[i]) || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
@@ -8899,7 +9538,7 @@
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
       let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, picture: cols / 2 })[p?.type] || cols / 2), h = ({ graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, switch: cols, switcher: cols, room: cvRowRoom(p) ? cols : cols / 2, picture: cols / 2 })[p?.type] || cols / 2), h = ({ player: 6, callout: 3, room: cvRowRoom(p) ? 2 : 1, graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
       at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
       out.push(at); taken.push(at);
@@ -8907,10 +9546,12 @@
     return out;
   };
   // on a phone: a piece's own phone place, or (for the rest) reading order, small pieces two to a row, the rest full width
-  const cvMap = (pieces) => (pieces || []).some((p) => p?.type === "room" || p?.type === "line");
+  const cvMap = (pieces) => (pieces || []).some((p) => (p?.type === "room" && !cvRowRoom(p)) || p?.type === "line");
+  // a callout points at something in the picture beside it, so a card with one keeps its arrangement too, at its full height
+  const cvStays = (pieces) => cvMap(pieces) || (pieces || []).some((p) => p?.type === "callout");
   const cvPhone = (pieces, wide, cols) => {
     // a home map keeps its shape on a phone, smaller, until you arrange it for phones yourself
-    if (cvMap(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
+    if (cvStays(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
     const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
     let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
     // a piece on a picture stays on it, in the same spot, and takes no room of its own
@@ -8952,7 +9593,7 @@
     if (d === "humidifier") return [num(a.humidity, 50), num(a.min_humidity, 0), num(a.max_humidity, 100), 1, (v) => ["humidifier.set_humidity", { entity_id: id, humidity: v }], "%"];
     return null;
   };
-  const CV_TAP = { bars: "none", weather: "more-info", button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info" };
+  const CV_TAP = { bars: "none", weather: "more-info", button: "toggle", reading: "more-info", icon: "more-info", graph: "more-info", name: "more-info", picture: "more-info", ring: "more-info", days: "more-info", room: "popup", line: "more-info", switch: "toggle", callout: "more-info", player: "more-info" };
   // ----- Home map pieces. A room is a shape that colours with its lights, its temperature or a state, and shows motion; given
   // an area it finds its own lights, motion sensors and temperature. A spot is one device on the map, and a line joins
   // pieces or draws a wall, and can follow a state too (a network link that is down)
@@ -8967,6 +9608,12 @@
     if (!m.has(id)) { const D = h.devices || {}; m.set(id, Object.keys(E).filter((e) => { const r = E[e]; return !r.hidden && !r.entity_category && (r.area_id || D[r.device_id]?.area_id) === id; })); }
     return m.get(id).filter((e) => h.states?.[e]);
   };
+  // m:ss, or h:mm:ss from an hour on
+  const cvPlayTime = (sec) => { const t = Math.max(0, Math.floor(sec)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`; };
+  // a picture's own outline, or a room's: corners in percent of its space
+  const cvPoly = (v) => { const q = (Array.isArray(v) ? v : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every((n) => Number.isFinite(+n))).map((x) => x.map((n) => Math.min(100, Math.max(0, +n)))); return q.length >= 3 ? q : null; };
+  // the devices of a switcher, as { entity, name, image }
+  const cvDevs = (p) => (p?.type === "switcher" ? cvSeries({ entities: p.entities }) : []);
   // what a room is made of: its lights, motion sensors and temperature, given or from its area
   const cvRoom = (h, p) => {
     const S = h?.states || {}, own = p?.area ? cvAreaEnts(h, p.area) : [], dc = (e) => S[e]?.attributes?.device_class, aid = cvAreaId(h, p?.area);
@@ -9026,9 +9673,9 @@
     return list.map((x) => (typeof x === "string" ? { entity: x } : isObj(x) ? x : null)).filter((x) => x && typeof x.entity === "string" && /^[a-z_]+\.\w+$/.test(x.entity)); };
   // bars from long-term statistics: how long each period is, how many of them by default, and the start of the one now
   const CV_PERIOD = { hour: [36e5, 24], day: [864e5, 7], week: [7 * 864e5, 8], month: [30 * 864e5, 12] };
-  const cvPeriodStart = (period, t = Date.now()) => { const d = new Date(t); d.setMinutes(0, 0, 0); if (period === "hour") return d;
-    d.setHours(0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
-  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setHours(x.getHours() - n); return x; };
+  const cvPeriodStart = (period, t = Date.now()) => { if (period === "hour") return new Date(hourOf(t));
+    const d = new Date(t); d.setHours(0, 0, 0, 0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
+  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setTime(x.getTime() - n * 36e5); return x; };
   // a field writes to these, with their own set_value
   const CV_FIELD = ["input_number", "number", "input_text", "text"];
   // a list's rows: "text | value" in a line of text, or an object with a name and a value
@@ -9062,7 +9709,7 @@
   };
 
   class CanvasCard extends HalcyonCard {
-    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
+    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
     static getStubConfig(hass) {
       const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];
@@ -9075,18 +9722,35 @@
     getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
     // Pieces with "Show it" conditions: the card works them out itself, so the list keeps its order (a tap knows its piece)
     // and the studio can draw a hidden piece faint instead of leaving it out. Returns what showed, so a change draws again
-    _shown() { if (this._given) this._c.pieces = this._given.pieces; return (this._c.pieces || []).map((p) => (this._ok(p) ? 1 : 0)).join(""); }
+    // A switcher shows one of several devices: every piece about the first device in its list shows the one picked instead,
+    // also in its conditions, templates and actions. A device's own image takes the place of the first one's picture
+    _follow(all) {
+      if (this._studio || !this._picked || !Array.isArray(all)) return all;
+      const swaps = all.map((p) => { const l = cvDevs(p), to = l.find((x) => x.entity === this._picked[l[0]?.entity]); return to && to !== l[0] ? [l[0].entity, to] : null; }).filter(Boolean); if (!swaps.length) return all;
+      const key = JSON.stringify(swaps); if (this._fkey === key && this._ffor === all) return this._fall;
+      this._fkey = key; this._ffor = all;
+      return (this._fall = all.map((p) => { if (p?.type === "switcher") return p; let q = p;
+        for (const [from, to] of swaps) { const s = JSON.stringify(q); if (!s.includes(from)) continue; const mine = q.entity === from;
+          q = JSON.parse(s.replace(new RegExp(`(?<![\\w.])${from.replace(".", "\\.")}(?!\\w)`, "g"), () => to.entity)); if (mine && q.type === "picture" && to.image) q.image = String(to.image); }
+        return q; }));
+    }
+    _pickDev(i, k) {
+      const l = cvDevs((this._c.pieces || [])[i]); if (this._studio || !l[k]) return; this._fire("haptic", "selection");
+      this._picked = { ...this._picked, [l[0].entity]: l[k].entity }; this._armed = null; this._draft = {};
+      this._redraw(); if (this._realH) this.hass = this._realH; // (graphs load the new device's history)
+    }
+    _shown() { if (this._given) this._c.pieces = this._follow(this._given.pieces); return (this._c.pieces || []).map((p) => (this._ok(p) ? 1 : 0)).join(""); }
     _ok(p) {
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
-      ...((p?.type === "graph" || p?.type === "bars") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []),
+      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
-      return clock + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
+      return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
       super.hass = h;
@@ -9106,7 +9770,7 @@
       // sends it again when it changes
       this._wxSubs();
       // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
-      if (!this._tk && this._timed().length) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
+      if (!this._tk && (this._timed().length || (this._c?.pieces || []).some((p) => p?.type === "player"))) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
       if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock" || p?.type === "days")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
     }
     async _load(k) {
@@ -9193,6 +9857,9 @@
     // the numbers of the timed pieces, without drawing the card again
     _live() {
       const r = this.shadowRoot; if (!r) return;
+      (this._c?.pieces || []).forEach((p, i) => { const el = p?.type === "player" && r.querySelector(`.p${i} .ply`); if (!el) return; const n = this._playNow(this._s(p.entity)); if (!n.all) return;
+        const at = el.querySelector(".pat"), t = cvPlayTime(n.at); if (at && at.textContent !== t) at.textContent = t;
+        el.querySelector(".ar")?.setAttribute("stroke-dashoffset", (100 - n.pct).toFixed(2)); });
       for (const [p, i] of this._timed()) {
         const el = r.querySelector(`.p${i}`); if (!el) continue;
         if (p.type === "ring") { const n = this._ringNow(p);
@@ -9411,30 +10078,31 @@
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
       const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
       const off = (p) => !this._ok(p);
-      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && all[k].type === "picture"; }); }
+      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && all[k].type === "picture" && all[k].shape !== "cutout" && !Array.isArray(all[k].shape); }); }
       const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
       // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
       const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
+      const cardBg = bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))", grad = bare ? "" : gradCss(c.gradient, cardBg, mixed ? clear : 0), gink = grad ? gradInk(c.gradient) : "";
       const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
-        : (mixed ? `ha-card { background:color-mix(in srgb, ${bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))"} ${100 - clear}%, transparent); -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
+        : (mixed ? `ha-card { background:${grad || `color-mix(in srgb, ${cardBg} ${100 - clear}%, transparent)`}; -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
           + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
-      const style = (bg && !mixed ? `background:${bg};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
+      const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --primary-text-color:${gink};` : "") + (grad ? `--halcyon-muted:${gradMuted(gink)}; --secondary-text-color:${gradMuted(gink)};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
       // a picture set as the card's background lies under everything, across the whole card
       const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
       // it can fade into the card, be fainter, and take a colour that mixes with it
       const to = ({ bottom: "to bottom", top: "to top", left: "to left", right: "to right" })[bgp?.fade], tint = bgp && cvColor(bgp.tint);
       const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
       const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
-      const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
+      const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, shape: undefined, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
       return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
           try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">${esc(say("canvas.bad", { error: err?.message || err }))}</span></div>`; } }).join("")}
         ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
     _piece(p, i, off) {
-      const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip"].includes(p.background) ? cvColor(p.background) : "";
+      const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip", "chip_light"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars", "days"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars", "days", "switch", "player"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -9445,31 +10113,32 @@
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
-      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice"].includes(t);
+      const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice", "switcher", "player"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
       else if (t === "text") body = `<span class="tx">${esc(this._text(p.text ?? "Text")).replace(/\n/g, "<br>")}</span>`;
       else if (t === "reading") {
-        // value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
-        const raw = p.value != null ? this._text(String(p.value)) : null;
-        let r = raw != null ? { v: raw, u: "" } : s ? (p.format === "time" ? { v: s.state, u: "" } : this._value(s, p)) : { v: "–", u: "" };
-        if (raw == null && s && isObj(p.states) && /\{[{%]/.test(r.v)) r = { v: this._text(r.v), u: "" }; // a word of your own can be a template
-        if (p.format === "time" && r.v !== "–" && r.v !== "") r = { v: cvWhen(r.v, this._h), u: "" };
-        if (raw === "") r = { v: "–", u: "" };
+        const r = this._readNow(p, s);
         const lab = `<span class="muted l">${name}${p.label_icon ? `<ha-icon class="li" icon="${esc(p.label_icon)}"></ha-icon>` : ""}</span>`;
         const ic = p.with_icon ? `<span class="ri">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : ""}</span>` : "";
         body = `<div class="rd">${p.label_on_top && p.label !== false ? lab : ""}<b class="v">${ic}${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || p.label_on_top ? "" : lab}</div>`;
       }
       else if (t === "icon") body = `<span class="ic${s && this._isOn(s) ? " on" : ""}${p.circle ? " circ" : ""}">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:star-four-points-outline"></ha-icon>`}</span>`;
       else if (t === "button") {
-        const on = s && this._isOn(s);
-        body = `<div class="bt${on ? " on" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
+        // a pill is in the main colour, but one for a device that turns on and off only while it is on
+        const on = s && this._isOn(s), main = p.look === "pill" && (!s || on || (p.tap_action && p.tap_action.action !== "toggle") || ["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]));
+        body = `<div class="bt${on ? " on" : ""}${main ? " main" : ""} b-${esc(p.look || "filled")}${p.show_icon === false ? " noi" : ""}${p.layout === "stack" ? " stack" : ""}"><span class="bubble">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:gesture-tap"></ha-icon>`}</span>
           <span class="bn"><b>${name || say("canvas.button")}</b>${p.state === false || !s ? "" : `<small>${esc(this._stateWord(p, s))}</small>`}</span></div>`;
       }
       else if (t === "slider") {
         const sl = cvSlide(s), [v, lo, hi, step, , unit] = sl || [0, 0, 100, 1, null, ""], pc = hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0;
-        body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}>
+        if (p.look === "solid") {
+          // what is on the bar is drawn twice, the second time in the fill's own ink and cut off where the fill ends
+          const on = `${p.show_icon === false ? "" : p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:brightness-6"></ha-icon>`}${p.values === false ? "" : `<b class="sv1x">${esc(fmt(v, step % 1 ? 1 : 0))}${esc(unit)}</b>`}`;
+          body = `<label class="sl solid${p.direction === "up" ? " up" : ""}" style="--p:${pc}%" data-unit="${esc(unit)}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}><span class="so" aria-hidden="true">${on}</span><span class="so in" aria-hidden="true">${on}</span></label>`;
+        }
+        else body = `<label class="sl${p.direction === "up" ? " up" : ""}${p.thin ? " thin" : ""}${p.values === false ? " nov" : ""}"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${v}" style="--p:${pc}%" data-slide="${i}" aria-label="${name || say("canvas.slider")}"${sl && !this._studio ? "" : " disabled"}>
           <span class="sn">${name}</span><span class="sv">${esc(fmt(v, step % 1 ? 1 : 0))}${esc(unit)}</span></label>`;
       }
       else if (t === "graph" && (p.style === "bars" || (Array.isArray(p.entities) && p.entities.length))) body = p.style === "bars" ? this._graphBars(p, name) : this._graphLines(p, name);
@@ -9498,13 +10167,76 @@
       else if (t === "field") body = this._fieldBox(p, i, s, name);
       else if (t === "list") body = this._listBox(p);
       else if (t === "choice") body = this._choiceBox(p, i, s, name);
-      else if (t === "room") body = this._room(p, s);
+      else if (t === "room") body = cvRowRoom(p) ? this._roomRow(p, s) : this._room(p, s);
+      else if (t === "switch") body = this._switch(p, s, name);
+      else if (t === "callout") body = this._callout(p, s, name);
+      else if (t === "player") body = this._player(p, i, s, name);
+      else if (t === "switcher") body = this._switcher(p, i);
       else if (t === "spot") body = this._spot(p, s, name);
       else if (t === "line") body = this._line(p, s);
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
-      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
-      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" role="button" tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
+      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+    }
+    // what a reading says now, as { v, u }. value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
+    _readNow(p, s) {
+      const raw = p.value != null ? this._text(String(p.value)) : null;
+      let r = raw != null ? { v: raw, u: "" } : s ? (p.format === "time" ? { v: s.state, u: "" } : this._value(s, p)) : { v: "–", u: "" };
+      if (raw == null && s && isObj(p.states) && /\{[{%]/.test(r.v)) r = { v: this._text(r.v), u: "" }; // a word of your own can be a template
+      if (p.format === "time" && r.v !== "–" && r.v !== "") r = { v: cvWhen(r.v, this._h), u: "" };
+      return raw === "" ? { v: "–", u: "" } : r;
+    }
+    // a switch: a track and a knob, with the name in front. The whole piece is the switch, so it is easy to hit
+    _switch(p, s, name) {
+      const on = this._isOn(s);
+      return `<span class="tw">${p.with_icon ? `<span class="twi">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:power"></ha-icon>`}</span>` : ""}${p.label === false ? "" : `<span class="twn"><b>${name || esc(say("canvas.button"))}</b>${p.state === true && s ? `<small class="muted">${esc(this._stateWord(p, s))}</small>` : ""}</span>`}<span class="tk${on ? " on" : ""}"><i></i></span></span>`;
+    }
+    // a callout: a small label, and a thin line from it to a point. Both are inside the piece's own space, so they keep their
+    // places when the card gets narrower. place: where the label sits (one of nine spots); point: [across, down] in percent
+    _callout(p, s, name) {
+      const at = CV_FOCUS.includes(p.place) ? p.place : "top left", y = at.includes("top") ? 0 : at.includes("bottom") ? 1 : 0.5, x = at.includes("left") ? 0 : at.includes("right") ? 1 : 0.5;
+      const q = Array.isArray(p.point) && p.point.length === 2 && p.point.every((n) => Number.isFinite(+n)) ? p.point.map((n) => Math.min(100, Math.max(0, +n))) : [x === 1 ? 5 : 95, y === 1 ? 5 : 95];
+      const r = p.entity || p.value != null ? this._readNow(p, s) : { v: this._text(p.text ?? "Label"), u: "" }, from = [12 + x * 76, 10 + y * 80];
+      return `<svg class="cll" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${from[0]}" y1="${from[1]}" x2="${q[0]}" y2="${q[1]}"/></svg><i class="cld" style="left:${q[0]}%; top:${q[1]}%"></i>
+        <span class="clb" style="left:${x * 100}%; top:${y * 100}%; translate:${-x * 100}% ${-y * 100}%"><b>${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || !name || (!p.entity && !p.name) ? "" : `<span class="muted">${name}</span>`}</span>`;
+    }
+    // where a player is in what it plays: seconds, the whole length (0 when it doesn't say), and percent
+    _playNow(s) {
+      const a = s?.attributes || {}, all = num(a.media_duration, 0) > 0 ? num(a.media_duration) : 0, moved = s?.state === "playing" ? (Date.now() - Date.parse(a.media_position_updated_at)) / 1000 : 0;
+      const live = ["playing", "paused", "buffering"].includes(s?.state), at = Math.min(all || Infinity, Math.max(0, num(a.media_position, 0) + (Number.isFinite(moved) ? moved : 0)));
+      return live && all ? { at, all, pct: (at / all) * 100 } : { at: 0, all: 0, pct: 0 };
+    }
+    // a player: what plays, its artwork in a circle, and a ring around it for how far it is
+    _player(p, i, s, name) {
+      const a = s?.attributes || {}, n = this._playNow(s), src = a.entity_picture || p.image || "", acts = (p.tap_action?.action || "more-info") !== "none" && p.entity, title = a.media_title || "", by = a.media_artist || a.media_series_title || a.app_name || "";
+      const ft = a.supported_features, can = (b) => ft == null || (ft & b) !== 0, playing = s?.state === "playing", dead = !s || s.state === "unavailable" || this._studio;
+      const btn = (c, ic, label, off) => `<button type="button" class="pbt${c === "play" ? " main" : ""}" data-act="play" data-c="${c}" aria-label="${esc(label)}" title="${esc(label)}"${off || dead ? " disabled" : ""}><ha-icon icon="${ic}"></ha-icon></button>`;
+      const words = p.label !== false, times = p.times !== false && n.all > 0, foot = (words ? 44 : 0) + (p.controls ? 56 : 0) + (p.times !== false ? 22 : 0);
+      return `<div class="ply" style="--ft:${foot}px"><${acts ? `button type="button" data-act="piece"` : "span"} class="pa" aria-label="${esc([name, title, times ? say("canvas.played", { at: cvPlayTime(n.at), all: cvPlayTime(n.all) }) : ""].filter(Boolean).join(", "))}">${src ? `<img src="${esc(src)}" alt="">` : `<span class="pno"><ha-icon icon="mdi:music-note"></ha-icon></span>`}
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="48.5"/>${n.all ? `<circle class="ar" cx="50" cy="50" r="48.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ""}</svg></${acts ? "button" : "span"}>
+        ${p.times === false ? "" : `<div class="pti">${times ? `<span class="pat">${cvPlayTime(n.at)}</span><span>${cvPlayTime(n.all)}</span>` : ""}</div>`}
+        ${words ? `<div class="pw"><b>${esc(title || say("nothing_playing"))}</b><span class="muted">${esc(by || this._name(p.entity || "") || "")}</span></div>` : ""}
+        ${p.controls ? `<div class="pc3">${btn("prev", "mdi:skip-previous", say("previous"), !can(16))}${btn("play", playing ? "mdi:pause" : "mdi:play", say(playing ? "pause" : "play"), !can(1 | 16384))}${btn("next", "mdi:skip-next", say("next"), !can(32))}</div>` : ""}</div>`;
+    }
+    // a switcher: arrows and a drop-down that pick which of several devices the card shows
+    _switcher(p, i) {
+      const l = cvDevs(p); if (!l.length) return `<span class="muted cn">${esc(say("canvas.choice_none"))}</span>`;
+      const at = Math.max(0, l.findIndex((x) => x.entity === (this._picked?.[l[0].entity] || l[0].entity))), nm = (x) => (x.name != null ? this._text(String(x.name)) : this._name(x.entity)), dead = this._studio || l.length < 2;
+      const go = (d) => { const k = (at + d + l.length) % l.length; return `<button type="button" class="dva" data-act="dev" data-d="${d}" data-k="${k}" aria-label="${esc(say(d < 0 ? "canvas.device_before" : "canvas.device_after", { name: nm(l[k]) }))}"${dead ? " disabled" : ""}><ha-icon icon="mdi:chevron-${d < 0 ? "left" : "right"}"></ha-icon></button>`; };
+      const arrows = p.arrows !== false;
+      return `<div class="dv${arrows ? "" : " noa"}">${arrows ? go(-1) : ""}<span class="dvs"><select data-dev="${i}" tabindex="${this._studio ? -1 : 0}" aria-label="${esc(p.name || say("canvas.device"))}"${dead ? " disabled" : ""}>${l.map((x, k) => `<option value="${k}"${k === at ? " selected" : ""}>${esc(nm(x))}</option>`).join("")}</select><ha-icon icon="mdi:chevron-down"></ha-icon></span>${arrows ? go(1) : ""}</div>`;
+    }
+    // a room as a row of a list: its icon in a circle, its name, what is on, and an arrow. A pill while its lights are on
+    _roomRow(p, s) {
+      const S = this._h?.states || {}, r = cvRoom(this._h, p), lit = r.lights.filter((e) => S[e]?.state === "on").length, aid = cvAreaId(this._h, p.area), show = Array.isArray(p.show) ? p.show : ["name", "temperature", "lights", "motion"];
+      const bad = p.entity && cvBad(s), by = p.color_by || (r.lights.length ? "lights" : p.entity ? "state" : "none"), on = by === "state" ? !bad && (this._isOn(s) || s?.state === "home") : by !== "none" && lit > 0, moving = r.motion.some((e) => S[e]?.state === "on");
+      const ts = S[r.temp], tv = ts && Number.isFinite(num(ts.state)) ? this._value(ts, { precision: p.precision ?? 0 }) : null, count = new Set(r.own.filter((e) => CV_ROOM_CTL.includes(e.split(".")[0])).map((e) => this._h?.entities?.[e]?.device_id || e)).size;
+      const line = [bad ? say("offline") : !show.includes("lights") ? "" : r.lights.length ? (lit ? say("canvas.room_lights", { n: lit }) : say("canvas.room_dark")) : p.entity && s ? this._state(s) : count ? say("canvas.room_devices", { n: count }) : "",
+        tv && show.includes("temperature") ? `${tv.v}${String(tv.u || "").trim().startsWith("°") ? "°" : tv.u || ""}` : ""].filter(Boolean).join(" · ");
+      const c = on ? cvColor(p.color) : "", k = Math.min(100, Math.max(5, num(p.fill_strength, 28)));
+      return `<span class="rr${on ? " lit" : ""}${bad ? " bad" : ""}"${c ? ` style="${esc(`--rf:color-mix(in srgb, ${c} ${k}%, transparent)`)}"` : ""}><span class="rri"><ha-icon icon="${esc(p.icon || this._h?.areas?.[aid]?.icon || "mdi:home-outline")}"></ha-icon></span>
+        <span class="rrn">${show.includes("name") ? `<b>${esc(r.name)}</b>` : ""}${line ? `<small>${esc(line)}</small>` : ""}</span>${show.includes("motion") && moving ? `<ha-icon class="rmv" icon="mdi:motion-sensor" title="${esc(say("canvas.motion"))}"></ha-icon>` : ""}${(p.tap_action?.action || "popup") === "none" ? "" : `<ha-icon class="rrc" icon="mdi:chevron-right"></ha-icon>`}</span>`;
     }
     // a line's or bar's colour, and its name
     _serColor(x, n, p) { return cvColor(x.color) || (n === 0 && p.color ? cvColor(p.color) : cvColor(CV_LINES[n % CV_LINES.length])); }
@@ -9529,7 +10261,9 @@
       const starts = []; for (let j = n - 1; j >= 0; j--) starts.push(cvPeriodBack(cvPeriodStart(per), per, j).getTime());
       const pick = (x, row) => { const sc = this._s(x.entity)?.attributes?.state_class, stat = ["sum", "mean", "max"].includes(p.stat) ? p.stat : /^total/.test(sc || "") ? "sum" : "mean";
         const v = stat === "sum" ? (row.change ?? null) : row[stat]; return v == null ? null : num(v); };
-      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return Math.abs(s0 - t0) < 36e5 * 2 || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
+      // a day, week or month may start up to two hours off (summer time, a server in another time zone). An hour is its own
+      // hour only, or every bar would show the hour before it
+      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return (per !== "hour" && Math.abs(s0 - t0) < 36e5 * 2) || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
       const vals = cols.flat().filter((v) => v != null), span = Math.max(0, ...vals) || 1;
       const unit = (x) => String(this._s(x.entity)?.attributes?.unit_of_measurement || ""), say1 = (v, x) => (v == null ? "–" : `${fmt(v, num(p.precision, Math.abs(v) < 10 && v % 1 ? 1 : 0))}${unit(x) ? ` ${unit(x)}` : ""}`);
       const label = (t) => per === "hour" ? new Date(t).toLocaleTimeString(lang, { hour: "numeric" }) : per === "month" ? new Date(t).toLocaleDateString(lang, { month: "short" })
@@ -9629,9 +10363,13 @@
     }
     // a picture with its fit, focus point, zoom, darkening, blur and black and white
     _img(p, src, alt) {
+      // when_off: dim makes it dark and grey while its device is off
+      if (p.when_off === "dim" && p.entity && ["off", "unavailable", "standby", "idle"].includes(this._s(p.entity)?.state)) p = { ...p, gray: true, dim: Math.max(45, num(p.dim, 0)) };
+      // (an outline of your own is in percent of the picture itself, so the picture keeps its own shape)
+      const poly = cvPoly(p.shape), cut = p.shape === "cutout" || poly, sh = ({ bottom: "to top", top: "to bottom", left: "to right", right: "to left" })[p.shade];
       const z = Math.min(400, Math.max(100, num(p.zoom, 100))), f = [p.blur ? `blur(${Math.min(30, num(p.blur, 0))}px)` : "", p.gray ? "grayscale(1)" : "", p.dim ? `brightness(${1 - Math.min(90, num(p.dim, 0)) / 100})` : ""].filter(Boolean).join(" ");
-      const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || "cover", pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
-      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}">`;
+      const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || (cut && !poly ? "contain" : "cover"), pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
+      return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}${poly && !p.fit ? "; width:auto; height:auto; max-width:100%; max-height:100%; flex:none; margin:auto" : ""}${poly ? `; clip-path:polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""}">${sh ? `<i class="shd" style="background:linear-gradient(${sh}, var(--halcyon-shade, rgb(0 0 0 / .66)), transparent 62%)"></i>` : ""}`;
     }
     _act(act, el) {
       // a stage on a stages piece: show what it says, or go back to the one it is in now
@@ -9639,6 +10377,9 @@
         this.shadowRoot.querySelector(`.p${i} .sb .sel`)?.focus({ preventScroll: true }); return; }
       // a pill of a choice: its own action, or the option it picks
       if (act === "choice") { if (this._studio) return; const pi = +el.closest(".pc")?.dataset.i, p = (this._c.pieces || [])[pi]; if (!p) return; this._choices(p, this._s(p.entity))[+el.dataset.c]?.run?.(); return; }
+      if (act === "dev") { this._pickDev(+el.closest(".pc")?.dataset.i, +el.dataset.k); return; }
+      if (act === "play") { const id = (this._c.pieces || [])[+el.closest(".pc")?.dataset.i]?.entity; if (this._studio || !id) return; this._fire("haptic", "light");
+        this._call(`media_player.${{ prev: "media_previous_track", play: "media_play_pause", next: "media_next_track" }[el.dataset.c]}`, { entity_id: id }); return; }
       if (act !== "piece" || this._studio) return;
       const pi = +el.closest(".pc")?.dataset.i, p = (this._c.pieces || [])[pi]; if (!p) return;
       // confirm: twice, the first tap only asks; a second one within 4 s does it
@@ -9655,6 +10396,11 @@
     }
     constructor() {
       super();
+      // a piece that can be tapped works with Enter and Space too
+      this.shadowRoot.addEventListener("keydown", (ev) => { const el = ev.target; if ((ev.key === "Enter" || ev.key === " ") && !ev.repeat && el?.dataset?.act === "piece" && el.localName !== "button") { ev.preventDefault(); el.click(); } });
+      // a solid slider says its value as it moves
+      this.shadowRoot.addEventListener("input", (ev) => { const f = ev.target?.dataset?.slide != null && ev.target.closest(".sl.solid"); if (!f) return; const el = ev.target, lo = num(el.min, 0), hi = num(el.max, 100);
+        f.style.setProperty("--p", `${((el.value - lo) / (hi - lo || 1)) * 100}%`); f.querySelectorAll(".sv1x").forEach((x) => { x.textContent = `${fmt(num(el.value, 0), num(el.step, 1) % 1 ? 1 : 0)}${f.dataset.unit}`; }); });
       // what is typed in a field is kept, so a new draw while typing doesn't lose it; Enter sets it
       this.shadowRoot.addEventListener("input", (ev) => { const f = ev.target?.dataset?.field; if (f != null) (this._draft ||= {})[f] = ev.target.value; });
       this.shadowRoot.addEventListener("keydown", (ev) => { const f = ev.target?.dataset?.field; if (f != null && ev.key === "Enter") { ev.preventDefault(); this._sendField(+f); }
@@ -9666,6 +10412,7 @@
       // leaving a field sets what was typed (Enter has set it already)
       if (el?.dataset?.field != null) { if (this._draft?.[el.dataset.field] != null) this._sendField(+el.dataset.field); return; }
       if (el?.dataset?.choice != null) { if (this._studio || el.hasAttribute("aria-disabled")) return; const p = (this._c.pieces || [])[+el.dataset.choice]; if (p) this._choices(p, this._s(p.entity))[+el.value]?.run?.(); return; }
+      if (el?.dataset?.dev != null) { this._pickDev(+el.dataset.dev, +el.value); return; }
       if (!el?.dataset?.slide || this._studio) return;
       const p = (this._c.pieces || [])[+el.dataset.slide], sl = cvSlide(this._s(p?.entity)); if (!sl) return;
       const [svc, data] = sl[4](num(el.value, 0)); this._call(svc, data);
@@ -9752,9 +10499,9 @@
     /* over a picture: white text, and dark glass for the boxes it sits on. A device's panel has a card of its own, so it keeps its colours */
     .pc.onpic:is(.k-name, .k-text, .k-reading, .k-clock):not(.tile) { padding-inline:12px; }
     .pc[style*="background:color-mix"]:is(.k-name, .k-text, .k-reading, .k-clock, .k-icon) { padding-inline:calc(12px * var(--halcyon-pad, 1)); }
-    .cv.hasbg .pc:not(.k-part, .k-card), .pc.onpic:not(.k-part, .k-card) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .46); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
+    .cv.hasbg .pc:not(.k-part, .k-card, .k-callout, .lite), .pc.onpic:not(.k-part, .k-card, .k-callout, .lite) { color:#fff; --halcyon-muted:rgb(255 255 255 / .78); --secondary-text-color:rgb(255 255 255 / .78); --halcyon-surface-2:rgb(0 0 0 / .46); text-shadow:0 1px 3px rgb(0 0 0 / .35); }
     /* where the picture fades into a light card, white text needs a darker edge to stay readable */
-    .cv.hasbg.faint .pc:not(.k-part, .k-card) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
+    .cv.hasbg.faint .pc:not(.k-part, .k-card, .k-callout, .lite) { text-shadow:0 0 2px rgb(0 0 0 / .75), 0 1px 8px rgb(0 0 0 / .6); --halcyon-muted:#fff; --secondary-text-color:#fff; }
     :is(.cv.hasbg .pc, .pc.onpic) .bt.on { text-shadow:none; }
     :is(.cv.hasbg .pc, .pc.onpic) .bt:not(.on) .bubble { color:inherit; }
     .k-picture { overflow:hidden; } .cv.hasbg .none { color:#fff; text-shadow:0 1px 3px rgb(0 0 0 / .6); }
@@ -9955,12 +10702,74 @@
     .pc[style*="--fs:"] :is(.l, .bt small, .fl, .fb small) { font-size:calc(var(--fs) * .8) !important; }
     .k-text[style*="--fs:"] .tx { overflow:auto; scrollbar-width:none; }
     @media (prefers-reduced-motion: reduce) { .rg .ar { transition:none; } }
+    /* in a row of cards (the Page card's cards): as tall as the tallest one beside it */
+    :host([in-row]) ha-card { height:100%; } :host([in-row]) .cv { min-height:100%; box-sizing:border-box; align-content:start; }
+    /* a light chip: solid and light on any picture, in every theme */
+    .pc.lite { --halcyon-muted:rgb(16 19 28 / .78); --secondary-text-color:rgb(16 19 28 / .78); }
+    .pc.lite :is(.rd, .ck, .tx), .pc.lite .bt:not(.on, .main) { background:rgb(255 255 255 / .92); color:#10131c; text-shadow:none; box-shadow:0 1px 6px rgb(11 19 37 / .14); } .pc.lite .bt:not(.on, .main) .bubble { color:inherit; }
+    .pc.lite :is(.rd, .ck, .tx) { padding:.55em 1em; } .pc.lite .tx { white-space:nowrap; text-overflow:ellipsis; }
+    .pc.lite .rd .v small { font-size:.8em; } .pc.lite .rd .v .ri { margin-right:.35em; }
+    /* a button as a full pill: in the main colour, or quiet, with what it says in the middle */
+    .bt.b-pill, .bt.b-soft_pill { justify-content:center; gap:8px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); } .bt:is(.b-pill, .b-soft_pill) .bubble { width:auto; height:auto; background:none; color:inherit; } .bt:is(.b-pill, .b-soft_pill) .bn { align-items:center; }
+    .pc .bt.b-pill.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); text-shadow:none; }
+    /* a solid slider: the fill in the main colour, an icon at the start and the value at the end */
+    .sl.solid { --sf:var(--halcyon-on, var(--primary-color)); --sk:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; } .pc[style*="border-radius:"] .sl.solid { border-radius:inherit; }
+    :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .sl.solid { --sf:#fff; --sk:#10131c; }
+    .sl.solid input { border-radius:inherit; background:linear-gradient(90deg, var(--sf) var(--p, 0%), var(--halcyon-surface-2, rgba(127,127,127,.14)) var(--p, 0%)); } .sl.solid.up input { background:linear-gradient(0deg, var(--sf) var(--p, 0%), var(--halcyon-surface-2, rgba(127,127,127,.14)) var(--p, 0%)); }
+    .sl.solid input::-webkit-slider-thumb { background:none; box-shadow:none; } .sl.solid input::-moz-range-thumb { background:none; box-shadow:none; }
+    .sl.solid:has(input:focus-visible) { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .so { position:absolute; inset:0; display:flex; align-items:center; gap:8px; padding:0 16px; pointer-events:none; --mdc-icon-size:min(22px, 50cqh); font-size:var(--fs, calc(min(15px, 40cqh) * var(--k))); font-variant-numeric:tabular-nums; } .so b { margin-left:auto; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .so.in { color:var(--sk); text-shadow:none; clip-path:inset(0 calc(100% - var(--p, 0%)) 0 0); } .so ha-state-icon { color:inherit; }
+    .sl.up .so { flex-direction:column-reverse; padding:14px 0; } .sl.up .so b { margin:auto 0 0; order:1; } .sl.up .so.in { clip-path:inset(calc(100% - var(--p, 0%)) 0 0 0); }
+    /* a switch: a track and a knob */
+    .k-switch::before { content:""; position:absolute; inset:-4px 0; } .tw { display:flex; align-items:center; gap:12px; width:100%; height:100%; min-width:0; } .k-switch:not(.tile, .chip) { padding-inline:2px; }
+    .twn { flex:1; display:flex; flex-direction:column; min-width:0; } .twn b { font-size:var(--fs, calc(min(15px, 42cqh) * var(--k))); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .twn :is(b, small) { line-height:1.2; } .twn small { font-size:max(11px, calc(min(13px, 30cqh) * var(--k))); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .twi { flex:none; display:grid; --mdc-icon-size:min(22px, 60cqh); color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .tk { --th:min(28px, 90cqh); flex:none; position:relative; width:calc(var(--th) * 1.72); height:var(--th); margin-left:auto; box-sizing:border-box; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 14%, transparent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, currentColor 58%, transparent); transition:background .2s, box-shadow .2s; }
+    .tk i { position:absolute; top:4px; left:4px; width:calc(var(--th) - 8px); height:calc(var(--th) - 8px); border-radius:var(--halcyon-circle, 50%); background:color-mix(in srgb, currentColor 72%, transparent); transition:translate .2s, background .2s; }
+    .tk.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); } .tk.on i { translate:calc(var(--th) * .72) 0; background:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .tk.on { background:#fff; } :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .tk.on i { background:#10131c; }
+    /* a picture's shapes: a circle, or cut out with a soft shadow. Shade makes one side dark, for text on it */
+    .k-picture.circle { justify-content:center; background:none; } .k-picture.circle img, .k-picture.circle .pic { flex:none; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; border-radius:50%; }
+    .k-picture.cutout { overflow:visible; border-radius:0; } .k-picture.cutout:not([style*="filter:"]) { filter:drop-shadow(0 14px 12px color-mix(in srgb, var(--halcyon-lo, #000) 70%, transparent)); } .k-picture.cutout img { border-radius:0; } .k-picture.cutout .pic { background:none; }
+    .k-picture img, .cbg img { transition:filter .3s; } .shd { position:absolute; inset:0; border-radius:inherit; pointer-events:none; } .k-picture.circle .shd { inset:auto; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); border-radius:50%; }
+    /* a callout: a label, a thin line and the point it is about */
+    .k-callout { overflow:visible; color:var(--halcyon-text, var(--primary-text-color)); } .cll { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; filter:drop-shadow(0 0 1px var(--primary-background-color, #fff)) drop-shadow(0 0 1px var(--primary-background-color, #fff)); } .cll line { stroke:var(--clc, var(--halcyon-text, var(--primary-text-color))); stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.7; }
+    .cld { position:absolute; width:9px; height:9px; translate:-50% -50%; border-radius:50%; box-sizing:border-box; background:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 0 0 3px color-mix(in srgb, var(--primary-background-color, #fff) 75%, transparent); }
+    :is(.cv.hasbg .pc, .pc.onpic).k-callout { --clc:#fff; } :is(.cv.hasbg .pc, .pc.onpic).k-callout :is(.cll, .cld) { filter:drop-shadow(0 0 2px rgb(0 0 0 / .7)); } :is(.cv.hasbg .pc, .pc.onpic).k-callout .cld { background:#fff; box-shadow:0 0 0 3px rgb(0 0 0 / .45); }
+    .clb { position:absolute; display:flex; flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:calc(8px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border-radius:calc(14px * var(--halcyon-round, 1)); background:linear-gradient(var(--halcyon-surface-2, transparent), var(--halcyon-surface-2, transparent)), var(--primary-background-color, #fff); box-shadow:0 2px 10px rgb(0 0 0 / .16); text-align:left; }
+    .clb b::first-letter { text-transform:uppercase; } .clb b { display:block; font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* a player: its artwork in a circle, with a ring for how far it is */
+    .k-player { justify-content:center; } .ply { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; min-width:0; }
+    .pa { --d:max(48px, min(100cqw, 100cqh - var(--ft, 0px))); position:relative; flex:none; display:grid; place-items:center; width:var(--d); height:var(--d); padding:0; border:0; border-radius:50%; background:none; color:inherit; } button.pa { cursor:pointer; }
+    .pa img, .pno { width:86%; height:86%; border-radius:50%; object-fit:cover; } .pno { display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:calc(var(--d) * .3); }
+    .pa svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; } .pa circle { fill:none; stroke-width:1.6; } .pa .tr { stroke:color-mix(in srgb, currentColor 18%, transparent); } .pa .ar { stroke:var(--halcyon-accent, var(--primary-color)); stroke-width:2.4; stroke-linecap:round; transition:stroke-dashoffset .9s linear; }
+    :is(.cv.hasbg .pc, .pc.onpic):not([style*="--halcyon-on:"]) .pa .ar { stroke:#fff; }
+    .pti { flex:none; display:flex; justify-content:space-between; width:min(100%, var(--d, 220px)); max-width:220px; height:22px; align-items:end; font-size:13px; line-height:18px; font-variant-numeric:tabular-nums; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .pw { flex:none; display:flex; flex-direction:column; justify-content:end; height:44px; max-width:100%; text-align:center; } .pw > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pw b { font-size:var(--fs, calc(15px * var(--k))); line-height:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .pw span { font-size:13px; line-height:18px; }
+    .pc3 { flex:none; display:flex; align-items:end; gap:14px; height:56px; } .pbt { display:grid; place-items:center; width:46px; height:46px; padding:0; border:0; border-radius:var(--halcyon-circle, 50%); background:none; color:inherit; cursor:pointer; --mdc-icon-size:26px; } .pbt:hover:not(:disabled, .main) { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .pbt.main { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .pbt:disabled { cursor:default; opacity:.45; }
+    :is(.pa, .pbt, .dva):focus-visible, .dvs select:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    /* a switcher: arrows and a drop-down to pick a device */
+    .dv { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; min-width:0; } .dv.noa { justify-content:var(--al, flex-start); }
+    .dva { flex:none; display:grid; place-items:center; width:44px; height:44px; margin:-4px 0; padding:0; border:0; border-radius:var(--halcyon-circle, 50%); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:inherit; cursor:pointer; --mdc-icon-size:22px; } .dva:disabled { cursor:default; opacity:.5; }
+    .dvs { position:relative; min-width:0; display:inline-flex; align-items:center; } .dvs select { -webkit-appearance:none; appearance:none; min-width:0; max-width:100%; height:44px; margin:-4px 0; padding:0 30px 0 10px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); background:none; color:inherit; font:inherit; font-size:var(--fs, calc(17px * var(--k))); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); text-overflow:ellipsis; cursor:pointer; field-sizing:content; opacity:1; }
+    .dvs ha-icon { position:absolute; right:6px; pointer-events:none; --mdc-icon-size:20px; opacity:.8; } .dvs select option { color:var(--primary-text-color, #1c2430); background:var(--card-background-color, #fff); }
+    /* a room as a row of a list */
+    .k-room.row { align-items:stretch; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+    .rr { display:flex; align-items:center; gap:12px; width:100%; min-width:0; box-sizing:border-box; padding:0 14px 0 min(8px, 10cqh); border-radius:inherit; transition:background .2s; } .rr.lit { background:var(--rf, var(--halcyon-surface-2, rgba(127,127,127,.12))); }
+    .rri { flex:none; display:grid; place-items:center; width:min(44px, 78cqh); height:min(44px, 78cqh); border-radius:var(--halcyon-circle, 50%); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); --mdc-icon-size:min(20px, 40cqh); } .rr.lit .rri { background:color-mix(in srgb, currentColor 10%, transparent); }
+    .rrn { flex:1; display:flex; flex-direction:column; min-width:0; } .rrn > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rrn b { font-size:var(--fs, calc(min(15px, 28cqh) * var(--k))); line-height:1.3; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .rrn small { font-size:calc(min(13px, 24cqh) * var(--k)); line-height:1.35; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .rr .rrc { flex:none; --mdc-icon-size:20px; color:var(--halcyon-muted, var(--secondary-text-color)); } .rr .rmv { flex:none; --mdc-icon-size:18px; color:var(--mvc, var(--halcyon-accent, var(--primary-color))); } .rr.bad small { color:var(--halcyon-red, var(--error-color, #db4437)); }
+    /* Tactile's own "on" is a raised tile, too close to what is around it for a fill or a small switch: those take the accent */
+    @container style(--halcyon-style: tactile) { .sl.solid { --sf:var(--halcyon-accent, var(--primary-color)); --sk:#10131c; } .tk.on { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .tk.on i { background:#10131c; } }
+    @media (prefers-reduced-motion: reduce) { .pa .ar, .tk, .tk i, .rr, .k-picture img, .cbg img { transition:none; } }
   `;
 
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries };
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,
@@ -10347,6 +11156,8 @@
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
+    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
+    ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
@@ -10383,7 +11194,7 @@
   SensorCard.noLook = ["accent_ink", "roundness"];
   AgendaCard.noLook = ["accent_ink", "roundness"];
   // the picture fills the card and its name sits on dark glass: only the card itself can change
-  CameraCard.noLook = ["accent", "accent_ink", "tiles", "tiles_ink", "text", "secondary"];
+  CameraCard.noLook = ["gradient", "accent", "accent_ink", "tiles", "tiles_ink", "text", "secondary"];
   // the player is drawn on its artwork in white; the media page is on the card's own colours
   MediaCard.noLook = (c) => (c.detail ? ["accent_ink"] : ["tiles_ink", "text", "secondary"]);
   PeopleCard.noLook = (c) => (c.detail ? ["tiles_ink"] : ["accent_ink", "tiles", "tiles_ink"]);

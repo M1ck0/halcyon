@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.11.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.12.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -31,8 +31,8 @@ Written for Halcyon 1.11.0 and Home Assistant 2026.12. Each card's options are i
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-four cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
-- **Ten themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
+- **Twenty-six cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
 
@@ -76,11 +76,14 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Favourite playlists and stations | `halcyon-favorites-card` | See [The Favourites card](../cards/favorites.md). |
 | Scenes, scripts or a dropdown of modes | `halcyon-modes-card` | `entity: input_select.house_mode` gives one button per option. |
 | Energy today and this week, cost | `halcyon-energy-card` | `detail: true` for a whole energy page. `carbon: true` adds how clean the grid's power is, from Electricity Maps. |
-| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. A `ring` piece shows progress toward a goal or a timer since a start; a `stages` piece shows text by stage (`view: now` for just the current one and the next); a `days` piece draws a bar a day of how long an entity was on, or of a number's value (`under_goal: true` for a limit such as calories), from history, with a `goal`; a `field` piece is a box that sets an `input_number` or `input_text` (`clear`, `send`, `enter_action`); a `list` piece shows `words | value` rows from `items`, a `template` or an `attribute`; a `choice` piece is a row of pills for a `select`, `input_select`, a thermostat's modes (`attribute: preset_modes` and so on) or a fan's presets, or your own `options` with a `tap_action` and an `active` condition (`layout: grid` or `dropdown`); a `weather` piece shows a weather entity now, or `show: hours` / `days` with a `count`; a `graph` takes `entities` for several lines, or `style: bars` with `period: hour|day|week|month` and `stat` from long-term statistics; a `bars` piece shows readings as bars across (`sort: desc`, `max`, `count`), or one as a meter. A reading or button takes `states: { "on": Camera on }`; `background: chip` makes a small pill. `text_size` fixes a piece's text in pixels. A button's `background` fills it. A reading takes a template `value` and `format: time`; any piece takes `confirm: twice`. For a home map (a floor plan or a network map): a `room` piece with an `area` finds its lights, motion and temperature and lights up (`color_by: temperature` or `state` with an `entity`, `shape` for an L), a `spot` piece marks one device, a `line` piece joins pieces or draws a wall and follows an `entity` (`flow: true`); use `columns: 24` and `rows: compact`. |
+| A card laid out to the person's own design | `halcyon-canvas-card` | `pieces`, each with `at: [column, row, width, height]` on 12 columns. The person can rearrange it by dragging. A `ring` piece shows progress toward a goal or a timer since a start; a `stages` piece shows text by stage (`view: now` for just the current one and the next); a `days` piece draws a bar a day of how long an entity was on, or of a number's value (`under_goal: true` for a limit such as calories), from history, with a `goal`; a `field` piece is a box that sets an `input_number` or `input_text` (`clear`, `send`, `enter_action`); a `list` piece shows `words | value` rows from `items`, a `template` or an `attribute`; a `choice` piece is a row of pills for a `select`, `input_select`, a thermostat's modes (`attribute: preset_modes` and so on) or a fan's presets, or your own `options` with a `tap_action` and an `active` condition (`layout: grid` or `dropdown`); a `weather` piece shows a weather entity now, or `show: hours` / `days` with a `count`; a `graph` takes `entities` for several lines, or `style: bars` with `period: hour|day|week|month` and `stat` from long-term statistics; a `bars` piece shows readings as bars across (`sort: desc`, `max`, `count`), or one as a meter. A reading or button takes `states: { "on": Camera on }`; `background: chip` makes a small pill. `text_size` fixes a piece's text in pixels. A button's `background` fills it. A reading takes a template `value` and `format: time`; any piece takes `confirm: twice`. For a home map (a floor plan or a network map): a `room` piece with an `area` finds its lights, motion and temperature and lights up (`color_by: temperature` or `state` with an `entity`, `shape` for an L), a `spot` piece marks one device, a `line` piece joins pieces or draws a wall and follows an `entity` (`flow: true`); use `columns: 24` and `rows: compact`. For a card with a photo: a `picture` takes `shape: circle` or `cutout`, `when_off: dim` and `shade: bottom`; a `callout` piece is a label with a line to a `point`; a `player` piece has a progress ring; a `switcher` piece goes through several devices and the whole card follows; a `switch` piece; `look: pill` or `soft_pill` on a button, `look: solid` on a slider, `background: chip_light`; a `room` with `layout: row` for a list of rooms; `gradient` on the card. For rows of cards with different widths, use the Page card's `cards` and `widths`. |
 | A map of a network or a house: boxes joined by lines, with what is up and down | `halcyon-diagram-card` | `nodes`, a tree of boxes: each takes `name`, `icon`, `entity` (up, off or down), `info` (readings such as CPU), `children` (the row under it, joined by lines), `inside` (boxes in it, with `columns`), `items` (small tiles such as services, with `url`) or `items_from: { entity, attribute }` (a list such as network devices), `wide`, `url`, `navigation_path`, `tap_action`, and on the canvas `side` and `lanes`. `view: canvas` starts as a map to drag and zoom, `toggle: false` hides the Canvas and List switch. |
 | Tips to use less energy or pay less | `halcyon-energy-tips-card` | Fixed rules on the home's own history. Give it the whole home's meter and the `tariff`; it needs a week of history. |
 | One reading with a line of history | `halcyon-sensor-card` | `format`, `precision`, `states` for raw numbers. |
 | Only what matters at this moment | `halcyon-right-now-card` | Needs no settings; give it `grid_options: { columns: full }`. Appliances with only a number of minutes left go in `entities`. |
+| What is offline or has a low battery | `halcyon-health-card` | Needs no settings; give it `grid_options: { columns: full }`. Lamps and players count only with `include: [lights, media]`. |
+| What happened at home today | `halcyon-today-card` | Needs no settings; give it `grid_options: { columns: full }`. It shows when people come and go: on a shared screen use `people: false`. |
+| A phone message when a safety sensor or lock is offline | Not a card | An administrator turns it on under **Configure** on the Halcyon integration. No automation or blueprint is needed. See [Phone alerts](../cards/health.md#phone-alerts). |
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |
@@ -170,6 +173,8 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-sensor-card` | [Sensor card](../cards/sensor.md#all-options) |
 | `halcyon-page-card` | [Page card](../cards/page.md#all-options) |
 | `halcyon-right-now-card` | [Right now card](../cards/right-now.md#all-options) |
+| `halcyon-health-card` | [Health card](../cards/health.md#all-options) |
+| `halcyon-today-card` | [Today card](../cards/today.md#all-options) |
 | `halcyon-people-card` | [People card](../cards/people.md#all-options) |
 | `halcyon-security-card` | [Security card](../cards/security.md#all-options) |
 | `halcyon-light-card` | [Light card](../cards/light.md#all-options) |
@@ -185,7 +190,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | How a value reads: `format`, `precision`, `unit`, `states` | [Readings](../cards/readings.md) |
 | Default sizes in a sections view | [Card sizes](../cards/shared-options.md#card-sizes) |
 
-Leave `look` out unless the person asked for a colour or a size. Everything left out follows the theme, in light and dark, and in all ten themes. A fixed colour can look right in one theme and wrong in the other nine.
+Leave `look` out unless the person asked for a colour or a size. Everything left out follows the theme, in light and dark, and in all eleven themes. A fixed colour can look right in one theme and wrong in the other ten.
 
 ## Ready-made dashboards
 
@@ -208,7 +213,7 @@ strategy:
     - { type: custom:halcyon-sensor-card, entity: sensor.office_co2 }
 ```
 
-Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
+Blocks: `right_now` (only when you list it, or with `right_now: true` above the layout), `health` and `today` (the same, with `health: true` and `today: true`), `welcome`, `devices`, `modes`, `rooms` (or `{rooms: {from: 0, to: 2}}`), `weather`, `climate`, `media`, `people`, `security`, `vacuum`, `camera`, `sensors`, `energy`, `agenda`, or any card. A strategy dashboard has no `views` of its own: to move or edit single cards, the person chooses **Take control**, which writes the cards out and stops the automatic updates. Use a strategy when the person wants a dashboard that looks after itself; write `views` when they want full control. [Dashboard options](../dashboards/dashboard-options.md) has the details.
 
 ## Dashboard-wide settings
 
@@ -368,7 +373,7 @@ A security problem never goes in a public issue: follow [SECURITY.md](../../SECU
 
 ## Changing Halcyon itself
 
-This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all ten themes), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
+This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
 
 ## Related
 

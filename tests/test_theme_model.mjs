@@ -1,4 +1,4 @@
-// Tests what the theme editor makes of a theme: which settings move together, what a reset puts back, colours, and that the ten
+// Tests what the theme editor makes of a theme: which settings move together, what a reset puts back, colours, and that the eleven
 // built-in themes have no text it calls hard to read. Run from the repository root: node tests/test_theme_model.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,8 +16,8 @@ const T = readThemes(fs.readFileSync(path.join(dir, "..", "themes", "halcyon.yam
 const own = (t) => JSON.stringify(t);
 
 const tests = {
-  "the ten themes are read, and every setting offered has a value in them"() {
-    assert.equal(names.length, 10);
+  "the eleven themes are read, and every setting offered has a value in them"() {
+    assert.equal(names.length, 11);
     for (const n of names) for (const mode of M.modesOf(T[n])) for (const g of M.GROUPS) for (const [key, kind, o] of g.items) {
       const v = M.value(T[n], key, mode);
       if (kind === "colour" && key !== "halcyon-art-bg") assert.ok(M.parse(v), `${n} ${mode} ${key}: ${v}`);

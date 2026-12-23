@@ -79,7 +79,7 @@ actions:
 | `kinds` | `{ series, movie }` | Your own words for the kinds |
 | `now` | entity (sensor) | A sensor with the title a TV app is playing. See [What's playing](../devices/tv.md#whats-playing) |
 | `now_app` | an app's ID | What's playing shows only while this app runs |
-| `lookup` | true/false | Finds a film's or a series' poster and details by its title |
+| `lookup` | true/false | Finds a film's or a series' poster and details by its title. Off unless you turn it on. While it is on, your browser sends the title to TVmaze for a series and to Wikipedia and Wikidata for a film, and gets the pictures from MetaHub |
 | `subtitle` | text | The line at the title |
 | `status_on`, `status_off` | text | Your own words for on and off |
 | `play_where` | text | Shown under the play buttons, such as "on TV" |

@@ -27,8 +27,8 @@ You can switch between them at the top of the page at any moment. Your answers a
 | Home page | Change names, pick the devices on the home page and their order, and which weather, temperature, thermostat, camera and meter to show | Detailed |
 | Modes | Choose the one-tap buttons: Home, Movie, Good night and Away. **Try it** switches your devices for 10 seconds and puts them back. Detailed also asks what each one switches | Both |
 | Pages | Choose the pages | Detailed |
-| Look | Tap one of [the ten themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
-| Finish | Pick [a layout](#pick-a-layout), see it with your real devices, then press **Make my dashboard** | Both |
+| Look | Tap one of [the eleven themes](../themes/README.md) and the page changes at once. Pick light, dark or automatic | Both |
+| Finish | Pick [a layout](#pick-a-layout), see it with your real devices, choose whether [what matters now](#what-matters-now) and [whether everything still works](#whether-everything-still-works) are at the top, then press **Make my dashboard** | Both |
 
 ## Connect your devices
 
@@ -69,6 +69,22 @@ The last step has up to five layouts for the home page. Tap one and the preview 
 
 A layout you have nothing for isn't shown: Room by room needs a device in a room, and Cameras first needs a camera. The other pages are the same in every layout. To change to another one later, [run the setup again](#run-it-again).
 
+## What matters now
+
+At the top of the home page is the [Right now card](../cards/right-now.md): a door left open, a leak, an appliance that is nearly done, how many lights are on. With nothing going on it is one calm line. On a phone it is under the greeting, and in the Wall tablet layout under the clock.
+
+It leaves out what the greeting beside it shows already, such as what is playing, and the devices you left off the dashboard. If you have nothing it could tell you about, it isn't there.
+
+Don't want it? Turn off **Show what matters now at the top** on the last page; the preview shows the difference. A dashboard you made before stays as it is until you [run the setup again](#run-it-again).
+
+## Whether everything still works
+
+Beside it is the [Health card](../cards/health.md): "Everything is working", or how many things need a look. It tells you when a device is offline or a battery runs low, and a tap says what to try.
+
+The two share one row, so a quiet home has one line and not two. On a phone, and in the Wall tablet layout, each has half of it. A smoke, gas or leak sensor that is offline is only in what matters now; the Health card then says that everything *else* is working. The greeting on a phone leaves low batteries to it.
+
+Turn it off with **Show whether everything still works** on the last page. The setup doesn't turn on [phone alerts](../cards/health.md#phone-alerts).
+
 ## What you get
 
 - **A dashboard of ordinary cards**, laid out like [the Home layout](home-layout.md). Press the pencil and [change any of them](visual-editor.md).
@@ -96,7 +112,7 @@ When you connect something new, your dashboard asks which room it is in. Pick on
 
 - It goes on the card of that room. A camera or player goes on its own page too.
 - Nothing else on the dashboard changes, also if you changed the dashboard yourself.
-- **Leave it off** keeps it off the dashboard. The cross asks again tomorrow.
+- **Leave it off** keeps it off the dashboard, also out of what matters now. The cross asks again tomorrow.
 - With more than four new devices it opens the Rooms step of the setup instead.
 
 Only administrators see this, and not in simple mode or on a wall tablet in kiosk mode.

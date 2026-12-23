@@ -58,12 +58,16 @@ jobs:
           python3 tests/check_languages.py
           python3 tests/test_texts.py
           node tests/test_languages.mjs
+      - name: The Health card and the phone alerts have the same rules
+        run: python3 tests/test_health_rules.py
       - name: Taps on the cards call the right services
         # draws the cards in the runner's own Chrome, in a made-up home
         # once from the files here and once from the smaller copies browsers get
+        # and the charts by the hour once more where the clock is half an hour off
         run: |
           node tests/test_cards.mjs
           HALCYON_FRONTEND="${RUNNER_TEMP}/slim" node tests/test_cards.mjs
+          TZ=Asia/Kolkata node tests/test_cards.mjs "by the hour"
       - name: What a camera says when it fails
         run: node tests/camera_states.mjs
       - name: Energy tips rules

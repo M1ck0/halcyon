@@ -23,6 +23,7 @@ In this order:
 | --- | --- | --- |
 | **Needs a look** | | |
 | Leaks, smoke, gas, carbon monoxide and a triggered alarm | At once | `safety` |
+| Smoke, gas and leak sensors that are offline | After 5 minutes, since they can't warn you. When a whole hub is offline, its sensors are one item with a list | `safety` |
 | A window open while the thermostat in the same room heats or cools | At once | `climate` |
 | Doors, windows, garage doors and gates | After they have been open for 10 minutes. More than three are one item with a list | `doors` |
 | Locks | After they have been unlocked for 10 minutes, or at once when jammed | `locks` |
@@ -71,6 +72,10 @@ What you add shows:
 
 `attention: true` puts it first, with the things that need a look.
 
+## On a dashboard from the setup wizard
+
+[The setup wizard](../dashboards/setup-wizard.md#what-matters-now) puts this card at the top of the home page, unless you turn that off on its last page. It is there twice: one for wide screens and one for phones, each with its own `show`. To change or remove it, press the pencil and change both.
+
 ## In a ready-made dashboard
 
 `right_now: true`, or **Right now at the top** in the dashboard's settings, puts it above the layout. If you arrange the page yourself, use the block `right_now` under [`sections`](../dashboards/dashboard-options.md#arrange-it-yourself). It isn't there unless you ask for it.
@@ -104,6 +109,7 @@ It also takes the [options every card shares](shared-options.md).
 
 - **A door that has been open for hours is missing after a restart, or says "at least".** Home Assistant starts counting again when it restarts. The door is back after `open_after` minutes, with "Open for at least 12 min", because nobody knows how long it was open before.
 - **A door, window or leak sensor never shows.** Check its device class: open the entity, then **Settings**, and set **Show as** to door, window or moisture.
+- **A leak sensor that you know is offline shows all the time.** Press **I know about this** in the list of the [Health card](health.md#i-know-about-this), or list it under `hide`.
 - **A lock that is always unlocked shows all the time.** List it under `hide`, or leave `locks` out of `show`.
 - **A timer doesn't show.** Timers are off until you [turn them on](#timers).
 - **An automation's timer shows.** List it under `hide`, or give it the label `halcyon-hide`. Or leave `timers` off and add only the timers you want under `entities`.
@@ -111,6 +117,8 @@ It also takes the [options every card shares](shared-options.md).
 
 ## Related
 
+- [Today card](today.md): what happened earlier today
+- [Health card](health.md): every device that is offline, and low batteries
 - [Welcome card](welcome.md)
 - [Security card](security.md)
 - [Dashboard options](../dashboards/dashboard-options.md)

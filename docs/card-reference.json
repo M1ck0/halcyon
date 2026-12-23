@@ -485,6 +485,7 @@
     "background",
     "columns",
     "glass",
+    "gradient",
     "min_rows",
     "outline",
     "pieces",
@@ -975,6 +976,67 @@
     "favorites": []
    }
   },
+  "custom:halcyon-health-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: no title.",
+     "kind": "text"
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home.",
+     "kind": "area"
+    },
+    "hide_devices": {
+     "label": "Leave out devices",
+     "help": "Or give a device or a whole area the label halcyon-hide.",
+     "kind": "device"
+    },
+    "hide": {
+     "label": "Leave out entities",
+     "help": "Only these parts of a device.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "offline_after": {
+     "label": "Offline counts after",
+     "help": "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.",
+     "kind": "number",
+     "min": 0,
+     "max": 1440,
+     "unit_of_measurement": "min"
+    },
+    "battery_below": {
+     "label": "A battery is low at",
+     "help": "Empty: 15. 0: no batteries.",
+     "kind": "number",
+     "min": 0,
+     "max": 50,
+     "unit_of_measurement": "%"
+    },
+    "include": {
+     "label": "Also show",
+     "help": "They are often just switched off at the wall, so they are left out unless you tick them.",
+     "kind": "select",
+     "choices": [
+      "lights",
+      "media"
+     ]
+    },
+    "safety": {
+     "label": "Count smoke, gas and leak sensors that are offline",
+     "help": "Turn off beside a Right now card, which shows them already. The list still has them.",
+     "kind": "boolean"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-health-card",
+    "grid_options": {
+     "columns": "full"
+    }
+   }
+  },
   "custom:halcyon-light-card": {
    "options": {
     "entity": {
@@ -1260,6 +1322,18 @@
      "help": "The cards on the right, in YAML.",
      "group": "Side panel",
      "kind": "object"
+    },
+    "cards": {
+     "label": "Cards side by side",
+     "help": "Instead of a main card: a list of cards next to each other, in YAML. On a phone they stack.",
+     "group": "Or a row of cards",
+     "kind": "object"
+    },
+    "widths": {
+     "label": "Their widths",
+     "help": "Such as 2, 1, 1: the first is twice as wide as the others. More cards go on the next line.",
+     "group": "Or a row of cards",
+     "kind": "text"
     }
    },
    "more_settings": [
@@ -1606,6 +1680,65 @@
    },
    "example": {
     "type": "custom:halcyon-sensor-card"
+   }
+  },
+  "custom:halcyon-today-card": {
+   "options": {
+    "title": {
+     "label": "Title",
+     "help": "Empty: Today at home.",
+     "kind": "text"
+    },
+    "people": {
+     "label": "Show who comes home and leaves",
+     "help": "Turn off for a screen that guests can see.",
+     "kind": "boolean"
+    },
+    "show": {
+     "label": "What to show",
+     "help": "Nothing ticked: all of it but windows.",
+     "kind": "select",
+     "choices": [
+      "people",
+      "doors",
+      "windows",
+      "locks",
+      "alarm",
+      "safety",
+      "appliances",
+      "vacuum",
+      "offline"
+     ]
+    },
+    "areas": {
+     "label": "Rooms",
+     "help": "Empty: the whole home. With rooms chosen, people are left out: they belong to no room.",
+     "kind": "area"
+    },
+    "hide": {
+     "label": "Leave out",
+     "help": "Or give a device, an entity or a whole area the label halcyon-hide.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "hours": {
+     "label": "How far back",
+     "help": "Empty: since midnight.",
+     "kind": "number",
+     "min": 1,
+     "max": 72,
+     "unit_of_measurement": "h"
+    },
+    "max": {
+     "label": "Most rows at once",
+     "help": "The rest is behind \"And 3 more\". Empty: 5.",
+     "kind": "number",
+     "min": 1,
+     "max": 20
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-today-card"
    }
   },
   "custom:halcyon-vacuum-card": {

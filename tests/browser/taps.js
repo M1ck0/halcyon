@@ -394,6 +394,41 @@ test("Security card: as tall as its list, so no device is out of sight", () => {
   const box = find(el, ".list").getBoundingClientRect(), out = [...el.shadowRoot.querySelectorAll(".r")].filter((r) => { const b = r.getBoundingClientRect(); return b.right > box.right + 1 || b.bottom > box.bottom + 1; });
   if (out.length) fail(`${out.length} devices out of sight`);
 });
+// the card's two top lines: "All secure / Everything is closed"
+const securityLines = (el) => `${find(el, ".al .tx b").textContent.trim()} / ${find(el, ".al .tx small").textContent.trim()}`;
+const securitySays = (config, change) => securityLines(card("security", config, change));
+test("Security card: all secure when every lock and door is closed", () => {
+  const says = securitySays({ entities: ["lock.front_door", "binary_sensor.window"] }, { "binary_sensor.window": "off" });
+  if (says !== "All secure / Everything is closed") fail(`it says: ${says}`);
+});
+for (const state of ["unavailable", "unknown"]) test(`Security card: a lock that is ${state} is not counted as closed`, () => {
+  const el = card("security", { entities: ["lock.front_door", "binary_sensor.window"] }, { "lock.front_door": state, "binary_sensor.window": "off" });
+  const says = securityLines(el);
+  if (says !== "1 needs a look / 1 can't be checked") fail(`it says: ${says}`);
+  if (!find(el, ".lk").classList.contains("warn")) fail("the shield still looks like all is well");
+  if (!find(el, '[data-e="lock.front_door"] b').classList.contains("bad")) fail("the lock's row looks closed");
+  if (!find(el, '[data-e="binary_sensor.window"] b').classList.contains("ok")) fail("the window's row doesn't look closed");
+});
+test("Security card: a door sensor that is not in Home Assistant is not counted as closed", () => {
+  const says = securitySays({ entities: ["lock.front_door", "binary_sensor.gone"] });
+  if (says !== "1 needs a look / 1 can't be checked") fail(`it says: ${says}`);
+});
+test("Security card: something open goes before what can't be checked", () => {
+  const says = securitySays({ entities: ["lock.front_door", "lock.back_door", "binary_sensor.window"] }, { "lock.front_door": "unavailable", "binary_sensor.window": "off" });
+  if (says !== "2 need a look / Something is open") fail(`it says: ${says}`);
+});
+test("Security card: with an alarm, the line under it says what can't be checked", () => {
+  const says = securitySays({ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"] }, { "lock.front_door": "unavailable", "binary_sensor.window": "off" });
+  if (says !== "Disarmed / 1 can't be checked") fail(`it says: ${says}`);
+});
+test("Security card: a camera or a lamp that is off is not something to check", () => {
+  const says = securitySays({ entities: ["lock.front_door", "light.hall", "switch.kettle"] }, { "switch.kettle": "unavailable" });
+  if (says !== "All secure / Everything is closed") fail(`it says: ${says}`);
+});
+test("Security card: your own line can be a template, also under an alarm", () => {
+  const el = card("security", { alarm: "alarm_control_panel.home", message: "{{ 1 }}" });
+  if (find(el, ".al .tx small").textContent.includes("{{")) fail("the template is shown as it was written");
+});
 test("Security card: arm away", () => { tap(card("security", { alarm: "alarm_control_panel.home" }), "[data-svc=alarm_arm_away]"); called(["alarm_control_panel.alarm_arm_away", on("alarm_control_panel.home")]); });
 test("Vacuum card: clean", () => { tap(card("vacuum", { entity: "vacuum.robot" }), '[data-svc="vacuum.start"]'); called(["vacuum.start", on("vacuum.robot")]); });
 for (const [list, entity] of [["buttons", "script.good_night"], ["rooms", "script.good_night"], ["picks", "input_boolean.guests"]]) test(`Adaptive card: a done mark on ${list}`, () => {
@@ -451,6 +486,118 @@ for (const admin of [true, false]) test(`Welcome card: ${admin ? "an administrat
   el.hass = { ...ha.hass, user: { name: "Ana", is_admin: admin } }; el._redraw();
   if (!!el.shadowRoot.querySelector('.nr[data-path="/config/updates"]') !== admin) fail(admin ? "no row for the update" : "the update shows");
 });
+
+// ---------- Weather that is offline, and readings a service doesn't give: a word or a dash, never "unavailable", NaN° or -0°
+// a home whose weather service has this state and these attributes, and forecasts these days and hours
+const sky = (state, attributes, days = [], hours = []) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home();
+  hass.states["weather.home"] = { ...hass.states["weather.home"], state, attributes: { ...(attributes || hass.states["weather.home"].attributes), friendly_name: "Home" } };
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { if (q.type === "weather/subscribe_forecast") setTimeout(() => cb({ forecast: q.forecast_type === "hourly" ? hours : days }), 0); return Promise.resolve(() => {}); } };
+  return hass;
+};
+const drawn = async (name, config, hass) => { const el = document.createElement(`halcyon-${name}-card`); el.setConfig({ type: `custom:halcyon-${name}-card`, ...config }); el.hass = hass; document.body.append(el); await wait(30); return el; };
+const allOf = (el) => el.shadowRoot.textContent.replace(/\s+/g, " ").trim();
+const never = (el, ...words) => { const t = allOf(el); for (const w of words) if (t.includes(w)) fail(`it says "${w}": ${t.slice(0, 200)}`); };
+const tomorrow = (n = 0) => new Date(Date.now() + n * 864e5).toISOString();
+for (const state of ["unavailable", "unknown"]) {
+  test(`Welcome card: weather that is ${state} isn't a sentence about outside`, async () => {
+    const el = await drawn("welcome", { weather: "weather.home" }, sky(state, {})), said = find(el, ".hero p, p").textContent;
+    if (/outside|unavailable|unknown|–/.test(said)) fail(`it says: ${said}`);
+  });
+  test(`Welcome card on a phone: weather that is ${state} says Offline`, async () => {
+    const el = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky(state, {}));
+    reads(el, ".nt.out", "Offline", "–"); never(el, state, "–°", "NaN");
+  });
+  test(`Weather card: weather that is ${state} says Offline`, async () => {
+    for (const forecast of [true, false]) { const el = await drawn("weather", { entity: "weather.home", forecast }, sky(state, {})); reads(el, ".wrap", "Offline", "–"); never(el, state, "–°", "NaN"); }
+  });
+  test(`Weather pop-up: weather that is ${state} says Offline`, async () => {
+    const el = await drawn("weather", { entity: "weather.home", detail: true }, sky(state, {}, [{ datetime: tomorrow(), condition: "rainy", temperature: 9, templow: 3 }, { datetime: tomorrow(1), condition: "sunny", temperature: 11, templow: 4 }]));
+    reads(el, ".sw-dt", "Offline"); reads(el, ".sw-dtemp b", "–"); never(el, state, "NaN", "–°");
+  });
+}
+test("Weather card: a forecast without a low shows the high alone", async () => {
+  const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny", temperature: 11 }];
+  const el = await drawn("weather", { entity: "weather.home" }, sky("rainy", { temperature: 8, humidity: 70 }, days));
+  reads(el, ".now", "H 9°"); never(el, "L –", "–°", "NaN");
+  const phone = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky("rainy", { temperature: 8 }, days));
+  reads(phone, ".nt.out", "H 9°"); never(phone, "L –", "NaN");
+});
+test("Weather pop-up: a day without a low, or an hour without a temperature, is never NaN°", async () => {
+  const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny" }, { datetime: tomorrow(2), condition: "sunny", temperature: 12, templow: 5 }];
+  const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "rainy", ...(n === 1 ? {} : { temperature: 8 + n }) }));
+  const el = await drawn("weather", { entity: "weather.home", detail: true }, sky("rainy", { temperature: 8, humidity: 70 }, days, hours));
+  never(el, "NaN", "–°"); reads(el, ".sw-dtemp", "8°", "↑ 9°"); if (/↓/.test(find(el, ".sw-dtemp").textContent)) fail(`a low that isn't there: ${find(el, ".sw-dtemp").textContent}`);
+  tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
+});
+test("Readings just below zero are 0°, not -0°", async () => {
+  const el = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.4 }));
+  const t = find(el, ".t").textContent; if (t !== "0°") fail(`-0.4° is shown as ${t}`);
+  const cold = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.6 }));
+  if (!/^[-−]1°$/.test(find(cold, ".t").textContent)) fail(`-0.6° is shown as ${find(cold, ".t").textContent}`);
+});
+test("Welcome and Media cards: the picture of what plays has a name for a screen reader", async () => {
+  const media = card("media", { entity: "media_player.speaker" }), cover = find(media, "button.cover").getAttribute("aria-label");
+  if (!cover) fail("the Media card's picture has no name");
+  const el = card("welcome", { weather: "weather.home", media: ["media_player.speaker"], player: true }), pic = el.shadowRoot.querySelector("button.npp");
+  if (!pic) fail("the Welcome card has no player"); if (!pic.getAttribute("aria-label")) fail("the Welcome card's picture has no name");
+});
+
+// ---------- Memory: a card that left the page for good is let go. Four kinds of card were in a list that kept them, and the
+// home as they last saw it, until an answer came that often never does
+// draws a card, takes it off the page and gives back only a weak reference to it
+const gone = async (tag, config) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home();
+  let el = document.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); el.hass = { ...hass }; await wait(10);
+  const ref = new WeakRef(el); el.remove(); el = null;
+  return ref;
+};
+test("Memory: the Right now, Health, Today and ad-blocking cards are let go once they leave the page", async () => {
+  if (typeof gc !== "function") fail("this browser has no gc(): node tests/test_cards.mjs starts it with one");
+  const refs = [];
+  for (const [tag, config] of [["halcyon-right-now-card", {}], ["halcyon-health-card", {}], ["halcyon-today-card", {}], ["halcyon-ad-blocking", { entity: "switch.kettle", pihole: {} }], ["halcyon-room-card", { name: "Desk", entities: ["light.desk"] }]]) refs.push([tag, await gone(tag, config)]);
+  card("light", { entity: "light.hall" }).remove(); // a new home: nothing of the last one is the page's any more
+  let held = refs;
+  for (let i = 0; i < 30 && held.length; i++) { await wait(40); gc(); await wait(10); held = held.filter(([, r]) => r.deref()); }
+  if (held.length) fail(`still in memory after they left: ${held.map(([tag]) => tag).join(", ")}`);
+});
+
+// ---------- A browser whose storage is blocked, missing or full (a private window, a kiosk app, a full disk): the page styling
+// and the theme menu still load. Each runs in a page of its own, an empty frame, with the storage it is given
+const STORAGE = {
+  blocked: () => { throw new DOMException("The operation is insecure.", "SecurityError"); },
+  missing: () => null,
+  full: () => ({ getItem: () => null, removeItem() {}, setItem() { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); } }),
+};
+const frameWith = async (storage, script) => {
+  document.querySelectorAll("body > iframe").forEach((x) => x.remove());
+  const f = document.createElement("iframe"), soon = (what) => wait(8000).then(() => fail(`${what} didn't load in 8 seconds`));
+  f.srcdoc = "<!doctype html><title>An empty page</title>";
+  await Promise.race([new Promise((ok) => { f.onload = ok; document.body.append(f); }), soon("the empty page")]);
+  const w = f.contentWindow, failed = [];
+  for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(w, k, { configurable: true, get: storage });
+  w.addEventListener("error", (e) => failed.push(e.message)); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
+  const s = w.document.createElement("script"); s.type = "module"; s.src = new URL(`/halcyon_static/${script}`, location.href).href;
+  await Promise.race([new Promise((ok) => { s.onload = s.onerror = ok; w.document.head.append(s); }), soon(script)]);
+  await wait(250);
+  return { w, failed };
+};
+for (const [kind, storage] of Object.entries(STORAGE)) {
+  test(`Storage that is ${kind}: the page styling still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-ui.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    const rules = w.document.adoptedStyleSheets.reduce((n, sh) => n + sh.cssRules.length, 0);
+    if (rules < 5) fail(`the page has ${rules} rules of Halcyon's styling`);
+  });
+  test(`Storage that is ${kind}: the theme menu still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-theme-menu.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    if (!w.customElements.get("halcyon-theme-menu")) fail("there is no theme menu");
+  });
+}
 
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
@@ -718,7 +865,7 @@ test("Room card: Shade moves the shutters to its position", () => {
 
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
-  "right-now": [{ open_after: 0 }], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
+  "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
@@ -728,7 +875,7 @@ const SWEEP = {
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
-  canvas: [{ pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
+  canvas: [{ pieces: [{ type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "switch", entity: "light.desk" }, { type: "switch", entity: "climate.bedroom" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "callout", entity: "vacuum.robot" }, { type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "button", look: "pill", entity: "scene.movie" }] }, { pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
   devices: [{ entities: ["light.desk", "lock.front_door", "climate.living_room", "vacuum.robot", "media_player.speaker"] }, { entities: ["light.desk", { entity: "cover.blinds", controls: true }] }],
   remote: [{ entity: "remote.tv" }, { entity: "remote.tv_adb", media: "media_player.speaker" }, { entity: "media_player.lg" }],
   adaptive: ["light.desk", "switch.kettle", "lock.front_door", "lock.back_door", "cover.blinds", "valve.garden", "fan.bedroom", "humidifier.bedroom", "climate.living_room", "climate.bedroom",
@@ -752,7 +899,7 @@ for (const [name, configs] of Object.entries(SWEEP)) for (const config of config
   test(`Every button: ${name} card${of ? `, ${of}` : ""}${configs.filter((c) => (c.entity || c.alarm || "") === of).length > 1 ? ` (${configs.indexOf(config) + 1})` : ""}`, async () => {
     const actions = (el) => [...el.shadowRoot.querySelectorAll(ACTIONS)];
     const count = actions(card(name, config)).length, problems = [];
-    if (!count && !["sensor", "weather"].includes(name)) fail("it has no buttons at all");
+    if (!count && !["sensor", "weather", "health"].includes(name)) fail("it has no buttons at all");
     for (let i = 0; i < count; i++) {
       const el = card(name, config), b = actions(el)[i]; if (!b) continue;
       b.click(); buttons++;
@@ -1051,7 +1198,7 @@ test("Canvas card: weather shows the sky now with today's high and low, and a st
   const hass = ha.hass = home(), d0 = new Date(), asked = []; d0.setHours(12, 0, 0, 0);
   const days = [["rainy", 14, 8], ["sunny", 18, 9], ["cloudy", 16, 10], ["pouring", 12, 7]].map(([condition, temperature, templow], n) => ({ datetime: new Date(d0.getTime() + n * 864e5).toISOString(), condition, temperature, templow }));
   const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "cloudy", temperature: 11 + n, precipitation_probability: n * 40 }));
-  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { if (q.type !== "weather/subscribe_forecast") return Promise.resolve(() => {}); /* a card from an earlier test may still ask for something else */ asked.push(`${q.entity_id}|${q.forecast_type}`); setTimeout(() => cb({ forecast: q.forecast_type === "daily" ? days : hours }), 5); return Promise.resolve(() => {}); } };
   const el = document.createElement("halcyon-canvas-card");
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", at: [0, 0, 6, 2] }, { type: "weather", entity: "weather.home", show: "days", count: 3, at: [0, 2, 12, 3] },
     { type: "weather", entity: "weather.home", show: "hours", count: 3, at: [0, 5, 12, 3] }] }); el.hass = hass; document.body.append(el); el.hass = { ...hass };
@@ -1089,6 +1236,62 @@ test("Canvas card: bars from statistics show the change of a total per day, and 
   const rows = [...el.shadowRoot.querySelectorAll(".bz li")].map((x) => x.dataset.e), vals = [hass.states["sensor.temperature"].state, hass.states["sensor.humidity"].state].map(Number);
   if (rows[0] !== (vals[0] >= vals[1] ? "sensor.temperature" : "sensor.humidity")) fail(`order ${show(rows)}`);
   const one = canvas([{ type: "bars", entity: "sensor.temperature" }]); if (!find(one, ".bz.one .bzb i").style.width) fail("a single reading has no meter");
+});
+// ---------- Charts by the hour. The recorder's hours start on the hour in UTC, which is half past on the clock in India or
+// central Australia. CI runs the tests with "by the hour" in their name once more in such a time zone (TZ=Asia/Kolkata).
+// a home whose recorder has a row for each hour: rows(start, period) gives them, oldest first
+const hourly = (row, more = {}) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), H = 36e5, top = Math.floor(Date.now() / H) * H;
+  Object.assign(hass.states, more);
+  hass.callWS = async (q) => { if (q.type !== "recorder/statistics_during_period") return {};
+    const from = new Date(q.start_time).getTime(), out = [];
+    if (q.period === "hour") for (let t = top - 40 * H; t <= top; t += H) { const r = t >= from && row(t, top); if (r) out.push({ start: t, end: t + H, ...r }); }
+    return Object.fromEntries(q.statistic_ids.map((id) => [id, out])); };
+  return { hass, top, H };
+};
+const panelOf = async (hass, entity) => {
+  const el = document.createElement("halcyon-adaptive-card"); el.setConfig({ type: "custom:halcyon-adaptive-card", entity }); el.hass = hass; document.body.append(el);
+  await wait(60); el.hass = { ...hass }; await wait(30);
+  return el;
+};
+test("Adaptive card: a temperature's last 24 hours has a bar for each hour, by the hour", async () => {
+  const { hass } = hourly((t) => ({ mean: 20 + ((t / 36e5) % 5), min: 19, max: 26 }));
+  const el = await panelOf(hass, "sensor.temperature"), bars = [...el.shadowRoot.querySelectorAll(".inc-b .b i")], filled = bars.filter((b) => parseFloat(b.style.height) > 0).length;
+  if (bars.length !== 24 || filled !== 24) fail(`${filled} of ${bars.length} hours have a bar`);
+});
+test("Adaptive card: a temperature with no reading for a day says so, by the hour", async () => {
+  // the sensor went away a day ago: the recorder still has the hour before that, and the chart has nothing to draw
+  const { hass } = hourly((t, top) => (t <= top - 24 * 36e5 ? { mean: 21, min: 20, max: 22 } : null));
+  hass.states["sensor.temperature"] = { ...hass.states["sensor.temperature"], state: "unavailable" };
+  const el = await panelOf(hass, "sensor.temperature"), all = el.shadowRoot.textContent;
+  if (/Infinity|NaN/.test(all)) fail(`it says: ${(el.shadowRoot.querySelector(".inc")?.textContent || all).replace(/\s+/g, " ").trim().slice(0, 120)}`);
+  reads(el, ".inc-w", "No readings");
+});
+test("Adaptive card: a device's energy adds up its last 24 hours, by the hour", async () => {
+  const meter = { entity_id: "sensor.kettle_energy", state: "12.5", attributes: { friendly_name: "Kettle energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" }, last_changed: "", last_updated: "" };
+  const { hass } = hourly(() => ({ change: 0.25 }), { "sensor.kettle_energy": meter });
+  hass.entities["sensor.kettle_energy"] = { entity_id: "sensor.kettle_energy", platform: "demo" };
+  // 23 whole hours of a quarter of a kWh each; the hour now is counted from five-minute rows, and there are none
+  const el = await panelOf(hass, "sensor.kettle_energy"), total = find(el, ".edc-s b").textContent;
+  if (!/^5[.,]75/.test(total)) fail(`24 hours add up to ${total}`);
+});
+test("Adaptive card: the grid's carbon has a point for each of its last 24 hours, by the hour", async () => {
+  const grid = { entity_id: "sensor.grid_carbon", state: "210", attributes: { friendly_name: "Grid carbon", unit_of_measurement: "gCO2eq/kWh", state_class: "measurement" }, last_changed: "", last_updated: "" };
+  const { hass } = hourly(() => ({ mean: 200 }), { "sensor.grid_carbon": grid });
+  hass.entities["sensor.grid_carbon"] = { entity_id: "sensor.grid_carbon", platform: "demo" };
+  const el = document.createElement("halcyon-adaptive-card"); el.setConfig({ type: "custom:halcyon-adaptive-card", entity: "sensor.grid_carbon", carbon: {} }); el.hass = hass; document.body.append(el);
+  await wait(60); el.hass = { ...hass }; await wait(30);
+  const points = el.shadowRoot.querySelectorAll(".edc-c .b i").length; if (points !== 24) fail(`${points} of 24 hours have a point`);
+});
+test("Canvas card: bars by the hour each show their own hour", async () => {
+  const { hass, top, H } = hourly((t) => ({ mean: 100 + new Date(t).getUTCHours() }));
+  hass.states["sensor.temperature"] = { ...hass.states["sensor.temperature"], attributes: { ...hass.states["sensor.temperature"].attributes, state_class: "measurement" } };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entity: "sensor.temperature", style: "bars", period: "hour", count: 6, stat: "mean", at: [0, 0, 12, 4] }] }); el.hass = hass; document.body.append(el);
+  await wait(60);
+  const got = [...el.shadowRoot.querySelectorAll(".gbb i")].map((x) => parseInt(x.getAttribute("aria-label").split(": ").pop(), 10)), want = Array.from({ length: 6 }, (_, j) => 100 + new Date(top - (5 - j) * H).getUTCHours());
+  if (!same(got, want)) fail(`the bars show ${show(got)}, the hours had ${show(want)}`);
 });
 test("Canvas card: your own words for a state, and a chip", () => {
   reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
@@ -1421,7 +1624,7 @@ test("Theme menu: Arrange my home only on a ready-made dashboard that makes itse
     find(menu, "[data-set=simple]").value = "off"; find(menu, "[data-set=simple]").dispatchEvent(new Event("change", { bubbles: true }));
   } finally { localStorage.clear(); for (const [k, v] of Object.entries(was)) localStorage.setItem(k, v); root.remove(); }
 });
-test("Arrange my home, the panel: it reads well in all ten themes, light and dark", async () => {
+test("Arrange my home, the panel: it reads well in all eleven themes, light and dark", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), page = document.documentElement, was = page.getAttribute("style"), bad = []; let seen = 0;
   forget(); keeps("ana", { hidden: ["weather"], pins: ["light.hall"] }); const el = await panel(person("ana")), pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const bright = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -1475,7 +1678,7 @@ test("Lamp colours: a colour of your own, colors: false and a lamp without a col
       if (find(el, TILE).getAttribute("style")?.includes("--lamp") || find(el, ".wrap").getAttribute("style")?.includes("--lamp")) fail(`${name}: ${what} lost`);
   }
 });
-test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all ten themes", async () => {
+test("Lamp colours: brighter is stronger, and text, icon and switch read on every lamp in all eleven themes", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = [];
   const lamps = { orange: [255, 120, 0], red: [255, 0, 0], green: [0, 255, 0], "dark blue": [0, 0, 255], "very dark blue": [0, 0, 60], "pale yellow": [255, 250, 205], white: [255, 255, 255], grey: [118, 118, 118], pink: [255, 110, 160], black: [0, 0, 0] };
   const was = root.getAttribute("style"); let seen = 0;
@@ -1546,7 +1749,8 @@ function nowCard(config, things = {}, more = {}) {
 const nowRows = (el) => [...el.shadowRoot.querySelectorAll(".it")].map((b) => [b.querySelector("b").textContent, b.querySelector("small")?.textContent ?? ""].join(": ").replace(/\u00a0/g, " "));
 const nowIs = (el, ...want) => { const got = nowRows(el); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); };
 const nowList = async (el, list) => { tap(el, `[data-list=${list}]`); await wait(20); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-right-now-list") || fail("no list opened"); };
-const WASHER = { "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] };
+// made when a test asks for it: made once as the page loaded, its 42 minutes read 41 in a run that took over half a minute to get here
+const washer = () => ({ "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] });
 const calm = (el) => { nowIs(el); if (find(el, ".calm").textContent !== "Nothing going on right now") fail("no calm line"); };
 
 test("Right now card: one calm line with nothing going on", () => {
@@ -1555,7 +1759,7 @@ test("Right now card: one calm line with nothing going on", () => {
 });
 test("Right now card: what needs a look, then what finishes, then what is on", () => {
   nowIs(nowCard({ max: 20, timers: true }, {
-    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
+    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...washer(), "timer.off": ["paused", { remaining: "0:05:00" }],
     "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
   }, { devices: { w: { id: "w", name: "Washing machine" } } }),
   "leak: Water leak", "home: Triggered", "back: jammed", "front: Unlocked for 30 min", "garage: Open for 3 h", "eggs: 5 min left", "Washing machine: 42 min left", "2 lights on: a, b", "tv: A film", "robot: cleaning");
@@ -1606,7 +1810,7 @@ test("Right now card: areas, show, hide, the halcyon-hide label and hidden entit
   nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
 });
 test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
-  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...washer() }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
   const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
   is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
   is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
@@ -1647,7 +1851,7 @@ test("Right now card: quiet for screen readers, with a name for the card and for
   if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); if (find(el, ".now").getAttribute("aria-label") !== "Right now") fail("the card has no name");
   for (const b of r.querySelectorAll("button")) if (!b.textContent.trim()) fail("a button without a name"); if ([...r.querySelectorAll("ha-icon")].some((i) => i.textContent)) fail("an icon with words");
 });
-test("Right now card: readable in all ten themes, light and dark", async () => {
+test("Right now, Health and Today cards: readable in all eleven themes, light and dark", async () => {
   const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, bad = []; let checked = 0;
   const cv = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
   const lum = (d) => [0, 1, 2].reduce((n, i) => { const v = d[i] / 255; return n + (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]; }, 0);
@@ -1657,9 +1861,16 @@ test("Right now card: readable in all ten themes, light and dark", async () => {
   for (const [name, th] of Object.entries(T)) for (const mode of Object.keys(th.modes || {})) {
     const { modes, ...top } = th, set = Object.entries({ ...top, ...modes[mode] }).filter(([, v]) => v != null); for (const [k, v] of set) root.style.setProperty(`--${k}`, v);
     const el = nowCard({ open_after: 0 }, { "light.a": ["on"], "lock.a": ["unlocked"], "binary_sensor.l": ["on", { device_class: "smoke" }] }); el.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
-    for (const x of el.shadowRoot.querySelectorAll(".tx b, .tx small, .bubble")) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble") ? 3 : 4.5; checked++;
-      if (r < need) bad.push(`${name} ${mode} ${x.closest(".it").className} ${x.localName}: ${r.toFixed(2)}`); }
+    const K = knowing({ "offline:k": { at: ago(0) } }), hc = healthCard({}, { ...leaky("a"), ...plug("k"), low: { area_id: "r", is: { "sensor.x": ["5", { device_class: "battery" }] } } }, { ...K.more, areas: { r: { area_id: "r", name: "Room", labels: [] } } }); await wait(0); const hl = document.createElement("halcyon-health-list"); hl.setConfig({ type: "custom:halcyon-health-list" }); hl.hass = ha.hass; hc.after(hl, el);
+    hl.style.setProperty("background-color", "var(--halcyon-dialog, var(--ha-card-background, var(--card-background-color)))"); hc.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
+    if (hl.shadowRoot.querySelectorAll(".pr").length !== 3) fail("the list isn't whole");
+    const td = document.createElement("halcyon-today-card"); td._items = () => ({ none: true, rows: [{ id: "light.a", icon: "mdi:x", t: Date.now(), n: 2, label: "A", text: "Opened", tone: "" }, { icon: "mdi:x", t: Date.now(), n: 1, label: "B", text: "Went offline", tone: "warn" }, { id: "lock.a", icon: "mdi:x", t: Date.now(), n: 1, label: "C", text: "Smoke", tone: "alert" }] });
+    td.setConfig({ type: "custom:halcyon-today-card" }); td.hass = { ...ha.hass, panels: { logbook: {} } }; hl.after(td); td.shadowRoot.querySelector("ha-card").style.background = "var(--ha-card-background, var(--card-background-color))";
+    for (const x of [el, hc, hl, td].flatMap((c) => [...c.shadowRoot.querySelectorAll("time, .note, .log, h2, .tx b, .tx small, .bubble, .pr p, .room, h3, .do button")])) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble, .log") ? 3 : 4.5; checked++;
+      if (r < need) bad.push(`${name} ${mode} ${x.closest(".it, .pr, .do, .now").className} ${x.localName}: ${r.toFixed(2)}`); }
     for (const [k] of set) root.style.removeProperty(`--${k}`);
+    // off the page again: each look has a connection of its own, and cards left with different ones ask each other to draw without end
+    for (const c of [el, hc, hl, td]) c.remove();
   }
   if (checked < 150) fail(`only ${checked} checked`); if (bad.length) fail(bad.join("\n"));
 });
@@ -1670,14 +1881,443 @@ for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard $
   if (!has(await make({ sections: [["right_now"]] }))) fail("the block does nothing");
 });
 
-const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
-for (const [name, run] of Object.entries(tests)) {
-  if (only && !name.toLowerCase().includes(only)) continue;
-  errors.length = 0; let problem = "";
-  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
-  results.push({ name, problem });
+// ---------- Today card: what it tells from Home Assistant's history and from what changes live, and what it doesn't claim
+// Runs fn at a time of today that can be moved: clock.to("18:30"), or clock.to("00:05", 1) for tomorrow
+const clocked = async (time, fn) => {
+  const Real = Date, stamp = (x, days = 0) => { const t = new Real(); t.setDate(t.getDate() + days); t.setHours(...[...x.split(":").map(Number), 0, 0].slice(0, 3), 0); return t.getTime(); }; let now = stamp(time);
+  window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
+  try { return await fn({ to: (x, days) => { now = stamp(x, days); }, stamp }); } finally { window.Date = Real; }
+};
+// log: id -> [[time, state], ...] with "-08:00" for yesterday, its attributes and its registry entry. The last state is the one now
+async function todayCard(clock, config, log, more = {}) {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const T = (x) => (x[0] === "-" ? clock.stamp(x.slice(1), -1) : clock.stamp(x)), hass = ha.hass = home(), asked = []; hass.states = {}; hass.entities = {};
+  const hist = {}, put = (id, state, t, attributes, reg) => { const iso = new Date(t).toISOString(); hass.states = { ...hass.states, [id]: { entity_id: id, state, attributes: { friendly_name: id.split(".")[1], ...(hass.states[id]?.attributes || attributes) }, last_changed: iso, last_updated: iso, context: {} } }; hass.entities[id] ??= { entity_id: id, platform: "demo", ...reg }; };
+  for (const [id, [rows, attributes = {}, reg = {}]] of Object.entries(log)) { hist[id] = rows.map(([t, s]) => ({ s, lu: T(t) / 1000 })); const [t, s] = rows[rows.length - 1]; put(id, s, T(t), attributes, reg); }
+  Object.assign(hass, { connection: {}, connected: true, config: { ...hass.config, state: "RUNNING" }, callWS: async (q) => { if (q.type !== "history/history_during_period" || !q.entity_ids.some((id) => id in hist)) return {}; asked.push(q); // (graphs of cards in earlier tests may ask too)
+    await wait(1);
+    if (more.fails?.(asked.length)) throw more.fails(asked.length);
+    const from = Date.parse(q.start_time) / 1000, out = {}; for (const id of q.entity_ids) { const l = hist[id]; if (!l || more.excluded?.includes(id)) continue; const before = l.filter((r) => r.lu < from).pop(); out[id] = [...(before ? [{ ...before, lu: from }] : []), ...l.filter((r) => r.lu >= from)]; } return out; } }, more.hass);
+  const el = document.createElement("halcyon-today-card"); el.setConfig({ type: "custom:halcyon-today-card", ...config }); el.hass = hass; document.body.append(el); await wait(15);
+  el.asked = asked; el.hist = hist; el.put = put; el.give = async (x = {}) => { ha.hass = Object.assign(hass, x); el.hass = { ...hass }; await wait(8); };
+  // a device changes now; quiet: only Home Assistant's history knows
+  el.change = async (id, state) => { (hist[id] ||= []).push({ s: state, lu: Date.now() / 1000 }); put(id, state, Date.now()); await el.give(); };
+  return el;
 }
-await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });
+const told = (el) => [...el.shadowRoot.querySelectorAll("li .it")].map((b) => `${b.querySelector("time")?.textContent ?? ""} ${b.querySelector("b").textContent}: ${b.querySelector("small")?.textContent ?? ""}`.replace(/\u00a0/g, " ").trim());
+const tells = (el, ...want) => { if (!same(told(el), want)) fail(`tells ${show(told(el))}, expected ${show(want)}`); };
+const D24 = { locale: { language: "en", time_format: "24" } }, DOOR = { device_class: "door" };
+const todayIs = (name, time, fn) => test(`Today card: ${name}`, () => clocked(time, fn));
+
+todayIs("nothing to tell yet", "09:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"]], DOOR], "light.a": [[["08:00", "on"]]], "sensor.t": [[["08:00", "20"]]] }, { hass: D24 }); tells(el);
+  if (find(el, ".calm").textContent !== "Nothing to tell yet today" || find(el, "h2").textContent !== "Today at home") fail("not calm");
+});
+todayIs("what a person would mention, newest first", "18:00", async (c) => {
+  const el = await todayCard(c, { max: 20 }, {
+    "person.ana": [[["-23:00", "home"], ["08:10", "not_home"], ["09:00", "Work"], ["17:40", "home"]]], "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR],
+    "cover.garage": [[["-20:00", "closed"], ["13:00", "opening"], ["13:01", "open"], ["13:30", "closing"], ["13:31", "closed"]], { device_class: "garage" }], "cover.blind": [[["-20:00", "closed"], ["07:00", "open"]], { device_class: "blind" }],
+    "lock.side": [[["-20:00", "locked"], ["14:00", "unlocking"], ["14:01", "unlocked"], ["14:02", "locking"], ["14:03", "locked"]]], "alarm_control_panel.home": [[["-20:00", "disarmed"], ["08:12", "arming"], ["08:13", "armed_away"], ["17:41", "disarmed"]]],
+    "binary_sensor.leak": [[["-20:00", "off"], ["15:00", "on"], ["15:20", "off"]], { device_class: "moisture" }], "vacuum.robo": [[["-20:00", "docked"], ["10:00", "cleaning"], ["10:40", "returning"], ["10:45", "docked"]]],
+    "light.hall": [[["-20:00", "off"], ["16:00", "on"]]], "binary_sensor.motion": [[["-20:00", "off"], ["16:00", "on"]], { device_class: "motion" }], "media_player.tv": [[["-20:00", "off"], ["16:00", "playing"]]], "binary_sensor.window": [[["-20:00", "off"], ["16:00", "on"]], { device_class: "window" }] }, { hass: D24 });
+  tells(el, "17:41 home: Disarmed", "17:40 ana: Came home", "15:00 leak: Water leak, for 20 min", "14:01 side: Unlocked", "13:00 garage: Open for 31 min", "12:00 front: Opened", "10:45 robo: Back from cleaning", "08:13 home: Armed away", "08:10 ana: Left");
+  if (ha.hass.calls.length) fail("it called a service"); if (el.asked.length !== 1) fail(`asked for the history ${el.asked.length} times`);
+  if (el.asked[0].entity_ids.some((id) => /light|motion|media|window|blind/.test(id))) fail(`asked for ${el.asked[0].entity_ids}`); if (!el.asked[0].no_attributes) fail("asked for more than states");
+  el.setConfig({ ...el._c, show: ["windows"] }); await wait(15); tells(el, "16:00 window: Opened, still open");
+});
+todayIs("the same thing more than once is one row", "18:00", async (c) => {
+  const rows = [["-20:00", "off"]]; for (const h of ["08", "09", "10", "11", "12"]) rows.push([`${h}:00`, "on"], [`${h}:01`, "off"]); rows.push(["17:15", "on"], ["17:40", "off"]);
+  const el = await todayCard(c, {}, { "binary_sensor.front": [rows, DOOR], "person.bo": [[["-20:00", "home"], ["08:00", "not_home"], ["09:00", "home"], ["10:00", "not_home"], ["11:00", "home"]]] }, { hass: D24 });
+  tells(el, "last 17:15 front: Opened 6 times, longest 25 min", "last 11:00 bo: Came home 2 times", "last 10:00 bo: Left 2 times");
+  await el.change("binary_sensor.front", "on"); tells(el, "last 18:00 front: Opened 7 times, still open", "last 11:00 bo: Came home 2 times", "last 10:00 bo: Left 2 times"); if (el.asked.length !== 1) fail("asked again for a change it saw itself");
+});
+todayIs("several people, and left out when asked", "18:00", async (c) => {
+  const log = { "person.ana": [[["-20:00", "home"], ["08:00", "not_home"]]], "person.bo": [[["-20:00", "not_home"], ["09:00", "home"]]], "person.guest": [[["-20:00", "not_home"], ["09:30", "home"]], {}, { labels: ["halcyon_hide"] }], "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR, { area_id: "hall" }], "binary_sensor.shed": [[["-20:00", "off"], ["12:30", "on"], ["12:31", "off"]], DOOR, { area_id: "shed" }] };
+  const areas = { hall: { area_id: "hall", name: "Hall" }, shed: { area_id: "shed", name: "Shed" } }, make = (x) => todayCard(c, x, log, { hass: { ...D24, areas } });
+  tells(await make({}), "12:30 shed: Opened", "12:00 front: Opened", "09:00 bo: Came home", "08:00 ana: Left");
+  for (const x of [{ people: false }, { show: ["doors"] }]) { const el = await make(x); tells(el, "12:30 shed: Opened", "12:00 front: Opened"); if (el.asked[0].entity_ids.some((id) => id.startsWith("person"))) fail("asked for the people it leaves out"); }
+  tells(await make({ areas: ["hall"] }), "12:00 front: Opened"); tells(await make({ areas: ["hall"], people: true }), "12:00 front: Opened", "09:00 bo: Came home", "08:00 ana: Left");
+  tells(await make({ hide: ["person.ana", "binary_sensor.shed"] }), "12:00 front: Opened", "09:00 bo: Came home");
+});
+todayIs("unavailable in between is no event, and no time is made up", "18:00", async (c) => {
+  const el = await todayCard(c, { max: 20 }, { "binary_sensor.a": [[["-20:00", "off"], ["10:00", "unavailable"], ["10:05", "on"], ["11:00", "off"]], DOOR], "binary_sensor.b": [[["-20:00", "off"], ["09:00", "on"], ["10:00", "unavailable"], ["10:05", "off"]], DOOR],
+    "binary_sensor.c": [[["-20:00", "off"], ["09:00", "on"], ["10:00", "unavailable"], ["10:05", "on"], ["11:00", "off"]], DOOR], "binary_sensor.d": [[["-20:00", "off"], ["17:00", "on"], ["17:30", "unavailable"]], DOOR], "person.ana": [[["-20:00", "home"], ["10:00", "unknown"], ["10:05", "not_home"], ["12:00", "home"]]], "lock.x": [[["-20:00", "unlocked"], ["10:00", "unavailable"], ["10:05", "unlocked"]]] }, { hass: D24 });
+  tells(el, "17:00 d: Opened", "12:00 ana: Came home", "09:00 b: Opened", "09:00 c: Open for 2 h");
+});
+todayIs("a restart in the middle of the day tells nothing", "18:00", async (c) => {
+  // most come back through "unavailable"; one comes straight back, open now, and the lock too. Then a real change
+  const log = { "binary_sensor.straight": [[["-20:00", "off"], ["12:00", "on"], ["15:00", "off"], ["15:30", "on"], ["15:31", "off"]], DOOR], "lock.straight": [[["-20:00", "locked"], ["12:01", "unlocked"]]] };
+  for (let i = 0; i < 8; i++) log[`binary_sensor.d${i}`] = [[["-20:00", "off"], ["11:59", "unavailable"], ["12:00", i % 2 ? "on" : "off"]], DOOR];
+  tells(await todayCard(c, {}, log, { hass: D24 }), "15:30 straight: Opened");
+  // Home Assistant writes every state again when it restarts: a lock that comes back otherwise 2 seconds later, and a phone that
+  // reports after 15, did nothing. The same two an hour later did, and so did a door 2 minutes after it said that it is shut
+  const again = (s) => [["-20:00", s], ["10:00", s], ["14:00", s]];
+  tells(await todayCard(c, {}, { "binary_sensor.a": [[...again("off"), ["14:02", "on"], ["14:03", "off"]], DOOR], "cover.g": [again("closed"), { device_class: "garage" }], "alarm_control_panel.h": [again("disarmed")], "lock.x": [[...again("locked"), ["14:00:02", "unlocked"], ["15:00", "locked"], ["15:05", "unlocked"]]],
+    "person.ana": [[["-20:00", "home"], ["10:00", "home"], ["10:00:01", "not_home"], ["10:02", "home"], ["14:00", "home"], ["14:00:01", "not_home"], ["14:00:15", "home"], ["15:10", "not_home"]]] }, { hass: D24 }), "15:10 ana: Left", "15:05 x: Unlocked, still unlocked", "14:02 a: Opened");
+  // one device that writes its state again and again is no restart
+  tells(await todayCard(c, {}, { "binary_sensor.a": [[["-20:00", "off"], ["12:00", "off"], ["12:00:10", "on"], ["12:01", "off"]], DOOR], "lock.x": [[["-20:00", "locked"]]], "lock.y": [[["-20:00", "locked"]]] }, { hass: D24 }), "12:00 a: Opened");
+  // as it happens: Home Assistant says it isn't running yet, everything comes back, and then it runs
+  const el = await todayCard(c, {}, { "binary_sensor.a": [[["-20:00", "off"]], DOOR], "binary_sensor.b": [[["-20:00", "off"]], DOOR] }, { hass: D24 });
+  await el.give({ config: { ...ha.hass.config, state: "STARTING" } }); el.put("binary_sensor.a", "on", Date.now()); await el.give(); await el.give({ config: { ...ha.hass.config, state: "RUNNING" } }); tells(el);
+  c.to("18:05"); await el.change("binary_sensor.b", "on"); tells(el, "18:05 b: Opened, still open");
+});
+todayIs("midnight passes while the page is open", "23:50", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, { hass: D24 }); tells(el, "12:00 front: Opened");
+  for (let m = 51; m < 60; m++) { c.to(`23:${m}`); await el.give({ states: { ...ha.hass.states } }); }
+  await el.change("binary_sensor.front", "on"); tells(el, "last 23:59 front: Opened 2 times, still open"); c.to("00:00", 1); await el.give(); tells(el); await el.change("binary_sensor.front", "off"); c.to("00:01", 1); await el.change("binary_sensor.front", "on"); tells(el, "00:01 front: Opened, still open");
+  if (el.asked.length !== 1) fail(`asked ${el.asked.length} times`);
+});
+todayIs("hours looks back past midnight and says the day", "09:00", async (c) => {
+  const el = await todayCard(c, { hours: 24 }, { "binary_sensor.front": [[["-08:00", "off"], ["-22:00", "on"], ["-22:01", "off"]], DOOR], "binary_sensor.back": [[["-05:00", "off"], ["-08:00", "on"], ["-08:01", "off"]], DOOR] }, { hass: D24 });
+  const day = new Date(c.stamp("22:00", -1)).toLocaleDateString("en", { weekday: "short" }); tells(el, `${day} 22:00 front: Opened`); if (find(el, "h2").textContent !== "The last 24 hours") fail("wrong title");
+});
+todayIs("no history: it says so and tells what it sees itself", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, el = await todayCard(c, {}, log, { hass: D24, fails: () => ({ code: "unknown_command" }) }); tells(el);
+  if (!/keeps no history/.test(find(el, ".note").textContent)) fail("it doesn't say so"); await el.change("binary_sensor.front", "on"); tells(el, "18:00 front: Opened, still open"); c.to("18:10"); await el.give(); if (el.asked.length !== 1) fail("asked again");
+  // no answer once: asked again a minute later, not at once
+  const b = await todayCard(c, {}, log, { hass: D24, fails: (n) => (n === 1 ? { code: "timeout" } : null) }); await b.give(); if (b.asked.length !== 1) fail("asked again at once"); if (b.shadowRoot.querySelector(".note")) fail("says there is no history");
+  c.to("18:11"); await b.give(); await wait(10); tells(b, "12:00 front: Opened"); if (b.asked.length !== 2) fail(`asked ${b.asked.length} times`);
+  const x = await todayCard(c, {}, log, { hass: D24, excluded: ["binary_sensor.front"] }); tells(x); await x.change("binary_sensor.front", "on"); tells(x, "18:11 front: Opened, still open");
+});
+todayIs("another page for a while, or no connection: asks only for what it missed", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, el = await todayCard(c, {}, log, { hass: D24 }); c.to("18:01"); await el.give(); el.remove();
+  el.hist["binary_sensor.front"].push({ s: "on", lu: c.stamp("18:20") / 1000 }, { s: "off", lu: c.stamp("18:21") / 1000 }); c.to("18:30"); document.body.append(el); await el.give(); await wait(10);
+  tells(el, "last 18:20 front: Opened 2 times"); if (el.asked.length !== 2 || Date.parse(el.asked[1].start_time) < c.stamp("18:00")) fail(`asked ${show(el.asked.map((q) => q.start_time))}`);
+  await el.give({ connected: false }); el.hist["binary_sensor.front"].push({ s: "on", lu: c.stamp("18:31") / 1000 }, { s: "off", lu: c.stamp("18:32") / 1000 }); c.to("18:33"); await el.give(); await el.give({ connected: true }); await wait(10); tells(el, "last 18:31 front: Opened 3 times");
+  // a second card on the page asks for nothing
+  const b = document.createElement("halcyon-today-card"); b.setConfig({ type: "custom:halcyon-today-card" }); b.hass = ha.hass; document.body.append(b); await wait(10); tells(b, "last 18:31 front: Opened 3 times"); if (el.asked.length !== 3) fail("asked twice for the same");
+});
+todayIs("appliances that finish, and not those that pause", "18:00", async (c) => {
+  const st = { device_class: "enum", options: ["ready", "run", "pause", "finished", "aborting"] }, end = [[["08:00", "x"]], { device_class: "timestamp" }], devices = { w: { id: "w", name: "Washer" }, d: { id: "d", name: "Dryer" }, p: { id: "p", name: "Pump" } };
+  const el = await todayCard(c, {}, { "sensor.w": [[["-20:00", "ready"], ["10:00", "run"], ["10:30", "pause"], ["10:35", "run"], ["11:30", "finished"], ["11:40", "ready"], ["12:00", "run"], ["13:00", "aborting"], ["13:01", "ready"]], st, { device_id: "w" }], "sensor.w_end": [end[0], end[1], { device_id: "w" }],
+    "binary_sensor.d": [[["-20:00", "off"], ["14:00", "on"], ["15:20", "off"], ["16:00", "on"], ["16:01", "off"]], { device_class: "running" }, { device_id: "d" }], "sensor.d_end": [end[0], end[1], { device_id: "d" }], "binary_sensor.p": [[["-20:00", "off"], ["14:00", "on"], ["15:00", "off"]], { device_class: "running" }, { device_id: "p" }] }, { hass: { ...D24, devices } });
+  tells(el, "15:20 Dryer: Ran for 1 h 20 min", "11:30 Washer: Finished");
+});
+todayIs("the alarm: armed, triggered, and not armed again by itself", "18:00", async (c) => {
+  const id = "alarm_control_panel.home", el = await todayCard(c, {}, { [id]: [[["-20:00", "armed_night"], ["07:00", "disarmed"], ["08:00", "armed_away"], ["09:00", "pending"], ["09:01", "triggered"], ["09:05", "armed_away"], ["10:00", "disarmed"], ["11:00", "armed_custom_bypass"]]] }, { hass: D24 });
+  tells(el, "11:00 home: Armed", "last 10:00 home: Disarmed, 2 times", "09:01 home: Triggered", "08:00 home: Armed away"); c.to("18:01"); await el.change(id, "triggered"); if (find(el, ".it").className !== "it alert") fail("a triggered alarm doesn't stand out");
+});
+todayIs("devices that go offline and come back, by the Health card's rules", "18:00", async (c) => {
+  const dev = (...names) => Object.fromEntries(names.map((n) => [n, { id: n, name: n, via_device_id: /^h/.test(n) && n !== "hub" ? "hub" : null }])), sw = (n, rows, more = {}) => ({ [`switch.${n}`]: [rows, {}, { device_id: n, ...more }] }), W = ["-20:00", "on"], G = "unavailable";
+  const log = { ...sw("plug", [W, ["10:00", G], ["10:40", "on"]]), ...sw("short", [W, ["10:00", G], ["10:10", "on"]]), ...sw("still", [W, ["17:00", G]]), ...sw("fresh", [W, ["17:50", G]]), ...sw("part", [W, ["10:00", G], ["11:00", "on"]]), "sensor.part_b": [[["-20:00", "5"]], {}, { device_id: "part" }], ...sw("fine", [W]),
+    "binary_sensor.leak": [[["-20:00", "off"], ["17:53", G]], { device_class: "moisture" }, { device_id: "leak" }], "light.lamp": [[W, ["10:00", G], ["12:00", "on"]], {}, { device_id: "lamp" }], ...sw("h1", [W, ["13:00", G], ["14:00", "on"]]), ...sw("h2", [W, ["13:01", G], ["14:01", "on"]]), ...sw("old", [["-10:00", G], ["09:00", "on"]]) };
+  const el = await todayCard(c, { max: 20 }, log, { hass: { ...D24, devices: dev("plug", "short", "still", "fresh", "part", "fine", "leak", "lamp", "h1", "h2", "old", "hub") } }); await wait(15);
+  tells(el, "17:53 leak: Went offline", "17:00 still: Went offline", "14:01 hub: All 2 devices are back", "10:40 plug: Offline for 40 min, then back", "09:00 old: Back online");
+  if (el.asked.length > 2) fail(`asked ${el.asked.length} times`); if (el.asked[0].entity_ids.includes("sensor.part_b")) fail("asked for a reading when a switch tells the same"); if (!el.shadowRoot.querySelector("div.it")) fail("a hub has no pop-up, so it is no button");
+});
+todayIs("the rest behind a button, and the list with a way to Activity", "18:00", async (c) => {
+  const log = {}; for (let i = 1; i < 9; i++) log[`binary_sensor.d${i}`] = [[["-20:00", "off"], [`0${i}:00`, "on"], [`0${i}:01`, "off"]], DOOR];
+  const el = await todayCard(c, {}, log, { hass: { ...D24, panels: { logbook: {} } } }), n = told(el); if (n.length !== 6 || n[5] !== "And 3 more: ".trim()) fail(show(n));
+  tap(el, "[data-act=list]"); await wait(30); const list = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-today-list") || fail("no list"); if (told(list).length !== 8) fail(`the list has ${told(list).length}`); if (el.asked.length !== 1) fail("the list asked again");
+  let went = ""; const nav = history.pushState; history.pushState = (a, b, p) => { went = p; }; try { tap(list, "[data-act=log]"); if (went !== "/logbook") fail(`went to ${went}`); went = ""; tap(el, ".log"); if (went !== "/logbook") fail("the card's button goes nowhere"); } finally { history.pushState = nav; }
+  if (ha.hass.calls.length) fail("a tap switched something"); await el.give({ panels: {} }); el._redraw(); if (el.shadowRoot.querySelector(".log")) fail("a way to a page this person doesn't have");
+  document.documentElement.style.setProperty("--halcyon-simple", "none"); await el.give({ panels: { logbook: {} } }); el._redraw(); const seen = getComputedStyle(find(el, ".log")).display; document.documentElement.style.removeProperty("--halcyon-simple"); if (seen !== "none") fail("Activity in simple mode");
+});
+todayIs("for someone who isn't an administrator, and only what Home Assistant lets them read", "18:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR], "lock.x": [[["-20:00", "locked"], ["13:00", "unlocked"], ["13:01", "locked"]]] }, { hass: { ...D24, user: { is_admin: false } }, excluded: ["lock.x"] }); tells(el, "12:00 front: Opened");
+});
+todayIs("cheap in a home with thousands of entities", "18:00", async (c) => {
+  const log = { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, devices = {}; for (let i = 0; i < 5000; i++) log[`sensor.s${i}`] = [[["08:00", "1"]], { state_class: "measurement" }, i < 3000 ? { device_id: `d${i % 300}` } : {}]; for (let i = 0; i < 300; i++) devices[`d${i}`] = { id: `d${i}`, name: `d${i}` };
+  const el = await todayCard(c, {}, log, { hass: { ...D24, devices } }); if (el.asked[0].entity_ids.length > 310) fail(`asks for ${el.asked[0].entity_ids.length} entities`); const box = find(el, ".now"), ix = el._ix;
+  let worked = 0; const rows = el._rows; el._rows = function (...a) { worked++; return rows.apply(this, a); }; const t = performance.now(); for (let i = 0; i < 200; i++) { el.put(`sensor.s${i}`, String(i + 2), Date.now()); el.hass = { ...ha.hass }; } const each = (performance.now() - t) / 200;
+  if (worked || find(el, ".now") !== box || el._ix !== ix) fail(`worked it out ${worked} times for readings`); if (each > 16) fail(`${each.toFixed(1)} ms for each change`); tells(el, "12:00 front: Opened");
+});
+todayIs("quiet for screen readers, with a name for each button", "18:00", async (c) => {
+  const el = await todayCard(c, {}, { "binary_sensor.front": [[["-20:00", "off"], ["12:00", "on"], ["12:01", "off"]], DOOR] }, { hass: { ...D24, panels: { logbook: {} } } }), r = el.shadowRoot; if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change");
+  if (find(el, ".now").getAttribute("aria-label") !== "Today at home") fail("no name"); for (const b of r.querySelectorAll("button")) if (!(b.getAttribute("aria-label") || b.textContent).trim()) fail("a button without a name"); if (!r.querySelector("time[datetime]")) fail("a time without a date");
+});
+for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard ${strategy}: Today at home only when you ask for it`, async () => {
+  const make = async (c) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(c, home())).views[0].sections, has = (s) => show(s).includes("halcyon-today-card"); if (has(await make({}))) fail("it is there by itself");
+  const s = await make({ today: true, right_now: true, hide: ["light.desk"] }); if (!same(s[0].cards.map((x) => x.type), ["custom:halcyon-right-now-card", "custom:halcyon-today-card"]) || !same(s[0].cards[1].hide, ["light.desk"])) fail(show(s[0])); if (!has(await make({ sections: [["today"]] }))) fail("the block does nothing");
+});
+
+// ---------- Health card: what counts as offline or low, in what order, and what someone already knows about
+// devices: name -> { its registry entry, with is: [state, attributes, more] by entity }
+const GONE = "unavailable";
+function healthHome(devices, more = {}) {
+  const things = {}, devs = {};
+  for (const [name, { is, since = 30, ...reg }] of Object.entries(devices)) { devs[name] = { id: name, name, ...reg }; for (const [id, [state, attributes, x]] of Object.entries(is)) things[id] = [state, attributes, { since, device_id: name, ...x }]; }
+  return [things, { devices: devs, ...more }];
+}
+function healthCard(config, devices, more) {
+  const [things, extra] = healthHome(devices, more), first = nowCard({}, things, extra); first.remove();
+  const el = document.createElement("halcyon-health-card"); el.setConfig({ type: "custom:halcyon-health-card", ...config }); el.hass = ha.hass; document.body.append(el);
+  el.change = (id, state, since = 0) => { const h = ha.hass; ha.hass = Object.assign(h, { states: { ...h.states, [id]: { ...h.states[id], state, last_changed: ago(since) } } }); el.hass = { ...h }; };
+  return el;
+}
+const lines = (el) => { const n = el._items(); return [...n.rows, ...n.known.map((r) => ({ ...r, what: `known, ${r.what}` }))].map((r) => `${r.label}: ${r.what}`.replace(/\u00a0/g, " ")); };
+const healthIs = (el, ...want) => { if (!same(lines(el), want)) fail(`found ${show(lines(el))}, expected ${show(want)}`); };
+const says = (el, text) => { const got = find(el, ".calm span, .it b").textContent; if (got !== text) fail(`says ${got}, expected ${text}`); };
+const healthList = async (el) => { tap(el, "[data-act=list]"); await wait(30); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-health-list") || fail("no list opened"); };
+const SMOKE = { device_class: "smoke" }, LEAK = { device_class: "moisture" }, CELL = { device_class: "battery" }, DIAG = { entity_category: "diagnostic" };
+const plug = (name, state = GONE, more = {}) => ({ [name]: { is: { [`switch.${name}`]: [state] }, ...more } }), leaky = (name, state = GONE, more = {}) => ({ [name]: { is: { [`binary_sensor.${name}`]: [state, LEAK] }, ...more } });
+
+test("Health card: one calm line when everything works, and no button", () => {
+  for (const d of [{}, plug("a", "on")]) { const el = healthCard({}, d); healthIs(el); says(el, "Everything is working"); if (el.shadowRoot.querySelector("button")) fail("a button with nothing behind it"); }
+});
+test("Health card: a device is offline when all it is for is unavailable, and unknown isn't offline", () => {
+  const D = (...s) => ({ a: { is: Object.fromEntries(s.map((x, i) => [`sensor.a${i}`, x])) } });
+  healthIs(healthCard({}, D([GONE], [GONE])), "a: Offline for 30 min"); healthIs(healthCard({}, D([GONE], ["5"]))); healthIs(healthCard({}, D([GONE], ["unknown"]))); healthIs(healthCard({}, D(["unknown"])));
+  healthIs(healthCard({}, D([GONE], ["5", {}, DIAG]))  , "a: Offline for 30 min"); healthIs(healthCard({}, D([GONE, {}, DIAG]))); // a setting or a diagnostic says nothing either way
+  healthIs(healthCard({}, D([GONE], ["5", {}, { platform: "utility_meter" }])), "a: Offline for 30 min"); // a helper keeps its last value
+  const el = healthCard({}, { ...plug("a"), ...plug("b") }); says(el, "2 things need a look"); says(healthCard({}, plug("a")), "1 thing needs a look");
+});
+test("Health card: it waits 15 minutes, or offline_after, and never more than 5 for smoke and leaks", () => {
+  const P = (since) => plug("a", GONE, { since }), L = (since) => leaky("a", GONE, { since });
+  healthIs(healthCard({}, P(14))); healthIs(healthCard({}, P(16)), "a: Offline for 16 min"); healthIs(healthCard({ offline_after: 60 }, P(59))); healthIs(healthCard({ offline_after: 0 }, P(0)), "a: Offline");
+  healthIs(healthCard({}, L(4))); healthIs(healthCard({ offline_after: 60 }, L(6)), "a: Offline for 6 min"); healthIs(healthCard({ offline_after: 2 }, L(3)), "a: Offline for 3 min");
+  const el = healthCard({}, { a: { is: { "switch.a": [GONE, {}, { since: 300 }], "sensor.a": [GONE, {}, { since: 3 }] } } }); healthIs(el); // offline since the last of it went
+});
+test("Health card: what was offline when Home Assistant started has been for at least that long", () => {
+  const rest = Object.fromEntries([...Array(12)].map((x, i) => [`r${i}`, { since: 40, is: { [`sensor.r${i}`]: ["1"] } }]));
+  healthIs(healthCard({}, { ...rest, ...plug("old", GONE, { since: 39 }), ...plug("new", GONE, { since: 20 }) }), "new: Offline for 20 min", "old: Offline for at least 39 min");
+  healthIs(healthCard({}, Object.fromEntries(Object.entries({ ...rest, ...plug("old", GONE) }).map(([k, d]) => [k, { ...d, since: 6 }])))); // just started: quiet
+});
+test("Health card: a whole hub is one line, by its integration or by the device the others go through", () => {
+  const E = { config_entries: ["e1"], primary_config_entry: "e1" }, V = { ...E, via_device_id: "Bridge" }, many = (n, state, more) => Object.assign({}, ...Array.from({ length: n }, (x, i) => plug(`p${i}`, state, more)));
+  healthIs(healthCard({}, many(8, GONE, E)), "Demo: All 8 devices offline for 30 min");
+  healthIs(healthCard({}, { ...many(3, GONE, E), ...plug("ok", "on", E) }), "p0: Offline for 30 min", "p1: Offline for 30 min", "p2: Offline for 30 min");
+  healthIs(healthCard({}, { ...many(3, GONE, V), ...plug("ok", "on", E), Bridge: { ...E, is: { "sensor.bridge": [GONE] } } }), "Bridge: All 3 devices offline for 30 min"); // and the bridge itself isn't a second line
+  healthIs(healthCard({}, { ...many(3, GONE, { ...E, since: 5 }), ...plug("old", GONE, { ...E, since: 9000 }) }), "old: Offline for 6 days"); // the hub itself only just went
+  healthIs(healthCard({}, { ...many(3, GONE, E), ...leaky("leak", GONE, E), ...plug("z", GONE) }), "Demo: All 4 devices offline for 30 min", "z: Offline for 30 min");
+});
+test("Health card: safety: false leaves a smoke or leak sensor to the Right now card beside it, and still doesn't say that all is well", async () => {
+  const E = { config_entries: ["e1"], primary_config_entry: "e1" }, c = { safety: false }, now = (el) => { const x = document.createElement("halcyon-right-now-card"); x.setConfig({ type: "custom:halcyon-right-now-card", show: ["safety"] }); x.hass = ha.hass; el.after(x); return nowRows(x); };
+  let el = healthCard(c, leaky("leak", GONE)); says(el, "Everything else is working"); if (/leak/.test(el.shadowRoot.querySelector(".now").textContent)) fail("the sensor is on the card"); if (now(el).length !== 1) fail("the Right now card doesn't have it");
+  if (!/leak/.test((await healthList(el)).shadowRoot.textContent)) fail("the list doesn't have it");
+  el = healthCard(c, { ...leaky("leak", GONE), ...plug("a") }); says(el, "1 thing needs a look"); if (/leak/.test(el.shadowRoot.querySelector(".now").textContent)) fail("it names the sensor");
+  el = healthCard(c, { ...leaky("leak", GONE, E), ...plug("a", GONE, E), ...plug("b", GONE, E) }); says(el, "Everything else is working"); if (now(el).length !== 1) fail("the hub isn't on the Right now card");
+  says(healthCard({}, leaky("leak", GONE)), "1 thing needs a look"); says(healthCard(c, plug("a", "on")), "Everything is working");
+});
+test("Health card: half a phone wide it still says all of it", () => {
+  for (const d of [{ ...plug("a"), ...plug("b") }, leaky("leak", GONE)]) { const el = healthCard({ safety: false }, d); el.style.cssText = "display:block; width:170px"; const b = find(el, ".it b"); if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) fail(`${b.textContent} is cut off`); el.style.width = "360px"; if (getComputedStyle(find(el, ".go")).display === "none") fail("no arrow where there is room"); }
+});
+test("Health card: smoke and leak sensors first, then locks and alarms, then the rest, and batteries last", () => {
+  healthIs(healthCard({}, { ...plug("a"), low: { is: { "sensor.low": ["on"], "sensor.low_b": ["5", CELL, DIAG] } }, lock: { is: { "lock.x": [GONE] } }, ...leaky("z"), alarm: { is: { "alarm_control_panel.x": [GONE] } }, smokelow: { is: { "binary_sensor.s": ["off", SMOKE], "sensor.s_b": ["9", CELL, DIAG] } } }),
+    "z: Offline for 30 min", "alarm: Offline for 30 min", "lock: Offline for 30 min", "a: Offline for 30 min", "smokelow: Battery at 9%", "low: Battery at 5%");
+});
+test("Health card: lamps and players that are offline stay quiet, unless you include them or a whole hub of lamps is gone", () => {
+  const D = { lamp: { is: { "light.l": [GONE], "sensor.l_power": [GONE] } }, tv: { is: { "media_player.t": [GONE], "remote.t": [GONE] } } };
+  healthIs(healthCard({}, D)); healthIs(healthCard({ include: ["lights"] }, D), "lamp: Offline for 30 min"); healthIs(healthCard({ include: ["lights", "media"] }, D), "lamp: Offline for 30 min", "tv: Offline for 30 min");
+  healthIs(healthCard({}, { cam: { is: { "light.spot": [GONE], "camera.c": [GONE] } } }), "cam: Offline for 30 min");
+  const lamps = (n) => Object.fromEntries(Array.from({ length: n }, (x, i) => [`l${i}`, { config_entries: ["hue"], is: { [`light.l${i}`]: [GONE] } }]));
+  healthIs(healthCard({}, lamps(4))); healthIs(healthCard({}, lamps(5)), "Demo: All 5 devices offline for 30 min");
+});
+test("Health card: low batteries, but not of phones, vacuums, cars or what is charging", () => {
+  const B = (level, more = {}, attributes = CELL) => ({ a: { is: { "sensor.a": ["1"], "sensor.a_b": [level, attributes, DIAG], ...more } } });
+  healthIs(healthCard({}, B("15")), "a: Battery at 15%"); healthIs(healthCard({}, B("16"))); healthIs(healthCard({ battery_below: 30 }, B("29")), "a: Battery at 29%"); healthIs(healthCard({ battery_below: 0 }, B("0"))); healthIs(healthCard({}, B("unknown")));
+  healthIs(healthCard({}, { a: { is: { "binary_sensor.a_b": ["on", CELL] } }, b: { is: { "binary_sensor.b_b": ["off", CELL] } } }), "a: Battery low");
+  healthIs(healthCard({}, B("5", { "vacuum.v": ["docked"] }))); healthIs(healthCard({}, B("5", { "device_tracker.car": ["home", { source_type: "gps" }] }))); healthIs(healthCard({}, B("5", { "device_tracker.wifi": ["home", { source_type: "router" }] })), "a: Battery at 5%");
+  healthIs(healthCard({}, { phone: { is: { "sensor.phone_b": ["5", CELL, { platform: "mobile_app" }] } } }));
+  for (const [state, ...want] of [["on"], ["off", "a: Battery at 5%"]]) healthIs(healthCard({}, B("5", { "binary_sensor.a_c": [state, { device_class: "battery_charging" }, DIAG] })), ...want);
+  healthIs(healthCard({}, { a: { is: { "sensor.a": [GONE], "sensor.a_b": ["3", CELL, DIAG] } } }), "a: Offline for 30 min"); // one device, one line
+  healthIs(healthCard({}, { a: { is: { "sensor.x": ["12", CELL, DIAG], "sensor.y": ["4", CELL, DIAG] } } }), "a: Battery at 4%");
+});
+test("Health card: areas, hide, hide_devices, the halcyon-hide label, hidden entities and services", () => {
+  const areas = { k: { area_id: "k", name: "Kitchen", labels: [] }, h: { area_id: "h", name: "Hall", labels: ["halcyon-hide"] } };
+  const D = { ...plug("a", GONE, { area_id: "k" }), ...plug("b"), ...plug("c", GONE, { area_id: "h" }), ...plug("d", GONE, { labels: ["halcyon_hide"] }), ...plug("cloud", GONE, { entry_type: "service" }), hid: { is: { "switch.hid": [GONE, {}, { hidden: true }] } } };
+  healthIs(healthCard({}, D, { areas }), "a: Offline for 30 min", "b: Offline for 30 min"); healthIs(healthCard({ areas: ["Kitchen"] }, D, { areas }), "a: Offline for 30 min");
+  healthIs(healthCard({ hide: ["switch.a"] }, D, { areas }), "b: Offline for 30 min"); healthIs(healthCard({ hide_devices: ["b"] }, D, { areas }), "a: Offline for 30 min");
+});
+test("Health card: a smoke sensor without a device counts, a helper doesn't", () => {
+  const el = nowCard({}, { "binary_sensor.s": [GONE, SMOKE], "binary_sensor.g": [GONE, SMOKE, { platform: "group" }], "sensor.x": [GONE] }); const c = document.createElement("halcyon-health-card"); c.setConfig({ type: "custom:halcyon-health-card" }); c.hass = ha.hass; el.after(c);
+  healthIs(c, "s: Offline for 30 min");
+});
+// Home Assistant's side: what is known, told to the cards again on each change
+const knowing = (known = {}) => { const got = [], sent = []; return { sent, tell: (k) => { known = k; got.forEach((f) => f({ known })); }, more: { connection: { subscribeMessage: (f, m) => { if (m.type === "halcyon/health/known") { got.push(f); queueMicrotask(() => f({ known })); } return Promise.resolve(() => {}); } }, callWS: (m) => { sent.push(m); return Promise.resolve(); } } }; };
+test("Health card: closing the list goes back to the card, also when it changed meanwhile", async () => {
+  const K = knowing(), el = healthCard({}, { ...plug("a"), ...plug("b") }, K.more); await wait(10);
+  const list = await healthList(el); K.tell({ "offline:a": { at: new Date().toISOString() } }); await wait(20); says(el, "1 thing needs a look");
+  list.getRootNode().querySelector("dialog").close(); await wait(60);
+  if (el.shadowRoot.activeElement?.dataset.act !== "list") fail(`the focus is on ${document.activeElement?.localName}`);
+});
+test("Health card: 'I know about this' moves a line down and out of the count, and can be undone", async () => {
+  const K = knowing(), el = healthCard({}, { ...plug("a"), ...plug("b") }, K.more); await wait(10); says(el, "2 things need a look");
+  const list = await healthList(el); tap(list, '[data-act=know][data-key="offline:a"]');
+  const sent = K.sent.filter((m) => m.type.startsWith("halcyon/health")); if (!same(sent, [{ type: "halcyon/health/know", key: "offline:a", entities: ["switch.a"], limit: 15 }])) fail(show(sent));
+  K.tell({ "offline:a": { at: ago(0) } }); says(el, "1 thing needs a look"); healthIs(el, "b: Offline for 30 min", "a: known, Offline for 30 min");
+  if (find(list, "h3").textContent !== "You know about these") fail("no heading of its own"); tap(list, '[data-act=forget][data-key="offline:a"]'); if (K.sent.at(-1).type !== "halcyon/health/forget") fail(show(K.sent.at(-1)));
+  K.tell({ "offline:a": { at: ago(0) }, "offline:b": { at: ago(0) } }); says(el, "Everything else is working"); K.tell({}); says(el, "2 things need a look"); called();
+});
+test("Health card: known, then fixed, then broken again counts again", async () => {
+  const K = knowing({ "offline:a": { at: ago(20) } }), el = healthCard({ offline_after: 0 }, plug("a"), K.more); await wait(10); healthIs(el, "a: known, Offline for 30 min");
+  el.change("switch.a", "on"); healthIs(el); el.change("switch.a", GONE); healthIs(el, "a: Offline"); // also when Home Assistant hasn't forgotten it yet
+});
+test("Health card: known stays known through a restart of Home Assistant", async () => {
+  const K = knowing({ "offline:a": { at: ago(500) } }), rest = Object.fromEntries([...Array(12)].map((x, i) => [`r${i}`, { since: 40, is: { [`sensor.r${i}`]: ["1"] } }]));
+  const el = healthCard({}, { ...rest, ...plug("a", GONE, { since: 39 }) }, K.more); await wait(10); healthIs(el, "a: known, Offline for at least 39 min");
+});
+// The phone alerts have the same rules in health_rules.py: tests/test_health_rules.py tests those with the same homes
+test("Health card: finds the same offline safety sensors and locks as the phone alerts", async () => {
+  const { cases } = await (await fetch("/tests/health_cases.json")).json(), bad = [], safe = (h, id) => id.startsWith("lock.") || (id.startsWith("binary_sensor.") && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(h.states[id].attributes.device_class));
+  for (const { name, devices = {}, loose = {}, areas = {}, wait: after, known = {}, fill = 0, fill_since, expect } of cases) {
+    const K = knowing(Object.fromEntries(Object.entries(known).map(([k, min]) => [k, { at: ago(min) }]))), rest = Object.fromEntries([...Array(fill)].map((x, i) => [`fill${i}`, { since: fill_since, is: { [`sensor.fill${i}`]: ["1"] } }]));
+    const [things, more] = healthHome({ ...rest, ...devices }, { ...K.more, areas: Object.fromEntries(Object.entries(areas).map(([id, a]) => [id, { area_id: id, name: id, ...a }])) }); nowCard({}, { ...things, ...loose }, more).remove();
+    const el = document.createElement("halcyon-health-card"); el.setConfig({ type: "custom:halcyon-health-card", battery_below: 0, ...(after ? { offline_after: after } : {}) }); el.hass = ha.hass; document.body.append(el); await wait(5);
+    const n = el._items(), got = Object.fromEntries([...n.rows, ...n.known].filter((r) => n.entities.get(r.key).some((id) => safe(ha.hass, id))).map((r) => [r.key, n.known.includes(r)]).sort());
+    if (!same(got, Object.fromEntries(Object.entries(expect).sort()))) bad.push(`${name}: ${show(got)}`);
+  }
+  if (cases.length < 25 || bad.length) fail(bad.join("\n") || "too few homes");
+});
+test("Health card: works without 'I know about this' when the integration is older, and when it can't be saved it says so", async () => {
+  const old = { connection: { subscribeMessage: () => Promise.reject({ code: "unknown_command" }) } }, el = healthCard({}, plug("a"), old); await wait(10); let list = await healthList(el);
+  healthIs(list, "a: Offline for 30 min"); if (list.shadowRoot.querySelector("[data-act=know]")) fail("offers what can't be saved");
+  const K = knowing(); K.more.callWS = () => Promise.reject(new Error("no")); const el2 = healthCard({}, plug("a"), K.more); await wait(10); list = await healthList(el2); tap(list, "[data-act=know]"); await wait(10); reads(list, "[role=alert]", "Couldn't save that. Check the connection and try again.");
+});
+test("Health card: the device's page, Repairs and the battery page only for administrators, and only when they are there", async () => {
+  const more = (is_admin, there = true) => ({ ...knowing().more, user: { id: "x", is_admin }, panels: there ? { maintenance: {} } : {}, config: { components: there ? ["repairs"] : [] } }), D = { ...plug("a"), ...plug("p1", GONE, { config_entries: ["e"] }), ...plug("p2", GONE, { config_entries: ["e"] }) };
+  const paths = async (m) => { const el = healthCard({}, D, m); await wait(10); const l = await healthList(el); return [...l.shadowRoot.querySelectorAll("[data-path]")].map((b) => b.dataset.path); };
+  const own = ["/config/integrations/integration/demo", "/config/devices/device/a"];
+  if (!same(await paths(more(true)), [...own, "/config/repairs", "/maintenance"])) fail(show(await paths(more(true)))); if (!same(await paths(more(true, false)), own)) fail("links to a page that isn't there");
+  const el = healthCard({}, D, more(false)); await wait(10); const l = await healthList(el); if (l.shadowRoot.querySelector(".do")) fail("someone who isn't an administrator can change or open settings");
+});
+test("Health card: simple mode has no way into settings and nothing to change", async () => {
+  const K = knowing(), el = healthCard({}, plug("a"), K.more); await wait(10); const l = await healthList(el); if (getComputedStyle(find(l, ".do")).display !== "flex") fail("no buttons to begin with");
+  document.documentElement.style.setProperty("--halcyon-simple", "none"); const now = getComputedStyle(find(l, ".do")).display; document.documentElement.style.removeProperty("--halcyon-simple"); if (now !== "none") fail(`the buttons are ${now}`);
+});
+test("Health card: no tap switches a device", async () => {
+  const el = healthCard({ include: ["lights"] }, { ...plug("a"), ...leaky("b"), lock: { is: { "lock.x": [GONE] } }, l: { is: { "light.l": [GONE] } } }), n = (await healthList(el)).shadowRoot.querySelectorAll("[data-act=more]").length; if (n !== 4) fail(`${n} lines`);
+  for (let i = 0; i < n; i++) { document.querySelectorAll("halcyon-popup").forEach((x) => x.remove()); const l = await healthList(el); l.shadowRoot.querySelectorAll("[data-act=more]")[i].click(); } called();
+});
+test("Health card: draws only when what it shows changes, and never sorts the home again for it", () => {
+  const el = healthCard({}, { ...plug("a"), ...plug("b", "on") }), box = find(el, ".now"); let looked = 0; const line = el._line; el._line = function (...a) { looked++; return line.apply(this, a); };
+  el.change("switch.b", "off"); if (find(el, ".now") !== box) fail("drawn again for a device that works"); if (looked > 1) fail("worked out more than what is wrong");
+  el.change("switch.a", "on"); says(el, "Everything is working");
+  // thousands of entities: a change anywhere costs next to nothing
+  const big = Object.assign({}, ...Array.from({ length: 1000 }, (x, i) => ({ [`d${i}`]: { is: { [`sensor.d${i}`]: ["1"], [`switch.d${i}`]: ["on"], [`sensor.b${i}`]: ["80", CELL, DIAG] } } }))), c = healthCard({}, big);
+  const t = performance.now(); for (let i = 0; i < 50; i++) c.change("switch.d1", i % 2 ? "on" : "off"); const each = (performance.now() - t) / 50; if (each > 20) fail(`${each.toFixed(1)} ms for each change`);
+});
+test("Health card: quiet for screen readers, with a name for each button", async () => {
+  const K = knowing({ "offline:b": { at: ago(0) } }), el = healthCard({}, { ...plug("a"), ...plug("b") }, K.more); await wait(10); if (find(el, ".now").getAttribute("aria-label") !== "Health check") fail("the card has no name");
+  const l = await healthList(el); for (const r of [el.shadowRoot, l.shadowRoot]) { if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); for (const b of r.querySelectorAll("button")) if (!(b.getAttribute("aria-label") || b.textContent).trim()) fail("a button without a name"); }
+  const names = [...l.shadowRoot.querySelectorAll("[data-key]")].map((b) => b.getAttribute("aria-label")); if (!same(names, ["I know about this: a", "Count it again: b"])) fail(show(names));
+});
+test("Right now card: an offline smoke or leak sensor needs a look, once, with the Health card's wait", async () => {
+  const D = (more) => { const [things, extra] = healthHome(more); return nowCard({}, things, extra); }, bad = "Offline: it can't warn you";
+  nowIs(D(leaky("a")), `a: ${bad}`); calm(D(leaky("a", GONE, { since: 4 }))); calm(D(plug("a"))); calm(D(leaky("a", "off")));
+  nowIs(D({ both: { is: { "binary_sensor.s": [GONE, SMOKE], "binary_sensor.c": [GONE, { device_class: "carbon_monoxide" }] } } }), `both: ${bad}`);
+  nowIs(D({ ...leaky("wet", "on"), ...leaky("gone") }), "wet: Water leak", `gone: ${bad}`);
+  const E = { config_entries: ["e"] }, el = D({ ...leaky("l1", GONE, E), ...leaky("l2", GONE, E), ...plug("p", GONE, E) }); nowIs(el, "Demo: 2 of its sensors can't warn you"); nowIs(await nowList(el, "offline"), `l1: ${bad}`, `l2: ${bad}`);
+  const [things, extra] = healthHome({ ...leaky("a", GONE, { area_id: "k" }) }, { areas: { k: { area_id: "k", name: "Kitchen", labels: [] }, h: { area_id: "h", name: "Hall", labels: [] } } });
+  calm(nowCard({ areas: ["Hall"] }, things, extra)); nowIs(nowCard({ areas: ["Kitchen"] }, things, extra), `a: ${bad}`); calm(nowCard({ show: ["doors"] }, things, extra)); calm(nowCard({ hide: ["binary_sensor.a"] }, things, extra));
+  const K = knowing({ "offline:a": { at: ago(0) } }), known = nowCard({}, things, { ...extra, ...K.more }); await wait(10); calm(known); K.tell({}); nowIs(known, `a: ${bad}`);
+});
+for (const strategy of ["halcyon", "halcyon-home"]) test(`Ready-made dashboard ${strategy}: Health only when you ask for it, under Right now`, async () => {
+  const make = async (c) => (await customElements.get(`ll-strategy-dashboard-${strategy}`).generate(c, home())).views[0].sections, types = (s) => s[0].cards.map((c) => c.type);
+  if (show(await make({})).includes("halcyon-health-card")) fail("it is there by itself"); const s = await make({ health: true, hide: ["light.desk"] });
+  if (!same(types(s), ["custom:halcyon-health-card"]) || !same(s[0].cards[0].hide, ["light.desk"])) fail(show(s[0])); if (!same(types(await make({ health: true, right_now: true })), ["custom:halcyon-right-now-card", "custom:halcyon-health-card"])) fail("not one after the other");
+  if (!show(await make({ sections: [["health"]] })).includes("halcyon-health-card")) fail("the block does nothing");
+  if (window.__halcyonArrange.blocks({ type: `custom:${strategy}`, health: true }, home())[0].name !== "Health check") fail("Arrange my home has no name for it");
+});
+
+// ---------- Canvas card: rows of rooms, switches, solid sliders, pictures cut to a shape, callouts, a player and a switcher
+const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+for (const [id, service, state] of [["light.desk", "light.toggle", "true"], ["light.hall", "light.toggle", "false"], ["lock.front_door", "lock.unlock", "false"], ["climate.living_room", "climate.turn_off", "true"]])
+  test(`Canvas card: a switch for ${id} calls ${service}`, () => {
+    const p = find(canvas([{ type: "switch", entity: id }]), ".k-switch"); if (p.getAttribute("role") !== "switch" || p.getAttribute("aria-checked") !== state) fail(`says ${p.getAttribute("role")} ${p.getAttribute("aria-checked")}`);
+    p.click(); called([service, on(id)]);
+  });
+test("Canvas card: a switch with another action is a button, not a switch", () => { const p = find(canvas([{ type: "switch", entity: "light.desk", tap_action: { action: "more-info" } }]), ".k-switch"); if (p.getAttribute("role") !== "button") fail("it says switch"); p.click(); called(); });
+test("Canvas card: Enter and Space tap a piece, once", () => {
+  for (const k of ["Enter", " "]) { key(find(canvas([{ type: "switch", entity: "light.desk" }]), ".k-switch"), k); called(["light.toggle", on("light.desk")]); }
+  key(find(canvas([{ type: "button", entity: "light.desk" }]), ".k-button"), "a"); called();
+});
+test("Canvas card: a solid slider sets the light, and its fill and value follow the handle", () => {
+  const el = canvas([{ type: "slider", entity: "light.desk", look: "solid" }]), s = find(el, "input[type=range]"), box = find(el, ".sl.solid");
+  if (!s.getAttribute("aria-label")) fail("no name for a screen reader"); reads(el, ".so.in", "50%");
+  s.value = 30; s.dispatchEvent(new Event("input", { bubbles: true, composed: true })); reads(el, ".so.in", "30%"); if (box.style.getPropertyValue("--p") !== "30%") fail(`the fill is at ${box.style.getPropertyValue("--p")}`);
+  s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); called(["light.turn_on", on("light.desk", { brightness_pct: 30 })]);
+});
+test("Canvas card: a room as a row says what is on, is lit then, and opens its room", async () => {
+  const row = { type: "room", layout: "row", name: "Study", lights: ["light.desk", "light.hall"], icon: "mdi:desk" };
+  let el = canvas([row]); reads(el, ".rr", "Study", "1 light on"); if (!find(el, ".rr").classList.contains("lit")) fail("not lit with a light on"); tap(el, ".k-room"); await wait(60); called(); if (!document.querySelector("halcyon-popup")) fail("no pop-up opened");
+  el = card("canvas", { pieces: [row] }, { "light.desk": "off" }); reads(el, ".rr", "Lights off"); if (find(el, ".rr").classList.contains("lit")) fail("lit with its lights off");
+  if (find(canvas([{ type: "room", name: "Study", lights: ["light.desk"] }]), ".rm") && el.shadowRoot.querySelector(".rm")) fail("a row is drawn as a place on a map");
+});
+test("Canvas card: a pill for a device is in the main colour only while it is on, others always", () => {
+  for (const [entity, main] of [["light.desk", true], ["light.hall", false], ["scene.movie", true], [undefined, true]]) if (find(canvas([{ type: "button", look: "pill", name: "Go", entity }]), ".bt").classList.contains("main") !== main) fail(`${entity}: not ${main}`);
+});
+test("Canvas card: a pill with an action of its own is always in the main colour", () => { if (!find(canvas([{ type: "button", look: "pill", entity: "vacuum.robot", tap_action: { action: "perform-action", perform_action: "vacuum.start", target: { entity_id: "vacuum.robot" } } }]), ".bt.main")) fail("it is quiet"); });
+test("Canvas card: a picture can be a circle, cut out or an outline of its own, and grey while its device is off", () => {
+  const pic = (more) => canvas([{ type: "picture", image: "/local/a.png", ...more }]);
+  if (!find(pic({ shape: "circle" }), ".k-picture").classList.contains("circle")) fail("no circle"); if (!find(pic({ shape: "cutout" }), ".k-picture").classList.contains("cutout")) fail("no cut-out");
+  if (!find(pic({ shape: [[0, 0], [100, 0], [50, 100]] }), "img").style.clipPath.startsWith("polygon(0% 0%, 100% 0%")) fail("no outline");
+  if (find(pic({ shape: [[0, 0], [100, 0], [50, 100]] }), "img").style.width !== "auto") fail("an outline of your own is stretched with the piece");
+  const grey = (entity, more) => find(pic({ entity, ...more }), "img").style.filter; if (!grey("light.hall", { when_off: "dim" }).includes("grayscale") || grey("light.desk", { when_off: "dim" }) || grey("light.hall")) fail("grey at the wrong time");
+});
+test("Canvas card: a callout says its value, and its line runs to the point", () => {
+  const el = canvas([{ type: "callout", entity: "sensor.temperature", name: "Air", place: "top right", point: [20, 80] }]); reads(el, ".clb", "21", "°C", "Air");
+  const l = find(el, "line"); if (l.getAttribute("x2") !== "20" || l.getAttribute("y2") !== "80") fail("the line goes somewhere else"); if (find(el, ".cld").style.left !== "20%") fail("the dot is somewhere else");
+  reads(canvas([{ type: "callout", text: "90%", name: "Filter" }]), ".clb", "90%", "Filter");
+});
+for (const [c, service] of [["prev", "media_previous_track"], ["play", "media_play_pause"], ["next", "media_next_track"]]) test(`Canvas card: a player's ${c} button`, () => { tap(canvas([{ type: "player", entity: "media_player.speaker", controls: true }]), `[data-c=${c}]`); called([`media_player.${service}`, on("media_player.speaker")]); });
+test("Canvas card: a player says what plays and how far it is, and nothing about time when it is idle", () => {
+  let el = canvas([{ type: "player", entity: "media_player.speaker" }]); reads(el, ".ply", "Song", "Band", "30:", "1:40:00"); const off = +find(el, ".ar").getAttribute("stroke-dashoffset"); if (Math.abs(off - 70) > 1.5) fail(`the ring is at ${100 - off}%, expected 30%`);
+  if (!find(el, ".pa").getAttribute("aria-label").includes("of 1:40:00")) fail("a screen reader isn't told the time");
+  el = canvas([{ type: "player", entity: "media_player.kitchen" }]); reads(el, ".ply", "Nothing playing"); if (el.shadowRoot.querySelector(".ar, .pat")) fail("a time while idle");
+});
+const LAMPS = [{ type: "switcher", entities: ["light.desk", { entity: "light.hall", name: "Hall lamp", image: "/local/hall.png" }] }, { type: "picture", entity: "light.desk", image: "/local/desk.png" }, { type: "switch", entity: "light.desk" }, { type: "text", text: "Fixed", tap_action: { action: "perform-action", perform_action: "light.turn_on", target: { entity_id: "light.desk" } } }];
+test("Canvas card: a switcher's arrows and list pick the device the other pieces show", () => {
+  const el = canvas(LAMPS), name = () => find(el, ".k-switch").textContent, src = () => find(el, "img").getAttribute("src"); if (!name().includes("Desk")) fail(`starts with ${name()}`);
+  tap(el, ".dva[data-d='1']"); if (!name().includes("Hall") || src() !== "/local/hall.png") fail(`after the arrow: ${name()}, ${src()}`); called(); tap(el, ".k-switch"); called(["light.toggle", on("light.hall")]);
+  const s = find(el, "[data-dev]"); if (s.value !== "1" || s.selectedOptions[0].textContent !== "Hall lamp") fail("the list says another device"); s.value = "0"; s.dispatchEvent(new Event("change", { bubbles: true, composed: true })); if (!name().includes("Desk") || src() !== "/local/desk.png") fail(`after the list: ${name()}`);
+});
+test("Canvas card: a switcher also moves actions, and never a device whose name only starts the same", () => {
+  const el = canvas([{ type: "switcher", entities: ["cover.blinds", "valve.garden"] }, { type: "button", entity: "cover.blinds_2" }, { type: "text", text: "Go", tap_action: { action: "perform-action", perform_action: "homeassistant.toggle", target: { entity_id: "cover.blinds" } } }]);
+  tap(el, ".dva[data-d='1']"); tap(el, ".k-text"); called(["homeassistant.toggle", on("valve.garden")]); if (el._c.pieces[1].entity !== "cover.blinds_2") fail(`the other one became ${el._c.pieces[1].entity}`);
+});
+test("Gradients: two or three colours and a direction, on the Canvas card and in look", () => {
+  const cv = (gradient, more) => find(canvas([{ type: "text", text: "Hi" }], { gradient, ...more }), ".cv").style.background;
+  if (!cv({ colors: ["#112233", "#445566"], direction: "right" }).startsWith("linear-gradient(90deg")) fail(cv({ colors: ["#112233", "#445566"], direction: "right" })); if (cv({ colors: ["#112233"] }) || cv("red")) fail("one colour made a gradient");
+  if (find(canvas([{ type: "text", text: "Hi" }], { gradient: ["#112233", "#445566"] }), ".cv").style.color !== "rgb(255, 255, 255)") fail("dark text on dark colours");
+  const el = card("room", { name: "Hall", entities: ["light.desk"], look: { gradient: { colors: ["teal", "card"] } } }); if (!getComputedStyle(find(el, "ha-card")).backgroundImage.startsWith("linear-gradient")) fail("look does nothing");
+  if (getComputedStyle(find(card("room", { name: "Hall", entities: ["light.desk"] }), "ha-card")).backgroundImage !== "none") fail("a gradient by itself");
+});
+test("Style form: a gradient's colours save as one setting, and colours by name stay", () => {
+  const edit = (look, change) => { const ed = document.createElement("halcyon-card-editor"); let out; ed.card = customElements.get("halcyon-room-card"); ed.setConfig({ type: "custom:halcyon-room-card", name: "Hall", entities: ["light.desk"], ...(look ? { look } : {}) }); ed.hass = home(); document.body.append(ed);
+    ed.addEventListener("config-changed", (e) => { out = e.detail.config; }); const data = ed.querySelector("ha-form").data; ed._changed({ ...data, look: { ...data.look, ...change } }); ed.remove(); return out?.look; };
+  if (!same(edit(null, { gradient_1: "#ff0000" }), { gradient: { colors: ["#ff0000", "card"] } })) fail(show(edit(null, { gradient_1: "#ff0000" })));
+  const had = { gradient: { colors: ["teal", "card"], direction: "right" } }; if (!same(edit(had, { gradient_2: "#00ff00" }), { gradient: { colors: ["teal", "#00ff00"], direction: "right" } })) fail(show(edit(had, { gradient_2: "#00ff00" })));
+  if (!same(edit(had, { corners: 9 })?.gradient, had.gradient)) fail("another setting changed the gradient");
+});
+test("Page card: cards in widths of their own", async () => {
+  const was = window.loadCardHelpers; window.loadCardHelpers = async () => ({ createCardElement: (c) => { const e = document.createElement(c.type.slice(7)); e.setConfig(c); return e; } });
+  try { const el = card("page", { widths: [2, 1, 1], cards: ["light.desk", "light.hall", "switch.kettle"].map((entity) => ({ type: "custom:halcyon-canvas-card", pieces: [{ type: "switch", entity }] })) }), w = () => [...find(el, ".row").children].map((x) => Math.round(x.getBoundingClientRect().width));
+    for (const [px, want] of [[1228, [2, 1, 1]], [700, null], [380, [1, 1, 1]]]) { el.style.cssText = `display:block; width:${px}px`; find(el, "ha-card").style.display = "block"; await wait(60); const [a, b, c] = w(); if (b !== c) fail(`${px}: ${a}, ${b}, ${c}`); if (want ? Math.abs(a / b - want[0]) > 0.05 : Math.abs(a / b - 2) > 0.1) fail(`${px}: ${a}, ${b}, ${c}`); }
+    tap(find(el, ".row").children[1], ".k-switch"); called(["light.toggle", on("light.hall")]);
+  } finally { window.loadCardHelpers = was; }
+});
+for (const kind of ["photo", "rooms", "vacuum", "lamp", "speaker"]) test(`Canvas editor: the ready-made ${kind} card draws and can be saved`, async () => {
+  canvas([]).remove(); const hass = ha.hass; hass.areas = { den: { area_id: "den", name: "Den" } }; hass.entities = { ...hass.entities, "light.desk": { entity_id: "light.desk", area_id: "den" }, "sensor.temperature": { entity_id: "sensor.temperature", area_id: "den" } };
+  const st = document.createElement("halcyon-canvas-studio"); let out; st.hass = hass; st.open({ type: "custom:halcyon-canvas-card", pieces: [] }, null, (c) => { out = c; }); await wait(80);
+  try { tap(st, `[data-ready=${kind}]`); await wait(80); const c = st._c; if (c.pieces.length < (kind === "rooms" ? 2 : 3)) fail(`only ${c.pieces.length} pieces`);
+    const el = canvas(c.pieces, c); if (el.shadowRoot.querySelector(".oops, .bad1")) fail("it could not be drawn"); if (el.shadowRoot.querySelectorAll(".pc").length < c.pieces.filter((p) => !p.card_background).length) fail("a piece is missing");
+  } finally { st.remove(); document.querySelector("halcyon-canvas-studio")?.remove(); }
+});
+test("Canvas card: the new pieces read well in all eleven themes, light and dark, on a gradient too", async () => {
+  const { readThemes } = await import("/tests/themes.mjs"), T = readThemes(await (await fetch("/themes.yaml")).text()), root = document.documentElement, was = root.getAttribute("style"), bad = []; let seen = 0;
+  const colours = (v) => v.match(/(?:rgba?|color|oklab|oklch|lab)\([^()]*\)/g) || [];
+  // every colour a spot can have behind it: plain colours are laid on what is below, and each stop of a gradient is tried
+  const under = (el) => { const chain = []; for (let n = el; n && n !== document.body; n = n.parentElement || n.getRootNode().host) chain.unshift(n); let grounds = [[getComputedStyle(root).getPropertyValue("--halcyon-bg") || "#fff"]];
+    for (const n of chain) { const cs = getComputedStyle(n), g = colours(cs.backgroundImage); grounds = grounds.map((x) => [...x, cs.backgroundColor]); if (g.length) grounds = grounds.flatMap((x) => g.map((c) => [...x, c])); } return grounds; };
+  const paint = (l) => { PEN.clearRect(0, 0, 1, 1); for (const c of l) { PEN.fillStyle = c; PEN.fillRect(0, 0, 1, 1); } return `rgb(${[...PEN.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; };
+  const PIECES = [{ type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "room", layout: "row", name: "Hall", lights: ["light.hall"] }, { type: "button", look: "pill", name: "Go" }, { type: "button", look: "soft_pill", name: "Dock" }, { type: "switch", entity: "light.desk", state: true }, { type: "switch", entity: "light.hall", state: true },
+    { type: "callout", entity: "sensor.temperature", name: "Air" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "slider", entity: "light.desk", look: "solid" }, { type: "text", text: "Den", background: "chip_light" }];
+  const LOOK = [[".rrn b", 4.5], [".rrn small", 4.5], [".rri", 3], [".rrc", 3], [".b-pill .bn b", 4.5], [".b-soft_pill .bn b", 4.5], [".twn b", 4.5], [".twn small", 4.5], [".clb b", 4.5], [".clb span", 4.5], [".pti span", 4.5], [".pw b", 4.5], [".pw span", 4.5], [".pbt.main", 3], [".dvs select", 4.5], [".dva", 3], [".lite .tx", 4.5]];
+  try {
+    for (const [name, th] of Object.entries(T).filter(([n]) => n.startsWith("Halcyon "))) for (const mode of Object.keys(th.modes)) {
+      root.removeAttribute("style"); for (const [k, v] of Object.entries({ ...th, ...th.modes[mode] })) if (typeof v === "string") root.style.setProperty(`--${k}`, v);
+      for (const gradient of [undefined, { colors: ["accent", "card", "blue"] }]) {
+        const el = canvas(PIECES, { gradient, css: "* { transition:none !important; }" }); find(el, "ha-card").style.cssText = "background:var(--ha-card-background, var(--card-background-color)); color:var(--primary-text-color)";
+        for (const [sel, min] of LOOK) for (const x of el.shadowRoot.querySelectorAll(sel)) for (const g of under(x)) { const b = paint(g), c = contrast(paint([...g, getComputedStyle(x).color]), b); seen++; if (c < min) bad.push(`${name} ${mode}${gradient ? ", gradient" : ""}, ${sel}: ${c.toFixed(2)}`); }
+        const so = find(el, ".sl.solid"), fill = (v) => { so.style.color = `var(${v})`; const c = getComputedStyle(so).color; so.style.color = ""; return c; }, c = contrast(fill("--sk"), fill("--sf")); seen++; if (c < 4.5) bad.push(`${name} ${mode}, on the slider's fill: ${c.toFixed(2)}`);
+        for (const [s, k] of [[".tk.on", ".tk.on i"], [".tk:not(.on)", ".tk:not(.on) i"]]) { const t = find(el, s), i = find(el, k), g = under(t); for (const y of g) { const c2 = contrast(paint([...y, getComputedStyle(i).backgroundColor]), paint(y)); const ring = colours(getComputedStyle(t).boxShadow)[0], c3 = ring ? Math.min(...under(t.parentElement).map((z) => contrast(paint([...z, ring]), paint(z)))) : 0; if (c3 < 3) bad.push(`${name} ${mode}, the edge of ${s}: ${c3.toFixed(2)}`); if (c2 < 3) bad.push(`${name} ${mode}, the knob of ${s}: ${c2.toFixed(2)}`); } }
+      }
+    }
+  } finally { if (was == null) root.removeAttribute("style"); else root.setAttribute("style", was); }
+  if (seen < 700) fail(`only ${seen} looked at`); if (bad.length) fail([...new Set(bad)].slice(0, 60).join("\n"));
+});
+
 // ---------- The Adaptive card's boxes: a colour per state for the dot, and a line per state
 test("Adaptive card: a box takes its own colours and lines for open and closed", () => {
   const G = { name: "Bath", entity: "binary_sensor.window", text: "Window open", off_text: "Window closed", color_on: "orange", color_off: "#3ec46d" };
@@ -1689,3 +2329,14 @@ test("Adaptive card: a box takes its own colours and lines for open and closed",
   const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
   if (plain.getAttribute("style")) fail("a state without a colour got one");
 });
+
+// ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
+const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
+for (const [name, run] of Object.entries(tests)) {
+  if (only && !name.toLowerCase().includes(only)) continue;
+  errors.length = 0; let problem = "";
+  await fetch("/now", { method: "POST", body: name }).catch(() => {});
+  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
+  results.push({ name, problem });
+}
+await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });

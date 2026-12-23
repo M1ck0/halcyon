@@ -39,13 +39,16 @@ Everything that ships is in `custom_components/halcyon`:
 | `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. Your files stay as they are |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
-| `themes/halcyon.yaml` | All ten themes. The comment at the top lists every token |
+| `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
 | `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
 | `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
 | `frontend/halcyon-ui.js` | Hands each block of `halcyon-ui.css` to the elements it names; also marks the open dashboard and kiosk mode |
 | `wizard.py` | The setup wizard's page at `/halcyon-setup`, and the answers it keeps |
+| `health.py` | What people know about on the Health card ("I know about this"): kept in Home Assistant's storage, and forgotten once it is fixed |
+| `alerts.py` | The phone alerts: watches safety sensors and locks when someone turned it on, and sends each outage once |
+| `health_rules.py` | What counts as offline for those alerts: the Health card's rules, in plain Python |
 | `frontend/halcyon-wizard.js` | The setup wizard's steps, and the window that connects a device. Loaded only when that page opens |
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
@@ -64,7 +67,7 @@ Outside it:
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `tests/test_slim.py` tests how the smaller copies are made, and that only comment lines and indentation are left out of each file.
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
-- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the ten themes.
+- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
@@ -143,6 +146,18 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 node tests/test_cards.mjs
 ```
 
+Charts by the hour once more where the clock is half an hour off, as CI does (on macOS and Linux):
+
+```bash
+TZ=Asia/Kolkata node tests/test_cards.mjs "by the hour"
+```
+
+What counts as offline in the phone alerts. The Health card has the same rules in JavaScript, and both are tested with the homes in `tests/browser/health_cases.json`. If you change a rule, change it in both and add a home:
+
+```bash
+python3 tests/test_health_rules.py
+```
+
 What a camera says while it connects or fails, and when it tries again (needs Node):
 
 ```bash
@@ -170,7 +185,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
-- **Readable in all ten themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
+- **Readable in all eleven themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.
 - **Words go in the table.** A text that people read or a screen reader says goes in the `EN` table in `halcyon-cards.js`, and the card draws it with `say("key")`. Use a `{name}` for a part that changes, never two texts joined together, since people translate these texts and other languages have another word order. [Languages](docs/reference/languages.md) has the details. Some device panels and the editors still hold their own English texts; move them when you change them.
 - **Private data stays out:** no tokens, keys, stream addresses, real locations or your own entity names in code, tests, screenshots or issues. Use generic names like `climate.living_room_ac`.
@@ -277,7 +292,7 @@ Halcyon has two branches. `beta` is where new work lands and beta releases come 
 1. Fork the repository, or make a branch from `beta` if you have access, and keep one change per pull request.
 2. Run the checks above. If you fix what a tap does, add a test that fails without your fix.
 3. Open the pull request against `beta`. Only an urgent fix for the current stable release goes against `main` (see [Releases](#releases)). Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
-4. All five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`.
+4. Five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`. A sixth, `install (2026.6)`, installs Halcyon into the oldest Home Assistant it supports; look at it too, although a merge doesn't wait for it.
 
 By contributing you agree that your work is released under the project's [MIT licence](LICENSE).
 

@@ -37,6 +37,22 @@ more:
 
 On a phone the main card keeps the shape set by `aspect`. Without it, a picture takes 62% of the screen's height. A named button moves under the title.
 
+### Cards side by side
+
+`cards` puts whole cards next to each other, and `widths` says how wide each one is against the others. They get the same height. On a narrower screen they go two to a line, and on a phone they stack.
+
+```yaml
+type: custom:halcyon-page-card
+widths: 2, 1, 1   # the first is as wide as the other two together
+cards:
+  - { type: custom:halcyon-camera-card, entity: camera.garden }
+  - { type: custom:halcyon-climate-card, entity: climate.living_room }
+  - { type: custom:halcyon-media-card, entity: media_player.living_room }
+grid_options: { columns: full, rows: auto }
+```
+
+A `title` puts a header above them. Leave it out and there are only the cards. For a whole page made this way, see [A page with photos](../dashboards/example-layouts.md#a-page-with-photos).
+
 ## All options
 
 | Option | Takes | What it does |
@@ -47,6 +63,8 @@ On a phone the main card keeps the shape set by `aspect`. Without it, a picture 
 | `entity` | entity | The device the header's status is about |
 | `status` | text or a template | Your own words or a template in the header. Empty: what the device is doing now |
 | `card` | a card | Any card, shown large on the left |
+| `cards` | list of cards | Cards side by side, instead of `card` and `side`. See [Cards side by side](#cards-side-by-side) |
+| `widths` | such as `2, 1, 1` | How wide each of `cards` is against the others. Empty: all the same |
 | `side` | options | The panel on the right, with the Adaptive card's options |
 | `button` | `{ entity, name, name_on, icon, action, data, path, style }` | The button in the header: switches a device, runs an action or opens a page. `style: pill` shows it as a pill |
 | `more` | list of cards | More cards under the side panel |
@@ -60,7 +78,7 @@ It also takes the [options every card shares](shared-options.md).
 
 ## When something doesn't work
 
-- **`card`, `side` and `more` have no fields in the editor.** They're cards of their own, so they take YAML.
+- **`card`, `cards`, `side` and `more` have no fields in the editor.** They're cards of their own, so they take YAML.
 
 ## Related
 

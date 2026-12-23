@@ -5,9 +5,11 @@ What this integration does, all in memory (Home Assistant's own files are never 
 - adds the Halcyon themes (no configuration.yaml edits), and keeps them after "Reload themes",
 - adds the setup wizard's page at /halcyon-setup (wizard.py),
 - adds the theme editor's page at /halcyon-themes, and the themes people made there (own_themes.py),
+- keeps what people said they know about on the Health card (health.py),
+- if someone turned it on: tells their phones when a smoke, gas or leak sensor or a lock is offline (alerts.py),
 - paints the loading screen in the theme's colours, so a light theme does not flash dark on refresh.
 
-Everything here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
+Everything else here is cosmetic: if Home Assistant changes an internal detail, Halcyon logs a warning and
 leaves that part stock instead of breaking startup.
 """
 from __future__ import annotations
@@ -32,9 +34,9 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
 
-from . import own_themes, wizard
+from . import alerts, health, own_themes, wizard
 from .pihole import async_register as _pihole_ws
-from .const import CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
+from .const import CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
 from .slim import SLIM, slim_css, slim_js
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
@@ -57,6 +59,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set Halcyon up from its config entry."""
     _pihole_ws(hass)
     websocket_api.async_register_command(hass, _ws_texts)
+    entry.async_on_unload(await health.async_setup(hass))
+    if stop := await alerts.async_setup(hass, bool(entry.options.get(CONF_ALERTS)), entry.options.get(CONF_ALERTS_TO, []), entry.options.get(CONF_ALERTS_WAIT, alerts.WAIT)):
+        entry.async_on_unload(stop)
     state: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
 
     # Runs on every setup, so an edited script shows after "Reload" on the Halcyon entry and a normal refresh,
@@ -113,6 +118,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         unsub()
         for url in loaded:
             frontend.remove_extra_js_url(hass, url)
+        _unpatch_start_page(hass)
 
     entry.async_on_unload(_unload)
     return True
@@ -152,7 +158,7 @@ def _compress(folder: Path) -> dict[str, str]:
     """Keep a small gzip copy next to each script and the style sheet, and return a short hash of each file by name.
 
     Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comment lines and
-    indentation (slim.py), so the cards file goes from about 910 KB to 225 KB on its way to the browser.
+    indentation (slim.py), so the cards file is about a quarter of its size on its way to the browser.
     Each copy carries a mark with the hash of the file it was made from, and is made again only when that differs:
     contents are compared, not dates, as an update can unpack files with old dates. If the folder cannot be written,
     the files are sent as they are.
@@ -202,9 +208,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Halcyon was removed: the setup wizard's saved answers go too. The themes a person made stay in Home Assistant's
+    """Halcyon was removed: the setup wizard's saved answers, what was known on the Health card and which phone alerts were sent go too. The themes a person made stay in Home Assistant's
     storage, so they are back when Halcyon is."""
     await wizard.async_remove(hass)
+    await health.async_remove(hass)
+    await alerts.async_remove(hass)
 
 
 async def _async_setup_themes(hass: HomeAssistant, themes: dict[str, Any], own: own_themes.OwnThemes):
@@ -273,10 +281,11 @@ class _WithSnippet:
     def __init__(self, base, urls: list[str]) -> None:
         self.base = base
         self.urls = urls
+        self.on = True  # off while Halcyon is unloaded: the page is then Home Assistant's own again
 
     def render(self, *args, **kwargs) -> str:
         html = self.base.render(*args, **kwargs)
-        if MARK in html:
+        if not self.on or MARK in html:
             return html
         preload = "".join(f'<link rel="modulepreload" href="{url}">' for url in self.urls if '"' not in url)
         return html.replace("<head>", "<head>" + SNIPPET + preload, 1)
@@ -296,8 +305,10 @@ async def _async_patch_start_page(hass: HomeAssistant, urls: list[str] | None = 
         # one): wrap whatever is there, so both run, instead of reading the file again and replacing theirs.
         base = getattr(view, "_template_cache", None)
         if isinstance(base, _WithSnippet):
-            if urls is not None and base.urls != urls:  # the options changed the addresses
-                base.urls = urls
+            # the options changed the addresses, or Halcyon was unloaded and is loaded again
+            if not base.on or (urls is not None and base.urls != urls):
+                base.on = True
+                base.urls = base.urls if urls is None else urls
                 frontend._async_render_index_cached.cache_clear()
             return
         if base is None:
@@ -316,3 +327,28 @@ async def _async_patch_start_page(hass: HomeAssistant, urls: list[str] | None = 
         frontend._async_render_index_cached.cache_clear()
     except Exception:  # noqa: BLE001  internal API: never break startup over a cosmetic patch
         _LOGGER.warning("Halcyon: could not patch the start page, left as is", exc_info=True)
+
+
+@callback
+def _unpatch_start_page(hass: HomeAssistant) -> None:
+    """Halcyon is unloaded: take the snippet and the script lines off the start page again.
+
+    Without this they stayed until Home Assistant restarted, so every page still fetched Halcyon's scripts
+    and showed its loading screen after the integration was turned off or removed. The wrapper itself stays
+    in place, switched off: another integration may have wrapped it in turn.
+    """
+    try:
+        view = next(
+            (r for r in hass.http.app.router.resources() if isinstance(r, frontend.IndexView)), None
+        )
+        template, changed = getattr(view, "_template_cache", None), False
+        for _ in range(8):  # ours, or ours inside another integration's
+            if template is None:
+                break
+            if isinstance(template, _WithSnippet) and template.on:
+                template.on, changed = False, True
+            template = getattr(template, "base", None)
+        if changed:
+            frontend._async_render_index_cached.cache_clear()
+    except Exception:  # noqa: BLE001  internal API: never break an unload over a cosmetic patch
+        _LOGGER.debug("Halcyon: could not restore the start page", exc_info=True)

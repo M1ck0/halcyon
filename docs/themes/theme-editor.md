@@ -75,7 +75,7 @@ The page checks your text against what it's on, in light and in dark. When the c
 | **Export** | Downloads it as a file |
 | **Delete** | Asks first. People who use it go back to the standard theme |
 
-Halcyon's ten themes and the themes in your own files can't be changed or deleted here. Start a new one from them instead.
+Halcyon's eleven themes and the themes in your own files can't be changed or deleted here. Start a new one from them instead.
 
 ## Share a theme
 
@@ -115,4 +115,4 @@ In Home Assistant's own storage, in `.storage/halcyon.themes`, so they're in you
 
 - [Make your own theme in YAML](your-own-theme.md): short themes, and the name of each setting
 - [Style one card](card-style.md)
-- [The ten themes](README.md)
+- [The eleven themes](README.md)

@@ -36,13 +36,19 @@ Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard
 
 Home Assistant 2026.6 or newer, in a browser that runs Home Assistant's current frontend: Chrome, Edge, Firefox and Safari from the last few years, and the Home Assistant apps. Glass and the scroll effects need newer browsers; older ones get a plain, solid version.
 
+Halcyon also works where a browser keeps nothing between visits: a private window, a kiosk app with storage turned off, or a tablet with a full disk. There it only forgets what it would keep in that browser, such as the glance screen and simple mode for that device, and Home Assistant's own pages get their look a moment later on each load.
+
 ## What happens after a Home Assistant update?
 
 Your devices, automations and dashboards keep working. Halcyon styles Home Assistant's own pages from the outside without changing its files, so a new version can still move things, and a page may look stock until the next Halcyon release. A test installs Halcyon into the current Home Assistant and the beta every week, to catch that early.
 
 ## Will it slow down a big home?
 
-Halcyon is built to keep the cost low. It loads as four scripts and a style sheet, about 260 KB compressed in all. Most of that is the file with the cards. The visual editors are in a file of their own, about 45 KB more, which loads the first time you open one. Your browser keeps them all until they change. Each card redraws only when one of its own devices changes, not on every change in the house, and a card that is off the screen waits until you scroll near it. The weather videos load and play only while their card is near the screen, and not at all with "reduce motion" on. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles. [Performance](../reference/performance.md) has the numbers for a low-end phone and tablet, and what makes a slow screen faster.
+Halcyon is built to keep the cost low. It loads as four scripts and a style sheet, about 330 KB compressed in all. Most of that is the file with the cards. The visual editors are in a file of their own, about 60 KB more, which loads the first time you open one. Your browser keeps them all until they change. Each card redraws only when one of its own devices changes, not on every change in the house, and a card that is off the screen waits until you scroll near it. The weather videos load and play only while their card is near the screen, and not at all with "reduce motion" on. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles. [Performance](../reference/performance.md) has the numbers for a low-end phone and tablet, and what makes a slow screen faster.
+
+## Does it do anything while no dashboard is open?
+
+Very little. It keeps what you said you [know about](../cards/health.md#i-know-about-this) up to date. If you turn on the [phone alerts](../cards/health.md#phone-alerts), it also watches your safety sensors, locks and the devices that share their hub, and sends a message when one is offline. It doesn't ask your devices for anything, and sends nothing unless you turn that on.
 
 ## There's no card for my device. What now?
 
@@ -52,9 +58,13 @@ Use the [Adaptive card](../adaptive-card/README.md). Pick the device and it buil
 
 Yes. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**. The Marketplace, and a zip from the latest release, work too. See [Install](../getting-started/install.md).
 
+## How AI is used
+
+Halcyon is made with the help of AI tools, for styling, research and docs. I decide what gets built and what goes into each release, and the code goes through automated tests before a release. If something doesn't work, please [open an issue](https://github.com/M1ck0/halcyon/issues).
+
 ## How do I turn it off?
 
-To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
+To turn off only the restyled Home Assistant pages for everyone, use the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone). To turn off all of it, remove the integration under **Settings > Devices & services**: its scripts and its loading screen are gone from the next page load, without a restart, and its themes stay in the theme menu until Home Assistant restarts. On one browser, run `localStorage.setItem("halcyon-ui-off", "1")` in the browser console and reload; remove that entry to turn it back on.
 
 ## Related
 

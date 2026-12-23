@@ -14,6 +14,7 @@ import asyncio
 import time
 from typing import Any
 
+import aiohttp
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
@@ -51,7 +52,7 @@ class _Pihole:
             if not self.sid:
                 if time.monotonic() < self.busy_until:
                     raise RuntimeError("Pi-hole has no free sessions right now, trying again in a few minutes")
-                async with sess.post(self._url(d, "auth"), json={"password": d.get("api_key") or ""}, timeout=10) as r:
+                async with sess.post(self._url(d, "auth"), json={"password": d.get("api_key") or ""}, timeout=aiohttp.ClientTimeout(total=10)) as r:
                     busy = r.status == 429
                     s = ((await r.json(content_type=None)) or {}).get("session") or {}
                 if busy:
@@ -60,7 +61,7 @@ class _Pihole:
                 if not s.get("valid"):
                     raise RuntimeError("Pi-hole refused the saved password (top lists need Pi-hole 6)")
                 self.sid = s.get("sid")
-            async with sess.get(self._url(d, path), params=params, headers={"X-FTL-SID": self.sid or ""}, timeout=15) as r:
+            async with sess.get(self._url(d, path), params=params, headers={"X-FTL-SID": self.sid or ""}, timeout=aiohttp.ClientTimeout(total=15)) as r:
                 if r.status == 401 and attempt == 0:
                     self.sid = None
                     continue
@@ -76,7 +77,7 @@ class _Pihole:
         try:
             d = self._data()
             sess = async_get_clientsession(self.hass, verify_ssl=bool(d.get("verify_ssl")))
-            async with sess.delete(self._url(d, "auth"), headers={"X-FTL-SID": sid}, timeout=5):
+            async with sess.delete(self._url(d, "auth"), headers={"X-FTL-SID": sid}, timeout=aiohttp.ClientTimeout(total=5)):
                 pass
         except Exception:  # noqa: BLE001  stopping anyway; Pi-hole ends the session itself later
             pass

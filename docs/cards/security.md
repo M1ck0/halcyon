@@ -25,6 +25,12 @@ message: Everyone is home
 action: lock.front_door
 ```
 
+### A lock or sensor that is offline
+
+A lock, door, window or cover that is offline, unknown or no longer in Home Assistant can't be checked. The card then says **1 needs a look** and **1 can't be checked** instead of **All secure**, and that row turns amber. Something that is open still goes first: the line then says what is open.
+
+Lamps, cameras, servers and other devices in the list don't count. They are often just switched off.
+
 ### Height
 
 The card is as tall as its list, so every device shows. With a fixed height, such as `grid_options: { rows: 4 }`, devices that don't fit are left out, also one that is open. Give it more rows, or `rows: auto`.

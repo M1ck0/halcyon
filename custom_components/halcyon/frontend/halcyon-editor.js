@@ -6,7 +6,7 @@
   window.__halcyonEditor = true;
   const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries } = window.__halcyonShared;
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf } = window.__halcyonShared;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
   // form can't draw. Chips and tiles with their own options ({entity, name, icon}) show by their device and keep those
@@ -178,6 +178,9 @@
       ["accent", "Accent", COL, "Buttons, bars, and tiles that are on"],
       ["accent_ink", "Text on the accent", COL, "Readable on the accent unless you pick one"],
       ["background", "Card background", COL],
+      ["gradient_1", "Gradient, first colour", COL, "The card fades from this colour. One is enough: the other end is then the card's own"],
+      ["gradient_2", "Gradient, second colour", COL, "The card fades to this colour"],
+      ["gradient_dir", "Gradient direction", { select: { mode: "dropdown", options: [{ value: "down", label: "Downwards" }, { value: "up", label: "Upwards" }, { value: "right", label: "To the right" }, { value: "left", label: "To the left" }, { value: "diagonal", label: "Diagonal, down" }, { value: "diagonal_up", label: "Diagonal, up" }] } }],
       ["tiles", "Tiles and fields", COL, "The boxes inside the card"],
       ["tiles_ink", "Text on tiles", COL, "Text and icons on those boxes"],
       ["text", "Text", COL],
@@ -201,7 +204,7 @@
       ["scale", "Size", PCT(60, 160), "The whole card, text and all"],
     ]],
   ];
-  const LOOK_DEF = { gradients: "theme", roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
+  const LOOK_DEF = { gradient_dir: "down", gradients: "theme", roundness: 100, padding: 100, spacing: 100, scale: 100, shadow: "theme", font: "theme", weight: "0" };
   // Starting points for Style: each sets a few of its fields, which can be changed again after
   const PRESETS = {
     compact: ["Compact", { padding: 75, spacing: 70, roundness: 80 }],
@@ -317,6 +320,8 @@
       const now = this._lookNow(), look = { ...LOOK_DEF, ...now };
       const pal = ["accent", "background", "tiles", "text", "secondary", "border"].map((k) => now[k]).filter(Boolean);
       for (const [k, v] of Object.entries(c.look || {})) look[k] = k === "weight" ? String(v) : v;
+      // a gradient is one setting in YAML (gradient: { colors, direction }) and three fields here; colours by name stay as they are
+      { const g = gradOf(c.look?.gradient); if (g) { const show = (v) => (v === "card" || CV_COLORS.includes(v) ? "" : hex6(v) || hexOf(v) || ""); look.gradient_1 = show(g.list[0]); look.gradient_2 = show(g.list.at(-1)); look.gradient_dir = c.look.gradient.direction ?? "down"; } }
       if (c.color) look.accent = hex6(c.color) || hexOf(c.color) || look.accent;
       if (c.color_ink) look.accent_ink = hex6(c.color_ink) || hexOf(c.color_ink) || look.accent_ink;
       // Devices: each device's own colour (its tile while on, and while it shows a status), as the first colour of what is set
@@ -341,13 +346,13 @@
       schema.push({ type: "expandable", name: "look", title: "Style", icon: "mdi:brush-variant", schema: [
         // colours two to a row (Home Assistant's grid wraps them to one on a narrow screen)
         { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Keep as it is" }, ...Object.entries(PRESETS).map(([value, [label]]) => ({ value, label }))] } } },
-        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent" && c.color) || (name === "accent_ink" && c.color_ink))])
+        ...LOOK.map(([title, icon, fields]) => [title, icon, fields.filter(([name]) => name in (c.look || {}) || (!noLook.includes(name) && !(name.startsWith("gradient_") && noLook.includes("gradient")) && (!name.startsWith("kind_") || (this.card.kindColors && (name.endsWith("_off") || c.colors !== false)))) || (name === "accent" && c.color) || (name === "accent_ink" && c.color_ink))])
           .filter(([, , fields]) => fields.length).map(([title, icon, fields]) => { const f = fields.map(([name, , selector]) => ({ name, selector: selector === COL ? { halcyon_colour: { theme: now[name], palette: pal } } : selector }));
           const grid = (x) => ({ type: "grid", name: "", column_min_width: "196px", schema: x }), reset = { name: GROUP_RESET[title], selector: { boolean: {} } };
           // a card with parts that turn on and off: its colours as the card's own, then on, then off, each pair side by side
           if (title === "Colours" && this.card.hasStates) {
             const pick = (names, labels = {}) => f.filter((x) => names.includes(x.name)).map((x) => ({ ...x, ...(labels[x.name] ? { label: labels[x.name][0], helper: labels[x.name][1] } : {}) }));
-            const own = pick(["background", "text", "secondary", "border"]);
+            const own = pick(["background", "gradient_1", "gradient_2", "gradient_dir", "text", "secondary", "border"]);
             const on = pick(["accent", "accent_ink", "gradients"], { accent: ["Background", this.card.kindColors && c.colors !== false
               ? "Tiles that are on. Heating, fans, vacuums, TVs and locks have their own colour under Each kind"
               : "Tiles, buttons and bars that are on"], accent_ink: ["Text and icons", "Readable on it unless you pick one"] });
@@ -409,7 +414,7 @@
       });
       schema.splice(0, schema.length, ...titled(schema, c));
       // Simple: the card's main settings and Style, plus any part where something is already set; All settings: every part
-      if (this._all === undefined) this._all = localStorage.getItem("halcyon-editor-all") === "1";
+      if (this._all === undefined) { try { this._all = localStorage.getItem("halcyon-editor-all") === "1"; } catch { this._all = false; } }
       const leaves = (sch) => sch.reduce((n, f) => n + (f.schema ? leaves(f.schema) : f.name ? 1 : 0), 0);
       this._hidden = 0;
       if (!this._all) {
@@ -493,7 +498,7 @@
       dlg._hxPart = p;
       window.dispatchEvent(new CustomEvent("halcyon-preview-part", { detail: dlg }));
     }
-    _mode(all) { this._all = all; localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); this._render(); }
+    _mode(all) { this._all = all; try { localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); } catch { /* no storage: for this visit only */ } this._render(); }
     // a card can warn about what its settings need (ADB, a player that can't do it) above the form
     _notes() {
       const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -594,9 +599,15 @@
         for (const d of this._devs || []) { const v = l[d.name]; delete l[d.name]; if (v != null && v !== base[d.name]) (devPick[d.id] ||= {})[d.off ? "off" : "on"] = v; }
         if (l.preset && PRESETS[l.preset]) Object.assign(l, PRESETS[l.preset][1]);
         delete l.preset;
+        // the three gradient fields back into one setting; a colour that wasn't touched keeps how it was written
+        { const old = gradOf(was.gradient), had = [old?.list[0], old?.list.at(-1)], pick = ["gradient_1", "gradient_2"].map((k, n) => (l[k] === base[k] ? had[n] : l[k] || undefined)), moved = ["gradient_1", "gradient_2", "gradient_dir"].some((k) => (l[k] || "") !== (base[k] || ""));
+          if (moved) { const o = isObj(was.gradient) ? was.gradient : {}, both = pick[0] || pick[1] ? [pick[0] || "card", ...(old?.list.length === 3 ? [old.list[1]] : []), pick[1] || "card"] : null;
+            if (both && !both.every((v) => v === "card")) { l.gradient = { ...o, colors: both, direction: l.gradient_dir || "down" }; if (l.gradient.direction === "down") delete l.gradient.direction; } else { delete l.gradient; delete was.gradient; } }
+          delete l.gradient_1; delete l.gradient_2; delete l.gradient_dir; }
         // a group put back: its settings return to the theme's (dropped from what was set, and from what the fields hold)
         for (const [title, key] of Object.entries(GROUP_RESET)) {
           if (!l[key]) continue;
+          if (title === "Colours") { delete l.gradient; delete was.gradient; }
           for (const [name] of LOOK.find((x) => x[0] === title)[2]) { l[name] = base[name]; delete was[name]; if (name === "accent") delete config.color; if (name === "accent_ink") delete config.color_ink; }
         }
         if (l.accent === "") delete config.color;
@@ -654,14 +665,14 @@
       if (!this._form) {
         this._form = document.createElement("ha-form");
         this._form.computeLabel = (s) => ({ title: "Title", layout: "Layout", columns: "Columns on a wide screen", areas: "Rooms",
-          hide: "Leave out", name: "Name in the greeting", right_now: "Right now at the top" })[s.name];
+          hide: "Leave out", name: "Name in the greeting", right_now: "Right now at the top", health: "Health check at the top", today: "Today at home, at the top" })[s.name];
         this._form.computeHelper = (s) => ({ layout: "Home: a greeting and every device, with weather, modes and climate beside them. Rooms: a card for each room.",
           areas: "Shown in this order: drag a room by its handle to move it. Empty: every room. Rooms come from Settings > Areas.", hide: "Devices to keep off the dashboard. Or give a device, an entity or a whole area the label halcyon-hide.",
-          name: "Empty: the person who is signed in.", right_now: "A line with only what matters at this moment: a door left open, a washing machine, the lights that are on." })[s.name];
+          name: "Empty: the person who is signed in.", right_now: "A line with only what matters at this moment: a door left open, a washing machine, the lights that are on.", health: "A line that says whether everything is working. A tap lists devices that are offline and batteries that run low.", today: "A short list of what happened: who came home, doors that opened, a washing machine that finished. Everyone who opens the dashboard sees it." })[s.name];
         this._form.addEventListener("value-changed", (ev) => {
           const config = { ...this._c, ...ev.detail.value };
           for (const k of Object.keys(config)) if (config[k] === "" || config[k] == null || (Array.isArray(config[k]) && !config[k].length)) delete config[k];
-          if (config.right_now === false) delete config.right_now;
+          for (const k of ["right_now", "health", "today"]) if (config[k] === false) delete config[k];
           if (config.name) config.cards = { ...(config.cards || {}), welcome: { ...(config.cards?.welcome || {}), name: config.name } };
           else if (config.cards?.welcome) { const { name, ...rest } = config.cards.welcome; config.cards = { ...config.cards, welcome: rest }; }
           delete config.name;
@@ -677,7 +688,7 @@
         ...(home ? [] : [{ name: "layout", selector: { select: { mode: "list", options: [{ value: "rooms", label: "Rooms" }, { value: "home", label: "Home" }] } } }]),
         { name: "columns", selector: { number: { min: 2, max: 4, mode: "slider" } } },
         { name: "name", selector: { text: {} } },
-        ...(this._c.sections ? [] : [{ name: "right_now", selector: { boolean: {} } }]), // your own sections name the block themselves
+        ...(this._c.sections ? [] : [{ name: "right_now", selector: { boolean: {} } }, { name: "health", selector: { boolean: {} } }, { name: "today", selector: { boolean: {} } }]), // your own sections name the block themselves
         { name: "areas", selector: { area: { multiple: true, reorder: true } } },
         { name: "hide", selector: { entity: { multiple: true } } },
       ];
@@ -726,16 +737,17 @@
   // layer over it takes the drags: move a piece, pull a corner to resize, snap to the grid, pink lines where edges line up.
   // Settings for the picked piece are plain choices on the right (a sheet from the bottom on a phone). Undo and redo keep
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
-  const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["slider", "Slider", "mdi:tune-variant"],
+  const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["switch", "Switch", "mdi:toggle-switch-outline"], ["slider", "Slider", "mdi:tune-variant"],
     ["weather", "Weather", "mdi:weather-partly-cloudy"], ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["bars", "Bars", "mdi:align-horizontal-left"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["choice", "Choice", "mdi:format-list-checks"], ["part", "Device panel", "mdi:view-dashboard-outline"],
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["choice", "Choice", "mdi:format-list-checks"], ["player", "Player", "mdi:music-circle-outline"], ["switcher", "Device switcher", "mdi:arrow-left-right"], ["callout", "Callout", "mdi:tooltip-text-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"],
     ["room", "Room", "mdi:floor-plan"], ["spot", "Spot", "mdi:map-marker-radius-outline"], ["line", "Line", "mdi:vector-line"]];
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
     text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
-    room: "A room on your home map, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1] };
+    switch: "A track and a knob, for anything that turns on and off", player: "What plays, its artwork in a ring that shows how far it is", switcher: "Arrows and a list to pick which device the card shows", callout: "A label with a thin line to a point on a picture",
+    room: "A room on your home map or in a list, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
@@ -744,6 +756,7 @@
   const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
     part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null,
+    switch: ["light", "switch", "input_boolean", "fan", "automation", "siren", "humidifier", "cover", "valve", "climate", "media_player", "lock"], player: ["media_player"], callout: ["sensor", "binary_sensor", "vacuum", "light", "climate", "media_player", "number", "input_number"],
     choice: ["input_select", "select", "climate", "fan", "humidifier", "water_heater"], weather: ["weather"],
     spot: ["light", "switch", "binary_sensor", "sensor", "fan", "lock", "cover", "media_player", "climate", "vacuum", "camera", "person", "device_tracker", "input_boolean"],
     line: ["binary_sensor", "switch", "light", "sensor", "input_boolean", "device_tracker"] };
@@ -1012,9 +1025,40 @@
       h.innerHTML = `<h2>Start with a device</h2><p>Pick one and its name, reading and controls are added. Change anything you like after that.</p><div class="acts">${[["light", "A light", "mdi:lightbulb-outline"], ["climate", "A thermostat", "mdi:thermostat"], ["camera", "A camera", "mdi:cctv"], ["", "Any device", "mdi:magnify"]]
         .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>${Object.keys(this._h?.areas || {}).length && !this._path.length
           ? `<p>Or start a home map: a room for each of your areas, lit with its lights. Then drag them to where they are in your home.</p><div class="acts"><button class="b" data-map><ha-icon icon="mdi:floor-plan"></ha-icon>A map of my rooms</button></div>` : ""}`;
+      // whole cards to start from, for what this home has
+      const cards = [["photo", "A room with its photo", "mdi:image-text", Object.keys(this._h?.areas || {}).length], ["rooms", "A list of rooms", "mdi:format-list-bulleted-square", Object.keys(this._h?.areas || {}).length], ["vacuum", "A robot vacuum", "mdi:robot-vacuum", has("vacuum")], ["lamp", "Lamps", "mdi:lamps-outline", has("light")], ["speaker", "A speaker", "mdi:speaker", has("media_player")]].filter((x) => x[3]);
+      if (cards.length && !this._path.length) { const box = document.createElement("div"); box.innerHTML = `<p>Or start with a whole card, made for your devices.</p><div class="acts">${cards.map(([k, n, i]) => `<button class="b" data-ready="${k}"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`; h.append(box);
+        for (const b of box.querySelectorAll("[data-ready]")) b.onclick = () => this._ready(b.dataset.ready); }
       const mb = h.querySelector("[data-map]"); if (mb) mb.onclick = () => this._map();
       for (const b of h.querySelectorAll("[data-with]")) b.onclick = () => { const d = b.dataset.with; h.querySelector(".pick")?.remove(); this.shadowRoot.querySelector(".toast")?.remove(); for (const x of h.querySelectorAll("[data-with]")) x.setAttribute("aria-pressed", String(x === b));
         const w = this._entity("", d ? [d] : null, (v) => this._fill(v, d), false); h.append(w); w.querySelector(".cur").click(); };
+    }
+    // a whole card to start from: a room's photo with its readings, a list of rooms, a robot vacuum, lamps or a speaker
+    _ready(kind) {
+      const st = this._h?.states || {}, of = (d) => Object.keys(st).filter((id) => id.startsWith(d + ".") && st[id].state !== "unavailable"), areas = Object.values(this._h?.areas || {}).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const rooms = areas.map((a) => ({ a, r: cvRoom(this._h, { area: a.area_id }) })), full = [...rooms.filter((x) => x.r.lights.length), ...rooms.filter((x) => !x.r.lights.length && x.r.own.length)], card = { columns: 12, rows: "compact" }; let P = [], say = "Added. Move, change or remove anything.", pic = false;
+      if (kind === "photo") {
+        const x = [...rooms].sort((p, q) => !!q.a.picture - !!p.a.picture || !!q.r.temp - !!p.r.temp)[0]; if (!x) return;
+        const one = (dc) => x.r.own.find((id) => st[id]?.attributes.device_class === dc && Number.isFinite(parseFloat(st[id].state))), reads = [x.r.temp, one("humidity"), one("illuminance") || one("power")].filter(Boolean).slice(0, 3); card.min_rows = 8; pic = !x.a.picture;
+        P = [{ type: "picture", card_background: true, shade: "bottom", ...(x.a.picture ? { image: x.a.picture } : {}) }, { type: "text", text: x.a.name, background: "chip_light", at: [0, 0, 6, 1] }, ...reads.map((id, n) => ({ type: "reading", entity: id, label: false, with_icon: true, background: "chip_light", at: [n * 4, 7, 4, 1] }))];
+        if (pic) say = "Now put your own photo of the room behind it: upload one under Picture.";
+      } else if (kind === "rooms") {
+        card.gradient = { colors: ["accent", "card", "blue"] };
+        P = [{ type: "text", text: "Rooms", size: "xl", bold: true, at: [0, 0, 12, 1] }, ...full.slice(0, 6).map((x, n) => ({ type: "room", area: x.a.area_id, layout: "row", show: ["name", "lights"], at: [0, 1 + n * 2, 12, 2] }))];
+      } else if (kind === "vacuum") {
+        const id = of("vacuum")[0]; if (!id) return; const dev = this._h?.entities?.[id]?.device_id, bat = Object.keys(st).find((x) => x.startsWith("sensor.") && st[x].attributes.device_class === "battery" && dev && this._h?.entities?.[x]?.device_id === dev);
+        const go = (name, icon, service, x, look) => ({ type: "button", entity: id, name, icon, state: false, look, tap_action: { action: "perform-action", perform_action: `vacuum.${service}`, target: { entity_id: id } }, at: [x, 9, 4, 2], size: "m" });
+        P = [{ type: "name", entity: id, bold: true, at: [0, 0, 12, 1] }, { type: "icon", entity: id, icon: "mdi:robot-vacuum", tap_action: { action: "more-info" }, at: [3, 3, 6, 5] }, { type: "callout", entity: id, label: false, place: "top left", point: [90, 90], at: [0, 1, 5, 4] },
+          ...(bat ? [{ type: "callout", entity: bat, name: "Battery", place: "top right", point: [10, 90], at: [7, 1, 5, 4] }] : []), go("Clean", "mdi:play", "start", 0, "pill"), go("Dock", "mdi:home-import-outline", "return_to_base", 4, "soft_pill"), go("Find", "mdi:map-marker-outline", "locate", 8, "soft_pill")];
+      } else if (kind === "lamp") {
+        const l = of("light").slice(0, 5), id = l[0]; if (!id) return;
+        P = [...(l.length > 1 ? [{ type: "switcher", entities: l, at: [0, 0, 12, 1] }] : [{ type: "name", entity: id, bold: true, at: [0, 0, 12, 1] }]), { type: "icon", entity: id, icon: "mdi:lamp", tap_action: { action: "toggle" }, at: [3, 2, 6, 5] }, { type: "slider", entity: id, look: "solid", at: [0, 8, 12, 2] }, { type: "switch", entity: id, name: "Power", at: [0, 10, 12, 1] }];
+      } else if (kind === "speaker") {
+        const l = [...of("media_player")].sort((a, b) => (st[b].state === "playing") - (st[a].state === "playing")).slice(0, 5), id = l[0]; if (!id) return;
+        P = [...(l.length > 1 ? [{ type: "switcher", entities: l, at: [0, 0, 12, 1] }] : [{ type: "name", entity: id, bold: true, at: [0, 0, 12, 1] }]), { type: "player", entity: id, controls: true, at: [0, 1, 12, 8] }, { type: "slider", entity: id, look: "solid", icon: "mdi:volume-high", at: [0, 10, 12, 1] }];
+      }
+      if (!P.length) return; this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sel = null; if (pic) { this._tabC = "pic"; this._sheet = true; }
+      this._edit((c) => { Object.assign(c, card); delete c.row_height; c.pieces.push(...P); }); this._toast(say, true);
     }
     // a home map to start from: a room for each area, three to a row on a finer grid, with nothing else to set
     _map() {
@@ -1267,6 +1311,12 @@
     }
     _sizeOf(kind) { const [w, h] = CV_SIZEOF[kind] || [6, 2], cols = cvCols(this._c); return [Math.max(1, Math.round((w * cols) / 12)), h]; }
     // a good first device for a new piece: the picked piece's, if it fits, else the first of a kind that fits
+    // the devices a new switcher starts with: the one the card is about, then others of its kind
+    _likeFirst() {
+      const st = this._h?.states || {}, on = (d) => Object.keys(st).filter((id) => id.startsWith(d + ".") && st[id].state !== "unavailable"), first = this._c.pieces.map((p) => p.entity).find((id) => id && st[id]);
+      const d = first ? first.split(".")[0] : ["light", "media_player", "climate"].find((x) => on(x).length > 1) || "light";
+      return [...new Set([first, ...on(d)].filter(Boolean))].slice(0, 5);
+    }
     _firstFor(kind) {
       const want = CV_FOR[kind]; if (want === undefined) return undefined;
       const fits = (id) => id && this._h?.states[id] && (!want || want.includes(id.split(".")[0]));
@@ -1283,6 +1333,8 @@
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
       if (kind === "part") p.part = this._firstPart(e);
+      if (kind === "callout" && !e) p.text = "Label";
+      if (kind === "switcher") p.entities = this._likeFirst();
       if (kind === "name" && !e) p.text = "Name";
       if (kind === "stages") p.stages = CV_STAGES.map((x) => ({ ...x }));
       if (kind === "list") p.items = ["First row | 1", "Second row | 2"];
@@ -1443,6 +1495,11 @@
           add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
         const wc = this._c, bare = wc.background === "none";
         add(this._field("Background", this._swatches(bare && !up ? "" : wc.background, (v) => this._edit((c) => { if (v) c.background = v; else delete c.background; }), !!up)));
+        if (!bare) { const g = gradOf(wc.gradient), old = isObj(wc.gradient) ? wc.gradient : {}, put = (patch) => this._edit((c) => { c.gradient = { ...old, colors: g ? g.list : [], ...patch }; });
+          add(this._field("Gradient", this._seg([["", "None"], ["2", "Two colours"], ["3", "Three colours"]], g ? String(g.list.length) : "", (v) => (v ? put({ colors: v === "3" ? [g?.list[0] || "accent", "card", g?.list.at(-1) || "blue"] : [g?.list[0] || "accent", g?.list.at(-1) || "card"] }) : this._edit((c) => { delete c.gradient; })))));
+          if (g) { g.list.forEach((v, n) => add(this._field(n === 0 ? "First colour" : n === g.list.length - 1 ? "Last colour" : "Middle colour", this._swatches(v === "card" ? "" : v, (x) => put({ colors: g.list.map((y, k) => (k === n ? x || "card" : y)) })))));
+            add(this._field("Its direction", this._select([["down", "Downwards"], ["up", "Upwards"], ["right", "To the right"], ["left", "To the left"], ["diagonal", "Diagonal, down"], ["diagonal_up", "Diagonal, up"]], String(old.direction ?? "down"), (v) => put({ direction: v === "down" ? undefined : v }))));
+            const sr = this._range(old.strength ?? null, 5, 100, 5, "%", "Soft (25%)", (v) => this._edit((c) => { c.gradient = { ...old, colors: g.list, strength: v }; }, { panel: false, group: "grk" }), () => put({ strength: undefined })); add(this._field("How strong the theme's colours are", sr)); } }
         // the picture behind everything: a picture piece with card_background, set here as it has no place of its own
         { const bi = wc.pieces.findIndex(cvBack), b = wc.pieces[bi];
           if (!b) pg(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="bg"><ha-icon icon="mdi:image-plus-outline"></ha-icon>Put a picture behind everything</button><small>A camera, or your own picture. Pieces go on top of it.</small>` }));
@@ -1469,7 +1526,7 @@
         return;
       }
       const t = p.type, k = CV_KIND[t] || { n: "Piece", i: "mdi:shape" };
-      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part", "field", "choice"].includes(t);
+      const dev = this._h?.states[p.entity]?.attributes.friendly_name || "", taps = !["slider", "part", "field", "choice", "switcher"].includes(t);
       const pane = tabs(k.i, k.n, this._called(p) === k.n ? dev : this._called(p), [["what", "Content"], ["look", "Look"], ...(taps ? [["tap", "Tap"]] : []), ["show", "Visibility"]], "_tab");
       const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
       const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v ? (def ? undefined : true) : def ? false : undefined }));
@@ -1479,7 +1536,7 @@
       if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
-      if (["reading", "button", "slider", "graph", "field", "choice", "weather"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
         what(this._picOwn(p, i, set));
         what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
@@ -1504,7 +1561,18 @@
       if (t === "graph" && p.style !== "bars") { what(F("Time it covers", S([["6", "6 h"], ["12", "12 h"], ["", "Day"], ["48", "2 days"], ["168", "Week"]], p.hours ? String(p.hours) : "", (v) => set({ hours: v ? +v : undefined }))));
         what(F("Name and value on top", yesNo("label", true))); }
       if (t === "button") { what(F("State under the name", yesNo("state", true))); what(F("Icon", yesNo("show_icon", true))); what(F("Tap twice to be sure", this._switch(p.confirm === "twice", (v) => set({ confirm: v ? "twice" : undefined })))); }
-      if (t === "icon" || t === "button" || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
+      if (t === "switch") what(F("Its name in front", yesNo("label", true)), F("State under the name", yesNo("state")), F("Icon in front", yesNo("with_icon")));
+      if (t === "callout") {
+        if (!p.entity) what(F("Text", this._text(p.text, (v) => set({ text: v || undefined }, { panel: false, group: "ctext" + i }))));
+        else what(F("Name under the value", yesNo("label", true)), F("Unit (°C, %, kW)", yesNo("unit", true)));
+        const at = Array.isArray(p.point) ? p.point : [95, 95], put = (n) => (v) => set({ point: [0, 1].map((k) => (k === n ? v : num(at[k], 95))) }, { panel: false, group: "pt" + n + i });
+        what(F("Where the label sits", this._focus(p.place || "top left", (v) => set({ place: v === "top left" ? undefined : v }))),
+          F("The point, from the left", this._range(num(at[0], 95), 0, 100, 1, "%", "", put(0), () => set({ point: undefined }))), F("The point, from the top", this._range(num(at[1], 95), 0, 100, 1, "%", "", put(1), () => set({ point: undefined }))),
+          Object.assign(document.createElement("small"), { className: "f", textContent: "The line runs from the label to the point, inside this piece. Drag a corner of the piece to make the line longer." }));
+      }
+      if (t === "player") what(F("What plays, under it", yesNo("label", true)), F("Time played and the whole length", yesNo("times", true)), F("Previous, play and next", yesNo("controls")));
+      if (t === "switcher") what(...this._switchFields(p, i, set));
+      if (t === "icon" || t === "button" || (t === "switch" && p.with_icon) || (t === "slider" && p.look === "solid" && p.show_icon !== false) || (t === "reading" && p.with_icon)) what(F("Which icon", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
       if (t === "slider") { what(F("Direction", S([["", "Across"], ["up", "Up and down"]], p.direction || "", (v) => set({ direction: v || undefined }))));
         what(F("Name and value on it", yesNo("values", true))); }
       if (t === "ring" || t === "stages") what(...this._countFields(p, i, set));
@@ -1562,6 +1630,7 @@
         what(F("Name", Object.assign(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })), { placeholder: r.name || "Living room" })));
         what(F("Icon before the name", this._icon(p.icon, (v) => set({ icon: v || undefined }))));
         what(F("Colour it by", S([["lights", "Its lights"], ["temperature", "Temperature"], ["state", "A device"], ["none", "Nothing"]], p.color_by || (r.lights.length ? "lights" : p.entity ? "state" : "none"), (v) => set({ color_by: v }))));
+        what(F("Drawn as", S([["", "A place on a map"], ["row", "A row in a list"]], p.layout === "row" ? "row" : "", (v) => set({ layout: v || undefined }))));
         if (p.color_by === "state" || (!p.color_by && p.entity)) what(F("Device that colours it (on, off or down)", this._entity(p.entity, null, (v) => set({ entity: v || undefined }))));
         if (!p.area || p.lights != null) what(F("Lights", this._multi(cvList(p.lights), ["light", "switch"], (v) => set({ lights: v.length ? v : undefined }))));
         if (!p.area || p.motion != null) what(F("Motion sensors", this._multi(cvList(p.motion), ["binary_sensor"], (v) => set({ motion: v.length ? v : undefined }))));
@@ -1597,14 +1666,14 @@
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       const look = pane("look");
-      if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"]], p.look || "", (v) => set({ look: v || undefined }))));
+      if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"], ["pill", "Pill"], ["soft_pill", "Quiet pill"]], p.look || "", (v) => set({ look: v || undefined }))));
         look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
       if (t === "icon") look(F("In a circle", yesNo("circle")));
       if (t === "room") {
-        look(F("Shape", S([["", "Box"], ["round", "Round"]], p.shape === "round" ? "round" : "", (v) => set({ shape: v || undefined }))));
+        if (!cvRowRoom(p)) look(F("Shape", S([["", "Box"], ["round", "Round"]], p.shape === "round" ? "round" : "", (v) => set({ shape: v || undefined }))));
         if ((p.color_by || "") === "temperature") look(F("Cold below", R("cold", -10, 30, 1, "°", "18 °C")), F("Warm above", R("warm", 10, 40, 1, "°", "25 °C")));
         look(F("Colour while there is motion", this._swatches(p.motion_color, (v) => set({ motion_color: v || undefined }))));
-        look(F("Outline", yesNo("outline", true)));
+        if (!cvRowRoom(p)) look(F("Outline", yesNo("outline", true)));
       }
       if (t === "line") {
         look(F("Thickness", S([["thin", "Thin"], ["", "Normal"], ["medium", "Thick"], ["thick", "A wall"]], ["thin", "medium", "thick"].includes(p.thickness) ? p.thickness : "", (v) => set({ thickness: v || undefined }))));
@@ -1612,18 +1681,20 @@
       }
       if (t === "list") look(F("Lines between rows", yesNo("dividers", true)));
       if (t === "choice" && p.layout !== "dropdown") look(F("Icons", yesNo("show_icon", true)), F("Names", yesNo("show_names", true)));
-      if (t === "slider") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
+      if (t === "slider") { look(F("Style", S([["", "A bar"], ["solid", "Solid, with its icon and value on it"]], p.look === "solid" ? "solid" : "", (v) => set({ look: v || undefined })))); if (p.look === "solid") look(F("Icon", yesNo("show_icon", true))); }
+      if (t === "switcher") look(F("Arrows", yesNo("arrows", true)));
+      if (t === "slider" && p.look !== "solid") look(F("Thickness", S([["", "Thick"], ["1", "Thin"]], p.thin ? "1" : "", (v) => set({ thin: v ? true : undefined }))));
       if (t === "graph" && p.style !== "bars") { if (!(Array.isArray(p.entities) && p.entities.length)) look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); look(F("Colour of the stage it is in", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined })))); }
       if (!["part", "picture", "line"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
       if (!["part", "picture", "icon", "days", "line"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 72, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon", "weather"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
-      if (!["part", "picture"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
-      if (!["slider", "picture", "room", "spot", "line", "choice"].includes(t)) {
+      if (!["part", "picture"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" || t === "switch" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" || t === "player" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["slider", "picture", "room", "spot", "line", "choice", "callout"].includes(t)) {
         const chips = ["name", "text", "reading", "button", "clock"].includes(t);
-        look(F("Background", S([["", "None"], ["tile", "Soft box"], ...(chips ? [["chip", "Chip"]] : []), ["colour", "A colour"]], ["tile", "chip"].includes(p.background) ? p.background : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
-        if (p.background && p.background !== "tile" && p.background !== "chip") { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
+        look(F("Background", S([["", "None"], ["tile", "Soft box"], ...(chips ? [["chip", "Chip"], ["chip_light", "Light chip"]] : []), ["colour", "A colour"]], ["tile", "chip", "chip_light"].includes(p.background) ? p.background : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
+        if (p.background && !["tile", "chip", "chip_light"].includes(p.background)) { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
       const more = group("More looks", "mdi:tune-variant", false, look);
       more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
@@ -1655,6 +1726,19 @@
         if (ring) out.push(F("Goal (a number or a helper)", goal));
         if (ring) out.push(F("Starts at", Object.assign(this._text(p.min == null ? "" : String(p.min), (v) => { const n = Number(v); set({ min: v.trim() === "" ? undefined : Number.isFinite(n) ? n : v }, { panel: false, group: "min" + i }); }), { placeholder: "The device's lowest, or 0" })));
       }
+      return out;
+    }
+    // a switcher: its devices, and each one's own name and picture
+    _switchFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), list = cvDevs(p), raw = Array.isArray(p.entities) ? p.entities : [], tidy = (o) => { const x = Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")); return Object.keys(x).length === 1 ? x.entity : x; };
+      const out = [F("Devices, in order", this._multi(list.map((x) => x.entity), null, (ids) => set({ entities: ids.map((id) => raw.find((x) => idOf(x) === id) || id) }))),
+        Object.assign(document.createElement("small"), { className: "f", textContent: "Build the card for the first one. The pieces about it show the device you pick." })];
+      list.forEach((x, n) => {
+        const edit = (patch, g) => set({ entities: list.map((y, k) => (k === n ? tidy({ ...y, ...patch }) : raw.find((z) => idOf(z) === y.entity) || y.entity)) }, { panel: false, group: g + i + "-" + n });
+        const box = document.createElement("div"); box.className = "stg"; const nm = this._h?.states[x.entity]?.attributes.friendly_name || x.entity;
+        box.append(F(nm, Object.assign(this._text(x.name, (v) => edit({ name: v || undefined }, "swn")), { placeholder: "Its own name" })), ...(n ? [F("Its picture", Object.assign(this._text(x.image, (v) => edit({ image: v || undefined }, "swi")), { placeholder: "/local/lamp-2.png" }))] : []));
+        out.push(box);
+      });
       return out;
     }
     // the lines of a graph or the rows of bars: which readings, and each one's name and colour; a graph can be bars too
@@ -1760,12 +1844,16 @@
     _picLooks(p, i, set) {
       const out = [], F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
       const yesNo = (key) => this._switch(!!p[key], (v) => set({ [key]: v ? true : undefined }));
+        if (!cvBack(p)) { const own = !!cvPoly(p.shape); out.push(F("Shape", S([["", "Box"], ["circle", "Circle"], ["cutout", "Cut-out"], ...(own ? [["own", "Own outline"]] : [])], own ? "own" : p.shape || "", (v) => { if (v !== "own") set({ shape: v || undefined }); })));
+          if (p.shape === "cutout") out.push(Object.assign(document.createElement("small"), { className: "f", textContent: "For a picture with a see-through background (PNG or WebP): nothing behind it, and a soft shadow under it." })); }
         out.push(F("Fit", S([["", "Fill the space"], ["whole", "Show it whole"], ["stretch", "Stretch"], ["actual", "Actual size"]], p.fit || "", (v) => set({ fit: v || undefined }))));
         out.push(F("Keep in view (focus point)", this._focus(p.focus || "center", (v) => set({ focus: v === "center" ? undefined : v }))));
         out.push(F("Zoom", R("zoom", 100, 300, 5, "%", "None")));
         out.push(F("Darken", R("dim", 0, 80, 5, "%", "None")));
         out.push(F("Blur", R("blur", 0, 20, 1, "px", "None")));
         out.push(F("Black and white", yesNo("gray")));
+        if (p.entity) out.push(F("Dark and grey while its device is off", this._switch(p.when_off === "dim", (v) => set({ when_off: v ? "dim" : undefined }))));
+        out.push(F("Dark on one side, for text", S([["", "No"], ["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]], p.shade || "", (v) => set({ shade: v || undefined }))));
         if (cvBack(p)) {
           out.push(F("Fade into the card", S([["", "No"], ["bottom", "Downwards"], ["top", "Upwards"], ["right", "To the left"], ["left", "To the right"], ["edges", "At the edges"]], p.fade || "", (v) => set({ fade: v || undefined }))));
           { const r = this._range(p.opacity ?? null, 10, 100, 5, "%", "Full", (v) => set({ opacity: v }, { panel: false, group: "op" + i }), () => set({ opacity: undefined })); if (p.opacity == null) r.firstChild.value = 100; out.push(F("Strength of the picture", r)); }

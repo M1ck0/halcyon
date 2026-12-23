@@ -31,7 +31,7 @@ An item in a card's lists takes `visibility` too. See [Show an item only sometim
 
 Most cards also take `name`.
 
-Leave colours out and the card follows the theme, in light and dark and in all ten themes. A fixed colour can look right in one theme and wrong in the others.
+Leave colours out and the card follows the theme, in light and dark and in all eleven themes. A fixed colour can look right in one theme and wrong in the others.
 
 ## Lists of entities
 
@@ -109,6 +109,8 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Right now | 12 × auto | 6 wide |
 | People | 6 × 3; with `detail`, full × auto | 6 × 3 |
 | Security | 6 × auto | 6 × 3 |
+| Health | 12 × auto | 6 wide |
+| Today | 12 × auto | 6 wide |
 | Light | 6 × 3 | 6 × 2 |
 | Agenda | 6 × 4 | 6 × 3 |
 | Vacuum | 6 × 3 | 6 × 2 |
