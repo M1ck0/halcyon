@@ -11,6 +11,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime
 import logging
+from pathlib import Path
 from typing import Any
 
 from homeassistant.const import ATTR_ENTITY_ID
@@ -25,6 +26,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .health import DATA as HEALTH
 from .health_rules import UNAVAILABLE, UNKNOWN, Device, Entity, Home, Problem, Thing, is_known, offline, read_home
+from .texts import FOLDER, read_texts, say
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,7 +38,6 @@ STEADY = 2 * 60  # a device that is back this long is back. Gone again before th
 AGAIN = 30 * 60  # when no phone could be reached
 SOON = 1  # changes that come together are looked at once
 HIDE = "halcyon_hide"
-KINDS = {"smoke": "Smoke detector", "gas": "Gas detector", "carbon_monoxide": "Carbon monoxide detector", "moisture": "Leak sensor"}
 
 
 def _now() -> float:
@@ -174,10 +175,21 @@ async def _page(hass: HomeAssistant) -> str:
 
 # ---------- What it says
 
-def _since(problem: Problem, up: float) -> str:
+async def _own(hass: HomeAssistant) -> dict[str, str]:
+    """Someone's own words (texts.py) in the language of Home Assistant itself: a phone has no profile to ask.
+
+    Read for each message. Messages are rare, and a changed file counts without a restart.
+    """
+    try:
+        return (await hass.async_add_executor_job(read_texts, Path(hass.config.path(*FOLDER)), hass.config.language))["texts"]
+    except Exception:  # noqa: BLE001  a message in English is better than none
+        return {}
+
+
+def _since(own: dict[str, str], problem: Problem, up: float) -> str:
     at = dt_util.as_local(datetime.fromtimestamp(problem.since, dt_util.UTC))
     text = at.strftime("%H:%M" if at.date() == dt_util.now().date() else "%Y-%m-%d %H:%M")
-    return f"{text} or longer" if problem.since <= up else text
+    return say(own, "alerts.or_longer", time=text) if problem.since <= up else text
 
 
 def _name(hass: HomeAssistant, thing: Thing) -> str:
@@ -187,34 +199,39 @@ def _name(hass: HomeAssistant, thing: Thing) -> str:
     return (device and (device.name_by_user or device.name)) or (state.name if state else entity)
 
 
-async def _hub_name(hass: HomeAssistant, problem: Problem) -> str:
+async def _hub_name(hass: HomeAssistant, own: dict[str, str], problem: Problem) -> str:
     through = {t.device.via for t in problem.things if t.device}
     device = dr.async_get(hass).async_get(problem.hub.id if problem.hub else next(iter(through)) or "") if problem.hub or len(through) == 1 else None
     if device and (device.name_by_user or device.name):
         return device.name_by_user or device.name
     entry = hass.config_entries.async_get_entry(problem.key.removeprefix("hub:"))
     if not entry:
-        return "A hub"
+        return say(own, "alerts.a_hub")
     try:
         return (await async_get_integration(hass, entry.domain)).name
     except Exception:  # noqa: BLE001  a custom integration that was taken out
         return entry.title
 
 
-async def words(hass: HomeAssistant, problem: Problem, up: float) -> tuple[str, str]:
-    """The title and the text of the message."""
-    since = _since(problem, up)
+async def words(hass: HomeAssistant, problem: Problem, up: float) -> tuple[str, str, str]:
+    """The name of what is offline, then the title and the text of the message."""
+    own = await _own(hass)
+    since = _since(own, problem, up)
     if problem.whole:
         names = [_name(hass, t) for t in problem.matter]
         rest = len(names) - 3
-        some = ", ".join(names[:3]) + f" and {rest} more" if rest > 0 else " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
-        return (f"{await _hub_name(hass, problem)} is offline",
-                f"All {len(problem.things)} of its devices have been offline since {since}, including {some}. Check that the hub has power and is connected to your network, then restart it.")
+        if rest > 0:
+            some = say(own, "alerts.and_more", names=", ".join(names[:3]), n=rest)
+        else:
+            some = say(own, "alerts.and", names=", ".join(names[:-1]), name=names[-1]) if len(names) > 1 else names[0]
+        name = await _hub_name(hass, own, problem)
+        return name, say(own, "alerts.offline", name=name), say(own, "alerts.hub", n=len(problem.things), since=since, names=some)
     thing = problem.matter[0]
     area = ar.async_get(hass).async_get_area(thing.area) if thing.area else None
-    kind = KINDS[thing.safe[0].kind] if thing.safe else "Lock"
-    what = "It can't warn you until it is back. Check its power, or change its battery." if thing.safe else "Home Assistant can't see whether it is locked. Check the door, then the lock's power or battery."
-    return f"{_name(hass, thing)} is offline", f"{kind}{f' in {area.name}' if area else ''}, offline since {since}. {what}"
+    kind = say(own, f"alerts.kind.{thing.safe[0].kind if thing.safe else 'lock'}")
+    what = say(own, "alerts.in", kind=kind, area=area.name) if area else kind
+    name = _name(hass, thing)
+    return name, say(own, "alerts.offline", name=name), say(own, "alerts.sensor" if thing.safe else "alerts.lock", what=what, since=since)
 
 
 # ---------- The watch
@@ -368,7 +385,7 @@ class Alerts:
                     del self.told[thing.key]
             if all(t.key in self.told for t in problem.matter):
                 continue
-            title, message = await words(self.hass, problem, home.up)
+            name, title, message = await words(self.hass, problem, home.up)
             tag = f"halcyon-{problem.key}"
             reached = await self._send(title, message, tag)
             if not reached:
@@ -376,7 +393,7 @@ class Alerts:
                 continue
             for thing in problem.matter:
                 self.told[thing.key] = {"tag": tag}
-            self.sent[tag] = {"to": reached, "name": title.removesuffix(" is offline")}
+            self.sent[tag] = {"to": reached, "name": name}
 
         out = {x["tag"] for x in self.told.values() if "tag" in x}
         for tag in [t for t in self.sent if t not in out]:
@@ -401,11 +418,12 @@ class Alerts:
     async def _clear(self, tag: str, returned: bool) -> None:
         """Take a message off the phones. What can't do that hears that the device is back, if it is."""
         sent = self.sent.pop(tag)
+        own = await _own(self.hass) if returned else {}
         for way in sent["to"]:
             if way.startswith("action:"):
                 await self._call(way, None, "clear_notification", {"tag": tag})
             elif returned:
-                await self._call(way, f"{sent['name']} is back", "It works again.", None)
+                await self._call(way, say(own, "alerts.back", name=sent["name"]), say(own, "alerts.works_again"), None)
 
     async def _call(self, way: str, title: str | None, message: str, data: dict[str, Any] | None) -> bool:
         call: dict[str, Any] = {"message": message, **({"title": title} if title else {})}

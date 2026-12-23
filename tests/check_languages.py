@@ -1,5 +1,6 @@
-"""Checks the words on the cards, in the setup wizard and in the theme editor: the English tables in halcyon-cards.js,
-halcyon-wizard-build.js and halcyon-theme-model.js, and their copy, frontend/languages/en.json.
+"""Checks the words on the cards, in the setup wizard, in the theme editor and in what Halcyon says with no page open: the
+English tables in halcyon-cards.js, halcyon-wizard-build.js, halcyon-theme-model.js and texts.py, and their copy,
+frontend/languages/en.json.
 
 Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
 break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
@@ -103,6 +104,32 @@ for key, text in editor_words.items():
     if not key.startswith("themes."):
         problems.append(f"the theme editor's table: {key} has to start with themes.")
 english |= editor_words
+
+# what Halcyon says with no page open, the phone alerts and the wizard's notice: the table in texts.py, read by alerts.py and
+# wizard.py. The same rules. Its keys start with alerts. or wizard., which the cards leave alone in a person's file.
+PY = FRONTEND.parent
+source = (PY / "texts.py").read_text(encoding="utf-8")
+at = source.index("EN = {\n")
+to = source.index("\n}", at)
+lines = [x for x in source[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("#")]
+server = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),$', source[at:to], re.M)}
+if len(lines) != len(server):
+    problems.append("the table in texts.py: one \"key\": \"text\", per line, and no key twice")
+code = re.sub(r"^\s*#.*$", "", (PY / "alerts.py").read_text(encoding="utf-8") + (PY / "wizard.py").read_text(encoding="utf-8"), flags=re.M)
+used = set(re.findall(r"""\bsay\([^,()]+, ["']([\w.]+)["']""", code))
+used |= {b for b in re.findall(r"""\bsay\([^,()]+, "[\w.]+" if [^,]+ else "([\w.]+)\"""", code)}
+groups = set(re.findall(r"""\bsay\([^,()]+, f"([\w.]+\.)\{""", code))  # say(own, f"alerts.kind.{kind}") picks from a group of keys
+for key in sorted(used - set(server)):
+    problems.append(f"alerts.py or wizard.py: say(..., \"{key}\") is not in the table in texts.py")
+for key in sorted(k for k in set(server) - used if not any(k.startswith(g) for g in groups)):
+    problems.append(f"the table in texts.py: nothing uses {key}")
+for key, text in server.items():
+    check_text("the table in texts.py", key, text)
+    if not key.startswith(("alerts.", "wizard.")):
+        problems.append(f"the table in texts.py: {key} has to start with alerts. or wizard.")
+    if english.get(key, text) != text:
+        problems.append(f"the table in texts.py: {key} is \"{text}\" here and \"{english[key]}\" in the wizard's table")
+english |= server
 
 copy, text_en = FRONTEND / "languages" / "en.json", json.dumps(english, ensure_ascii=False, indent=2) + "\n"
 if "--write" in sys.argv:
