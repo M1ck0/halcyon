@@ -134,6 +134,27 @@ class Files(unittest.TestCase):
         self.assertLess(time.monotonic() - began, 5)
         self.refused("too_many", T.read_file, "a: &a {x: red}\nb: {<<: [" + ", ".join(["*a"] * 21) + "]}\n")
 
+    def test_the_gallery_themes_import_whole(self):
+        """The themes in docs/themes/gallery: each file reads as one theme, with nothing refused or left out, a light and
+        a dark mode, every setting Halcyon Modern has, and a name none of the built-in themes has."""
+        files = sorted((HERE.parent.parent / "docs" / "themes" / "gallery").glob("*.yaml"))
+        self.assertEqual([f.name for f in files], ["halcyon-breeze.yaml", "halcyon-meadow.yaml", "halcyon-volt.yaml"])
+        modern = BUILTIN["Halcyon Modern"]
+        for f in files:
+            got = T.read_file(f.read_text(encoding="utf-8"), f.name, BUILTIN)
+            self.assertEqual(got["problems"], [], f.name)
+            self.assertEqual(len(got["themes"]), 1, f.name)
+            theme = got["themes"][0]
+            self.assertEqual(theme["name"], "Halcyon " + f.stem.split("-")[1].capitalize())
+            self.assertNotIn(theme["name"], BUILTIN)
+            self.assertEqual(theme["left_out"], [], f.name)
+            self.assertEqual(set(theme["theme"]["modes"]), {"light", "dark"}, f.name)
+            self.assertEqual(set(modern) - set(theme["theme"]), set(), f.name)
+            for mode in ("light", "dark"):
+                self.assertEqual(set(modern["modes"][mode]) - set(theme["theme"]["modes"][mode]), set(), f"{f.name} {mode}")
+            again = T.read_file(T.write_file(theme["name"], theme["theme"]), "", BUILTIN)["themes"][0]
+            self.assertEqual(again["theme"], theme["theme"], f.name)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
