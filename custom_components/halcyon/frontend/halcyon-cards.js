@@ -1,6 +1,6 @@
 // Halcyon cards: ready-made dashboard cards in the Halcyon style. They show up in "Add card" with a visual editor.
-// Welcome, Health, Weather, Room, Climate, Media, Modes, Energy, Energy tips, Sensor, People, Security, Light, Agenda, Devices, Camera, Control, Remote,
-// Network and Vacuum, plus the Halcyon pop-up. They work with any theme and look their best with a Halcyon one.
+// docs/cards/README.md lists them all; the Halcyon pop-up is in this file too. They work with any theme and look their best
+// with a Halcyon one.
 // Plain custom elements: each card redraws only when one of its own entities changes, and has no load animations.
 (() => {
   if (window.__halcyonCards) return;

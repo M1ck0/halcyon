@@ -157,7 +157,7 @@ def _compress(folder: Path) -> dict[str, str]:
     """Keep a small gzip copy next to each script and the style sheet, and return a short hash of each file by name.
 
     Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comment lines and
-    indentation (slim.py), so the cards file goes from about 910 KB to 225 KB on its way to the browser.
+    indentation (slim.py), so the cards file is about a quarter of its size on its way to the browser.
     Each copy carries a mark with the hash of the file it was made from, and is made again only when that differs:
     contents are compared, not dates, as an update can unpack files with old dates. If the folder cannot be written,
     the files are sent as they are.

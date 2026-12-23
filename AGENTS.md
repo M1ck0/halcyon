@@ -43,6 +43,7 @@ python3 tests/test_texts.py
 python3 tests/test_health_rules.py
 node tests/test_languages.mjs
 node tests/test_cards.mjs
+TZ=Asia/Kolkata node tests/test_cards.mjs "by the hour"
 node tests/camera_states.mjs
 node tests/test_energy_tips.mjs
 node tests/test_wizard.mjs
