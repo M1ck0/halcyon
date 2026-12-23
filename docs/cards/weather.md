@@ -51,6 +51,8 @@ It also takes the [options every card shares](shared-options.md).
 
 - **The card says "Pick a weather entity".** `entity` is missing. Pick one in the card's editor.
 - **The sky doesn't move.** Check "reduce motion" in your system settings and your phone's battery saver. Both stop the video.
+- **The card says "Offline" and a dash.** Home Assistant has no answer from the weather service right now. The card shows the weather again when the service is back. The [Welcome card](welcome.md) leaves the weather out of its summary until then.
+- **A day has no low.** Some weather services forecast only the high of a day. The card then shows the high alone.
 
 ## Related
 

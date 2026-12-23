@@ -452,6 +452,63 @@ for (const admin of [true, false]) test(`Welcome card: ${admin ? "an administrat
   if (!!el.shadowRoot.querySelector('.nr[data-path="/config/updates"]') !== admin) fail(admin ? "no row for the update" : "the update shows");
 });
 
+// ---------- Weather that is offline, and readings a service doesn't give: a word or a dash, never "unavailable", NaN° or -0°
+// a home whose weather service has this state and these attributes, and forecasts these days and hours
+const sky = (state, attributes, days = [], hours = []) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home();
+  hass.states["weather.home"] = { ...hass.states["weather.home"], state, attributes: { ...(attributes || hass.states["weather.home"].attributes), friendly_name: "Home" } };
+  hass.connection = { ...hass.connection, subscribeMessage: (cb, q) => { if (q.type === "weather/subscribe_forecast") setTimeout(() => cb({ forecast: q.forecast_type === "hourly" ? hours : days }), 0); return Promise.resolve(() => {}); } };
+  return hass;
+};
+const drawn = async (name, config, hass) => { const el = document.createElement(`halcyon-${name}-card`); el.setConfig({ type: `custom:halcyon-${name}-card`, ...config }); el.hass = hass; document.body.append(el); await wait(30); return el; };
+const allOf = (el) => el.shadowRoot.textContent.replace(/\s+/g, " ").trim();
+const never = (el, ...words) => { const t = allOf(el); for (const w of words) if (t.includes(w)) fail(`it says "${w}": ${t.slice(0, 200)}`); };
+const tomorrow = (n = 0) => new Date(Date.now() + n * 864e5).toISOString();
+for (const state of ["unavailable", "unknown"]) {
+  test(`Welcome card: weather that is ${state} isn't a sentence about outside`, async () => {
+    const el = await drawn("welcome", { weather: "weather.home" }, sky(state, {})), said = find(el, ".hero p, p").textContent;
+    if (/outside|unavailable|unknown|–/.test(said)) fail(`it says: ${said}`);
+  });
+  test(`Welcome card on a phone: weather that is ${state} says Offline`, async () => {
+    const el = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky(state, {}));
+    reads(el, ".nt.out", "Offline", "–"); never(el, state, "–°", "NaN");
+  });
+  test(`Weather card: weather that is ${state} says Offline`, async () => {
+    for (const forecast of [true, false]) { const el = await drawn("weather", { entity: "weather.home", forecast }, sky(state, {})); reads(el, ".wrap", "Offline", "–"); never(el, state, "–°", "NaN"); }
+  });
+  test(`Weather pop-up: weather that is ${state} says Offline`, async () => {
+    const el = await drawn("weather", { entity: "weather.home", detail: true }, sky(state, {}, [{ datetime: tomorrow(), condition: "rainy", temperature: 9, templow: 3 }, { datetime: tomorrow(1), condition: "sunny", temperature: 11, templow: 4 }]));
+    reads(el, ".sw-dt", "Offline"); reads(el, ".sw-dtemp b", "–"); never(el, state, "NaN", "–°");
+  });
+}
+test("Weather card: a forecast without a low shows the high alone", async () => {
+  const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny", temperature: 11 }];
+  const el = await drawn("weather", { entity: "weather.home" }, sky("rainy", { temperature: 8, humidity: 70 }, days));
+  reads(el, ".now", "H 9°"); never(el, "L –", "–°", "NaN");
+  const phone = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky("rainy", { temperature: 8 }, days));
+  reads(phone, ".nt.out", "H 9°"); never(phone, "L –", "NaN");
+});
+test("Weather pop-up: a day without a low, or an hour without a temperature, is never NaN°", async () => {
+  const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny" }, { datetime: tomorrow(2), condition: "sunny", temperature: 12, templow: 5 }];
+  const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "rainy", ...(n === 1 ? {} : { temperature: 8 + n }) }));
+  const el = await drawn("weather", { entity: "weather.home", detail: true }, sky("rainy", { temperature: 8, humidity: 70 }, days, hours));
+  never(el, "NaN", "–°"); reads(el, ".sw-dtemp", "8°", "↑ 9°"); if (/↓/.test(find(el, ".sw-dtemp").textContent)) fail(`a low that isn't there: ${find(el, ".sw-dtemp").textContent}`);
+  tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
+});
+test("Readings just below zero are 0°, not -0°", async () => {
+  const el = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.4 }));
+  const t = find(el, ".t").textContent; if (t !== "0°") fail(`-0.4° is shown as ${t}`);
+  const cold = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.6 }));
+  if (!/^[-−]1°$/.test(find(cold, ".t").textContent)) fail(`-0.6° is shown as ${find(cold, ".t").textContent}`);
+});
+test("Welcome and Media cards: the picture of what plays has a name for a screen reader", async () => {
+  const media = card("media", { entity: "media_player.speaker" }), cover = find(media, "button.cover").getAttribute("aria-label");
+  if (!cover) fail("the Media card's picture has no name");
+  const el = card("welcome", { weather: "weather.home", media: ["media_player.speaker"], player: true }), pic = el.shadowRoot.querySelector("button.npp");
+  if (!pic) fail("the Welcome card has no player"); if (!pic.getAttribute("aria-label")) fail("the Welcome card's picture has no name");
+});
+
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
 const ROOM3 = { name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] };
