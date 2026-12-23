@@ -1028,6 +1028,19 @@
      "label": "Count smoke, gas and leak sensors that are offline",
      "help": "Turn off beside a Right now card, which shows them already. The list still has them.",
      "kind": "boolean"
+    },
+    "backup_after": {
+     "label": "A backup is old after",
+     "help": "Days. Empty: 8. 0: no backups. Not with Rooms.",
+     "kind": "number",
+     "min": 0,
+     "max": 90,
+     "unit_of_measurement": "days"
+    },
+    "repairs": {
+     "label": "Home Assistant's repairs",
+     "help": "What Home Assistant asks you to fix. Not with Rooms.",
+     "kind": "boolean"
     }
    },
    "example": {

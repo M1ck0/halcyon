@@ -292,6 +292,15 @@
     "health.try_quiet": "Check that it is switched on, also at the wall.",
     "health.try_power": "Check that it has power, then turn it off and on again.",
     "health.try_battery": "Change or charge its battery soon.",
+    "health.backup": "Automatic backup",
+    "health.backup_failed": "The last one failed",
+    "health.backup_failed_since": "It failed. The last good one was {time} ago",
+    "health.backup_old": "The last one was {time} ago",
+    "health.try_backup": "Open Backups to see what went wrong, and make a backup now.",
+    "health.backups": "Backups",
+    "health.repair": "Home Assistant found this to fix",
+    "health.repair_now": "Home Assistant says this needs fixing now",
+    "health.try_repair": "Open Repairs. It says what is wrong, and often fixes it for you.",
     "health.device": "Device page",
     "health.integration": "Integration page",
     "health.repairs": "Repairs",
@@ -8660,6 +8669,55 @@
   `;
   if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
 
+  // ---------- Backups and repairs, for the Health card: Home Assistant's own automatic backup, and its repair notices
+  // The backup sensors, found by what they are and not by their name. null when this Home Assistant has none
+  let BACKUP = null;
+  const backupOf = (h) => {
+    if (BACKUP?.reg !== h.entities) { const by = {};
+      for (const [id, e] of Object.entries(h.entities || {})) if (e.platform === "backup" && !e.hidden) by[e.translation_key || id.replace(/^sensor\.backup_/, "")] = id;
+      BACKUP = { reg: h.entities, ok: by.last_successful_automatic_backup, tried: by.last_attempted_automatic_backup, state: by.backup_manager_state }; }
+    return BACKUP.ok && BACKUP.tried ? BACKUP : null;
+  };
+  // The automatic backup failed, or the last good one is older than o.days. Nothing when none was ever tried: someone who backs up
+  // another way isn't told off. since: the last good one, so a second failed night is still the same problem
+  const backupProblem = (h, o) => {
+    const b = backupOf(h); if (!b || !(o.days > 0) || o.hide.has(b.ok)) return null;
+    const S = h.states, ok = Date.parse(S[b.ok]?.state), tried = Date.parse(S[b.tried]?.state), busy = S[b.state]?.state === "create_backup";
+    const failed = tried > 0 && !busy && !(ok >= tried), old = ok > 0 && Date.now() - ok > o.days * 864e5;
+    return failed || old ? { key: "backup:auto", kind: "backup", rank: 3, failed, since: ok > 0 ? ok : 0, entities: [b.ok], known: KNOWN.map.has("backup:auto") } : null;
+  };
+  // Repairs: asked for once for all cards, again when Home Assistant says its list changed, and every 10 minutes in case it couldn't
+  const REPAIRS = { list: [], conn: null, h: null, at: 0, n: 0, busy: false, timer: 0, asked: new Set(), cards: cardList() };
+  const repairKey = (i) => `repair:${i.domain}:${i.issue_id}`;
+  const loadFixes = () => {
+    const h = REPAIRS.h, conn = REPAIRS.conn; if (!h?.callWS || REPAIRS.busy) return;
+    REPAIRS.busy = true; REPAIRS.at = Date.now();
+    const paint = () => { REPAIRS.n++; for (const x of REPAIRS.cards) if (x.isConnected) x._paint(); };
+    Promise.resolve(h.callWS({ type: "repairs/list_issues" })).then((m) => {
+      if (REPAIRS.conn !== conn) return;
+      REPAIRS.list = Array.isArray(m?.issues) ? m.issues.filter((i) => plain(i) && typeof i.domain === "string" && typeof i.issue_id === "string") : [];
+      // their titles are Home Assistant's own, in the person's language
+      for (const d of new Set(REPAIRS.list.map((i) => i.domain))) if (!REPAIRS.asked.has(d)) { REPAIRS.asked.add(d); h.loadBackendTranslation?.("issues", d)?.then?.(paint, () => {}); }
+      paint();
+    }, () => {}).then(() => { REPAIRS.busy = false; });
+  };
+  const askFixes = (card) => {
+    if (!card.isConnected) return; // a card that is off the page doesn't ask
+    REPAIRS.cards.add(card);
+    const h = card._h, conn = h.connection; if (!conn || !h.config?.components?.includes("repairs")) return;
+    REPAIRS.h = h;
+    if (REPAIRS.conn !== conn) { Object.assign(REPAIRS, { conn, list: [], at: 0, busy: false, asked: new Set() });
+      const changed = () => { if (REPAIRS.conn !== conn) return; clearTimeout(REPAIRS.timer); REPAIRS.timer = setTimeout(loadFixes, 400); }; // (they often change several at a time)
+      try { Promise.resolve(conn.subscribeEvents?.(changed, "repairs_issue_registry_updated")).catch(() => {}); } catch { /* an older connection */ } }
+    if (Date.now() - REPAIRS.at > 600000) loadFixes();
+  };
+  // what Home Assistant asks to be looked at, without what was ignored there
+  const repairsOf = (h) => REPAIRS.conn === h.connection ? REPAIRS.list.filter((i) => !i.ignored).map((i) => ({ key: repairKey(i), kind: "repair", rank: i.severity === "critical" ? 1 : i.severity === "warning" ? 5 : 3, issue: i, entities: [], known: false })) : [];
+  const repairName = (h, i) => {
+    const own = h.localize?.(`component.${i.domain}.issues.${i.translation_key || i.issue_id}.title`, i.translation_placeholders || {}); if (own) return own;
+    const d = i.issue_domain || i.domain; return h.localize?.(`component.${d}.title`) || d.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  };
+
   // ---------- Health: one line that says whether everything is working, and behind it what isn't and what to try
   class HealthCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-health-card", grid_options: { columns: "full" } }; }
@@ -8672,9 +8730,11 @@
         { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
         { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
         { name: "safety", default: true, selector: { boolean: {} } },
-      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline" })[s.name],
+        { type: "grid", name: "", schema: [{ name: "backup_after", selector: { number: { min: 0, max: 90, mode: "box", unit_of_measurement: "days" } } }, { name: "repairs", default: true, selector: { boolean: {} } }] },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline",
+        backup_after: "A backup is old after", repairs: "Home Assistant's repairs" })[s.name],
       computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
-        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", backup_after: "Days. Empty: 8. 0: no backups. Not with Rooms.", repairs: "What Home Assistant asks you to fix. Not with Rooms.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
     getCardSize() { return 1; }
@@ -8685,14 +8745,23 @@
     // line. Never without a word: it then says that everything else is working
     _counted(rows) { return this._c.safety === false ? rows.filter((r) => r.rank !== 0) : rows; }
     _items() {
-      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
-      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
-      const all = healthOf(h, { hide: new Set(ids(c.hide)), devices: new Set([].concat(c.hide_devices || [])), rooms: roomSet(h, c.areas), below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now, rooms = roomSet(h, c.areas), hide = new Set(ids(c.hide)); askKnown(this);
+      // the backup and the repairs are the whole home's: a card for some rooms leaves them out
+      const fix = !rooms && c.repairs !== false; if (fix) askFixes(this);
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n && was.fix === REPAIRS.n) return was;
+      const all = healthOf(h, { hide, devices: new Set([].concat(c.hide_devices || [])), rooms, below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      if (!rooms) { const b = backupProblem(h, { days: num(c.backup_after, 8), hide }); if (b) all.push(b); }
+      if (fix) all.push(...repairsOf(h));
       const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
-      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, fix: REPAIRS.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
     }
     // a problem in words: what it is, where, what is wrong and what to try
     _line(p, up) {
+      if (p.kind === "backup") { const time = p.since ? this._value({ state: new Date(p.since).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0") : "";
+        return { key: p.key, id: "", icon: "mdi:backup-restore", label: say("health.backup"), room: "", what: !p.failed ? say("health.backup_old", { time }) : time ? say("health.backup_failed_since", { time }) : say("health.backup_failed"),
+          help: say("health.try_backup"), rank: p.rank, level: 0, known: p.known, path: "/config/backup", to: say("health.backups"), names: "" }; }
+      if (p.kind === "repair") return { key: p.key, id: "", icon: "mdi:wrench-outline", label: repairName(this._h, p.issue), room: "", what: p.issue.severity === "critical" ? say("health.repair_now") : say("health.repair"),
+        help: say("health.try_repair"), rank: p.rank, level: 0, known: false, path: "/config/repairs", to: say("health.repairs"), names: "", own: true };
       const h = this._h, x = p.x, hub = p.kind === "hub", label = healthName(this, p), room = hub ? "" : h.areas?.[x.area]?.name || "";
       const what = hub ? say("health.hub_for", { n: p.of.length, time: lasted(this, p.since, up) }) : p.kind === "battery" ? (p.level == null ? say("health.battery_low") : say("health.battery", { n: Math.round(p.level) }))
         : Date.now() - p.since < 60000 ? say("health.offline") : say("health.offline_for", { time: lasted(this, p.since, up) });
@@ -8729,8 +8798,8 @@
       const act = r.known ? "forget" : "know";
       return `<li class="pr ${r.known ? "known" : ""}">${r.id ? `<button class="it warn" data-act="more" data-e="${esc(r.id)}">${b}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : `<div class="it warn">${b}</div>`}
         ${r.names ? `<p class="names">${esc(r.names)}</p>` : ""}<p>${esc(r.help)}</p>
-        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
-          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration")}</button>` : ""}</div>` : ""}
+        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can || r.own ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
+          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.to || (r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration"))}</button>` : ""}</div>` : ""}
         ${this._bad === r.key ? `<p class="bad" role="alert">${say("health.failed")}</p>` : ""}</li>`;
     }
     _html() {
@@ -8746,6 +8815,9 @@
       if (act !== "know" && act !== "forget") return;
       const now = this._items(), name = [...now.rows, ...now.known].find((r) => r.key === key)?.label || "", entities = now.entities.get(key); if (!entities) return;
       this._hear([]); this._bad = "";
+      // a repair is Home Assistant's own: knowing about it is its Ignore, which is undone on its Repairs page
+      const issue = REPAIRS.list.find((i) => repairKey(i) === key);
+      if (issue) { this._h.callWS({ type: "repairs/ignore_issue", domain: issue.domain, issue_id: issue.issue_id, ignore: true }).then(() => { this._say(say("health.known_said", { name })); loadFixes(); }, () => { this._bad = key; this._redraw(); }); return; }
       const below = num(this._c.battery_below, 15);
       this._h.callWS({ type: `halcyon/health/${act}`, key, ...(act === "know" ? { entities, limit: Math.min(100, Math.max(1, below)) } : {}) }).then(() => {
         this._say(act === "know" ? say("health.known_said", { name }) : say("health.unknown_said", { name }));
@@ -11603,7 +11675,7 @@
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
-    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
+    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline, the batteries that run low, a backup that failed and Home Assistant's repairs, with what to try."],
     ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],

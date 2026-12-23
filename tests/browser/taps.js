@@ -2289,6 +2289,58 @@ test("Health card: quiet for screen readers, with a name for each button", async
   const l = await healthList(el); for (const r of [el.shadowRoot, l.shadowRoot]) { if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); for (const b of r.querySelectorAll("button")) if (!(b.getAttribute("aria-label") || b.textContent).trim()) fail("a button without a name"); }
   const names = [...l.shadowRoot.querySelectorAll("[data-key]")].map((b) => b.getAttribute("aria-label")); if (!same(names, ["I know about this: a", "Count it again: b"])) fail(show(names));
 });
+// ---------- Health card: Home Assistant's automatic backup and its repairs
+// the backup sensors as Home Assistant has them: on a service, told apart by their translation key and not by their name
+const BK = (ok, tried, state = "idle") => ({ bk: { entry_type: "service", is: { "sensor.ok": [ok, {}, { platform: "backup", translation_key: "last_successful_automatic_backup" }],
+  "sensor.tried": [tried, {}, { platform: "backup", translation_key: "last_attempted_automatic_backup" }], "sensor.state": [state, {}, { platform: "backup", translation_key: "backup_manager_state" }] } } });
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString();
+test("Health card: an automatic backup that failed or is old is one line, and one that was never tried is none", () => {
+  healthIs(healthCard({}, BK("unknown", "unknown"))); healthIs(healthCard({}, BK(day(1), day(1.01)))); healthIs(healthCard({}, BK(day(3), day(0), "create_backup"))); // never set up, fine, running now
+  healthIs(healthCard({}, BK(day(3), day(1))), "Automatic backup: It failed. The last good one was 3 days ago"); healthIs(healthCard({}, BK("unknown", day(1))), "Automatic backup: The last one failed");
+  healthIs(healthCard({}, BK(day(9), day(9.01))), "Automatic backup: The last one was 9 days ago"); healthIs(healthCard({ backup_after: 14 }, BK(day(9), day(9.01)))); healthIs(healthCard({ backup_after: 2 }, BK(day(3), day(3.01))), "Automatic backup: The last one was 3 days ago");
+  healthIs(healthCard({ backup_after: 0 }, BK(day(3), day(1)))); healthIs(healthCard({ hide: ["sensor.ok"] }, BK(day(3), day(1))));
+  healthIs(healthCard({ areas: ["r"] }, BK(day(3), day(1)), { areas: { r: { area_id: "r", name: "Room", labels: [] } } })); // a card for some rooms
+  healthIs(healthCard({}, { ...BK(day(3), day(1)), ...leaky("a"), ...plug("b") }), "a: Offline for 30 min", "Automatic backup: It failed. The last good one was 3 days ago", "b: Offline for 30 min");
+});
+test("Health card: the backup's line opens Backups, and 'I know about this' is kept like the others", async () => {
+  const K = knowing(), el = healthCard({}, BK(day(3), day(1)), K.more); await wait(10); says(el, "1 thing needs a look");
+  const list = await healthList(el), go = find(list, ".pr [data-act=go]"); if (go.dataset.path !== "/config/backup" || go.textContent.trim() !== "Backups") fail(`${go.dataset.path} ${go.textContent}`);
+  if (list.shadowRoot.querySelector(".pr [data-act=more]")) fail("a line with no device opens a pop-up");
+  tap(list, '[data-act=know][data-key="backup:auto"]'); const sent = K.sent.filter((m) => m.type.startsWith("halcyon/health"));
+  if (!same(sent, [{ type: "halcyon/health/know", key: "backup:auto", entities: ["sensor.ok"], limit: 15 }])) fail(show(sent));
+  K.tell({ "backup:auto": { at: ago(0) } }); says(el, "Everything else is working"); healthIs(el, "Automatic backup: known, It failed. The last good one was 3 days ago");
+  el.change("sensor.tried", day(0)); healthIs(el, "Automatic backup: known, It failed. The last good one was 3 days ago"); // a second failed night is the same problem
+  K.tell({}); el.change("sensor.ok", day(0)); healthIs(el);
+});
+// a home with repairs: what Home Assistant answers, and its word that the list changed
+const fixes = (issues, more = {}) => { const sent = [], heard = []; return { sent, set: (l) => { issues = l; heard.forEach((f) => f()); }, more: { config: { ...home().config, components: ["repairs"] }, ...more,
+  localize: (k) => ({ "component.zha.issues.wrong_firmware.title": "Wrong firmware", "component.my_thing.title": "My thing" })[k] || "",
+  callWS: (m) => { sent.push(m); return m.type === "repairs/ignore_issue" && more.fails ? Promise.reject(new Error("no")) : Promise.resolve(m.type === "repairs/list_issues" ? { issues } : null); },
+  connection: { subscribeMessage: () => Promise.resolve(() => {}), subscribeEvents: (f, type) => { if (type === "repairs_issue_registry_updated") heard.push(f); return Promise.resolve(() => {}); }, addEventListener() {}, removeEventListener() {} } } }; };
+const ISSUE = (id, more) => ({ domain: "zha", issue_id: id, translation_key: id, severity: "error", ignored: false, ...more });
+test("Health card: Home Assistant's repairs are lines of their own, with its own titles, and what was ignored there is left out", async () => {
+  const F = fixes([ISSUE("wrong_firmware"), ISSUE("old", { ignored: true }), ISSUE("slow", { domain: "my_thing", severity: "warning" }), ISSUE("fire", { domain: "hub", severity: "critical" }), { nonsense: 1 }, null]);
+  const el = healthCard({}, plug("a"), F.more); await wait(20);
+  healthIs(el, "Hub: Home Assistant says this needs fixing now", "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix", "My thing: Home Assistant found this to fix"); says(el, "4 things need a look");
+  F.set([ISSUE("wrong_firmware")]); await wait(520); healthIs(el, "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix"); // told by Home Assistant, not asked again and again
+  if (F.sent.filter((m) => m.type === "repairs/list_issues").length !== 2) fail(`asked ${F.sent.length} times`);
+});
+test("Health card: no repairs when turned off, for some rooms, or without Home Assistant's repairs", async () => {
+  const room = { areas: { r: { area_id: "r", name: "Room", labels: [] } } };
+  for (const [c, more] of [[{ repairs: false }, {}], [{ areas: ["r"] }, room], [{}, { config: { ...home().config, components: [] } }]]) { const F = fixes([ISSUE("wrong_firmware")], more), el = healthCard(c, {}, F.more); await wait(20); healthIs(el); if (F.sent.some((m) => m.type.startsWith("repairs/"))) fail(`asked with ${show(c)}`); }
+  const F = fixes([ISSUE("wrong_firmware")], { callWS: () => Promise.reject(new Error("no")) }); F.more.callWS = () => Promise.reject(new Error("no")); const el = healthCard({}, plug("a"), F.more); await wait(20); healthIs(el, "a: Offline for 30 min"); // it can't be asked: the rest still works
+});
+test("Health card: 'I know about this' on a repair is Home Assistant's own Ignore, for administrators only", async () => {
+  const F = fixes([ISSUE("wrong_firmware")]), el = healthCard({}, {}, F.more); await wait(20); says(el, "1 thing needs a look");
+  const list = await healthList(el), go = find(list, ".pr [data-act=go]"); if (go.dataset.path !== "/config/repairs" || go.textContent.trim() !== "Repairs") fail(`${go.dataset.path} ${go.textContent}`);
+  if (find(list, "[data-key]").getAttribute("aria-label") !== "I know about this: Wrong firmware") fail(find(list, "[data-key]").getAttribute("aria-label"));
+  tap(list, '[data-act=know][data-key="repair:zha:wrong_firmware"]'); await wait(10);
+  if (!same(F.sent.at(-2), { type: "repairs/ignore_issue", domain: "zha", issue_id: "wrong_firmware", ignore: true }) || F.sent.at(-1).type !== "repairs/list_issues") fail(show(F.sent.slice(-2)));
+  if (F.sent.some((m) => m.type.startsWith("halcyon/health/know"))) fail("it went to Halcyon's own list");
+  const B = fixes([ISSUE("wrong_firmware")], { fails: true }), bel = healthCard({}, {}, B.more); await wait(20); const bl = await healthList(bel); tap(bl, "[data-act=know]"); await wait(10); if (!find(bl, ".bad")) fail("no word that it failed");
+  const G = fixes([ISSUE("wrong_firmware")], { user: { id: "kid", name: "Kid", is_admin: false } }), gel = healthCard({}, {}, G.more); await wait(20); says(gel, "1 thing needs a look");
+  if ((await healthList(gel)).shadowRoot.querySelector(".do")) fail("buttons for someone who can't open the settings");
+});
 test("Right now card: an offline smoke or leak sensor needs a look, once, with the Health card's wait", async () => {
   const D = (more) => { const [things, extra] = healthHome(more); return nowCard({}, things, extra); }, bad = "Offline: it can't warn you";
   nowIs(D(leaky("a")), `a: ${bad}`); calm(D(leaky("a", GONE, { since: 4 }))); calm(D(plug("a"))); calm(D(leaky("a", "off")));
