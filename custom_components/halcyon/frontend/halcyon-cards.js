@@ -292,6 +292,15 @@
     "health.try_quiet": "Check that it is switched on, also at the wall.",
     "health.try_power": "Check that it has power, then turn it off and on again.",
     "health.try_battery": "Change or charge its battery soon.",
+    "health.backup": "Automatic backup",
+    "health.backup_failed": "The last one failed",
+    "health.backup_failed_since": "It failed. The last good one was {time} ago",
+    "health.backup_old": "The last one was {time} ago",
+    "health.try_backup": "Open Backups to see what went wrong, and make a backup now.",
+    "health.backups": "Backups",
+    "health.repair": "Home Assistant found this to fix",
+    "health.repair_now": "Home Assistant says this needs fixing now",
+    "health.try_repair": "Open Repairs. It says what is wrong, and often fixes it for you.",
     "health.device": "Device page",
     "health.integration": "Integration page",
     "health.repairs": "Repairs",
@@ -645,6 +654,18 @@
     "agenda": "Agenda",
     "agenda.all_day": "All day",
     "agenda.nothing": "Nothing planned",
+    // To-do card
+    "todo.left.one": "{n} left",
+    "todo.left.other": "{n} left",
+    "todo.done.one": "{n} done",
+    "todo.done.other": "{n} done",
+    "todo.all_done": "All done",
+    "todo.empty": "Nothing on the list",
+    "todo.add": "Add an item",
+    "todo.add_button": "Add",
+    "todo.clear": "Remove done items",
+    "todo.failed": "This list could not be read",
+    "todo.overdue": "Overdue",
     // Vacuum card: its buttons, then its states
     "vacuum.clean": "Clean",
     "vacuum.dock": "Dock",
@@ -3807,6 +3828,22 @@
     .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
     .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }`;
+  // One list for the whole dashboard: a Favourites card with no list of its own shows the dashboard's. That is
+  // halcyon: { favorites: [...] } at the top of the dashboard's configuration, or else the list of the first Favourites card that
+  // has one. Read once for each configuration of the dashboard
+  let FAV_SHARED = { cfg: null, raw: null, list: null, from: "", n: 0 }, FAV_ROOT = null;
+  const favFull = (l) => Array.isArray(l) && l.some(plain);
+  const favShared = () => {
+    if (!FAV_ROOT?.isConnected) FAV_ROOT = glanceRoot() || null; // (the dashboard's own element stays while its page is open)
+    const S = FAV_SHARED, L = FAV_ROOT?.lovelace, cfg = L?.config || null, raw = L?.rawConfig || null;
+    if (S.cfg === cfg && S.raw === raw) return S;
+    let list = [raw?.halcyon?.favorites, cfg?.halcyon?.favorites].find(favFull) || null, from = list ? "settings" : "";
+    const look = (x, view) => { if (list || !x || typeof x !== "object") return;
+      if (x.type === "custom:halcyon-favorites-card" && favFull(x.favorites)) { list = x.favorites; from = `view:${view}`; return; }
+      for (const v of Array.isArray(x) ? x : Object.values(x)) look(v, view); };
+    for (const v of Array.isArray(cfg?.views) ? cfg.views : []) look(v, plain(v) ? String(v.title || v.path || "") : "");
+    return (FAV_SHARED = { cfg, raw, list, from, n: S.n + 1 });
+  };
   class FavoritesCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
     static getConfigForm() {
@@ -3838,6 +3875,8 @@
     static editorSees = ["favorites"];
     // what the editor tells you before you find out on the sofa: players that need ADB, players that can't do what a favourite asks
     static editorNotes(c, h) {
+      if (!favFull(c.favorites)) { const s = favShared(), n = (s.list || []).filter(plain).length, where = s.from === "settings" ? "It is in the dashboard's configuration, under halcyon: favorites." : s.from.slice(5) ? `It is the list of the Favourites card on ${s.from.slice(5)}: change it there.` : "It is the list of the dashboard's first Favourites card that has one: change it there.";
+        return s.list ? [{ type: "info", title: "Shows the dashboard's list", text: `This card has no favourites of its own, so it shows the dashboard's ${n === 1 ? "one favourite" : `${n} favourites`}. ${where} Add a favourite here to give this card its own list.` }] : []; }
       if (!h || !Array.isArray(c.favorites)) return [];
       const out = new Map(), add = (type, text, title, fav, link) => { const n = out.get(text) || { type, text, title, link, favs: [] }; if (fav && !n.favs.includes(fav)) n.favs.push(fav); out.set(text, n); };
       const favs = c.favorites.filter(plain).map((f) => { const m = plain(f.media) ? f.media : {}; return { ...f, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music" }; });
@@ -3873,7 +3912,9 @@
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
     getCardSize() { return 3; }
-    _favs() { return (Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
+    // its own list, or the dashboard's when it has none (a player's panel only ever has its own)
+    _list() { return favFull(this._c.favorites) ? this._c.favorites : favShared().list || []; }
+    _favs() { return (this._list ? this._list() : Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
       const m = plain(f.media) ? f.media : {}, md = m.metadata || {};
       return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || say("fav.one"), thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
     }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === say("fav.one") ? tvApp(f.app).name : f.name }); }
@@ -3886,7 +3927,7 @@
       return this._c.last_first === false || !last || !l.includes(last) ? l : [last, ...l.filter((x) => x !== last)];
     }
     _deps() { const f = this._favs(); return [...new Set([...f.flatMap((x) => this._speakers(x)), ...f.flatMap((x) => favIds(x.target))])]; }
-    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}`; }
+    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}|${favFull(this._c.favorites) ? "" : favShared().n}`; }
     // a picture: a link, or an upload (Home Assistant signs a link for it, asked again before it runs out)
     _img(v) {
       const id = typeof v === "string" ? v : v?.media_content_id; if (!id) return "";
@@ -5380,6 +5421,258 @@
     .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .tx small { font-size:12px; }
   `;
 
+  // ---------- To-do: a list's open items with a tap to tick one, a field to add one, and the done ones behind a tap.
+  // Home Assistant sends the whole list again whenever it changes. A tap counts at once and the list confirms it a moment
+  // later; an item ticked here stays in its place for a moment, so a wrong tap is undone where it was made.
+  // TODO_STAY: how long that moment is. A tap is believed while Home Assistant works on it (TODO_SLOW at most: a list kept by
+  // a service online can take seconds), and for TODO_TRUST after it, which is how long some lists take to read themselves again
+  const TODO_STAY = 2500, TODO_TRUST = 10000, TODO_SLOW = 60000;
+  // what a list has left, for a line under its name
+  const todoLeft = (s) => { const n = num(s?.state); return n > 0 ? say("todo.left", { n }) : ""; };
+  class TodoCard extends HalcyonCard {
+    static getStubConfig(hass) { return { type: "custom:halcyon-todo-card", entity: stub(hass, ["todo"])[0] }; }
+    static getConfigForm() {
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "todo" } } },
+        { type: "grid", name: "", schema: [{ name: "title", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
+        { name: "sort", selector: { select: { mode: "dropdown", options: [{ value: "name", label: "By name" }, { value: "due", label: "By due date" }] } } },
+        { type: "grid", name: "", schema: [{ name: "add", selector: { boolean: {} }, default: true }, { name: "done", selector: { boolean: {} }, default: true }] }],
+        computeLabel: (s) => ({ entity: "To-do list", title: "Title", icon: "Icon", sort: "Order", add: "Field to add an item", done: "Done items" })[s.name],
+        computeHelper: (s) => ({ title: "Empty: the list's name.", icon: "Empty: the list's own.", sort: "Empty: as in the list.", done: "Behind a tap, under the open ones." })[s.name] };
+    }
+    constructor() {
+      super();
+      const r = this.shadowRoot, field = (ev) => (ev.target.matches?.("input.entry") ? ev.target : null);
+      r.addEventListener("input", (ev) => { const i = field(ev); if (!i) return; this._draft = i.value; const b = r.querySelector(".plus"); if (b) b.disabled = !i.value.trim(); });
+      r.addEventListener("keydown", (ev) => { if (field(ev) && ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); this._add(); } });
+      // a press on the button beside the field leaves the focus in the field, so a phone's keyboard stays up
+      r.addEventListener("mousedown", (ev) => { if (ev.target.closest?.(".plus")) ev.preventDefault(); });
+    }
+    _check(c) { if (!c.entity) throw new Error("Pick a to-do list"); }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 2 }; } // as wide as its section and as tall as its list; with rows of your own the list scrolls
+    setConfig(c) {
+      // another list: what is known of the old one goes
+      if (this._c && this._c.entity !== c?.entity) { this._drop(); this._items = this._json = null; this._err = false; this._coming = []; this._mine?.clear(); this._stay?.clear(); this._open = false; }
+      super.setConfig(c);
+      if (this.isConnected) this._sub();
+    }
+    connectedCallback() { this._sub(); this._bump(); } // (drawn again: what was tapped before it left the page is looked at anew)
+    disconnectedCallback() { this._untext(); this._drop(); for (const t of ["_sureT", "_lostT", "_againT", "_nextT"]) clearTimeout(this[t]); }
+    get hass() { return this._h; }
+    set hass(h) {
+      super.hass = h;
+      if (!this.isConnected) return;
+      // Home Assistant sends the items with every change of the list's count. A count that changes without them means the
+      // subscription was lost, as when Home Assistant restarts under an open dashboard: the card then asks again
+      const s = this._s(this._c?.entity), at = s ? `${s.state}|${s.last_updated}` : "";
+      if (at !== this._at) {
+        this._at = at; this._again = 0; // (a list that changes is there to be asked)
+        if (this._unsub && Date.now() - (this._gotAt || 0) > 5000) { const n = this._msgs || 0; clearTimeout(this._lostT); this._lostT = setTimeout(() => { if ((this._msgs || 0) === n && this.isConnected) { this._drop(); this._sub(); } }, 5000); }
+      }
+      this._sub();
+    }
+    _sub() {
+      const id = this._c?.entity, conn = this._h?.connection;
+      if (!id || !conn?.subscribeMessage || this._unsub || !this._s(id) || Date.now() < (this._again || 0)) return;
+      const mine = (this._asked = {}); // (an answer for a subscription that was dropped since is not for this list)
+      const u = this._unsub = Promise.resolve(conn.subscribeMessage((m) => { if (this._asked === mine) this._got(m?.items); }, { type: "todo/item/subscribe", entity_id: id }));
+      // refused, as while Home Assistant is still starting: asked again in half a minute
+      u.catch(() => {
+        if (this._asked !== mine) return;
+        this._unsub = this._asked = null; this._again = Date.now() + 30000; clearTimeout(this._againT); this._againT = setTimeout(() => { if (this.isConnected) this._sub(); }, 30100);
+        if (!this._items) { this._err = true; this._bump(); }
+      });
+    }
+    _drop() { this._unsub?.then((f) => f()).catch(() => {}); this._unsub = this._asked = null; }
+    _got(items) {
+      const key = (x) => x.uid ?? x.summary, had = new Set((this._items || []).map(key)), list = Array.isArray(items) ? items : [], wait = this._coming || [];
+      // an item added here is in the list now: its stand-in goes. (By its words, or the one that waited longest where the
+      // list wrote them its own way, such as with a capital)
+      for (const x of list) if (wait.length && !had.has(key(x))) { let i = wait.findIndex((g) => g.text === x.summary); if (i < 0 && x.uid != null) i = 0; if (i >= 0) wait.splice(i, 1); }
+      this._gotAt = Date.now(); this._msgs = (this._msgs || 0) + 1;
+      // (a list sends itself with every reading of its service, changed or not)
+      const json = JSON.stringify(list); if (json === this._json && this._items && !this._err) return;
+      this._json = json; this._items = list; this._err = false;
+      // due dates: looked at again as time passes
+      this._dues = list.some((x) => x.due && x.status !== "completed"); if (this._dues) timed(this);
+      this._bump();
+    }
+    _bump() { this._rev = (this._rev || 0) + 1; this._paint(); }
+    _deps() { return [this._c.entity]; }
+    _extra() { return `${this._rev || 0}|${this._dues ? Math.floor(Date.now() / 60000) : ""}`; }
+    // The list as it will be once Home Assistant has done what was tapped here. open: what is left to do, with what was ticked
+    // a moment ago; done: the rest; left: how many are still to do
+    _list() {
+      const t = Date.now(), mine = (this._mine ||= new Map()), stay = (this._stay ||= new Map());
+      // what has run out goes: a tick's moment in its place, and a tap that Home Assistant didn't confirm in time
+      for (const [k, m] of mine) if (t >= m.until) mine.delete(k);
+      for (const [k, until] of stay) if (t >= until) stay.delete(k);
+      this._coming = (this._coming || []).filter((g) => t < g.until);
+      const all = (this._items || []).map((x) => {
+        const key = x.uid ?? x.summary ?? "", was = x.status === "completed";
+        if (mine.get(key)?.done === was) mine.delete(key); // the list says the same by now
+        return { key, text: x.summary || "", note: x.description || "", due: x.due, done: mine.has(key) ? mine.get(key).done : was, here: stay.has(key) };
+      });
+      const open = all.filter((x) => !x.done || x.here), when = (x) => (x.due ? +new Date(String(x.due).includes("T") ? x.due : `${x.due}T00:00:00`) : NaN);
+      if (this._c.sort === "name") { let abc; try { abc = new Intl.Collator(this._h.locale?.language, { sensitivity: "base", numeric: true }); } catch { abc = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }); }
+        open.sort((a, b) => abc.compare(a.text, b.text)); }
+      // by due date: the earliest first, then the ones without a date, as the list has them
+      else if (this._c.sort === "due") open.sort((a, b) => { const x = when(a), y = when(b); return Number.isFinite(x) ? (Number.isFinite(y) ? x - y : -1) : Number.isFinite(y) ? 1 : 0; });
+      // looked at again when the first of these runs out: a tick's moment in its place, or how long a tap is believed
+      const next = Math.min(...stay.values(), ...[...mine.values()].map((m) => m.until), ...this._coming.map((g) => g.until));
+      clearTimeout(this._nextT); if (Number.isFinite(next) && this.isConnected) this._nextT = setTimeout(() => this._bump(), Math.max(0, next - t) + 50);
+      return { open, done: all.filter((x) => x.done && !x.here), left: all.filter((x) => !x.done).length + this._coming.length };
+    }
+    // When an item is due, in words, and whether that has passed. A day is due until it is over, a time until it has passed
+    _due(due) {
+      if (!due) return null;
+      const clock = String(due).includes("T"), d = new Date(clock ? due : `${due}T00:00:00`); if (!Number.isFinite(+d)) return null;
+      const lang = this._h.locale?.language || navigator.language, t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5);
+      const day = n === 0 ? say("today") : n === 1 ? say("tomorrow") : n === -1 ? say("yesterday")
+        : d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== t0.getFullYear() ? { year: "numeric" } : {}) });
+      return { text: clock ? `${day} ${d.toLocaleTimeString(lang, hm(this._h))}` : day, late: clock ? +d < Date.now() : n < 0 };
+    }
+    _add() {
+      const r = this.shadowRoot, i = r.querySelector("input.entry"), text = (i?.value ?? this._draft ?? "").trim(); if (!text) return;
+      const g = { text, until: Date.now() + TODO_SLOW };
+      (this._coming ||= []).push(g); this._draft = "";
+      if (i) { i.value = ""; i.focus({ preventScroll: true }); } // (ready for the next one, also after a tap on the plus)
+      const b = r.querySelector(".plus"); if (b) b.disabled = true;
+      this._fire("haptic", "light");
+      // not added (Home Assistant says why): the words go back into the field, unless something else is in it by now
+      Promise.resolve(this._call("todo.add_item", { entity_id: this._c.entity, item: text })).then(() => { g.until = Date.now() + TODO_TRUST; this._bump(); }, () => {
+        this._coming = (this._coming || []).filter((x) => x !== g);
+        if (!this._draft) { this._draft = text; const j = this.shadowRoot.querySelector("input.entry"); if (j) { j.value = text; const p = this.shadowRoot.querySelector(".plus"); if (p) p.disabled = false; } }
+        this._bump();
+      });
+      this._bump();
+      // the field stays in sight as the list above it grows
+      r.querySelector(".add")?.scrollIntoView?.({ block: "nearest" });
+    }
+    _act(act, el) {
+      const id = this._c.entity;
+      if (act === "tick") {
+        const key = el.dataset.uid, l = this._list(), x = [...l.open, ...l.done].find((y) => y.key === key); if (!x) return;
+        const done = !x.done, t = Date.now(), m = { done, until: t + TODO_SLOW };
+        this._mine.set(key, m);
+        if (done) this._stay.set(key, t + TODO_STAY); else this._stay.delete(key);
+        this._fire("haptic", "light");
+        // not ticked (Home Assistant says why): the item is as it was, unless it was tapped again since
+        Promise.resolve(this._call("todo.update_item", { entity_id: id, item: key, status: done ? "completed" : "needs_action" })).then(() => { m.until = Date.now() + TODO_TRUST; this._bump(); },
+          () => { if (this._mine.get(key) === m) { this._mine.delete(key); this._stay.delete(key); } this._bump(); });
+        this._bump();
+      } else if (act === "add") this._add();
+      else if (act === "done") { this._open = !this._open; this._sure = false; this._bump(); }
+      else if (act === "clear") {
+        // the first tap only asks; a second one within 4 s removes them
+        clearTimeout(this._sureT);
+        if (!this._sure) { this._sure = true; this._sureT = setTimeout(() => { this._sure = false; this._bump(); }, 4000); this._bump(); return; }
+        this._sure = this._open = false; this._fire("haptic", "light");
+        this._call("todo.remove_completed_items", { entity_id: id });
+        this._bump();
+      }
+    }
+    // The card is drawn again from scratch only when it has to be (see _relight). That makes a new list and a new field: the
+    // list is scrolled back to where it was, and a field that had the focus gets it back, with the place in its text
+    _paint() {
+      if (!this._h || !this._c) return;
+      const r = this.shadowRoot, was = r.querySelector(".list"), f = r.activeElement?.matches?.("input.entry") ? r.activeElement : null;
+      // (a list that still waits for its own place, from the drawing before, has none to give)
+      const y = this._y ?? was?.scrollTop ?? 0;
+      if (f) this._caret = [f.selectionStart, f.selectionEnd];
+      super._paint();
+      const now = r.querySelector(".list");
+      if (!now || now === was) { this._caret = this._y = null; return; }
+      this._y = y;
+      // (a new ha-card shows its contents a moment later, and only what shows can scroll or take the focus)
+      const put = (last) => {
+        if (r.querySelector(".list") !== now) return; // drawn again since: that drawing does it
+        if (y) now.scrollTop = y;
+        const g = this._caret && now.querySelector("input.entry");
+        if (g && r.activeElement !== g) { g.focus({ preventScroll: true }); try { g.setSelectionRange(...this._caret); } catch {} }
+        if (last) this._caret = this._y = null;
+      };
+      put(); Promise.resolve(r.querySelector("ha-card")?.updateComplete).then(() => put(true));
+    }
+    // What changes from one moment to the next is the title, the count and the two lists of items, so only those are put in
+    // again. The list keeps its scroll position, and the field its words, its focus and, on a phone, the keyboard.
+    // false: something else changed too (the settings, the look, the language, a field that comes or goes), so the whole card is drawn
+    _relight(html, own, fresh) {
+      const r = this.shadowRoot, words = say("todo.add") + say("todo.add_button"), spoke = this._words; this._words = words;
+      if (fresh || this._ownCss !== own || words !== spoke) return false; // (another language changes the field's words too)
+      const t = document.createElement("template"); t.innerHTML = html;
+      const parts = [".h b", ".n", ".open", ".rest"].map((sel) => [r.querySelector(sel), t.content.querySelector(sel)]);
+      if (parts.some(([x, y]) => !x || !y) || !r.querySelector(".add") !== !t.content.querySelector(".add")) return false;
+      // with a keyboard: the focus stays on the same item or button
+      const focus = this._focused(), at = focus ? [...r.querySelectorAll(".open button.it")].indexOf(r.activeElement) : -1;
+      for (const [x, y] of parts) if (x.outerHTML !== y.outerHTML) x.replaceWith(y);
+      r.querySelector(".list").setAttribute("aria-label", t.content.querySelector(".list").getAttribute("aria-label"));
+      r.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+      if (focus) {
+        focus();
+        // what had the focus is gone, as an item that went to the done ones: the item that took its place gets it, or the field
+        if (!r.activeElement) { const rows = [...r.querySelectorAll(".open button.it")]; (at >= 0 && rows.length ? rows[Math.min(at, rows.length - 1)] : r.querySelector("input.entry, .more") || rows.at(-1))?.focus({ preventScroll: true }); }
+      }
+      return true;
+    }
+    _html() {
+      const c = this._c, id = c.entity, s = this._s(id);
+      if (!s) return this._missing(id);
+      const off = s.state === "unavailable", ready = !!this._items && !off, f = s.attributes.supported_features || 0, can = (bit) => ready && !!(f & bit);
+      const { open, done, left } = this._list(), box = `<span class="box"><ha-icon icon="mdi:check-bold"></ha-icon></span>`;
+      const row = (x) => {
+        const due = x.done ? null : this._due(x.due);
+        const tx = `<span class="tx"><b>${esc(x.text)}</b>${due || x.note ? `<small class="muted">${due ? (due.late ? `<span class="late"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span class="sr">${say("todo.overdue")}: </span>${esc(due.text)}</span>` : `<span>${esc(due.text)}</span>`) : ""}${due && x.note ? " · " : ""}${esc(x.note)}</small>` : ""}</span>`;
+        // a list that can't be changed shows its items as they are
+        return can(4) ? `<button class="it${x.done ? " done" : ""}" role="checkbox" aria-checked="${x.done}" data-act="tick" data-uid="${esc(x.key)}">${box}${tx}</button>`
+          : `<div class="it${x.done ? " done" : ""}" role="checkbox" aria-checked="${x.done}" aria-disabled="true">${box}${tx}</div>`;
+      };
+      const soon = ready ? this._coming.map((g) => `<div class="it soon" aria-busy="true">${box}<span class="tx"><b>${esc(g.text)}</b></span></div>`).join("") : "";
+      const none = off ? say("offline") : !this._items ? (this._err ? say("todo.failed") : say("loading")) : open.length || soon ? "" : done.length ? say("todo.all_done") : say("todo.empty");
+      const add = can(1) && c.add !== false ? `<div class="add"><input class="entry" type="text" enterkeyhint="enter" autocomplete="off" placeholder="${say("todo.add")}" aria-label="${say("todo.add")}" value="${esc(this._draft || "")}">
+        <button class="plus" data-act="add" aria-label="${say("todo.add_button")}"${(this._draft || "").trim() ? "" : " disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div>` : "";
+      const rest = ready && c.done !== false && done.length ? `<button class="more" data-act="done" aria-expanded="${!!this._open}"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${say("todo.done", { n: done.length })}</span><ha-icon icon="mdi:chevron-${this._open ? "up" : "down"}"></ha-icon></button>
+        ${this._open ? done.map(row).join("") + (can(2) ? `<button class="clear${this._sure ? " warn" : ""}" data-act="clear"><ha-icon icon="mdi:delete-outline"></ha-icon>${this._sure ? say("tap_again") : say("todo.clear")}</button>` : "") : ""}` : "";
+      const title = c.title ?? this._name(id);
+      return `<div class="wrap"><div class="h"><span class="bubble">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : this._icon(id)}</span><b class="disp">${esc(title)}</b><span class="n muted">${ready && left ? say("todo.left", { n: left }) : ""}</span></div>
+        <div class="list" role="group" aria-label="${esc(title)}"><div class="open">${open.map(row).join("")}${soon}${none ? `<div class="none muted">${none}</div>` : ""}</div>${add}<div class="rest">${rest}</div></div></div>`;
+    }
+  }
+  TodoCard.css = `
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:8px; }
+    .h { flex:none; display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+    .h b { flex:1; min-width:0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .h .bubble { width:34px; height:34px; --mdc-icon-size:18px; } .h .n { font-size:13px; white-space:nowrap; } .h .n:empty { display:none; }
+    /* in a card with a height of its own the list scrolls under the title */
+    .list { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:4px; overflow-y:auto; scrollbar-width:thin; }
+    .open, .rest { flex:none; display:flex; flex-direction:column; gap:2px; } .rest:empty { display:none; }
+    .it { display:flex; align-items:flex-start; gap:12px; width:100%; min-height:40px; box-sizing:border-box; padding:9px 4px; border-radius:calc(10px * var(--halcyon-round, 1)); text-align:left; }
+    @media (hover: hover) { button.it:hover, .more:hover { background:color-mix(in srgb, currentColor 6%, transparent); } }
+    .box { width:22px; height:22px; flex:none; box-sizing:border-box; border-radius:calc(7px * var(--halcyon-round, 1)); border:2px solid color-mix(in srgb, currentColor 40%, transparent); display:grid; place-items:center; --mdc-icon-size:15px; }
+    .box ha-icon { visibility:hidden; }
+    .done .box { border-color:transparent; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .done .box ha-icon { visibility:visible; }
+    .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:15px; line-height:22px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); overflow-wrap:anywhere; }
+    .tx small { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .done .tx b { text-decoration:line-through; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    /* overdue: amber, and a clock beside it, so it doesn't rest on the colour alone */
+    .late { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); } .late ha-icon { --mdc-icon-size:13px; margin-right:3px; vertical-align:-2px; }
+    .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    .soon { opacity:.55; }
+    .none { padding:9px 4px; font-size:14px; }
+    .add { flex:none; display:flex; align-items:center; gap:6px; height:44px; margin:2px 0; padding:0 6px 0 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .add:focus-within { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }
+    /* (16px: a phone zooms in on a field with smaller type) */
+    .entry { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:none; color:inherit; font:inherit; font-size:16px; }
+    .entry::placeholder { color:var(--halcyon-muted, var(--secondary-text-color)); opacity:1; }
+    .plus { width:32px; height:32px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:20px; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .plus:disabled { background:none; color:var(--halcyon-muted, var(--secondary-text-color)); cursor:default; }
+    .more { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; box-sizing:border-box; padding:0 4px; border-radius:calc(10px * var(--halcyon-round, 1)); font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:18px; }
+    .more span { flex:1; }
+    .clear { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:38px; margin:4px 0 2px; padding:0 14px 0 10px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); border:1px solid color-mix(in srgb, currentColor 18%, transparent);
+      font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:17px; }
+    .clear.warn { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); border-color:currentColor; }
+  `;
+
   // ---------- Vacuum: status, battery and the main buttons
   class VacuumCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-vacuum-card", entity: stub(hass, ["vacuum"])[0] }; }
@@ -5427,7 +5720,7 @@
   // ---------- Halcyon pop-up: opens for an entity with the matching Halcyon card inside, and a way to Home Assistant's own pop-up
   // Use it from: Halcyon cards (default), any card's tap action (action: fire-dom-event, halcyon_popup: light.kitchen),
   // Halcyon.popup("light.kitchen") in your own code, or for every card with the integration option "Use Halcyon pop-ups everywhere".
-  const POPUP_CARD = { remote: "control", light: "light", climate: "control", water_heater: "control", humidifier: "control", fan: "control", media_player: "control", vacuum: "control", sensor: "sensor", alarm_control_panel: "security", weather: "weather", calendar: "agenda" };
+  const POPUP_CARD = { remote: "control", light: "light", climate: "control", water_heater: "control", humidifier: "control", fan: "control", media_player: "control", vacuum: "control", sensor: "sensor", alarm_control_panel: "security", weather: "weather", calendar: "agenda", todo: "todo" };
   const POPUP_CSS = `
     .hx-bad { display:none !important; }
     dialog { box-sizing:border-box; width:min(420px, calc(100vw - 32px)); max-height:min(760px, calc(100dvh - 24px)); padding:0; border:0; overflow:hidden;
@@ -8143,6 +8436,8 @@
         const conf = { type: `custom:halcyon-${kind}-card`, more_info: "home-assistant", css: "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .name, .tx b.disp, .top .tx, .who, .h b { display:none; } .slider { min-height:170px; } .dial { min-height:260px; }" };
         if (kind === "security") conf.alarm = entityId; else if (kind === "agenda") conf.entities = [entityId]; else conf.entity = entityId;
         if (kind === "sensor") conf.hours = 24;
+        // a to-do list: the pop-up's own header has its name and what is left
+        if (kind === "todo") conf.css += " .h { display:none; } .wrap { padding-top:4px; }";
         if (kind === "weather") { conf.detail = true; conf.close = true; conf.css += " .sw { padding:6px 10px 4px; }"; this.shadowRoot.querySelector("dialog").classList.add("own"); }
         // the pop-up's own options for this entity (any option of the card it shows); its css comes after the pop-up's
         const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, title: _ti, title_icon: _tic, subtitle: _su, also, ...more } = opts; Object.assign(conf, more);
@@ -8182,6 +8477,7 @@
         const h = ha.hass, st = h.states[entityId];
         const hi = this.shadowRoot.querySelector("ha-state-icon.hi"); if (hi) { hi.hass = h; hi.stateObj = st; }
         let txt = st ? st.state : ""; try { txt = h.formatEntityState(st); } catch {}
+        if (domain === "todo" && st && st.state !== "unavailable") txt = todoLeft(st); // "3 left", not a bare 3
         const line = this.shadowRoot.querySelector(".st"), say = typeof opts.subtitle === "string" ? opts.subtitle : txt;
         if (!this._card) line.setAttribute("aria-live", "polite"); // a pop-up with a card in it: the card says what you changed
         if (line.textContent !== say) line.textContent = say;
@@ -8660,6 +8956,55 @@
   `;
   if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
 
+  // ---------- Backups and repairs, for the Health card: Home Assistant's own automatic backup, and its repair notices
+  // The backup sensors, found by what they are and not by their name. null when this Home Assistant has none
+  let BACKUP = null;
+  const backupOf = (h) => {
+    if (BACKUP?.reg !== h.entities) { const by = {};
+      for (const [id, e] of Object.entries(h.entities || {})) if (e.platform === "backup" && !e.hidden) by[e.translation_key || id.replace(/^sensor\.backup_/, "")] = id;
+      BACKUP = { reg: h.entities, ok: by.last_successful_automatic_backup, tried: by.last_attempted_automatic_backup, state: by.backup_manager_state }; }
+    return BACKUP.ok && BACKUP.tried ? BACKUP : null;
+  };
+  // The automatic backup failed, or the last good one is older than o.days. Nothing when none was ever tried: someone who backs up
+  // another way isn't told off. since: the last good one, so a second failed night is still the same problem
+  const backupProblem = (h, o) => {
+    const b = backupOf(h); if (!b || !(o.days > 0) || o.hide.has(b.ok)) return null;
+    const S = h.states, ok = Date.parse(S[b.ok]?.state), tried = Date.parse(S[b.tried]?.state), busy = S[b.state]?.state === "create_backup";
+    const failed = tried > 0 && !busy && !(ok >= tried), old = ok > 0 && Date.now() - ok > o.days * 864e5;
+    return failed || old ? { key: "backup:auto", kind: "backup", rank: 3, failed, since: ok > 0 ? ok : 0, entities: [b.ok], known: KNOWN.map.has("backup:auto") } : null;
+  };
+  // Repairs: asked for once for all cards, again when Home Assistant says its list changed, and every 10 minutes in case it couldn't
+  const REPAIRS = { list: [], conn: null, h: null, at: 0, n: 0, busy: false, timer: 0, asked: new Set(), cards: cardList() };
+  const repairKey = (i) => `repair:${i.domain}:${i.issue_id}`;
+  const loadFixes = () => {
+    const h = REPAIRS.h, conn = REPAIRS.conn; if (!h?.callWS || REPAIRS.busy) return;
+    REPAIRS.busy = true; REPAIRS.at = Date.now();
+    const paint = () => { REPAIRS.n++; for (const x of REPAIRS.cards) if (x.isConnected) x._paint(); };
+    Promise.resolve(h.callWS({ type: "repairs/list_issues" })).then((m) => {
+      if (REPAIRS.conn !== conn) return;
+      REPAIRS.list = Array.isArray(m?.issues) ? m.issues.filter((i) => plain(i) && typeof i.domain === "string" && typeof i.issue_id === "string") : [];
+      // their titles are Home Assistant's own, in the person's language
+      for (const d of new Set(REPAIRS.list.map((i) => i.domain))) if (!REPAIRS.asked.has(d)) { REPAIRS.asked.add(d); h.loadBackendTranslation?.("issues", d)?.then?.(paint, () => {}); }
+      paint();
+    }, () => {}).then(() => { REPAIRS.busy = false; });
+  };
+  const askFixes = (card) => {
+    if (!card.isConnected) return; // a card that is off the page doesn't ask
+    REPAIRS.cards.add(card);
+    const h = card._h, conn = h.connection; if (!conn || !h.config?.components?.includes("repairs")) return;
+    REPAIRS.h = h;
+    if (REPAIRS.conn !== conn) { Object.assign(REPAIRS, { conn, list: [], at: 0, busy: false, asked: new Set() });
+      const changed = () => { if (REPAIRS.conn !== conn) return; clearTimeout(REPAIRS.timer); REPAIRS.timer = setTimeout(loadFixes, 400); }; // (they often change several at a time)
+      try { Promise.resolve(conn.subscribeEvents?.(changed, "repairs_issue_registry_updated")).catch(() => {}); } catch { /* an older connection */ } }
+    if (Date.now() - REPAIRS.at > 600000) loadFixes();
+  };
+  // what Home Assistant asks to be looked at, without what was ignored there
+  const repairsOf = (h) => REPAIRS.conn === h.connection ? REPAIRS.list.filter((i) => !i.ignored).map((i) => ({ key: repairKey(i), kind: "repair", rank: i.severity === "critical" ? 1 : i.severity === "warning" ? 5 : 3, issue: i, entities: [], known: false })) : [];
+  const repairName = (h, i) => {
+    const own = h.localize?.(`component.${i.domain}.issues.${i.translation_key || i.issue_id}.title`, i.translation_placeholders || {}); if (own) return own;
+    const d = i.issue_domain || i.domain; return h.localize?.(`component.${d}.title`) || d.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  };
+
   // ---------- Health: one line that says whether everything is working, and behind it what isn't and what to try
   class HealthCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-health-card", grid_options: { columns: "full" } }; }
@@ -8672,9 +9017,11 @@
         { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
         { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
         { name: "safety", default: true, selector: { boolean: {} } },
-      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline" })[s.name],
+        { type: "grid", name: "", schema: [{ name: "backup_after", selector: { number: { min: 0, max: 90, mode: "box", unit_of_measurement: "days" } } }, { name: "repairs", default: true, selector: { boolean: {} } }] },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline",
+        backup_after: "A backup is old after", repairs: "Home Assistant's repairs" })[s.name],
       computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
-        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", backup_after: "Days. Empty: 8. 0: no backups. Not with Rooms.", repairs: "What Home Assistant asks you to fix. Not with Rooms.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
     getCardSize() { return 1; }
@@ -8685,14 +9032,23 @@
     // line. Never without a word: it then says that everything else is working
     _counted(rows) { return this._c.safety === false ? rows.filter((r) => r.rank !== 0) : rows; }
     _items() {
-      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
-      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
-      const all = healthOf(h, { hide: new Set(ids(c.hide)), devices: new Set([].concat(c.hide_devices || [])), rooms: roomSet(h, c.areas), below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now, rooms = roomSet(h, c.areas), hide = new Set(ids(c.hide)); askKnown(this);
+      // the backup and the repairs are the whole home's: a card for some rooms leaves them out
+      const fix = !rooms && c.repairs !== false; if (fix) askFixes(this);
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n && was.fix === REPAIRS.n && was.loc === h.localize) return was; // (localize: a repair's title arrives with it)
+      const all = healthOf(h, { hide, devices: new Set([].concat(c.hide_devices || [])), rooms, below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      if (!rooms) { const b = backupProblem(h, { days: num(c.backup_after, 8), hide }); if (b) all.push(b); }
+      if (fix) all.push(...repairsOf(h));
       const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
-      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, fix: REPAIRS.n, loc: h.localize, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
     }
     // a problem in words: what it is, where, what is wrong and what to try
     _line(p, up) {
+      if (p.kind === "backup") { const time = p.since ? this._value({ state: new Date(p.since).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0") : "";
+        return { key: p.key, id: "", icon: "mdi:backup-restore", label: say("health.backup"), room: "", what: !p.failed ? say("health.backup_old", { time }) : time ? say("health.backup_failed_since", { time }) : say("health.backup_failed"),
+          help: say("health.try_backup"), rank: p.rank, level: 0, known: p.known, path: "/config/backup", to: say("health.backups"), names: "" }; }
+      if (p.kind === "repair") return { key: p.key, id: "", icon: "mdi:wrench-outline", label: repairName(this._h, p.issue), room: "", what: p.issue.severity === "critical" ? say("health.repair_now") : say("health.repair"),
+        help: say("health.try_repair"), rank: p.rank, level: 0, known: false, path: "/config/repairs", to: say("health.repairs"), names: "", own: true };
       const h = this._h, x = p.x, hub = p.kind === "hub", label = healthName(this, p), room = hub ? "" : h.areas?.[x.area]?.name || "";
       const what = hub ? say("health.hub_for", { n: p.of.length, time: lasted(this, p.since, up) }) : p.kind === "battery" ? (p.level == null ? say("health.battery_low") : say("health.battery", { n: Math.round(p.level) }))
         : Date.now() - p.since < 60000 ? say("health.offline") : say("health.offline_for", { time: lasted(this, p.since, up) });
@@ -8729,8 +9085,8 @@
       const act = r.known ? "forget" : "know";
       return `<li class="pr ${r.known ? "known" : ""}">${r.id ? `<button class="it warn" data-act="more" data-e="${esc(r.id)}">${b}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : `<div class="it warn">${b}</div>`}
         ${r.names ? `<p class="names">${esc(r.names)}</p>` : ""}<p>${esc(r.help)}</p>
-        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
-          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration")}</button>` : ""}</div>` : ""}
+        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can || r.own ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
+          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.to || (r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration"))}</button>` : ""}</div>` : ""}
         ${this._bad === r.key ? `<p class="bad" role="alert">${say("health.failed")}</p>` : ""}</li>`;
     }
     _html() {
@@ -8746,6 +9102,9 @@
       if (act !== "know" && act !== "forget") return;
       const now = this._items(), name = [...now.rows, ...now.known].find((r) => r.key === key)?.label || "", entities = now.entities.get(key); if (!entities) return;
       this._hear([]); this._bad = "";
+      // a repair is Home Assistant's own: knowing about it is its Ignore, which is undone on its Repairs page
+      const issue = REPAIRS.list.find((i) => repairKey(i) === key);
+      if (issue) { this._h.callWS({ type: "repairs/ignore_issue", domain: issue.domain, issue_id: issue.issue_id, ignore: true }).then(() => { this._say(say("health.known_said", { name })); loadFixes(); }, () => { this._bad = key; this._redraw(); }); return; }
       const below = num(this._c.battery_below, 15);
       this._h.callWS({ type: `halcyon/health/${act}`, key, ...(act === "know" ? { entities, limit: Math.min(100, Math.max(1, below)) } : {}) }).then(() => {
         this._say(act === "know" ? say("health.known_said", { name }) : say("health.unknown_said", { name }));
@@ -11603,7 +11962,7 @@
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
-    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
+    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline, the batteries that run low, a backup that failed and Home Assistant's repairs, with what to try."],
     ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
@@ -11619,6 +11978,7 @@
     ["halcyon-security-card", SecurityCard, "Halcyon Security", "The alarm with arm buttons, and your locks, doors and windows."],
     ["halcyon-light-card", LightCard, "Halcyon Light", "A big brightness slider and a few colours for one light."],
     ["halcyon-agenda-card", AgendaCard, "Halcyon Agenda", "The next events from your calendars."],
+    ["halcyon-todo-card", TodoCard, "Halcyon To-do", "A to-do or shopping list: tap an item to tick it off, type to add one, and find the done ones behind a tap."],
     ["halcyon-devices-card", DevicesCard, "Halcyon Devices", "Every device in one panel, with a tab for each room and a search field."],
     ["halcyon-camera-card", CameraCard, "Halcyon Camera", "A camera still that refreshes while it is on screen; tap for the live view."],
     ["halcyon-adaptive-card", AdaptiveCard, "Halcyon Adaptive", "Everything for one device, worked out from what it has: its controls, readings as colour tiles, settings as buttons and alerts while they hold. Change any of it."],
@@ -11630,6 +11990,8 @@
   ];
   // Style options a card has nothing to show with: left out of its editor
   WelcomeCard.editParts = [["ha-card h1", "name"], [".top > p", "message"], [".date", "clock"]];
+  // (an item too: in the preview a click opens a setting, and never ticks anything off the real list)
+  TodoCard.editParts = [[".h b", "title"], [".h .bubble", "icon"], [".it", "entity"], [".add", "add"], [".more", "done"]];
   // a part of the form that changes with what devices do: the preview outlines its area and can show it in each state (pretend only)
   WelcomeCard.previewParts = { "Now playing": { sel: ".panel, .pcw", states: (c) => [["", "As now"], ["off:media_player", "Nothing playing"], ["on:media_player", "Playing"],
     ...(c?.player ? [] : [["on:media_player+player", "As the player"]])] } };

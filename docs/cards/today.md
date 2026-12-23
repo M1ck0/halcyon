@@ -126,6 +126,6 @@ It leaves out what nobody saw:
 ## Related
 
 - [Right now card](right-now.md): what is going on at this moment
-- [Health card](health.md): what is offline now, and low batteries
+- [Health card](health.md): what is offline now, low batteries, the backup and repairs
 - [People card](people.md)
 - [Dashboard options](../dashboards/dashboard-options.md)

@@ -55,9 +55,10 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
-| Know whether everything still works: devices that are offline, batteries that run low | [Health card](cards/health.md) |
+| Know whether everything still works: devices that are offline, batteries that run low, a backup that failed, repairs | [Health card](cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](cards/today.md) |
 | Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](cards/health.md#phone-alerts) |
+| Keep a shopping list or a to-do list on my dashboard, and tick items off | [To-do card](cards/todo.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
@@ -76,6 +77,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
+| Show the same favourites on several views | [One list for the whole dashboard](cards/favorites.md#one-list-for-the-whole-dashboard) |
 | Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
 | Show a button or a device only sometimes, such as Group only while a speaker plays alone | [Show an item only sometimes](cards/shared-options.md#show-an-item-only-sometimes) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |

@@ -442,6 +442,38 @@ test("Favourites card: a favourite plays on its own speaker", () => {
   called(["media_player.play_media", on("media_player.speaker", { media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" })]);
 });
 
+// ---------- Favourites card: one list for the whole dashboard
+// a dashboard page of its own around the test, as Home Assistant builds it, with this configuration
+const dashboard = async (lovelace, run) => {
+  const made = (tag) => document.createElement(tag), top = made("home-assistant"), main = made("home-assistant-main"), panel = made("ha-panel-lovelace"), root = made("hui-root"); ha.before(top);
+  for (const [a, b] of [[top, main], [main, panel], [panel, root]]) a.attachShadow({ mode: "open" }).append(b); root.lovelace = lovelace; top.hass = ha.hass;
+  try { await run(root); } finally { top.remove(); }
+};
+const favNames = (el) => [...el.shadowRoot.querySelectorAll(".fi b")].map((b) => b.textContent);
+const ROCK = { name: "Rock", media_content_id: "http://example.com/rock.mp3", media_content_type: "music" }, RAIN = { name: "Rain", media_content_id: "http://example.com/rain.mp3", media_content_type: "music" };
+test("Favourites card: a card with no list of its own shows the dashboard's, from its settings or from the first card that has one", async () => {
+  const other = { type: "custom:halcyon-favorites-card", favorites: [ROCK, RAIN] }, views = [{ title: "Home", sections: [{ cards: [{ type: "custom:halcyon-favorites-card", favorites: [] }] }] }, { title: "Music", sections: [{ type: "grid", cards: [{ type: "vertical-stack", cards: [other] }] }] }];
+  await dashboard({ config: { views } }, () => { for (const own of [{}, { favorites: [] }, { favorites: "x" }]) { const names = favNames(card("favorites", own)); if (!same(names, ["Rock", "Rain"])) fail(`with ${show(own)}: ${show(names)}`); }
+    if (!same(favNames(card("favorites", { favorites: [{ name: "Mine", media_content_id: "http://example.com/mine.mp3" }] })), ["Mine"])) fail("its own list lost to the dashboard's"); });
+  await dashboard({ config: { views }, rawConfig: { halcyon: { favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }] }, views } }, () => { if (!same(favNames(card("favorites", {})), ["Jazz"])) fail("the list in the dashboard's settings doesn't come first"); });
+  await dashboard({ config: { halcyon: { favorites: [] }, views: [{ cards: [{ type: "custom:halcyon-favorites-card" }] }] } }, () => { const el = card("favorites", {}); if (favNames(el).length || !find(el, ".none")) fail("a list out of nowhere"); });
+  const el = card("favorites", {}); if (favNames(el).length) fail("a list where there is no dashboard"); // a pop-up on another page
+});
+test("Favourites card: a shared favourite plays, with the card's own speakers", async () => {
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, () => { const el = card("favorites", { speakers: ["media_player.speaker"] }); tap(el, "[data-act=fav]"); tap(el, "[data-act=favto]");
+    called(["media_player.play_media", on("media_player.speaker", { media_content_id: ROCK.media_content_id, media_content_type: "music" })]); });
+});
+test("Favourites card: the dashboard's list follows when it is changed", async () => {
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, (root) => { const el = card("favorites", {}); if (!same(favNames(el), ["Rock"])) fail(show(favNames(el)));
+    root.lovelace = { config: { halcyon: { favorites: [ROCK, RAIN] }, views: [] } }; el.hass = { ...ha.hass }; if (!same(favNames(el), ["Rock", "Rain"])) fail(`after a change: ${show(favNames(el))}`); });
+});
+test("Favourites card: its editor says where the list comes from", async () => {
+  const notes = (c) => customElements.get("halcyon-favorites-card").editorNotes(c, ha.hass).map((n) => n.text);
+  await dashboard({ config: { views: [{ title: "Music", cards: [{ type: "custom:halcyon-favorites-card", favorites: [ROCK, RAIN] }] }] } }, () => { const n = notes({ favorites: [] }); if (n.length !== 1 || !n[0].includes("2 favourites") || !n[0].includes("on Music")) fail(show(n)); if (notes({ favorites: [ROCK] }).some((x) => x.includes("dashboard"))) fail("a note on a card with its own list"); });
+  await dashboard({ config: { halcyon: { favorites: [ROCK] }, views: [] } }, () => { const n = notes({}); if (n.length !== 1 || !n[0].includes("one favourite") || !n[0].includes("halcyon: favorites")) fail(show(n)); });
+  if (notes({}).length) fail("a note without a dashboard list");
+});
+
 const JAZZ = { name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }, jazz = (id) => ["media_player.play_media", on(id, { media_content_id: JAZZ.media_content_id, media_content_type: "music" })];
 test("Adaptive card: a favourite plays on the card's player", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [JAZZ] }), "[data-act=fav]"); called(jazz("media_player.kitchen")); });
 test("Adaptive card: a favourite with a target plays there", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [{ ...JAZZ, target: "media_player.speaker" }] }), "[data-act=fav]"); called(jazz("media_player.speaker")); });
@@ -965,6 +997,7 @@ const SWEEP = {
   modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }],
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
+  todo: [{ entity: "todo.shopping" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
   canvas: [{ pieces: [{ type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "switch", entity: "light.desk" }, { type: "switch", entity: "climate.bedroom" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "callout", entity: "vacuum.robot" }, { type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "button", look: "pill", entity: "scene.movie" }] }, { pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
@@ -2289,6 +2322,60 @@ test("Health card: quiet for screen readers, with a name for each button", async
   const l = await healthList(el); for (const r of [el.shadowRoot, l.shadowRoot]) { if (r.querySelector("[aria-live], [role=alert], [role=status]")) fail("it would read out every change"); for (const b of r.querySelectorAll("button")) if (!(b.getAttribute("aria-label") || b.textContent).trim()) fail("a button without a name"); }
   const names = [...l.shadowRoot.querySelectorAll("[data-key]")].map((b) => b.getAttribute("aria-label")); if (!same(names, ["I know about this: a", "Count it again: b"])) fail(show(names));
 });
+// ---------- Health card: Home Assistant's automatic backup and its repairs
+// the backup sensors as Home Assistant has them: on a service, told apart by their translation key and not by their name
+const BK = (ok, tried, state = "idle") => ({ bk: { entry_type: "service", is: { "sensor.ok": [ok, {}, { platform: "backup", translation_key: "last_successful_automatic_backup" }],
+  "sensor.tried": [tried, {}, { platform: "backup", translation_key: "last_attempted_automatic_backup" }], "sensor.state": [state, {}, { platform: "backup", translation_key: "backup_manager_state" }] } } });
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString();
+test("Health card: an automatic backup that failed or is old is one line, and one that was never tried is none", () => {
+  healthIs(healthCard({}, BK("unknown", "unknown"))); healthIs(healthCard({}, BK(day(1), day(1.01)))); healthIs(healthCard({}, BK(day(3), day(0), "create_backup"))); // never set up, fine, running now
+  healthIs(healthCard({}, BK(day(3), day(1))), "Automatic backup: It failed. The last good one was 3 days ago"); healthIs(healthCard({}, BK("unknown", day(1))), "Automatic backup: The last one failed");
+  healthIs(healthCard({}, BK(day(9), day(9.01))), "Automatic backup: The last one was 9 days ago"); healthIs(healthCard({ backup_after: 14 }, BK(day(9), day(9.01)))); healthIs(healthCard({ backup_after: 2 }, BK(day(3), day(3.01))), "Automatic backup: The last one was 3 days ago");
+  healthIs(healthCard({ backup_after: 0 }, BK(day(3), day(1)))); healthIs(healthCard({ hide: ["sensor.ok"] }, BK(day(3), day(1))));
+  healthIs(healthCard({ areas: ["r"] }, BK(day(3), day(1)), { areas: { r: { area_id: "r", name: "Room", labels: [] } } })); // a card for some rooms
+  healthIs(healthCard({}, { ...BK(day(3), day(1)), ...leaky("a"), ...plug("b") }), "a: Offline for 30 min", "Automatic backup: It failed. The last good one was 3 days ago", "b: Offline for 30 min");
+});
+test("Health card: the backup's line opens Backups, and 'I know about this' is kept like the others", async () => {
+  const K = knowing(), el = healthCard({}, BK(day(3), day(1)), K.more); await wait(10); says(el, "1 thing needs a look");
+  const list = await healthList(el), go = find(list, ".pr [data-act=go]"); if (go.dataset.path !== "/config/backup" || go.textContent.trim() !== "Backups") fail(`${go.dataset.path} ${go.textContent}`);
+  if (list.shadowRoot.querySelector(".pr [data-act=more]")) fail("a line with no device opens a pop-up");
+  tap(list, '[data-act=know][data-key="backup:auto"]'); const sent = K.sent.filter((m) => m.type.startsWith("halcyon/health"));
+  if (!same(sent, [{ type: "halcyon/health/know", key: "backup:auto", entities: ["sensor.ok"], limit: 15 }])) fail(show(sent));
+  K.tell({ "backup:auto": { at: ago(0) } }); says(el, "Everything else is working"); healthIs(el, "Automatic backup: known, It failed. The last good one was 3 days ago");
+  el.change("sensor.tried", day(0)); healthIs(el, "Automatic backup: known, It failed. The last good one was 3 days ago"); // a second failed night is the same problem
+  K.tell({}); el.change("sensor.ok", day(0)); healthIs(el);
+});
+// a home with repairs: what Home Assistant answers, and its word that the list changed
+const fixes = (issues, more = {}) => { const sent = [], heard = []; return { sent, set: (l) => { issues = l; heard.forEach((f) => f()); }, more: { config: { ...home().config, components: ["repairs"] }, ...more,
+  localize: (k) => ({ "component.zha.issues.wrong_firmware.title": "Wrong firmware", "component.my_thing.title": "My thing" })[k] || "",
+  callWS: (m) => { sent.push(m); return m.type === "repairs/ignore_issue" && more.fails ? Promise.reject(new Error("no")) : Promise.resolve(m.type === "repairs/list_issues" ? { issues } : null); },
+  connection: { subscribeMessage: () => Promise.resolve(() => {}), subscribeEvents: (f, type) => { if (type === "repairs_issue_registry_updated") heard.push(f); return Promise.resolve(() => {}); }, addEventListener() {}, removeEventListener() {} } } }; };
+const ISSUE = (id, more) => ({ domain: "zha", issue_id: id, translation_key: id, severity: "error", ignored: false, ...more });
+test("Health card: Home Assistant's repairs are lines of their own, with its own titles, and what was ignored there is left out", async () => {
+  const F = fixes([ISSUE("wrong_firmware"), ISSUE("old", { ignored: true }), ISSUE("slow", { domain: "my_thing", severity: "warning" }), ISSUE("fire", { domain: "hub", severity: "critical" }), { nonsense: 1 }, null]);
+  const el = healthCard({}, plug("a"), F.more); await wait(20);
+  healthIs(el, "Hub: Home Assistant says this needs fixing now", "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix", "My thing: Home Assistant found this to fix"); says(el, "4 things need a look");
+  const h = ha.hass; ha.hass = { ...h, localize: (k) => (k === "component.hub.issues.fire.title" ? "Fire in the hub" : h.localize(k)) }; el.hass = ha.hass; // its title comes a moment later, with Home Assistant's words
+  if (lines(el)[0] !== "Fire in the hub: Home Assistant says this needs fixing now") fail(`the title didn't follow: ${lines(el)[0]}`);
+  F.set([ISSUE("wrong_firmware")]); await wait(520); healthIs(el, "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix"); // told by Home Assistant, not asked again and again
+  if (F.sent.filter((m) => m.type === "repairs/list_issues").length !== 2) fail(`asked ${F.sent.length} times`);
+});
+test("Health card: no repairs when turned off, for some rooms, or without Home Assistant's repairs", async () => {
+  const room = { areas: { r: { area_id: "r", name: "Room", labels: [] } } };
+  for (const [c, more] of [[{ repairs: false }, {}], [{ areas: ["r"] }, room], [{}, { config: { ...home().config, components: [] } }]]) { const F = fixes([ISSUE("wrong_firmware")], more), el = healthCard(c, {}, F.more); await wait(20); healthIs(el); if (F.sent.some((m) => m.type.startsWith("repairs/"))) fail(`asked with ${show(c)}`); }
+  const F = fixes([ISSUE("wrong_firmware")], { callWS: () => Promise.reject(new Error("no")) }); F.more.callWS = () => Promise.reject(new Error("no")); const el = healthCard({}, plug("a"), F.more); await wait(20); healthIs(el, "a: Offline for 30 min"); // it can't be asked: the rest still works
+});
+test("Health card: 'I know about this' on a repair is Home Assistant's own Ignore, for administrators only", async () => {
+  const F = fixes([ISSUE("wrong_firmware")]), el = healthCard({}, {}, F.more); await wait(20); says(el, "1 thing needs a look");
+  const list = await healthList(el), go = find(list, ".pr [data-act=go]"); if (go.dataset.path !== "/config/repairs" || go.textContent.trim() !== "Repairs") fail(`${go.dataset.path} ${go.textContent}`);
+  if (find(list, "[data-key]").getAttribute("aria-label") !== "I know about this: Wrong firmware") fail(find(list, "[data-key]").getAttribute("aria-label"));
+  tap(list, '[data-act=know][data-key="repair:zha:wrong_firmware"]'); await wait(10);
+  if (!same(F.sent.at(-2), { type: "repairs/ignore_issue", domain: "zha", issue_id: "wrong_firmware", ignore: true }) || F.sent.at(-1).type !== "repairs/list_issues") fail(show(F.sent.slice(-2)));
+  if (F.sent.some((m) => m.type.startsWith("halcyon/health/know"))) fail("it went to Halcyon's own list");
+  const B = fixes([ISSUE("wrong_firmware")], { fails: true }), bel = healthCard({}, {}, B.more); await wait(20); const bl = await healthList(bel); tap(bl, "[data-act=know]"); await wait(10); if (!find(bl, ".bad")) fail("no word that it failed");
+  const G = fixes([ISSUE("wrong_firmware")], { user: { id: "kid", name: "Kid", is_admin: false } }), gel = healthCard({}, {}, G.more); await wait(20); says(gel, "1 thing needs a look");
+  if ((await healthList(gel)).shadowRoot.querySelector(".do")) fail("buttons for someone who can't open the settings");
+});
 test("Right now card: an offline smoke or leak sensor needs a look, once, with the Health card's wait", async () => {
   const D = (more) => { const [things, extra] = healthHome(more); return nowCard({}, things, extra); }, bad = "Offline: it can't warn you";
   nowIs(D(leaky("a")), `a: ${bad}`); calm(D(leaky("a", GONE, { since: 4 }))); calm(D(plug("a"))); calm(D(leaky("a", "off")));
@@ -2425,6 +2512,223 @@ test("Adaptive card: a box takes its own colours and lines for open and closed",
   if (!same(shut, ["--gc:#3ec46d", "Window closed"])) fail(`closed shows ${show(shut)}`);
   const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
   if (plain.getAttribute("style")) fail("a state without a colour got one");
+});
+
+// ---------- To-do card: a tap ticks an item, the field adds one, done items wait behind a tap, and typing is never interrupted
+const SHOP = "todo.shopping", todoCard = (config = {}, change) => card("todo", { entity: SHOP, ...config }, change);
+const items = (el, part = ".open") => [...el.shadowRoot.querySelectorAll(`${part} .it`)].map((x) => `${x.querySelector(".tx b").textContent}${x.classList.contains("done") ? " ✓" : ""}${x.classList.contains("soon") ? " …" : ""}`);
+const shows = (el, part, ...want) => { const got = items(el, part); if (!same(got, want)) fail(`${part} shows ${show(got)}, expected ${show(want)}`); };
+// types into the field as a person does: the focus first, then the letters, then a key if any
+// a card in a home whose answers the test decides: late, never, refused, or counted
+const todoIn = (subscribeMessage) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  // (only the list's own subscription goes to the stand-in: other cards ask Home Assistant things too)
+  const h = ha.hass = home(), own = h.connection.subscribeMessage;
+  h.connection = { ...h.connection, subscribeMessage: (cb, q) => (q.type === "todo/item/subscribe" ? subscribeMessage(cb, q) : own.call(h.connection, cb, q)) };
+  const el = document.createElement("halcyon-todo-card"); el.setConfig({ type: "custom:halcyon-todo-card", entity: SHOP }); el.hass = h; document.body.append(el);
+  return el;
+};
+const jot = (el, text, k) => { const f = find(el, "input.entry"); f.focus(); f.value = text; f.dispatchEvent(new Event("input", { bubbles: true, composed: true })); if (k) key(f, k); return f; };
+test("To-do card: a tap ticks an item at once, and it stays in its place for a moment", () => {
+  const el = todoCard(); shows(el, ".open", "Milk", "Bread"); reads(el, ".h .n", "2 left");
+  tap(el, '[data-act=tick][data-uid="milk"]'); called(["todo.update_item", on(SHOP, { item: "milk", status: "completed" })]);
+  shows(el, ".open", "Milk ✓", "Bread"); reads(el, ".h .n", "1 left");
+  if (find(el, '[data-uid="milk"]').getAttribute("aria-checked") !== "true") fail("a screen reader isn't told it is ticked");
+});
+test("To-do card: an item ticked by mistake is opened again by the same tap", () => {
+  const el = todoCard(); tap(el, '[data-uid="milk"]'); tap(el, '[data-uid="milk"]');
+  called(["todo.update_item", on(SHOP, { item: "milk", status: "completed" })], ["todo.update_item", on(SHOP, { item: "milk", status: "needs_action" })]);
+  shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: a ticked item moves under the done ones after a moment", async () => {
+  const el = todoCard(); tap(el, '[data-uid="milk"]'); await wait(2650);
+  shows(el, ".open", "Bread"); reads(el, ".more", "2 done");
+});
+test("To-do card: a tick that Home Assistant refuses is taken back", async () => {
+  const el = todoCard(); ha.hass.callService = () => Promise.reject(new Error("no")); el.hass = ha.hass;
+  tap(el, '[data-uid="milk"]'); await wait(10);
+  shows(el, ".open", "Milk", "Bread"); reads(el, ".h .n", "2 left");
+});
+test("To-do card: the done items wait behind a tap, and a tap on one opens it again", () => {
+  const el = todoCard(); if (el.shadowRoot.querySelector(".rest .it")) fail("the done items show before the tap");
+  reads(el, ".more", "1 done"); tap(el, "[data-act=done]"); shows(el, ".rest", "Eggs ✓");
+  if (find(el, ".more").getAttribute("aria-expanded") !== "true") fail("a screen reader isn't told the list is open");
+  tap(el, '.rest [data-uid="eggs"]'); called(["todo.update_item", on(SHOP, { item: "eggs", status: "needs_action" })]);
+  shows(el, ".open", "Milk", "Bread", "Eggs");
+});
+test("To-do card: Remove done items asks first, and the second tap removes them", () => {
+  const el = todoCard(); tap(el, "[data-act=done]"); reads(el, ".clear", "Remove done items");
+  tap(el, "[data-act=clear]"); called(); reads(el, ".clear", "Tap again to confirm");
+  tap(el, "[data-act=clear]"); called(["todo.remove_completed_items", on(SHOP)]);
+  if (el.shadowRoot.querySelector(".rest .it")) fail("the done items are still open");
+});
+test("To-do card: Enter adds what was typed, and the field is ready for the next item", () => {
+  const el = todoCard(), f = jot(el, "  Tea ", "Enter");
+  called(["todo.add_item", on(SHOP, { item: "Tea" })]); shows(el, ".open", "Milk", "Bread", "Tea …"); reads(el, ".h .n", "3 left");
+  if (find(el, "input.entry") !== f) fail("the field was made again, which closes a phone's keyboard");
+  if (f.value || el.shadowRoot.activeElement !== f) fail(`the field holds "${f.value}"${el.shadowRoot.activeElement === f ? "" : " and lost the focus"}`);
+  // Home Assistant lists it: the stand-in goes, and the item can be ticked
+  ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "tea", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); tap(el, '[data-uid="tea"]');
+  called(["todo.add_item", on(SHOP, { item: "Tea" })], ["todo.update_item", on(SHOP, { item: "tea", status: "completed" })]);
+});
+test("To-do card: an item the list writes its own way takes the place of what was typed", () => {
+  const el = todoCard(); jot(el, "tea", "Enter"); shows(el, ".open", "Milk", "Bread", "tea …");
+  ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "t", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); reads(el, ".h .n", "3 left");
+});
+test("To-do card: the plus adds what is in the field, and waits while the field is empty", () => {
+  const el = todoCard(); if (!find(el, ".plus").disabled) fail("the plus can be tapped with nothing to add");
+  jot(el, "Tea"); if (find(el, ".plus").disabled) fail("the plus still waits");
+  tap(el, ".plus"); called(["todo.add_item", on(SHOP, { item: "Tea" })]);
+  jot(el, "   ", "Enter"); called(["todo.add_item", on(SHOP, { item: "Tea" })]);
+});
+test("To-do card: an item that Home Assistant refuses goes back into the field", async () => {
+  const el = todoCard(); ha.hass.callService = () => Promise.reject(new Error("no")); el.hass = ha.hass;
+  const f = jot(el, "Tea", "Enter"); await wait(10);
+  if (f.value !== "Tea") fail(`the field holds "${f.value}"`); shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: a list that changes while you type leaves the field, its words and the focus alone", () => {
+  const el = todoCard(), f = jot(el, "Te");
+  ha.hass.todo.tell(SHOP, [{ uid: "milk", summary: "Milk", status: "completed" }, { uid: "rice", summary: "Rice", status: "needs_action" }]);
+  shows(el, ".open", "Rice"); reads(el, ".h .n", "1 left"); reads(el, ".more", "1 done");
+  if (find(el, "input.entry") !== f || f.value !== "Te" || el.shadowRoot.activeElement !== f) fail("the field was made again");
+});
+test("To-do card: words typed before a redraw are still in the field after it", () => {
+  const el = todoCard(), f = jot(el, "Te"); f.blur(); tap(el, "[data-act=done]");
+  if (find(el, "input.entry").value !== "Te") fail(`the field holds "${find(el, "input.entry").value}"`);
+});
+test("To-do card: a long list keeps its place when an item is ticked, and when the whole card is drawn again", async () => {
+  const el = todoCard({ grid_options: { rows: 4 } }); el.style.cssText = "display:block; height:260px; width:300px";
+  ha.hass.todo.tell(SHOP, Array.from({ length: 40 }, (_, i) => ({ uid: `u${i}`, summary: `Item ${i}`, status: "needs_action" })));
+  const list = () => find(el, ".list"); list().scrollTop = 600; await wait(30);
+  if (list().scrollTop < 500) fail(`the list doesn't scroll: it is at ${list().scrollTop} of ${list().scrollHeight}, in a card ${el.offsetHeight} high`);
+  const was = list(); tap(el, '[data-uid="u20"]');
+  if (list() !== was || list().scrollTop !== 600) fail(`after a tick the list is at ${list().scrollTop}${list() === was ? "" : ", and is a new one"}`);
+  // everything from scratch, as when its look changes
+  el._redraw(); await wait(30);
+  if (list() === was) fail("the card wasn't drawn again");
+  if (list().scrollTop !== 600) fail(`after a redraw the list is at ${list().scrollTop}`);
+});
+test("To-do card: a redraw of the whole card gives the field its focus and its words back", async () => {
+  const el = todoCard(), f = jot(el, "Tea and"); f.setSelectionRange(3, 3);
+  el._redraw(); await wait(30);
+  const g = find(el, "input.entry"); if (g === f) fail("the card wasn't drawn again");
+  if (el.shadowRoot.activeElement !== g || g.value !== "Tea and" || g.selectionStart !== 3) fail(`the field holds "${g.value}", the caret is at ${g.selectionStart}${el.shadowRoot.activeElement === g ? "" : ", and it lost the focus"}`);
+});
+test("To-do card: with a keyboard, the focus stays on the item that was ticked, then goes to the one that takes its place", () => {
+  const el = todoCard(), row = (uid) => find(el, `.open [data-uid="${uid}"]`);
+  // (a key press first: only then does the browser show the focus, and only a shown focus is kept)
+  row("milk").focus(); key(row("milk"), "Tab");
+  if (!row("milk").matches(":focus-visible")) return; // a browser that shows no focus here has nothing to keep
+  row("milk").click();
+  if (el.shadowRoot.activeElement !== row("milk")) fail("the focus left the item that was ticked");
+  // three seconds on: the item has gone to the done ones
+  const real = Date.now; Date.now = () => real() + 3000; try { el._bump(); } finally { Date.now = real; }
+  shows(el, ".open", "Bread");
+  if (el.shadowRoot.activeElement !== row("bread")) fail(`the focus went to ${el.shadowRoot.activeElement?.className || "nothing"}`);
+});
+test("To-do card: a list that can't be changed shows its items without a tap, a field or a button", () => {
+  const el = todoCard(); ha.hass.states[SHOP] = { ...ha.hass.states[SHOP], attributes: { ...ha.hass.states[SHOP].attributes, supported_features: 0 }, last_updated: new Date().toISOString() }; el.hass = ha.hass;
+  shows(el, ".open", "Milk", "Bread"); tap(el, "[data-act=done]");
+  for (const sel of ["[data-act=tick]", "input.entry", ".clear"]) if (el.shadowRoot.querySelector(sel)) fail(`it still has ${sel}`);
+  if (find(el, ".rest .it").getAttribute("aria-disabled") !== "true") fail("a screen reader isn't told the items can't be changed");
+});
+test("To-do card: add: false and done: false leave out the field and the done items", () => {
+  const el = todoCard({ add: false, done: false });
+  for (const sel of ["input.entry", ".more"]) if (el.shadowRoot.querySelector(sel)) fail(`it still has ${sel}`);
+  shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: due dates read as days, an overdue one is marked, and sort puts them in order", () => {
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const list = [{ uid: "c", summary: "pay rent", status: "needs_action", due: day(1), description: "By bank" }, { uid: "a", summary: "Water plants", status: "needs_action" },
+    { uid: "b", summary: "bins out", status: "needs_action", due: day(-1) }, { uid: "d", summary: "Air filter", status: "needs_action", due: day(0) }];
+  const of = (config, l = list) => { const el = todoCard(config); ha.hass.todo.tell(SHOP, l); return el; };
+  let el = of({}); shows(el, ".open", "pay rent", "Water plants", "bins out", "Air filter");
+  reads(el, '[data-uid="c"] small', "Tomorrow · By bank"); reads(el, '[data-uid="b"] small', "Overdue: Yesterday"); reads(el, '[data-uid="d"] small', "Today");
+  if (!el.shadowRoot.querySelector('[data-uid="b"] .late ha-icon')) fail("overdue is told by its colour alone");
+  if (!el.shadowRoot.querySelector('[data-uid="b"] .late') || el.shadowRoot.querySelector('[data-uid="c"] .late, [data-uid="d"] .late')) fail("only the item due yesterday is overdue: one due today has the whole day");
+  shows(of({ sort: "due" }), ".open", "bins out", "Air filter", "pay rent", "Water plants");
+  shows(of({ sort: "name" }), ".open", "Air filter", "bins out", "pay rent", "Water plants");
+  // with a time, it is due until that time has passed
+  el = of({}, [{ uid: "soon", summary: "Call Ana", status: "needs_action", due: new Date(Date.now() + 120e3).toISOString() }, { uid: "gone", summary: "Take the cake out", status: "needs_action", due: new Date(Date.now() - 120e3).toISOString() }]);
+  if (!/\d{1,2}:\d{2}/.test(find(el, '[data-uid="gone"] small').textContent)) fail(`no time in "${find(el, '[data-uid="gone"] small').textContent}"`);
+  if (!el.shadowRoot.querySelector('[data-uid="gone"] .late') || el.shadowRoot.querySelector('[data-uid="soon"] .late')) fail("a time is overdue once it has passed, and not before");
+});
+test("To-do card: an item's name is shown as written, whatever is in it", () => {
+  const el = todoCard(); ha.hass.todo.tell(SHOP, [{ uid: 'x"><i>', summary: "<img src=x onerror=fail()> & <b>butter</b>", status: "needs_action", description: "<u>2</u>" }]);
+  const row = find(el, ".open .it"); if (row.querySelector("img, b b, u, i")) fail("it was read as HTML");
+  if (row.dataset.uid !== 'x"><i>') fail(`its id is ${row.dataset.uid}`);
+  row.click(); called(["todo.update_item", on(SHOP, { item: 'x"><i>', status: "completed" })]);
+});
+test("To-do card: what it says while a list loads, is empty, all done, offline or can't be read", async () => {
+  const says = (el) => find(el, ".none").textContent;
+  let el = todoCard(); ha.hass.todo.tell(SHOP, []); if (says(el) !== "Nothing on the list") fail(says(el));
+  ha.hass.todo.tell(SHOP, [{ uid: "a", summary: "Milk", status: "completed" }]); if (says(el) !== "All done") fail(says(el));
+  if (find(el, ".h .n").textContent) fail("it still counts what is left");
+  el = todoCard({}, { [SHOP]: "unavailable" }); if (says(el) !== "Offline" || el.shadowRoot.querySelector("input.entry")) fail(`offline: ${says(el)}`);
+  // a home that hasn't answered yet, and one that refuses
+  el = todoIn(() => new Promise(() => {})); if (says(el) !== "Loading") fail(says(el));
+  el = todoIn(() => Promise.reject({ code: "unknown_command" })); await wait(10); if (says(el) !== "This list could not be read") fail(says(el));
+});
+test("To-do card: a list that sends itself again unchanged leaves the card as it is", () => {
+  const el = todoCard(), rows = () => [...el.shadowRoot.querySelectorAll(".it")], was = rows();
+  ha.hass.todo.tell(SHOP, ha.hass.todo.lists[SHOP].map((x) => ({ ...x })));
+  if (rows().some((x, i) => x !== was[i])) fail("its items were made again");
+  // and one item that changes leaves the others' parts alone
+  const more = find(el, ".more"); ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "tea", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); if (find(el, ".more") !== more) fail("the done items were made again");
+});
+test("To-do card: in the editor's preview a click on an item opens the list's setting and ticks nothing", () => {
+  const el = todoCard(); el.setAttribute("hx-pick", "");
+  let asked; const hear = (e) => { asked = e.detail.key; e.detail.handled = true; };
+  addEventListener("halcyon-edit-field", hear);
+  try { tap(el, '[data-uid="milk"]'); } finally { removeEventListener("halcyon-edit-field", hear); }
+  if (asked !== "entity") fail(`it opened ${asked}`);
+  called(); shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: let go once it leaves the page, also after a tap", async () => {
+  if (typeof gc !== "function") fail("this browser has no gc(): node tests/test_cards.mjs starts it with one");
+  let el = todoCard(); tap(el, '[data-uid="milk"]'); jot(el, "Tea", "Enter");
+  const ref = new WeakRef(el); el.remove(); el = null;
+  card("light", { entity: "light.hall" }).remove();
+  for (let i = 0; i < 30 && ref.deref(); i++) { await wait(40); gc(); await wait(10); }
+  if (ref.deref()) fail("still in memory after it left");
+});
+test("To-do card: a count that changes without its items means the subscription was lost, and the card asks again", async () => {
+  const asked = [], el = todoIn((cb, q) => { asked.push(q.type); cb({ items: [] }); return Promise.resolve(() => { asked.push("stop"); }); }), h = ha.hass;
+  if (!same(asked, ["todo/item/subscribe"])) fail(`asked ${show(asked)}`);
+  // Home Assistant restarted: the count is new, and nothing comes for the old subscription. (The waits of 5 s are cut short)
+  const real = window.setTimeout; window.setTimeout = (f, ms) => real(f, ms >= 5000 ? 20 : ms);
+  try { el._gotAt = 0; el.hass = { ...h, states: { ...h.states, [SHOP]: { ...h.states[SHOP], state: "5", last_updated: new Date().toISOString() } } }; await wait(80); } finally { window.setTimeout = real; }
+  if (!same([...asked].sort(), ["stop", "todo/item/subscribe", "todo/item/subscribe"])) fail(`asked ${show(asked)}`);
+  // a change soon after the items came is as it should be: nothing more is asked
+  el.hass = { ...h, states: { ...h.states, [SHOP]: { ...h.states[SHOP], state: "6", last_updated: new Date(Date.now() + 1000).toISOString() } } }; await wait(80);
+  if (asked.length !== 3) fail(`asked again: ${show(asked)}`);
+});
+test("To-do card: a person's own words show in the count, the field and the buttons", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const own = { "todo.left.other": "nog {n}", "todo.add": "Wat nog meer?", "todo.done.one": "{n} klaar", "todo.clear": "Ruim op" }, h = home();
+  const el = await drawn("todo", { entity: SHOP }, { ...h, language: "fy", locale: { ...h.locale, language: "fy" }, callWS: async (q) => (q.type === "halcyon/texts" ? { texts: own, problems: [] } : {}) });
+  await wait(30);
+  reads(el, ".h .n", "nog 2"); reads(el, ".more", "1 klaar");
+  if (find(el, "input.entry").placeholder !== "Wat nog meer?") fail(`the field says "${find(el, "input.entry").placeholder}"`);
+  tap(el, ".more"); reads(el, ".clear", "Ruim op");
+  // back in English on the card as it stands: the field's words change with the rest
+  el.hass = home(); await wait(30);
+  reads(el, ".h .n", "2 left");
+  if (find(el, "input.entry").placeholder !== "Add an item") fail(`in English the field says "${find(el, "input.entry").placeholder}"`);
+});
+test("To-do card: leaving the page ends the subscription, and coming back starts it again", async () => {
+  const asked = [], el = todoIn((cb, q) => { asked.push(q.entity_id); cb({ items: [] }); return Promise.resolve(() => { asked.push("stop"); }); });
+  el.remove(); await wait(10); document.body.append(el); await wait(10);
+  if (!same(asked, [SHOP, "stop", SHOP])) fail(`asked ${show(asked)}`);
+});
+test("Pop-up: a to-do list opens as its card, under its name and what is left", async () => {
+  const p = await popup(SHOP), c = p.shadowRoot.querySelector("halcyon-todo-card") || fail("no To-do card in the pop-up");
+  reads(p, "header .st", "2 left"); shows(c, ".open", "Milk", "Bread");
+  if (getComputedStyle(find(c, ".h")).display !== "none") fail("the card repeats the pop-up's header");
+  tap(c, '[data-uid="bread"]'); called(["todo.update_item", on(SHOP, { item: "bread", status: "completed" })]);
 });
 
 // ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
