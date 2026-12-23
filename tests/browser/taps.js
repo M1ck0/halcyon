@@ -2322,6 +2322,8 @@ test("Health card: Home Assistant's repairs are lines of their own, with its own
   const F = fixes([ISSUE("wrong_firmware"), ISSUE("old", { ignored: true }), ISSUE("slow", { domain: "my_thing", severity: "warning" }), ISSUE("fire", { domain: "hub", severity: "critical" }), { nonsense: 1 }, null]);
   const el = healthCard({}, plug("a"), F.more); await wait(20);
   healthIs(el, "Hub: Home Assistant says this needs fixing now", "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix", "My thing: Home Assistant found this to fix"); says(el, "4 things need a look");
+  const h = ha.hass; ha.hass = { ...h, localize: (k) => (k === "component.hub.issues.fire.title" ? "Fire in the hub" : h.localize(k)) }; el.hass = ha.hass; // its title comes a moment later, with Home Assistant's words
+  if (lines(el)[0] !== "Fire in the hub: Home Assistant says this needs fixing now") fail(`the title didn't follow: ${lines(el)[0]}`);
   F.set([ISSUE("wrong_firmware")]); await wait(520); healthIs(el, "a: Offline for 30 min", "Wrong firmware: Home Assistant found this to fix"); // told by Home Assistant, not asked again and again
   if (F.sent.filter((m) => m.type === "repairs/list_issues").length !== 2) fail(`asked ${F.sent.length} times`);
 });

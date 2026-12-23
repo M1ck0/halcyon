@@ -8748,12 +8748,12 @@
       const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now, rooms = roomSet(h, c.areas), hide = new Set(ids(c.hide)); askKnown(this);
       // the backup and the repairs are the whole home's: a card for some rooms leaves them out
       const fix = !rooms && c.repairs !== false; if (fix) askFixes(this);
-      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n && was.fix === REPAIRS.n) return was;
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n && was.fix === REPAIRS.n && was.loc === h.localize) return was; // (localize: a repair's title arrives with it)
       const all = healthOf(h, { hide, devices: new Set([].concat(c.hide_devices || [])), rooms, below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
       if (!rooms) { const b = backupProblem(h, { days: num(c.backup_after, 8), hide }); if (b) all.push(b); }
       if (fix) all.push(...repairsOf(h));
       const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
-      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, fix: REPAIRS.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, fix: REPAIRS.n, loc: h.localize, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
     }
     // a problem in words: what it is, where, what is wrong and what to try
     _line(p, up) {
