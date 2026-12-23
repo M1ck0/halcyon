@@ -170,8 +170,22 @@ async def main():
             return await r.text()
     html = await start_page()
     check("unload gives the start page back", "halcyon_start" not in html and "halcyon_static" not in html and "<head>" in html, html[:300])
+    # the wizard's place in the menu and its notice in someone's own words, which are read as Halcyon starts: a new install again
+    from homeassistant.helpers.storage import Store
+    kept = await Store(hass, 1, "halcyon.wizard").async_load()
+    await Store(hass, 1, "halcyon.wizard").async_save({k: v for k, v in kept.items() if k not in ("done", "told")})
+    words = Path(CFG) / "halcyon/translations/en.json"
+    words.write_text(json.dumps({"wizard.title": "Set my home up", "wizard.notice.title": "Halcyon is here", "wizard.notice.link": "Start"}), encoding="utf-8")
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
+    note = dict(hass.data.get("persistent_notification", {}).get("halcyon-setup") or {})
+    check("setup wizard: its name in the menu and its notice in your own words, and in English where you have none",
+          page() and page()["title"] == "Set my home up" and note.get("title") == "Halcyon is here"
+          and note.get("message") == "Answer a few questions and get a finished dashboard with your own devices on it.\n\n[Start](/halcyon-setup)", f"{page()} {note}")
+    words.unlink()
+    hass.data["halcyon_wizard"]["state"] = kept  # finished, as it was
+    await hass.data["halcyon_wizard"]["store"].async_save(kept)
+    await hass.services.async_call("persistent_notification", "dismiss", {"notification_id": "halcyon-setup"}, blocking=True)
     check("themes from the theme editor are there after a reload", "Halcyon Seaside" in hass.data["frontend_themes"] and "halcyon-themes" in hass.data["frontend_panels"])
     check("Health card: what is known is there after a reload", list(hass.data["halcyon_health"].items) == ["offline:kept"], str(hass.data["halcyon_health"].items))
     check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
@@ -506,6 +520,22 @@ async def phone_alerts(hass, entry):
     put("off", smoke)
     await look(w); await look(w, 3)
     check("phone alerts: another notifier gets a short message when it is back", [x[0] for x in said] == ["Smoke detector is offline", "Smoke detector is back"], str(said))
+    await reset(w)
+    # in someone's own words, for the language of Home Assistant itself. The file is read for each message, so no restart
+    words = Path(CFG) / "halcyon/translations/en.json"
+    words.parent.mkdir(parents=True, exist_ok=True)
+    words.write_text(json.dumps({"alerts.offline": "{name} doesn't answer", "alerts.in": "{area}: {kind}", "alerts.kind.smoke": "Smoke alarm", "alerts.back": "{name} answers again"}), encoding="utf-8")
+    said.clear()
+    put("unavailable", smoke)
+    w = await watch(("notify.old_bell",))
+    clock["ahead"] = 0
+    await look(w, 16)
+    put("off", smoke)
+    await look(w); await look(w, 3)
+    check("phone alerts: in your own words, and in English where you have none",
+          [x[0] for x in said] == ["Smoke detector doesn't answer", "Smoke detector answers again"] and said[0][1].startswith("Entrance hall: Smoke alarm, offline since ")
+          and "change its battery" in said[0][1] and said[1][1] == "It works again.", str(said))
+    words.unlink()
     await reset(w)
 
     # by itself: the timer and the changes, with a wait of a second

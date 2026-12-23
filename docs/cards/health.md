@@ -77,6 +77,7 @@ It goes by the same rules as this card, with these differences:
 - **I know about this** takes the message off the phones, and keeps them quiet until the device is back.
 - **After a restart it is quiet** for as long as you chose, and at least 5 minutes, so devices have time to come back.
 - **Do Not Disturb stays in charge.** It is an ordinary message, not a critical alert.
+- **In English, or in your own words.** A file of your own texts changes the message too. It follows the language of Home Assistant itself, not of one person's profile. See [Languages](../reference/languages.md#phone-alerts-and-the-setup-wizards-notice).
 
 > **This is not an alarm.** It tells you that a sensor can't be reached, not that there is smoke or water. Without internet or power the message may not arrive.
 

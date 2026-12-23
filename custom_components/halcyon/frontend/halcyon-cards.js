@@ -1201,7 +1201,8 @@
   const ownWords = (o) => {
     const out = {}, wrong = Array.isArray(o?.problems) ? [...o.problems] : [], stray = [];
     for (const [k, v] of Object.entries(o?.texts || {})) {
-      if (/^(wizard|themes)\./.test(k)) continue; // the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js)
+      // not the cards': the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js), and phone alerts are written by the integration (texts.py)
+      if (/^(wizard|themes|alerts)\./.test(k)) continue;
       if (!has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
       else if (typeof v === "string") out[k] = v.replace(/[<>"]/g, (c) => ({ "<": "‹", ">": "›", '"': "”" })[c]);
     }

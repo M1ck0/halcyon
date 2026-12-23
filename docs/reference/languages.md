@@ -32,7 +32,7 @@ Open [en.json](../../custom_components/halcyon/frontend/languages/en.json) and s
 Halcyon.strings()
 ```
 
-It prints every key with the text your cards show now, yours included, ready to copy into a file. The setup wizard's texts, which start with `wizard.`, are only in `en.json`.
+It prints every key with the text your cards show now, yours included, ready to copy into a file. The setup wizard's texts, which start with `wizard.`, and the phone alerts', which start with `alerts.`, are only in `en.json`.
 
 ## Use another language
 
@@ -59,16 +59,23 @@ Want to help others with the same language? Post your file in [Discussions](http
 - The glance screen on wall tablets.
 - [The setup wizard](../dashboards/setup-wizard.md), and the names it gives to pages and buttons.
 - [The theme editor](../themes/theme-editor.md).
+- [Phone alerts](../cards/health.md#phone-alerts), and the setup wizard's notice and its place in the menu. See [below](#phone-alerts-and-the-setup-wizards-notice) for which file they read.
 
 These are still in English, and a file can't change them yet:
 
 - The card editors, which are the forms behind **Edit card**, with the Canvas card's editor, and the cards' names and descriptions where you pick a card.
 - Titles that Halcyon writes into a card or a dashboard it builds for you, such as "Data used". Once they are there they are yours: change them in the card's options.
 - A message that says what a card still needs, such as "Pick a device", and what Halcyon writes in the browser console.
-- Phone alerts, and the notice the setup wizard leaves in Home Assistant.
 - The theme menu.
 
 Some words are Home Assistant's, which translates them itself: names of devices, states such as "Locked", and what a sensor measures, such as "Temperature" on a tile of a device panel. A mode or an option that a device names itself, such as a water heater's "Eco plus", shows as the device reports it. Words you write in a card's options stay as you wrote them.
+
+### Phone alerts and the setup wizard's notice
+
+Halcyon writes these with no page open, so there is no profile to ask. They use the file for the language of Home Assistant itself, which is under **Settings > System > General**. In a home where Home Assistant is in German and one person's profile is in English, the alerts read `de.json`.
+
+- A phone alert reads the file each time it is sent, so a change counts at once. Its keys start with `alerts.`.
+- The wizard's place in the menu (`wizard.title`) is read when Home Assistant starts, so restart it once. The notice after a new install (`wizard.notice.`) is written before you can have a file, so it is in your words only if the file was there first.
 
 ## When something doesn't work
 
