@@ -64,7 +64,7 @@ const server = http.createServer((req, res) => {
     const frame = () => res.write(Buffer.concat([Buffer.from(`--frame\r\nContent-Type: image/png\r\nContent-Length: ${PICTURE.length}\r\n\r\n`), PICTURE, Buffer.from("\r\n")]));
     frame(); const t = setInterval(frame, 200); res.on("close", () => clearInterval(t)); return;
   }
-  if (url.pathname === "/themes.yaml") { res.end(fs.readFileSync(path.join(HERE, "..", "custom_components", "halcyon", "themes", "halcyon.yaml"))); return; }
+  if (url.pathname === "/themes.yaml") { const g = path.join(HERE, "..", "docs", "themes", "gallery"); res.end(Buffer.concat([fs.readFileSync(path.join(HERE, "..", "custom_components", "halcyon", "themes", "halcyon.yaml")), ...fs.readdirSync(g).filter((f) => f.endsWith(".yaml")).map((f) => fs.readFileSync(path.join(g, f)))])); return; }
   const [, top, ...rest] = url.pathname.split("/"), root = { halcyon_static: FRONTEND, tests: path.join(HERE, "browser") }[top], file = root && path.join(root, ...rest);
   if (!file?.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
