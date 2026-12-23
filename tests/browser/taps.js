@@ -1869,6 +1869,8 @@ test("Right now, Health and Today cards: readable in all eleven themes, light an
     for (const x of [el, hc, hl, td].flatMap((c) => [...c.shadowRoot.querySelectorAll("time, .note, .log, h2, .tx b, .tx small, .bubble, .pr p, .room, h3, .do button")])) { const bg = behind(x), a = lum(paint(bg)), b = lum(paint([...bg, getComputedStyle(x).color])), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), need = x.matches(".bubble, .log") ? 3 : 4.5; checked++;
       if (r < need) bad.push(`${name} ${mode} ${x.closest(".it, .pr, .do, .now").className} ${x.localName}: ${r.toFixed(2)}`); }
     for (const [k] of set) root.style.removeProperty(`--${k}`);
+    // off the page again: each look has a connection of its own, and cards left with different ones ask each other to draw without end
+    for (const c of [el, hc, hl, td]) c.remove();
   }
   if (checked < 150) fail(`only ${checked} checked`); if (bad.length) fail(bad.join("\n"));
 });
