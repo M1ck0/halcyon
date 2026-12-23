@@ -147,6 +147,19 @@
     "count_on": "{n} on",
     "open_count": "{n} open",
     "all_off": "All off",
+    "ok": "OK",
+    "loading_now": "Loading…",
+    "not_available": "{name} is not available",
+    "range.24h": "24 h",
+    "range.7d": "7 days",
+    "range.30d": "30 days",
+    "range.24h_short": "24h",
+    "range.7d_short": "7d",
+    "range.30d_short": "30d",
+    "range.1h": "1 h",
+    // A card that could not be drawn says so in its place. {name} is the card, such as Weather card
+    "oops.title": "{name} could not be drawn",
+    "oops.help": "Check the card's settings. If they look right, run Halcyon.report() in the browser console and add it to an issue.",
     // The Room card's climate and shade block
     "shutters": "Shutters",
     "climate.line": "Climate",
@@ -397,6 +410,14 @@
     "fav.everywhere": "Everywhere",
     "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
     "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
+    "fav.gone": "{name} isn't in Home Assistant any more.",
+    "fav.no_links": "{name} can't play links from Home Assistant.",
+    "fav.cant_play": "{name} can't play this.",
+    "fav.only_youtube": "{name} opens YouTube, but can't start a particular video or playlist from Home Assistant.",
+    "fav.cast_cant_open": "Google Cast can't open {app}. Use this TV's Android TV Remote or ADB player instead.",
+    "fav.cant_open": "{name} can't open {app} from Home Assistant.",
+    "fav.cant_open_listed": "{name} can't open {app} from Home Assistant: it isn't in the TV's app list.",
+    "fav.one": "Favourite",
     "button.done": "{name}, done",
     "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
     "modes.not_now": "No button fits its conditions right now",
@@ -455,6 +476,54 @@
     "energy.no_use": "No use recorded yet. Home Assistant adds up the meter once an hour, so the first bar shows after the next full hour.",
     "energy.no_history": "Home Assistant keeps no history for {name}. Pick a meter in kWh that only counts up, such as one from your energy settings.",
     "energy.these_devices": "these devices",
+    // Energy card with detail: true, its page: the tiles, the tariff, the bars and where the power goes. {price} and {cost} are money with its sign
+    "energy.full_history": "Full history",
+    "energy.use_estimated": "Energy use · estimated",
+    "energy.energy": "Energy",
+    "energy.yesterday_by_now": "yesterday by now",
+    "energy.this_week": "This week",
+    "energy.last_week_by_now": "last week by now",
+    "energy.this_month": "This month",
+    "energy.last_month_by_now": "last month by now",
+    "energy.using_now": "Using now",
+    "energy.most": "Most: {name}",
+    "energy.by_month_end": "{cost} · about {all} by month end",
+    "energy.estimated_from.one": "Estimated from {n} device",
+    "energy.estimated_from.other": "Estimated from {n} devices",
+    "energy.estimated_yours": "Estimated from your devices",
+    "energy.no_live_power": "No live power",
+    "energy.w_right_now": "{w} W right now",
+    "energy.cheap_rate_at": "cheap rate {price}/kWh",
+    "energy.day_rate_at": "day rate {price}/kWh",
+    "energy.detailed_charts": "Detailed charts",
+    "energy.price_per_kwh": "Price per kWh",
+    "energy.cheap_all_day_today": "Cheap all day today",
+    "energy.cheap_rate_now": "Cheap rate now",
+    "energy.day_rate_now": "Day rate now",
+    "energy.per_kwh": "{price} per kWh",
+    "energy.sunday_until_midnight": "It is Sunday · {price} per kWh until midnight",
+    "energy.per_kwh_until": "{price} per kWh until {time}",
+    "energy.cheap_starts": "{price} per kWh · the cheap rate starts at {time}",
+    "energy.cheap_starts_sunday": "{price} per kWh · the cheap rate starts at {time}, and all of Sunday",
+    "energy.vs": "{p}% vs {then}",
+    "energy.month": "Month",
+    "energy.not_yet": "not yet",
+    "energy.this_hour": "This hour",
+    "energy.day_rate": "Day rate",
+    "energy.cheap_rate": "Cheap rate",
+    "energy.share_of": "{p}% of {what}",
+    "energy.about": "about {cost}",
+    "energy.nothing_measured": "Nothing measured yet in this period",
+    "energy.no_live_readings": "No live readings",
+    "energy.tariff": "Tariff",
+    "energy.cheap_sunday_on": "Cheap Sunday on",
+    "energy.cheap_sunday_off": "Cheap Sunday off",
+    "energy.price": "Price",
+    "energy.all_day": "All day",
+    "energy.from_to": "{from} to {to}",
+    "energy.from_to_sunday": "{from} to {to} and all Sunday",
+    "energy.where_it_went": "Where it went",
+    "energy.right_now": "Right now",
     // Energy card: how clean the grid's power is, on the card and in its pop-up. {v} is a weight with its unit, such as 640 g
     "carbon.title": "Grid carbon",
     "carbon.about": "CO₂ for each kWh from the grid",
@@ -737,252 +806,109 @@
     "arrange.block.right_now": "Right now",
     "arrange.block.health": "Health check",
     "arrange.block.today": "Today at home",
-    "energy.full_history": "Full history",
-    "energy.energy": "Energy",
-    "energy.yesterday_by_now": "yesterday by now",
-    "energy.this_week": "This week",
-    "energy.last_week_by_now": "last week by now",
-    "energy.this_month": "This month",
-    "energy.last_month_by_now": "last month by now",
-    "energy.using_now": "Using now",
-    "energy.no_live_power": "No live power",
-    "energy.detailed_charts": "Detailed charts",
-    "energy.price_per_kwh": "Price per kWh",
-    "energy.cheap_all_day_today": "Cheap all day today",
-    "energy.cheap_rate_now": "Cheap rate now",
-    "energy.day_rate_now": "Day rate now",
-    "energy.month": "Month",
-    "energy.not_yet": "not yet",
-    "energy.this_hour": "This hour",
-    "energy.nothing_measured_yet_in_this": "Nothing measured yet in this period",
-    "energy.loading": "Loading…",
-    "energy.tariff": "Tariff",
-    "energy.price": "Price",
-    "energy.all_day": "All day",
-    "energy.where_it_went": "Where it went",
+    // Adaptive card: the blocks any device can have (buttons, readings, alerts, links, lists, updates, options), and what it says with nothing to show
     "adaptive.start": "Start",
     "adaptive.good": "Good",
     "adaptive.fair": "Fair",
     "adaptive.poor": "Poor",
-    "adaptive.using_now": "Using now",
     "adaptive.not_using_power": "Not using power",
     "adaptive.actions": "Actions",
     "adaptive.are_you_sure": "Are you sure?",
     "adaptive.readings": "Readings",
     "adaptive.all_good": "All good",
+    "adaptive.list_and": "{list} and {last}",
     "adaptive.apps": "Apps",
     "adaptive.check_it": "check it",
     "adaptive.updates": "Updates",
-    "adaptive.everything_is_up_to_date": "Everything is up to date",
+    "adaptive.all_up_to_date": "Everything is up to date",
     "adaptive.nothing_yet": "Nothing yet",
-    "adaptive.loading": "Loading…",
     "adaptive.nothing_to_show": "Nothing to show",
     "adaptive.blocked_most": "Blocked most",
     "adaptive.asked_for_most": "Asked for most",
     "adaptive.busiest_devices": "Busiest devices",
-    "adaptive.blocking_ads_and_trackers_for": "Blocking ads and trackers for the whole house",
-    "adaptive.ad_blocking_is_paused": "Ad blocking is paused",
-    "adaptive.every_device_in_the_house": "Every device in the house sees ads until it is turned back on",
-    "adaptive.detailed_numbers_unavailable": "Detailed numbers unavailable",
-    "adaptive.watching_every_request_on_the": "Watching every request on the network",
-    "adaptive.under_an_hour_ago": "under an hour ago",
-    "adaptive.requests": "Requests",
-    "adaptive.last_24_hours": "Last 24 hours",
-    "adaptive.blocked": "Blocked",
-    "adaptive.from_cache": "From cache",
-    "adaptive.answered_instantly": "Answered instantly",
-    "adaptive.blocklist": "Blocklist",
-    "adaptive.domains": "Domains",
-    "adaptive.most_blocked": "Most blocked",
-    "adaptive.nothing_blocked_yet": "Nothing blocked yet",
-    "adaptive.no_requests_yet": "No requests yet",
-    "adaptive.no_devices_yet": "No devices yet",
-    "adaptive.how_requests_were_answered": "How requests were answered",
-    "adaptive.what_was_asked": "What was asked",
-    "adaptive.just_now": "just now",
-    "adaptive.device_watch": "Device watch",
-    "adaptive.all_normal": "All normal",
-    "adaptive.no_address_yet": "no address yet",
-    "adaptive.no_lookups_yet": "no lookups yet",
     "adaptive.not_responding": "Not responding",
     "adaptive.options": "Options",
     "adaptive.less": "Less",
     "adaptive.lights": "Lights",
     "adaptive.vacuum": "Vacuum",
     "adaptive.fan": "Fan",
-    "adaptive.one_card_any_device": "One card, any device",
-    "adaptive.adaptive": "Adaptive",
-    "adaptive.this_device_has_nothing_to": "This device has nothing to show yet",
-    "adaptive.the_day_before": "the day before",
-    "adaptive.the_week_before": "the week before",
-    "adaptive.the_month_before": "the month before",
-    "adaptive.this_week": "This week",
-    "adaptive.this_month": "This month",
-    "adaptive.typical_day": "Typical day",
-    "adaptive.needs_a_full_day": "Needs a full day",
-    "adaptive.highest_draw": "Highest draw",
-    "adaptive.off_right_now": "Off right now",
-    "adaptive.not_used_recently": "Not used recently",
-    "adaptive.so_far": "so far",
-    "adaptive.history_is_not_available_right": "History is not available right now",
-    "adaptive.loading_history": "Loading history…",
-    "adaptive.each_hour": "Each hour",
-    "adaptive.each_day": "Each day",
-    "adaptive.cheap_rate": "Cheap rate",
-    "adaptive.on_standby": "On standby",
-    "adaptive.cold": "Cold",
-    "adaptive.a_bit_cool": "A bit cool",
-    "adaptive.a_bit_warm": "A bit warm",
-    "adaptive.warm": "Warm",
-    "adaptive.hot": "Hot",
-    "adaptive.cold_inside": "Cold inside",
-    "adaptive.warm_inside": "Warm inside",
-    "adaptive.low_and_high": "Low and high",
-    "adaptive.no_reading": "no reading",
-    "adaptive.no_readings": "No readings",
-    "adaptive.no_history_yet": "No history yet",
-    "adaptive.valve": "Valve",
-    "adaptive.move": "Move",
+    "adaptive.heating": "Heating",
+    "adaptive.tv": "TV",
+    "adaptive.empty_title": "One card, any device",
+    "adaptive.empty_name": "Adaptive",
+    "adaptive.empty_text": "Pick a device and the card builds itself from what it can do: its controls, readings and settings. Change any part after.",
+    "adaptive.nothing_to_show_yet": "This device has nothing to show yet",
     "adaptive.status": "Status",
-    "adaptive.outdoor": "Outdoor",
-    "adaptive.supply": "Supply",
-    "adaptive.extract": "Extract",
-    "adaptive.exhaust": "Exhaust",
-    "adaptive.bypass": "Bypass",
-    "adaptive.fresh_air_skips_the_heat": "Fresh air skips the heat exchanger",
-    "adaptive.heat_recovered": "Heat recovered",
-    "adaptive.heat_recovery": "Heat recovery",
-    "adaptive.air_flow": "Air flow",
-    "adaptive.running": "Running",
-    "adaptive.cooling_waits_until_it_is": "Cooling waits until it is warmer",
-    "adaptive.your_desired_temperature": "Your desired temperature",
-    "adaptive.water": "Water",
-    "adaptive.desired": "Desired",
-    "adaptive.mode": "Mode",
-    "adaptive.fan_speed": "Fan speed",
-    "adaptive.swing": "Swing",
-    "adaptive.preset": "Preset",
-    "adaptive.humidity_is_where_you_want": "Humidity is where you want it",
-    "adaptive.turn_it_on_to_reach": "Turn it on to reach it",
-    "adaptive.no_need_to_run_it": "No need to run it",
-    "adaptive.replace_the_filter_soon": "Replace the filter soon",
-    "adaptive.cleaning_the_air": "Cleaning the air",
-    "adaptive.the_air_needs_cleaning": "The air needs cleaning",
-    "adaptive.air_quality": "Air quality",
-    "adaptive.the_air_is_clean": "The air is clean",
-    "adaptive.keeping_it_that_way": "Keeping it that way",
-    "adaptive.oscillating": "Oscillating",
-    "adaptive.oscillate": "Oscillate",
-    "adaptive.reverse": "Reverse",
-    "adaptive.forward": "Forward",
-    "adaptive.docked": "Docked",
-    "adaptive.cleaning": "Cleaning",
-    "adaptive.returning_to_dock": "Returning to dock",
-    "adaptive.idle": "Idle",
-    "adaptive.needs_help": "Needs help",
-    "adaptive.a_part": "A part",
-    "adaptive.vacuum_is_offline": "Vacuum is offline",
-    "adaptive.it_left_the_wifi_check": "It left the Wi-Fi. Check that it is on and on its dock",
-    "adaptive.vacuum_needs_help": "Vacuum needs help",
-    "adaptive.check_it_for_a_stuck": "Check it for a stuck brush or a full bin",
-    "adaptive.just_started": "Just started",
-    "adaptive.ready_to_clean": "Ready to clean",
-    "adaptive.all_parts_are_in_good": "All parts are in good shape",
-    "adaptive.clean_all": "Clean all",
-    "adaptive.dock": "Dock",
-    "adaptive.find": "Find",
-    "adaptive.fully_charged": "Fully charged",
-    "adaptive.charging": "Charging",
-    "adaptive.cleaned": "Cleaned",
-    "adaptive.last_clean": "Last clean",
-    "adaptive.suction": "Suction",
-    "adaptive.for_the_next_clean": "For the next clean",
-    "adaptive.mop": "Mop",
-    "adaptive.mop_not_attached": "Mop not attached",
-    "adaptive.parts": "Parts",
-    "adaptive.lowest_part": "Lowest part",
-    "adaptive.clean_one_room": "Clean one room",
-    "adaptive.pick_rooms_to_clean": "Pick rooms to clean",
-    "adaptive.mop_water": "Mop water",
-    "adaptive.all_settings": "All settings",
-    "adaptive.standby": "Standby",
-    "adaptive.the_tv_is_off": "The TV is off",
-    "adaptive.tap_to_turn_it_on": "Tap to turn it on",
-    "adaptive.home_screen": "Home screen",
-    "adaptive.remote_style": "Remote style",
-    "adaptive.keyboard": "Keyboard",
-    "adaptive.type_on_the_tv": "Type on the TV",
-    "adaptive.typing_needs_one_more_step": "Typing needs one more step",
-    "adaptive.add_android_tv_remote": "Add Android TV Remote",
-    "adaptive.type_here": "Type here",
-    "adaptive.text_to_type_on_the": "Text to type on the TV",
-    "adaptive.delete_a_letter": "Delete a letter",
-    "adaptive.enter": "Enter",
-    "adaptive.send": "Send",
-    "adaptive.play_or_pause": "Play or pause",
-    "network.received": "Received",
-    "network.sent": "Sent",
-    "network.online": "Online",
-    "network.network": "Network",
-    "network.network_details": "Network details",
-    "network.speed_test_ping_traffic_over": "Speed test, ping, traffic over time",
-    "network.ping": "Ping",
-    "network.speed_test": "Speed test",
-    "network.upload": "Upload",
-    "network.internet_online": "Internet online",
-    "network.internet_offline": "Internet offline",
-    "network.latency": "Latency",
-    "network.internet_line": "Internet line",
-    "network.not_run_yet": "not run yet",
-    "network.traffic": "Traffic",
-    "network.range": "Range",
-    "network.receiving": "Receiving",
-    "network.sending": "Sending",
-    "network.no_history_yet_the_line": "No history yet. The line fills in as Home Assistant records the speed.",
-    "network.data_used": "Data used",
-    "network.download": "Download",
-    "network.live_speed": "Live speed",
-    "network.devices_online": "Devices online",
-    "energy.use_estimated": "Energy use · estimated",
-    "energy.by_month_end": "{cost} · about {all} by month end",
-    "energy.w_right_now": "{w} W right now",
-    "energy.cheap_rate_at": "cheap rate {price}/kWh",
-    "energy.day_rate_at": "day rate {price}/kWh",
-    "energy.per_kwh": "{price} per kWh",
-    "energy.sunday_until_midnight": "It is Sunday · {price} per kWh until midnight",
-    "energy.per_kwh_until": "{price} per kWh until {time}",
-    "energy.cheap_starts": "{price} per kWh · the cheap rate starts at {time}",
-    "energy.cheap_starts_sunday": "{price} per kWh · the cheap rate starts at {time}, and all of Sunday",
-    "energy.no_live_readings": "No live readings",
-    "energy.cheap_sunday_on": "Cheap Sunday on",
-    "energy.cheap_sunday_off": "Cheap Sunday off",
-    "energy.from_to": "{from} to {to}",
-    "energy.from_to_sunday": "{from} to {to} and all Sunday",
-    "energy.right_now": "Right now",
-    "energy.vs": "{p}% vs {then}",
-    "adaptive.part_reset_ask": "Did you replace or clean the {name}? This resets its counter to 100%.",
+    // Adaptive card: ad blocking with Pi-hole, and its device watch. {n} is a number already written out, {ago} a time such as 5 min ago. dns: the kinds of lookup
     "adaptive.pihole_restart": "Restart Home Assistant once to load Pi-hole's detailed numbers",
     "adaptive.pihole_no_answer": "Pi-hole did not answer",
     "adaptive.ads_paused": "Paused: ads are not being blocked",
+    "adaptive.blocking_on": "Blocking ads and trackers for the whole house",
+    "adaptive.ad_blocking_is_paused": "Ad blocking is paused",
+    "adaptive.ads_paused_text": "Every device in the house sees ads until it is turned back on",
+    "adaptive.detailed_numbers_unavailable": "Detailed numbers unavailable",
     "adaptive.pihole_basic": "Pi-hole did not answer; showing the basic numbers",
     "adaptive.ads_stopped_today": "{n} ads and trackers stopped today",
     "adaptive.one_in": "About 1 in {n} requests from your devices went to an ad or tracker",
+    "adaptive.watching": "Watching every request on the network",
+    "adaptive.under_an_hour_ago": "under an hour ago",
+    "adaptive.requests": "Requests",
+    "adaptive.last_24_hours": "Last 24 hours",
     "adaptive.a_minute_now": "{n} a minute now",
+    "adaptive.blocked": "Blocked",
+    "adaptive.n_requests": "{n} requests",
+    "adaptive.from_cache": "From cache",
+    "adaptive.answered_instantly": "Answered instantly",
+    "adaptive.blocklist": "Blocklist",
+    "adaptive.domains": "Domains",
+    "adaptive.updated": "Updated {ago}",
+    "adaptive.requests_small": "requests",
+    "adaptive.day_blocked": "Last 24 hours · {n} blocked",
+    "adaptive.busiest": "Busiest {time}",
+    "adaptive.hour_requests": "{time} · {n} requests, {blocked} blocked",
+    "adaptive.allowed": "Allowed",
+    "adaptive.most_blocked": "Most blocked",
+    "adaptive.nothing_blocked_yet": "Nothing blocked yet",
+    "adaptive.no_requests_yet": "No requests yet",
     "adaptive.most_visited": "Most visited",
+    "adaptive.n_active": "{n} active",
     "adaptive.pct_blocked": "{p}% blocked",
     "adaptive.pct_blocked_own": "{p}% blocked · its own lookups",
+    "adaptive.no_devices_yet": "No devices yet",
+    "adaptive.asked": "Asked {name}",
+    "adaptive.how_requests_were_answered": "How requests were answered",
+    "adaptive.what_was_asked": "What was asked",
+    "dns.A": "Web address (IPv4)",
+    "dns.AAAA": "Web address (IPv6)",
+    "dns.HTTPS": "Secure web lookup",
+    "dns.DS": "Security check (DNSSEC)",
+    "dns.DNSKEY": "Security key (DNSSEC)",
+    "dns.PTR": "Name of a device",
+    "dns.SVCB": "Service lookup",
+    "dns.TXT": "Text record",
+    "dns.SRV": "Service record",
+    "dns.SOA": "Zone info",
+    "adaptive.device_watch": "Device watch",
+    "adaptive.all_normal": "All normal",
     "adaptive.n_new": "{n} new",
+    "adaptive.no_address_yet": "no address yet",
+    "adaptive.no_lookups_yet": "no lookups yet",
     "adaptive.learning": "learning",
     "adaptive.last_lookup": "last lookup {ago}",
     "adaptive.nothing_seen_yet": "Nothing seen yet",
     "adaptive.last_check": "Last check {ago}.",
-    "adaptive.empty_text": "Pick a device and the card builds itself from what it can do: its controls, readings and settings. Change any part after.",
-    "adaptive.not_available": "{name} is not available",
-    "adaptive.time_so_far": "{time}, so far",
+    // Adaptive card: a device's energy. {cost} and {price} are money with its sign, {w} a power with its unit, {time} a time of day
+    "adaptive.the_day_before": "the day before",
     "adaptive.today_so_far": "Today, so far",
+    "adaptive.the_week_before": "the week before",
+    "adaptive.the_month_before": "the month before",
+    "adaptive.typical_day": "Typical day",
+    "adaptive.needs_a_full_day": "Needs a full day",
+    "adaptive.a_month": "{cost} a month",
+    "adaptive.highest_draw": "Highest draw",
+    "adaptive.peak_24h": "Peak, 24 h",
     "adaptive.today_around": "today around {time}",
     "adaptive.yesterday_around": "yesterday around {time}",
-    "adaptive.last_used": "Last used {when}",
     "adaptive.a_year_usual": "about {cost} a year at its usual use",
     "adaptive.an_hour_now": "About {cost} an hour right now",
     "adaptive.price_at": "Price {price}/kWh",
@@ -991,93 +917,252 @@
     "adaptive.using_w_now": "Using {w} now",
     "adaptive.standby_w": "On standby, {w}",
     "adaptive.a_year_waiting": "About {cost} a year just waiting",
+    "adaptive.off_right_now": "Off right now",
+    "adaptive.not_used_recently": "Not used recently",
+    "adaptive.last_used": "Last used {when}",
+    "adaptive.so_far": "so far",
     "adaptive.cost_so_far": "{cost} so far",
     "adaptive.standby_now": "standby",
     "adaptive.off_now": "off",
-    "adaptive.range_day": "24 h",
-    "adaptive.range_week": "7 days",
-    "adaptive.range_month": "30 days",
-    "adaptive.range_day_short": "24h",
-    "adaptive.range_week_short": "7d",
-    "adaptive.range_month_short": "30d",
+    "adaptive.using_now_small": "using now",
+    "adaptive.share_of_home": "{p} of everything the home used today",
+    "adaptive.loading_history": "Loading history…",
+    "adaptive.history_error": "History is not available right now",
+    "adaptive.kwh_a_day": "{n} kWh a day",
+    "adaptive.vs": "vs {then}",
+    "adaptive.each_hour": "Each hour",
+    "adaptive.each_day": "Each day",
+    "adaptive.on_standby": "On standby",
     "adaptive.name_controls": "{name} controls",
+    // Adaptive card: a temperature sensor with the room's comfort. {t} is a temperature without its sign, {name} the air conditioner
+    "adaptive.cold": "Cold",
+    "adaptive.a_bit_cool": "A bit cool",
+    "adaptive.a_bit_warm": "A bit warm",
+    "adaptive.warm": "Warm",
+    "adaptive.hot": "Hot",
+    "adaptive.comfortable_range": "Comfortable {from}–{to}°",
+    "adaptive.and_outside": ", {t}° outside",
     "adaptive.right_at": "Right at your {t}°",
     "adaptive.holding.heating": "The {name} is heating and holding it",
     "adaptive.holding.cooling": "The {name} is cooling and holding it",
     "adaptive.holding.on": "The {name} is on and holding it",
-    "adaptive.and_outside": ", {t}° outside",
+    "adaptive.below_your": "{gap}° below your {t}°",
+    "adaptive.above_your": "{gap}° above your {t}°",
+    "adaptive.is.heating": "The {name} is heating",
+    "adaptive.is.cooling": "The {name} is cooling",
+    "adaptive.is.on": "The {name} is on",
+    "adaptive.cold_inside": "Cold inside",
     "adaptive.turn_on_heat": "Turn the {name} on to heat up",
     "adaptive.in_here": "It is {t}° in here",
+    "adaptive.warm_inside": "Warm inside",
     "adaptive.open_window": "It is {t}° outside: opening a window cools it for free",
     "adaptive.turn_on_cool": "Turn the {name} on to cool down",
     "adaptive.nothing_needed": "No heating or cooling needed",
-    "adaptive.updated": "Updated {ago}",
+    "adaptive.warmer_inside": "{t}° warmer inside",
+    "adaptive.cooler_inside": "{t}° cooler inside",
+    "adaptive.low_and_high": "Low and high",
+    "adaptive.name_on": "{name} on",
+    "adaptive.no_reading": "no reading",
+    "adaptive.no_readings": "No readings",
+    "adaptive.no_history_yet": "No history yet",
+    // Adaptive card: covers, ventilation, thermostats, humidifiers, fans and air purifiers. {out} is the outside temperature as in adaptive.and_outside, or nothing
+    "adaptive.valve": "Valve",
+    "adaptive.move": "Move",
+    "adaptive.outdoor": "Outdoor",
+    "adaptive.supply": "Supply",
+    "adaptive.extract": "Extract",
+    "adaptive.exhaust": "Exhaust",
+    "adaptive.bypass": "Bypass",
+    "adaptive.heat_recovered": "Heat recovered",
+    "adaptive.bypass_text": "Fresh air skips the heat exchanger",
+    "adaptive.heat_recovery": "Heat recovery",
     "adaptive.needs_3": "Needs 3° between inside and out",
+    "adaptive.air_flow": "Air flow",
+    "adaptive.mode_to": "{mode} to {t}°",
+    "adaptive.running": "Running",
     "adaptive.room_at": "Room is at {t}°",
     "adaptive.holding_t": "Holding {t}°",
     "adaptive.room_under": "Room is {gap}° under {t}°",
+    "adaptive.cooling_waits_warmer": "Cooling waits until it is warmer",
     "adaptive.heating_to_go": "Heating, {gap}° to go",
     "adaptive.room_to": "Room {from}° → {to}°",
     "adaptive.room_over": "Room is {gap}° over {t}°",
     "adaptive.it_waits_cooler": "It waits until it is cooler",
     "adaptive.heating_waits_cooler": "Heating waits until it is cooler",
     "adaptive.cooling_to_go": "Cooling, {gap}° to go",
-    "adaptive.below_your": "{gap}° below your {t}°",
     "adaptive.inside_reach": "{t}° inside{out}. Turn it on to reach it",
-    "adaptive.above_your": "{gap}° above your {t}°",
     "adaptive.inside_cool": "{t}° inside{out}. Turn it on to cool down",
     "adaptive.inside_no_need": "{t}° inside{out}. No need to run it",
+    "adaptive.your_desired_temperature": "Your desired temperature",
+    "adaptive.water": "Water",
+    "adaptive.desired": "Desired",
+    "adaptive.mode": "Mode",
+    "adaptive.fan_speed": "Fan speed",
+    "adaptive.swing": "Swing",
+    "adaptive.preset": "Preset",
     "adaptive.pct_now": "{p}% now",
+    "adaptive.humidity_right": "Humidity is where you want it",
     "adaptive.drying_to_go": "Drying, {p}% to go",
     "adaptive.moist_to_go": "Adding moisture, {p}% to go",
     "adaptive.now_your_target": "{p}% now, your target is {t}%",
+    "adaptive.turn_on_reach": "Turn it on to reach it",
     "adaptive.now_target": "{p}% now, target {t}%",
+    "adaptive.no_need": "No need to run it",
+    "adaptive.to_pct": "to {p}%",
     "adaptive.target_humidity": "Target humidity",
+    "adaptive.replace_the_filter_soon": "Replace the filter soon",
     "adaptive.pct_left": "{p}% left",
+    "adaptive.cleaning_the_air": "Cleaning the air",
+    "adaptive.the_air_needs_cleaning": "The air needs cleaning",
+    "adaptive.air_quality": "Air quality",
+    "adaptive.the_air_is_clean": "The air is clean",
+    "adaptive.keeping_it_that_way": "Keeping it that way",
     "adaptive.level": "Level {n}",
+    "adaptive.oscillating": "Oscillating",
+    "adaptive.oscillate": "Oscillate",
+    "adaptive.reverse": "Reverse",
+    "adaptive.forward": "Forward",
+    // Adaptive and Canvas cards: the names of fan speeds, swing, presets and a vacuum's suction, by Home Assistant's name for them. The modes are the Climate card's, mode.
+    "choice.heat_and_cool": "Heat and cool",
+    "choice.auto": "Auto",
+    "choice.silent": "Silent",
+    "choice.quiet": "Quiet",
+    "choice.low": "Low",
+    "choice.medium": "Medium",
+    "choice.high": "High",
+    "choice.turbo": "Turbo",
+    "choice.strong": "Strong",
+    "choice.max": "Max",
+    "choice.focus": "Focus",
+    "choice.diffuse": "Diffuse",
+    "choice.up_down": "Up/down",
+    "choice.left_right": "Left/right",
+    "choice.both": "Both",
+    "choice.none": "None",
+    "choice.eco": "Eco",
+    "choice.away": "Away",
+    "choice.boost": "Boost",
+    "choice.comfort": "Comfort",
+    "choice.home": "Home",
+    "choice.sleep": "Sleep",
+    "choice.activity": "Activity",
+    "choice.favourite": "Favourite",
+    "choice.manual": "Manual",
+    "choice.normal": "Normal",
+    "choice.baby": "Baby",
+    "choice.standard": "Standard",
+    "choice.balanced": "Balanced",
+    "choice.max_plus": "Max+",
+    // Adaptive card: a vacuum, its rooms and its parts
+    "adaptive.part_reset_ask": "Did you replace or clean the {name}? This resets its counter to 100%.",
+    "adaptive.returning_to_dock": "Returning to dock",
+    "adaptive.a_part": "A part",
+    "adaptive.vacuum_is_offline": "Vacuum is offline",
+    "adaptive.it_left_the_wifi_check": "It left the Wi-Fi. Check that it is on and on its dock",
+    "adaptive.vacuum_needs_help": "Vacuum needs help",
+    "adaptive.vacuum_check": "Check it for a stuck brush or a full bin",
+    "adaptive.just_started": "Just started",
     "adaptive.cleaning_the": "Cleaning the {room}",
     "adaptive.m2_so_far": "{n} m² so far",
     "adaptive.needs_attention": "{name} needs attention now",
     "adaptive.needs_replacing": "{name} needs replacing soon",
+    "adaptive.ready_to_clean": "Ready to clean",
+    "adaptive.parts_good": "All parts are in good shape",
+    "adaptive.clean_all": "Clean all",
+    "adaptive.fully_charged": "Fully charged",
+    "adaptive.charging": "Charging",
+    "adaptive.cleaned": "Cleaned",
+    "adaptive.last_clean": "Last clean",
     "adaptive.min_so_far": "{n} min so far",
     "adaptive.min": "{n} min",
+    "adaptive.suction": "Suction",
+    "adaptive.for_the_next_clean": "For the next clean",
+    "adaptive.mop": "Mop",
+    "adaptive.mop_not_attached": "Mop not attached",
+    "adaptive.water_is": "Water {state}",
+    "adaptive.parts": "Parts",
+    "adaptive.lowest_part": "Lowest part",
     "adaptive.need_care.one": "{n} needs care",
     "adaptive.need_care.other": "{n} need care",
+    "adaptive.clean_one_room": "Clean one room",
+    "adaptive.rooms_pick": "Rooms · tap to pick, then clean them together",
+    "adaptive.pick_rooms_to_clean": "Pick rooms to clean",
     "adaptive.clean_rooms.one": "Clean {n} room",
     "adaptive.clean_rooms.other": "Clean {n} rooms",
-    "adaptive.rooms_pick": "Rooms · tap to pick, then clean them together",
+    "adaptive.mop_water": "Mop water",
     "adaptive.mop_water_off": "Mop water (mop not attached)",
     "adaptive.parts_reset": "Parts · reset after replacing",
-    "adaptive.water_is": "Water {state}",
+    "adaptive.part_reset": "Reset {name}",
+    // Adaptive card: a TV or a speaker, with the TV's remote and its keyboard. {option} is the name of the setting, adaptive.enable_ime
+    "adaptive.standby": "Standby",
+    "adaptive.the_tv_is_off": "The TV is off",
+    "adaptive.tap_to_turn_it_on": "Tap to turn it on",
+    "adaptive.paused_small": "paused",
+    "adaptive.home_screen": "Home screen",
     "adaptive.now_on_tv": "Now on TV",
     "adaptive.volume_pct": "Volume {p}%",
     "adaptive.volume_muted": "Volume {p}%, muted",
+    "adaptive.remote_style": "Remote style",
+    "adaptive.arrows": "Arrows",
+    "adaptive.touchpad": "Touchpad",
+    "adaptive.keyboard": "Keyboard",
+    "adaptive.type_on_the_tv": "Type on the TV",
+    "adaptive.tv_typing_step": "Typing needs one more step",
     "adaptive.tv_typing_help": "Add the TV with Home Assistant's Android TV Remote integration (it shows a code on the TV to pair), then turn on {option} in its options. The keyboard then sends text to the search box on the TV.",
     "adaptive.enable_ime": "Enable IME",
+    "adaptive.add_android_tv_remote": "Add Android TV Remote",
+    "adaptive.type_here": "Type here",
+    "adaptive.tv_text": "Text to type on the TV",
+    "adaptive.delete_a_letter": "Delete a letter",
+    "adaptive.enter": "Enter",
+    "adaptive.enter_search": "Enter (search)",
+    "adaptive.send": "Send",
     "adaptive.tv_typing_hint": "Pick a search box on the TV first. Send types it there, Enter searches.",
     "adaptive.touchpad_help": "Touchpad: swipe to move, tap for OK. Arrow keys move too.",
+    "adaptive.touchpad_hint": "Swipe to move, tap for OK",
+    "adaptive.play_or_pause": "Play or pause",
+    // Network card: the small card, its totals, and the page with the speed test. {n} and {v} are numbers already written out, with their unit
+    "network.d_ago": "{n} d ago",
+    "network.received": "Received",
+    "network.in_all": "{n} in all",
+    "network.sent": "Sent",
+    "network.online": "Online",
+    "network.devices.one": "{n} device",
+    "network.devices.other": "{n} devices",
+    "network.network": "Network",
+    "network.network_details": "Network details",
+    "network.details_text": "Speed test, ping, traffic over time",
+    "network.ping": "Ping",
+    "network.speed_test": "Speed test",
+    "network.download": "Download",
+    "network.upload": "Upload",
+    "network.internet_online": "Internet online",
+    "network.internet_offline": "Internet offline",
+    "network.latency": "Latency",
+    "network.internet_line": "Internet line",
     "network.run_speed_test": "Run speed test",
     "network.your_speed_is": "Your internet speed is",
+    "network.not_run_yet": "not run yet",
     "network.measured": "Measured against {server}, {when}.",
     "network.a_server": "a server",
     "network.runs": "Runs {every}.",
     "network.runs_gb": "Runs {every}, about {gb} GB each time.",
+    "network.peak": "Peak {v}",
+    "network.average": "Average {v}",
+    "network.traffic": "Traffic",
+    "network.range": "Range",
+    "network.receiving": "Receiving",
+    "network.sending": "Sending",
+    "network.no_history": "No history yet. The line fills in as Home Assistant records the speed.",
+    "network.data_used": "Data used",
     "network.run_test": "Run test",
+    "network.live_speed": "Live speed",
+    "network.devices_online": "Devices online",
+    "network.n_of": "{n} of {all}",
     "network.nothing_online": "Nothing online",
-    "network.in_all": "{n} in all",
-    "network.range_1h": "1 h",
-    "network.range_24h": "24 h",
-    "network.range_7d": "7 days",
-    "network.devices.one": "{n} device",
-    "network.devices.other": "{n} devices",
-    "network.d_ago": "{n} d ago",
-    "fav.one": "Favourite",
-    "glance.button": "Button",
-    "glance.page": "Page",
-    "energy.day_rate": "Day rate",
-    "energy.cheap_rate": "Cheap rate",
-    "adaptive.requests_small": "requests",
-    "adaptive.using_now_small": "using now",
+    // Page card
+    "page.title": "Page",
+    "page.button": "Button",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -2040,8 +2125,8 @@
       try { return this._html(); } catch (err) {
         const name = cardName(this.localName), msg = String(err?.message || err);
         if (this._oops !== msg) { this._oops = msg; console.error(`Halcyon: ${name} could not be drawn.`, err); }
-        return `<div class="oops" role="alert"><b>${esc(name)} could not be drawn</b><span>${esc(msg)}</span>`
-          + `<small>Check the card's settings. If they look right, run Halcyon.report() in the browser console and add it to an issue.</small></div>`;
+        return `<div class="oops" role="alert"><b>${say("oops.title", { name: esc(name) })}</b><span>${esc(msg)}</span>`
+          + `<small>${say("oops.help")}</small></div>`;
       }
     }
     // The message for an entity the card was given that Home Assistant doesn't have
@@ -2439,7 +2524,7 @@
         : ms("media_player.media_play_pause", paused ? "mdi:play" : "mdi:pause", paused ? say("play") : say("pause"), "big");
       const remote = this._c.remote || keys.up ? `<div class="npr"><div class="npt">${power}
           <button class="tk" data-act="more" data-e="${esc(id)}" aria-label="${say("more")}" title="${say("more")}"><ha-icon icon="mdi:dots-grid"></ha-icon></button></div>
-        <div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}<button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>
+        <div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}<button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}">${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>
         <div class="npk">${k("back", "mdi:arrow-u-left-top", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", ta.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", say("mute"), ta.is_volume_muted ? "muted" : "")}</div>
         <div class="npv">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="vb"><i style="width:${vol ?? 0}%"></i><span><ha-icon icon="mdi:volume-high"></ha-icon>${vol == null ? "–" : vol + "%"}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "";
       const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
@@ -3668,7 +3753,7 @@
   // How one player plays one favourite: { s: "domain.service", d: data } and maybe a note on what it can't do, or { err }.
   const tvRoute = (h, eid, f) => {
     const st = h.states[eid], plat = h.entities?.[eid]?.platform || "", feat = st?.attributes.supported_features || 0, who = st?.attributes.friendly_name || eid;
-    if (!st) return { err: `${eid} isn't in Home Assistant any more.` };
+    if (!st) return { err: say("fav.gone", { name: eid }) };
     const id = String(f.id || ""), yt = /youtu\.?be/i.test(id) ? { ...ytIds(id), ...(f.ytv && !ytIds(id).v ? { v: f.ytv } : {}) } : null;
     const app = tvApp(f.app || (f.type === "app" ? id : yt ? "youtube" : "")), pm = (type, cid, extra) => ({ s: "media_player.play_media", d: { entity_id: eid, media_content_type: type, media_content_id: cid, ...(extra ? { extra } : {}) } });
     const adb = (cmd) => ({ s: "androidtv.adb_command", d: { entity_id: eid, command: cmd } });
@@ -3683,11 +3768,11 @@
       } else {
         if (plat === "androidtv" && /^https?:\/\//.test(id) && !/^(music|audio)/.test(f.type) && !/\.(mp3|aac|m3u8?|pls|ogg|flac)(\?|$)/i.test(id)) return adb(`am start -a android.intent.action.VIEW -d "${id.replace(/"/g, "")}"`);
         if (feat & 512) return pm(f.type, id);
-        return { err: `${who} can't play links from Home Assistant.` };
+        return { err: say("fav.no_links", { name: who }) };
       }
     }
-    if (!app) return { err: `${who} can't play this.` };
-    const only = yt ? { note: `${who} opens YouTube, but can't start a particular video or playlist from Home Assistant.` } : {};
+    if (!app) return { err: say("fav.cant_play", { name: who }) };
+    const only = yt ? { note: say("fav.only_youtube", { name: who }) } : {};
     // the TV's own app list comes first: it holds the names the TV itself uses
     const n = app.name.toLowerCase(), src = (st.attributes.source_list || []).find((x) => String(x).toLowerCase() === n) || (st.attributes.source_list || []).find((x) => String(x).toLowerCase().startsWith(n));
     if (src && feat & 2048) return { s: "media_player.select_source", d: { entity_id: eid, source: src }, ...only };
@@ -3698,8 +3783,8 @@
     if (plat === "roku" && pick("roku")) return { ...pm("app", pick("roku")), ...only };
     if (plat === "apple_tv" && pick("apple")) return { ...pm("app", pick("apple")), ...only };
     if (plat === "webostv" && pick("webos")) return { s: "webostv.command", d: { entity_id: eid, command: "system.launcher/launch", payload: { id: pick("webos") } }, ...only };
-    if (plat === "cast") return { err: `Google Cast can't open ${app.name}. Use this TV's Android TV Remote or ADB player instead.` };
-    return { err: `${who} can't open ${app.name} from Home Assistant${feat & 2048 ? `: it isn't in the TV's app list` : ""}.` };
+    if (plat === "cast") return { err: say("fav.cast_cant_open", { app: app.name }) };
+    return { err: feat & 2048 ? say("fav.cant_open_listed", { name: who, app: app.name }) : say("fav.cant_open", { name: who, app: app.name }) };
   };
   // players that can open an app: switching source (2048) is enough
   const APP_PICK = { select: { mode: "dropdown", custom_value: true, options: Object.values(TV_APPS).map((a) => ({ value: a.name, label: a.name })) } };
@@ -3790,7 +3875,7 @@
     _favs() { return (Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
       const m = plain(f.media) ? f.media : {}, md = m.metadata || {};
       return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || say("fav.one"), thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
-    }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === "Favourite" ? tvApp(f.app).name : f.name }); }
+    }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === say("fav.one") ? tvApp(f.app).name : f.name }); }
     // every speaker that can play media (feature 512), unless the card or the favourite lists its own
     _speakers(f) {
       const own = favIds(f?.speakers).length ? favIds(f.speakers) : favIds(this._c.speakers);
@@ -4348,12 +4433,12 @@
       const W = (w) => (w >= 1000 ? fmt(w / 1000, 2) + " kW" : fmt(w, w < 10 && Math.abs(w - Math.round(w)) >= 0.05 ? 1 : 0) + " W");
       const tile = (cls, art, l, val, unit, foot, e) => `<button class="wb ${cls}" ${e ? `data-act="more" data-e="${esc(e)}"` : 'tabindex="-1"'}><small>${esc(l)}</small>
         <b>${esc(val)}${unit ? `<i>${esc(unit)}</i>` : ""}</b><div class="art">${art}</div><span>${esc(foot || "")}&nbsp;</span></button>`;
-      const tiles = `<div class="bento">${tile("time", ART.ring(Math.min(100, (watts / 2000) * 100)), say("energy.using_now"), Number.isFinite(watts) ? fmt(watts, 0) : "–", "W", live[0] ? `Most: ${live[0].name}` : "", this._c.power)}
+      const tiles = `<div class="bento">${tile("time", ART.ring(Math.min(100, (watts / 2000) * 100)), say("energy.using_now"), Number.isFinite(watts) ? fmt(watts, 0) : "–", "W", live[0] ? say("energy.most", { name: live[0].name }) : "", this._c.power)}
         ${tile("time", ART.icon("mdi:calendar-today"), say("today"), kwh(tToday), "kWh", money(costOf("today", tToday)), C.today)}
         ${tile("time", ART.icon("mdi:calendar-week"), say("energy.this_week"), kwh(tWeek), "kWh", money(costOf("week", tWeek)), C.week)}
         ${tile("time", ART.icon("mdi:calendar-month"), say("energy.this_month"), kwh(tMonth), "kWh", Number.isFinite(proj) ? say("energy.by_month_end", { cost: money(mCost), all: money(proj, 0) }) : money(mCost), C.month)}</div>`;
       const rate = Number.isFinite(pDay) ? money(night ? pNight : pDay, 4) : "";
-      const head = `<header class="eh"><span class="sq"><ha-icon icon="mdi:lightning-bolt"></ha-icon></span><div><small>${this._main() ? esc(this._name(this._main())) : `Estimated from ${devs.length || "your"} devices`}</small>
+      const head = `<header class="eh"><span class="sq"><ha-icon icon="mdi:lightning-bolt"></ha-icon></span><div><small>${this._main() ? esc(this._name(this._main())) : (devs.length ? say("energy.estimated_from", { n: devs.length }) : say("energy.estimated_yours"))}</small>
         <b class="disp">${esc(this._c.name || say("energy.energy"))}</b><span>${Number.isFinite(watts) ? say("energy.w_right_now", { w: fmt(watts, 0) }) : say("energy.no_live_power")}${rate ? ` · ${say(night ? "energy.cheap_rate_at" : "energy.day_rate_at", { price: esc(rate) })}` : ""}</span></div>
         <button class="pill" data-act="nav" data-path="/energy" aria-label="${say("energy.detailed_charts")}" title="${say("energy.detailed_charts")}"><ha-icon icon="mdi:chart-box-outline"></ha-icon><span>${say("energy.detailed_charts")}</span></button></header>`;
       const sunNow = sunday && now.getDay() === 0;
@@ -4371,9 +4456,9 @@
       const users = devs.map((d) => ({ ...d, v: st ? this._kwh(k, from.getTime(), Infinity, d.id) : 0 })).sort((a, b) => b.v - a.v);
       const uTot = Math.max(total || 0, users.reduce((a, d) => a + d.v, 0), 1e-4), perKwh = cost > 0.004 && total > 0 ? cost / total : NaN;
       const where = users.length ? users.map((d) => `<button class="dv ${d.v < 5e-4 ? "zero" : ""}" data-act="more" data-e="${esc(d.id)}"><i class="dot" style="background:${d.col}"></i>
-          <span class="n"><b>${esc(d.name)}</b><small>${Math.round((d.v / uTot) * 100)}% of ${esc(label.toLowerCase())}${Number.isFinite(perKwh) ? ` · about ${esc(money(d.v * perKwh))}` : ""}</small></span>
+          <span class="n"><b>${esc(d.name)}</b><small>${say("energy.share_of", { p: Math.round((d.v / uTot) * 100), what: esc(label.toLowerCase()) })}${Number.isFinite(perKwh) ? ` · ${say("energy.about", { cost: esc(money(d.v * perKwh)) })}` : ""}</small></span>
           <span class="br"><em style="width:${d.v < 5e-4 ? 0 : Math.max(2, (d.v / Math.max(users[0].v, 1e-4)) * 100).toFixed(1)}%;background:${d.col}"></em></span><b class="k">${kwh(d.v)}<small> kWh</small></b></button>`).join("")
-        : `<div class="none muted">${st ? say("energy.nothing_measured_yet_in_this") : say("energy.loading")}</div>`;
+        : `<div class="none muted">${st ? say("energy.nothing_measured") : say("loading_now")}</div>`;
       const wMax = Math.max(1, ...live.map((d) => d.w));
       const lives = live.length ? live.map((d) => `<button class="lv" data-act="more" data-e="${esc(d.power)}"><i class="dot" style="background:${d.col}"></i><span>${esc(d.name)}</span>
           <span class="br"><em style="width:${Math.max(2, (d.w / wMax) * 100).toFixed(1)}%;background:${d.col}"></em></span><b>${W(d.w)}</b></button>`).join("") : `<div class="none muted">${say("energy.no_live_readings")}</div>`;
@@ -5937,7 +6022,7 @@
     }
     _html() {
       const s = this._s(this._c.entity), m = this._s(this._c.media), a = m?.attributes || {}, keys = this._keys();
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} is not available</div>`;
+      if (!s) return `<div class="empty muted">${say("not_available", { name: esc(this._c.entity) })}</div>`;
       const on = s.state !== "off" && s.state !== "unavailable" && s.state !== "standby";
       const app = s.attributes.current_activity || a.app_name || a.source || "";
       const sub = [on ? app : this._state(s)].filter(Boolean).join(" · ") || this._state(s);
@@ -5953,7 +6038,7 @@
           <span class="tx"><b>${esc(a.media_title)}</b><small class="muted">${esc(ep)}</small></span>
           ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? say("pause") : say("play"), "pp")}</div>` : ""}
         <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}
-          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div></div>
+          <button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}">${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div></div>
         <div class="row">${k("back", "mdi:arrow-left", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-mute", say("mute"))}
           <span class="vol">${k("vol_down", "mdi:minus", say("volume_down"))}<ha-icon icon="mdi:volume-high"></ha-icon>${k("vol_up", "mdi:plus", say("volume_up"))}</span></div>
         ${list.length ? `<div class="apps">${list.map((x) => `<button data-act="app" data-app="${esc(x)}" class="${x === app ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
@@ -6001,11 +6086,12 @@
   // Built from blocks: head, hint, target, tiles, rows of option buttons, and for a TV: now playing, apps, remote and volume.
   // Every block fills itself in from what Home Assistant knows about the device and the other entities of the same device,
   // so it works with almost any brand. sections: picks and orders the blocks; tiles: and rows: add your own.
-  const CTL_MODE = { heat: ["Heat", "mdi:fire"], cool: ["Cool", "mdi:snowflake"], heat_cool: ["Heat and cool", "mdi:sun-snowflake-variant"], auto: ["Auto", "mdi:thermostat-auto"], dry: ["Dry", "mdi:water-percent"], fan_only: ["Fan", "mdi:fan"], off: ["Off", "mdi:power"] };
-  const CTL_FAN = { auto: ["Auto", "mdi:fan-auto"], silent: ["Silent", "mdi:volume-low"], quiet: ["Quiet", "mdi:volume-low"], low: ["Low", "mdi:fan-speed-1"], medium: ["Medium", "mdi:fan-speed-2"], middle: ["Medium", "mdi:fan-speed-2"], high: ["High", "mdi:fan-speed-3"], turbo: ["Turbo", "mdi:weather-windy"], strong: ["Strong", "mdi:weather-windy"], max: ["Max", "mdi:weather-windy"], on: ["On", "mdi:fan"], off: ["Off", "mdi:fan-off"], focus: ["Focus", "mdi:target"], diffuse: ["Diffuse", "mdi:weather-windy"] };
-  const CTL_SWING = { off: ["Off", "mdi:arrow-oscillating-off"], on: ["On", "mdi:arrow-oscillating"], vertical: ["Up/down", "mdi:arrow-up-down"], horizontal: ["Left/right", "mdi:arrow-left-right"], both: ["Both", "mdi:arrow-all"] };
-  const CTL_PRESET = { none: ["None", "mdi:circle-off-outline"], eco: ["Eco", "mdi:leaf"], away: ["Away", "mdi:home-export-outline"], boost: ["Boost", "mdi:rocket-launch-outline"], comfort: ["Comfort", "mdi:sofa-outline"], home: ["Home", "mdi:home-outline"], sleep: ["Sleep", "mdi:power-sleep"], activity: ["Activity", "mdi:run"], auto: ["Auto", "mdi:fan-auto"], favorite: ["Favourite", "mdi:heart-outline"], manual: ["Manual", "mdi:hand-back-right-outline"], normal: ["Normal", "mdi:circle-medium"], baby: ["Baby", "mdi:baby-carriage"], quiet: ["Quiet", "mdi:volume-low"], turbo: ["Turbo", "mdi:weather-windy"] };
-  const CTL_SUCTION = { quiet: ["Quiet", "mdi:fan-speed-1"], silent: ["Silent", "mdi:fan-speed-1"], standard: ["Standard", "mdi:fan-speed-2"], normal: ["Normal", "mdi:fan-speed-2"], balanced: ["Balanced", "mdi:fan-speed-2"], strong: ["Strong", "mdi:fan-speed-3"], max: ["Max", "mdi:fan-speed-3"], max_plus: ["Max+", "mdi:weather-windy"], turbo: ["Turbo", "mdi:weather-windy"] };
+  // each name is a function, so it is read from the words table when a panel is drawn, in the language of the person looking
+  const CTL_MODE = { heat: [() => say("mode.heat"), "mdi:fire"], cool: [() => say("mode.cool"), "mdi:snowflake"], heat_cool: [() => say("choice.heat_and_cool"), "mdi:sun-snowflake-variant"], auto: [() => say("mode.auto"), "mdi:thermostat-auto"], dry: [() => say("mode.dry"), "mdi:water-percent"], fan_only: [() => say("mode.fan_only"), "mdi:fan"], off: [() => say("mode.off"), "mdi:power"] };
+  const CTL_FAN = { auto: [() => say("choice.auto"), "mdi:fan-auto"], silent: [() => say("choice.silent"), "mdi:volume-low"], quiet: [() => say("choice.quiet"), "mdi:volume-low"], low: [() => say("choice.low"), "mdi:fan-speed-1"], medium: [() => say("choice.medium"), "mdi:fan-speed-2"], middle: [() => say("choice.medium"), "mdi:fan-speed-2"], high: [() => say("choice.high"), "mdi:fan-speed-3"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"], strong: [() => say("choice.strong"), "mdi:weather-windy"], max: [() => say("choice.max"), "mdi:weather-windy"], on: [() => say("on"), "mdi:fan"], off: [() => say("off"), "mdi:fan-off"], focus: [() => say("choice.focus"), "mdi:target"], diffuse: [() => say("choice.diffuse"), "mdi:weather-windy"] };
+  const CTL_SWING = { off: [() => say("off"), "mdi:arrow-oscillating-off"], on: [() => say("on"), "mdi:arrow-oscillating"], vertical: [() => say("choice.up_down"), "mdi:arrow-up-down"], horizontal: [() => say("choice.left_right"), "mdi:arrow-left-right"], both: [() => say("choice.both"), "mdi:arrow-all"] };
+  const CTL_PRESET = { none: [() => say("choice.none"), "mdi:circle-off-outline"], eco: [() => say("choice.eco"), "mdi:leaf"], away: [() => say("choice.away"), "mdi:home-export-outline"], boost: [() => say("choice.boost"), "mdi:rocket-launch-outline"], comfort: [() => say("choice.comfort"), "mdi:sofa-outline"], home: [() => say("choice.home"), "mdi:home-outline"], sleep: [() => say("choice.sleep"), "mdi:power-sleep"], activity: [() => say("choice.activity"), "mdi:run"], auto: [() => say("choice.auto"), "mdi:fan-auto"], favorite: [() => say("choice.favourite"), "mdi:heart-outline"], manual: [() => say("choice.manual"), "mdi:hand-back-right-outline"], normal: [() => say("choice.normal"), "mdi:circle-medium"], baby: [() => say("choice.baby"), "mdi:baby-carriage"], quiet: [() => say("choice.quiet"), "mdi:volume-low"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"] };
+  const CTL_SUCTION = { quiet: [() => say("choice.quiet"), "mdi:fan-speed-1"], silent: [() => say("choice.silent"), "mdi:fan-speed-1"], standard: [() => say("choice.standard"), "mdi:fan-speed-2"], normal: [() => say("choice.normal"), "mdi:fan-speed-2"], balanced: [() => say("choice.balanced"), "mdi:fan-speed-2"], strong: [() => say("choice.strong"), "mdi:fan-speed-3"], max: [() => say("choice.max"), "mdi:fan-speed-3"], max_plus: [() => say("choice.max_plus"), "mdi:weather-windy"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"] };
   const CTL_COLORS = { red: "temp", orange: "power", green: "air", blue: "sky", violet: "time", teal: "net", pink: "rain", purple: "wind", grey: "idle", gray: "idle" };
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
@@ -6090,7 +6176,7 @@
     }
     return { main, device: devId, dev, devName, list, profile, roles };
   };
-  const label = (map, k) => (map[String(k).toLowerCase()] || [word(k)])[0];
+  const label = (map, k) => { const e = map[String(k).toLowerCase()]; return e ? e[0]() : word(k); };
   const icn = (map, k, d) => (map[String(k).toLowerCase()] || [])[1] || d;
   // little pictures for the tiles, drawn in white on the tile's colour
   const ART = {
@@ -6119,7 +6205,6 @@
   };
   const short = (x) => (!Number.isFinite(x) ? "–" : x >= 1e6 ? fmt(x / 1e6, 1) + "M" : x >= 1e4 ? Math.round(x / 1e3) + "k" : x >= 1e3 ? fmt(x / 1e3, 1) + "k" : String(Math.round(x)));
   const PI_COLS = ["#8e9dff", "#7ee2a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
-  const PI_TYPES = { A: "Web address (IPv4)", AAAA: "Web address (IPv6)", HTTPS: "Secure web lookup", DS: "Security check (DNSSEC)", DNSKEY: "Security key (DNSSEC)", PTR: "Name of a device", SVCB: "Service lookup", TXT: "Text record", SRV: "Service record", SOA: "Zone info" };
 
   // a smooth line through points (monotone, so it never goes past them), as an SVG path
   const curveOf = (Q) => { const k = Q.length, dx = [], m = [], t = [];
@@ -6698,10 +6783,12 @@
       else if (["pm25", "pm10", "pm1", "aqi", "volatile_organic_compounds", "carbon_dioxide"].includes(dc)) { const lim = { pm25: 75, pm10: 100, pm1: 50, aqi: 200, carbon_dioxide: 2000, volatile_organic_compounds: 1000 }[dc] || 100;
         cls = isNum && v > lim / 2 ? "warn" : "air"; art = ART.ring(isNum ? 100 - Math.min(100, (v / lim) * 100) : NaN); foot = !isNum ? "" : v <= lim / 4 ? say("adaptive.good") : v <= lim / 2 ? say("adaptive.fair") : say("adaptive.poor"); }
       else if (dc === "battery" || /filter|brush|life|remaining/.test(id) && u === "%") { cls = isNum && v < 15 ? "warn" : "air"; art = ART.battery(v); }
-      else if (dc === "power" || dc === "energy" || dc === "current") { cls = isNum && v > 0 ? "power" : "idle"; art = ART.icon("mdi:lightning-bolt"); foot = isNum && v > 0 ? say("adaptive.using_now") : say("adaptive.not_using_power"); }
+      else if (dc === "power" || dc === "energy" || dc === "current") { cls = isNum && v > 0 ? "power" : "idle"; art = ART.icon("mdi:lightning-bolt"); foot = isNum && v > 0 ? say("energy.using_now") : say("adaptive.not_using_power"); }
       else if (dc === "illuminance") { cls = "sun"; art = ART.icon("mdi:white-balance-sunny"); }
       else if (dc === "duration" || dc === "area") { cls = "time"; art = ART.icon(dc === "area" ? "mdi:floor-plan" : "mdi:timer-outline"); }
-      const name = it.name || (this._h.entities?.[id]?.name) || word(dc || "") || this._name(id);
+      // what it measures, in Home Assistant's own words: it has them in every language it speaks ("Temperatur"). English when it has none
+      const kind = dc ? this._h.localize?.(`component.${id.split(".")[0]}.entity_component.${dc}.name`) || word(dc) : "";
+      const name = it.name || (this._h.entities?.[id]?.name) || kind || this._name(id);
       // states, format, scale, precision, unit or attribute: the value as the other cards show it (see _value)
       // percent_with: another sensor of the same kind; the tile shows this one's share of both (used next to free space)
       // percent_of: the whole it is part of (cached lookups of all lookups)
@@ -6789,7 +6876,7 @@
           if (a.sort === "asc" || a.sort === "desc") hit.sort((p, q) => (num(p.st.state, 0) - num(q.st.state, 0)) * (a.sort === "asc" ? 1 : -1));
           if (!hit.length) return "";
           const names = hit.map(({ x }) => this._name(x.entity, x.name)), lower = a.lower ? names.map((n) => n.toLowerCase()) : names;
-          const joined = lower.length > 1 ? `${lower.slice(0, -1).join(", ")} and ${lower.at(-1)}` : lower[0], r = this._value(hit[0].st, a);
+          const joined = lower.length > 1 ? say("adaptive.list_and", { list: lower.slice(0, -1).join(", "), last: lower.at(-1) }) : lower[0], r = this._value(hit[0].st, a);
           const fill = (t) => String(t || "").replace(/\{names\}/g, joined).replace(/\{value\}/g, r.v + r.u).replace(/\{count\}/g, hit.length);
           return this._hint([fill(a.title || "{names}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "#ffb36b"]);
         }
@@ -6826,7 +6913,7 @@
       return `<div class="sec"><small>${esc(this._c.updates_title || say("adaptive.updates"))}</small><div class="lks">${l.length ? l.map((x) => `<button class="lk" data-act="more" data-e="${esc(x.entity_id)}">
           <span class="ic up"><ha-icon icon="mdi:arrow-up-circle-outline"></ha-icon></span><span class="tx"><b>${esc(x.attributes.title || x.attributes.friendly_name || x.entity_id)}</b>
           <small class="muted">${esc([x.attributes.installed_version, x.attributes.latest_version].filter(Boolean).join(" → "))}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`).join("")
-        : `<div class="lk none"><span class="ic ok"><ha-icon icon="mdi:check-circle-outline"></ha-icon></span><span class="tx"><b>${say("adaptive.everything_is_up_to_date")}</b></span></div>`}</div></div>`;
+        : `<div class="lk none"><span class="ic ok"><ha-icon icon="mdi:check-circle-outline"></ha-icon></span><span class="tx"><b>${say("adaptive.all_up_to_date")}</b></span></div>`}</div></div>`;
     }
     // lists: [{ title, source: pihole, list: blocked | domains | clients, count }] or [{ title, entity, attribute, count }]:
     // ranked rows with a bar. An attribute can be a list of { name, count } or an object of name: count.
@@ -6848,7 +6935,7 @@
         const top = Math.max(1, ...rows.map((r) => (Number.isFinite(r.count) ? r.count : 0)));
         const lang = this._h.locale?.language || navigator.language;
         const body = rows.length ? `<ol class="rk">${rows.map((r) => `<li><span>${esc(r.name)}</span>${Number.isFinite(r.count) ? `<span class="br"><em style="width:${Math.max(2, (r.count / top) * 100).toFixed(1)}%"></em></span><b>${esc(r.count.toLocaleString(lang))}</b>` : ""}</li>`).join("")}</ol>`
-          : `<div class="muted rk-none">${esc(x.source === "pihole" ? (this._listErr || (this._lists ? say("adaptive.nothing_yet") : say("adaptive.loading"))) : say("adaptive.nothing_to_show"))}</div>`;
+          : `<div class="muted rk-none">${esc(x.source === "pihole" ? (this._listErr || (this._lists ? say("adaptive.nothing_yet") : say("loading_now"))) : say("adaptive.nothing_to_show"))}</div>`;
         return `<div class="sec"><small>${esc(x.title || (x.source === "pihole" ? { blocked: say("adaptive.blocked_most"), domains: say("adaptive.asked_for_most"), clients: say("adaptive.busiest_devices") }[x.list || "blocked"] : this._name(x.entity)))}</small>${body}</div>`;
       }).join("");
     }
@@ -6859,17 +6946,17 @@
       const Q = A?.summary?.queries || {}, G = A?.summary?.gravity || {}, CL = A?.summary?.clients || {};
       const total = Q.total ?? sv("queries"), blocked = Q.blocked ?? sv("ads"), pct = Number.isFinite(Q.percent_blocked) ? Q.percent_blocked : sv("percent");
       const cached = Q.cached ?? sv("cached"), cachePct = total > 0 ? (cached / total) * 100 : NaN;
-      const wait = (t) => `<div class="pi-none">${esc(A ? t : PI.err || say("adaptive.loading"))}</div>`;
+      const wait = (t) => `<div class="pi-none">${esc(A ? t : PI.err || say("loading_now"))}</div>`;
       const pc = (f) => (f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%");
-      if (k === "head") return this._head(this._c.icon || "mdi:shield-check-outline", on, on ? say("adaptive.blocking_ads_and_trackers_for") : say("adaptive.ads_paused"), "", this._svc(on ? "switch.turn_off" : "switch.turn_on"));
+      if (k === "head") return this._head(this._c.icon || "mdi:shield-check-outline", on, on ? say("adaptive.blocking_on") : say("adaptive.ads_paused"), "", this._svc(on ? "switch.turn_off" : "switch.turn_on"));
       if (k === "hint") { const one = pct > 0 ? Math.round(100 / pct) : null;
-        return this._hint(!on ? [say("adaptive.ad_blocking_is_paused"), say("adaptive.every_device_in_the_house"), "mdi:shield-off-outline", "#ffb36b"]
+        return this._hint(!on ? [say("adaptive.ad_blocking_is_paused"), say("adaptive.ads_paused_text"), "mdi:shield-off-outline", "#ffb36b"]
           : PI.err && !A ? [say("adaptive.detailed_numbers_unavailable"), say("adaptive.pihole_basic"), "mdi:alert-outline", "#ffb36b"]
-          : [say("adaptive.ads_stopped_today", { n: short(blocked) }), one ? say("adaptive.one_in", { n: one }) : say("adaptive.watching_every_request_on_the"), "mdi:shield-check", "#7ee2a8"]); }
+          : [say("adaptive.ads_stopped_today", { n: short(blocked) }), one ? say("adaptive.one_in", { n: one }) : say("adaptive.watching"), "mdi:shield-check", "#7ee2a8"]); }
       if (k === "tiles") { const ago = (t) => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? say("adaptive.under_an_hour_ago") : h < 48 ? say("ago.h", { n: Math.round(h) }) : say("ago.days", { n: Math.round(h / 24) }); };
         return this._tiles([
           { cls: "sky", e: P.queries, label: say("adaptive.requests"), value: short(total), art: ART.bars(Math.min(5, Math.ceil((Q.frequency || 0) * 2))), foot: Number.isFinite(Q.frequency) ? say("adaptive.a_minute_now", { n: fmt(Q.frequency * 60, 0) }) : say("adaptive.last_24_hours") },
-          { cls: "rain", e: P.percent, label: say("adaptive.blocked"), value: Number.isFinite(pct) ? Math.round(pct) : null, unit: "%", art: ART.ring(pct), foot: `${short(blocked)} requests` },
+          { cls: "rain", e: P.percent, label: say("adaptive.blocked"), value: Number.isFinite(pct) ? Math.round(pct) : null, unit: "%", art: ART.ring(pct), foot: say("adaptive.n_requests", { n: short(blocked) }) },
           { cls: "net", e: P.cached, label: say("adaptive.from_cache"), value: Number.isFinite(cachePct) ? Math.round(cachePct) : null, unit: "%", art: ART.ring(cachePct), foot: say("adaptive.answered_instantly") },
           { cls: "wind", e: P.domains, label: say("adaptive.blocklist"), value: short(G.domains_being_blocked ?? sv("domains")), art: ART.icon("mdi:format-list-bulleted"), foot: G.last_update ? say("adaptive.updated", { ago: ago(G.last_update) }) : say("adaptive.domains") }]); }
       if (k === "chart") {
@@ -6878,11 +6965,11 @@
         const bars = []; for (let i = 23; i >= 0; i--) { const t = now.getTime() - i * 36e5; bars.push(hours.get(t) || { t, total: 0, blocked: 0 }); }
         const top = Math.max(...bars.map((b) => b.total), 1), hh = (t) => String(new Date(t).getHours()).padStart(2, "0") + ":00", peak = bars.reduce((a, b) => (b.total > a.total ? b : a), bars[0]);
         return `<div class="pc"><div class="pc-sum"><div class="pc-big"><b class="disp">${short(total)}</b><span>${say("adaptive.requests_small")}</span></div>
-          <div class="pc-meta"><span>Last 24 hours · <b>${short(blocked)}</b> blocked</span>${peak.total ? `<em>Busiest ${hh(peak.t)}</em>` : ""}</div></div>
+          <div class="pc-meta"><span>${say("adaptive.day_blocked", { n: `<b>${short(blocked)}</b>` })}</span>${peak.total ? `<em>${say("adaptive.busiest", { time: hh(peak.t) })}</em>` : ""}</div></div>
           <div class="pc-chart"><div class="pc-grid"><span>${short(top)}</span><span>${short(top / 2)}</span><span>0</span></div>
-          <div class="pc-bars">${bars.map((b, i) => `<div class="pcb ${i === 23 ? "now" : ""}" title="${hh(b.t)} · ${short(b.total)} requests, ${short(b.blocked)} blocked"><i style="height:${Math.max(1.5, (b.total / top) * 100).toFixed(1)}%;--bl:${b.total ? ((b.blocked / b.total) * 100).toFixed(1) : 0}%"></i></div>`).join("")}</div>
+          <div class="pc-bars">${bars.map((b, i) => `<div class="pcb ${i === 23 ? "now" : ""}" title="${say("adaptive.hour_requests", { time: hh(b.t), n: short(b.total), blocked: short(b.blocked) })}"><i style="height:${Math.max(1.5, (b.total / top) * 100).toFixed(1)}%;--bl:${b.total ? ((b.blocked / b.total) * 100).toFixed(1) : 0}%"></i></div>`).join("")}</div>
           <div class="pc-x">${bars.map((b) => `<span>${new Date(b.t).getHours() % 6 === 0 ? hh(b.t) : ""}</span>`).join("")}</div></div>
-          <div class="pc-legend"><span><i class="d"></i>Allowed</span><span><i class="b"></i>Blocked</span></div></div>`; }
+          <div class="pc-legend"><span><i class="d"></i>${say("adaptive.allowed")}</span><span><i class="b"></i>${say("adaptive.blocked")}</span></div></div>`; }
       if (k === "lists") { const list = (L, col, empty) => { L = L || []; const m = Math.max(...L.map((d) => d.count), 1);
           return L.length ? L.map((d, i) => `<div class="pr"><i>${i + 1}</i><span title="${esc(d.domain)}">${esc(d.domain)}</span><span class="br"><em style="width:${Math.max(2, (d.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(d.count)}</b></div>`).join("") : wait(empty); };
         return `<div class="ptwo"><section><h3 class="sh">${say("adaptive.most_blocked")}</h3><div class="pl">${list(A?.blocked?.domains, "#ff7a90", say("adaptive.nothing_blocked_yet"))}</div></section>
@@ -6890,23 +6977,23 @@
       if (k === "devices") { const bl = new Map((A?.clients_blocked?.clients || []).map((c) => [c.ip, c.count])), self = (ip) => ["::", "::1", "127.0.0.1"].includes(ip);
         const nice = (c) => { if (self(c.ip)) return "Pi-hole itself"; const n = (c.name || "").replace(/\.(tailscale|lan|local|home)$/i, "").replace(/-/g, " "); return n && n !== c.ip ? n.charAt(0).toUpperCase() + n.slice(1) : c.ip; };
         const L = A?.clients?.clients || [], m = Math.max(...L.map((c) => c.count), 1);
-        return `<h3 class="sh pi-t"><span>${say("devices")}</span><span class="pi-w">${CL.active ?? "–"} active</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
+        return `<h3 class="sh pi-t"><span>${say("devices")}</span><span class="pi-w">${say("adaptive.n_active", { n: CL.active ?? "–" })}</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
           return `<div class="pd"><i class="dot" style="background:${col}"></i><span class="n"><b title="${esc(c.name || c.ip)}">${esc(nice(c))}</b><small>${((p) => (self(c.ip) ? say("adaptive.pct_blocked_own", { p }) : say("adaptive.pct_blocked", { p })))(Math.round((b / Math.max(c.count, 1)) * 100))}</small></span>
             <span class="br"><em style="width:${Math.max(2, (c.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(c.count)}</b></div>`; }).join("") : wait(say("adaptive.no_devices_yet"))}</div>`; }
       if (k === "answers") { const U = (A?.upstreams?.upstreams || []).filter((u) => u.count > 0), tot = U.reduce((a, u) => a + u.count, 0) || 1; if (!U.length) return "";
         const col = (u, i) => ({ blocklist: "#ff7a90", cache: "#7ee2a8" })[u.ip] || ["#8e9dff", "#6fd3ff", "#c79bff", "#f5d76e"][i % 4];
-        const nm = (u) => (u.ip === "blocklist" ? say("adaptive.blocked") : u.ip === "cache" ? say("adaptive.from_cache") : `Asked ${u.name && u.name !== u.ip ? u.name : u.ip}`);
+        const nm = (u) => (u.ip === "blocklist" ? say("adaptive.blocked") : u.ip === "cache" ? say("adaptive.from_cache") : say("adaptive.asked", { name: u.name && u.name !== u.ip ? u.name : u.ip }));
         return `<h3 class="sh">${say("adaptive.how_requests_were_answered")}</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${u.count};background:${col(u, i)}"></i>`).join("")}</div>
           <div class="pl">${U.map((u, i) => `<div class="pk"><i style="background:${col(u, i)}"></i><span>${esc(nm(u))}</span><b>${pc(u.count / tot)}</b></div>`).join("")}</div>`; }
       if (k === "types") { const T = Object.entries(A?.types?.types || Q.types || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), tot = T.reduce((a, [, n]) => a + n, 0) || 1; if (!T.length) return "";
-        return `<h3 class="sh">${say("adaptive.what_was_asked")}</h3><div class="pl">${T.map(([t, n]) => `<div class="pk"><span>${esc(PI_TYPES[t] || t)}</span><b>${pc(n / tot)}</b></div>`).join("")}</div>`; }
+        return `<h3 class="sh">${say("adaptive.what_was_asked")}</h3><div class="pl">${T.map(([t, n]) => `<div class="pk"><span>${esc(word2("dns", t))}</span><b>${pc(n / tot)}</b></div>`).join("")}</div>`; }
       return "";
     }
     // watch: a sensor whose attributes list devices ({ name, ip, learned, last_lookup, known: [sites] }) and alerts
     // ({ device, base, ack }), such as one that warns when a device reaches a site it never did before
     _watchBlock() {
       const st = this._s(this._c.watch), W = st?.attributes || {}, D = W.devices || []; if (!D.length) return "";
-      const al = (W.alerts || []).filter((a) => !a.ack), ago = (t) => { const m = Math.max(0, (Date.now() - t) / 60000); return m < 1 ? say("adaptive.just_now") : m < 90 ? say("ago.min", { n: Math.round(m) }) : m < 2880 ? say("ago.h", { n: Math.round(m / 60) }) : say("ago.days", { n: Math.round(m / 1440) }); };
+      const al = (W.alerts || []).filter((a) => !a.ack), ago = (t) => { const m = Math.max(0, (Date.now() - t) / 60000); return m < 1 ? say("ago.now") : m < 90 ? say("ago.min", { n: Math.round(m) }) : m < 2880 ? say("ago.h", { n: Math.round(m / 60) }) : say("ago.days", { n: Math.round(m / 1440) }); };
       return `<h3 class="sh pi-t"><span>${esc(this._c.watch_title || say("adaptive.device_watch"))}</span><span class="pi-w ${al.length ? "bad" : ""}">${al.length ? say("adaptive.n_new", { n: al.length }) : say("adaptive.all_normal")}</span></h3>
         <div class="pl">${D.map((d) => `<div class="pw-d"><div class="pw-h"><b>${esc(d.name)}</b><small>${esc(d.ip || say("adaptive.no_address_yet"))} · ${!d.learned ? say("adaptive.learning") : d.last_lookup ? say("adaptive.last_lookup", { ago: ago(d.last_lookup * 1000) }) : say("adaptive.no_lookups_yet")}</small></div>
           <div class="pw-k">${(d.known || []).length ? d.known.map((x) => `<i class="${al.some((a) => a.device === d.name && a.base === x) ? "new" : ""}">${esc(x)}</i>`).join("") : `<span>${say("adaptive.nothing_seen_yet")}</span>`}</div></div>`).join("")}
@@ -6978,8 +7065,8 @@
 
     // in the "Add card" list: what this card is, not one device's card (it showed the first thermostat, and read as an air conditioner card)
     _intro() {
-      const kinds = [["mdi:thermostat", "Heating"], ["mdi:lightbulb-on-outline", say("adaptive.lights")], ["mdi:television", "TV"], ["mdi:robot-vacuum", say("adaptive.vacuum")], ["mdi:fan", say("adaptive.fan")], ["mdi:lock-outline", say("lock")]];
-      return `<div class="intro"><div class="intro-h"><span class="intro-ic"><ha-icon icon="mdi:auto-fix"></ha-icon></span><span><small>${say("adaptive.one_card_any_device")}</small><b>${say("adaptive.adaptive")}</b></span></div>
+      const kinds = [["mdi:thermostat", say("adaptive.heating")], ["mdi:lightbulb-on-outline", say("adaptive.lights")], ["mdi:television", say("adaptive.tv")], ["mdi:robot-vacuum", say("adaptive.vacuum")], ["mdi:fan", say("adaptive.fan")], ["mdi:lock-outline", say("lock")]];
+      return `<div class="intro"><div class="intro-h"><span class="intro-ic"><ha-icon icon="mdi:auto-fix"></ha-icon></span><span><small>${say("adaptive.empty_title")}</small><b>${say("adaptive.empty_name")}</b></span></div>
         <p>${say("adaptive.empty_text")}</p>
         <div class="intro-k">${kinds.map(([i, l]) => `<span><ha-icon icon="${i}"></ha-icon>${l}</span>`).join("")}</div></div>`;
     }
@@ -6989,7 +7076,7 @@
       this._seen = new Set(this._c.entity ? [this._c.entity] : []); this._land = new Map(); this._tileIds = new Set(); this._order = null;
       // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
       const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
-      if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? say("adaptive.not_available", { name: esc(this._c.entity) }) : say("adaptive.this_device_has_nothing_to")}</div></div>`;
+      if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? say("not_available", { name: esc(this._c.entity) }) : say("adaptive.nothing_to_show_yet")}</div></div>`;
       // sections given (a block can be { part, visibility }, and is left out while its conditions fail), or the usual ones
       const given = !!(this._given?.sections ?? this._c.sections)?.length;
       let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._c.carbon ? "carbon" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
@@ -7086,7 +7173,7 @@
       let bars = [], prev = NaN, prevLabel = "", n = 1;
       if (R === "day") {
         for (let i = 23; i >= 0; i--) { const t = hourT - i * H, d = new Date(t);
-          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? hourLab(d, C.locale || lang, this._h) : "", tip: i === 0 ? say("adaptive.time_so_far", { time: hh(d) }) : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
+          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? hourLab(d, C.locale || lang, this._h) : "", tip: i === 0 ? say("carbon.so_far", { time: hh(d) }) : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
         if (D) { prev = 0; for (let i = 24; i < 48; i++) prev += hv(hourT - i * H); } prevLabel = say("adaptive.the_day_before");
       } else {
         n = R === "week" ? 7 : 30;
@@ -7106,11 +7193,11 @@
       const avgK = full.length ? full.reduce((a, k) => a + dK.get(k), 0) / full.length : NaN, avgC = full.length ? full.reduce((a, k) => a + dC.get(k), 0) / full.length : NaN;
       const peak = Math.max(D?.peak || 0, Number.isFinite(w) ? w : 0);
       const tiles = this._userTiles() || [
-        { cls: "time", label: say("adaptive.this_week"), value: D ? kwh(wkK) : null, unit: "kWh", art: ART.icon("mdi:calendar-week"), foot: D && T.priced ? eur(wkC) : "" },
-        { cls: "sky", label: say("adaptive.this_month"), value: D ? kwh(moK) : null, unit: "kWh", art: ART.icon("mdi:calendar-month"), foot: D && T.priced ? eur(moC) : "" },
+        { cls: "time", label: say("energy.this_week"), value: D ? kwh(wkK) : null, unit: "kWh", art: ART.icon("mdi:calendar-week"), foot: D && T.priced ? eur(wkC) : "" },
+        { cls: "sky", label: say("energy.this_month"), value: D ? kwh(moK) : null, unit: "kWh", art: ART.icon("mdi:calendar-month"), foot: D && T.priced ? eur(moC) : "" },
         { cls: "air", label: say("adaptive.typical_day"), value: Number.isFinite(avgK) ? kwh(avgK) : null, unit: "kWh", art: ART.icon("mdi:chart-bell-curve-cumulative"),
-          foot: Number.isFinite(avgC) && T.priced ? `${eur(avgC)} · ${eur(avgC * 30, avgC * 30 < 10 ? 2 : 0)} a month` : D && !Number.isFinite(avgK) ? say("adaptive.needs_a_full_day") : "" },
-        C.power ? { e: C.power, cls: "power", label: "Peak, 24 h", value: peak > 0 ? (peak >= 1000 ? fmt(peak / 1000, 2) : Math.round(peak)) : null, unit: peak >= 1000 ? "kW" : "W", art: ART.ring(Math.min(100, (peak / 2000) * 100)), foot: say("adaptive.highest_draw") } : null,
+          foot: Number.isFinite(avgC) && T.priced ? `${eur(avgC)} · ${say("adaptive.a_month", { cost: eur(avgC * 30, avgC * 30 < 10 ? 2 : 0) })}` : D && !Number.isFinite(avgK) ? say("adaptive.needs_a_full_day") : "" },
+        C.power ? { e: C.power, cls: "power", label: say("adaptive.peak_24h"), value: peak > 0 ? (peak >= 1000 ? fmt(peak / 1000, 2) : Math.round(peak)) : null, unit: peak >= 1000 ? "kW" : "W", art: ART.ring(Math.min(100, (peak / 2000) * 100)), foot: say("adaptive.highest_draw") } : null,
       ];
       // what matters now: the cost of running it, what it uses waiting, or when it last ran
       const pNow = T.price(now), cheap = T.cheapAt(now);
@@ -7122,9 +7209,9 @@
         : on ? [say("adaptive.using_w_now", { w: watt(w) }), "", "mdi:flash", "#ffb36b"]
         : Number.isFinite(w) && w > 0.2 ? [say("adaptive.standby_w", { w: watt(w) }), T.priced ? say("adaptive.a_year_waiting", { cost: eur((w / 1000) * 24 * 365 * T.pDay, (w / 1000) * 24 * 365 * T.pDay < 10 ? 2 : 0) }) : "", "mdi:power-sleep", "#8e9dff"]
         : [say("adaptive.off_right_now"), lastUsed ? say("adaptive.last_used", { when: lastUsed }) : say("adaptive.not_used_recently"), "mdi:power-off", "#8e9dff"];
-      const use = `<div class="edh" style="--c:${esc(col)}"><div class="edh-top"><div class="edh-t"><small>${say("today")}</small><b>${D ? kwh(tK) : "–"}<i>kWh</i></b><span>${D ? (T.priced ? say("adaptive.cost_so_far", { cost: eur(tC) }) : say("adaptive.so_far")) : say("adaptive.loading")}</span></div>
+      const use = `<div class="edh" style="--c:${esc(col)}"><div class="edh-top"><div class="edh-t"><small>${say("today")}</small><b>${D ? kwh(tK) : "–"}<i>kWh</i></b><span>${D ? (T.priced ? say("adaptive.cost_so_far", { cost: eur(tC) }) : say("adaptive.so_far")) : say("loading_now")}</span></div>
           ${C.power ? `<div class="edh-l ${on ? "on" : ""}"><b><i></i>${Number.isFinite(w) ? watt(w) : "–"}</b><small>${on ? say("adaptive.using_now_small") : Number.isFinite(w) && w > 0.2 ? say("adaptive.standby_now") : say("adaptive.off_now")}</small></div>` : ""}</div>
-          ${Number.isFinite(share) ? `<div class="edh-s"><div><i style="width:${Math.max(1.5, share)}%"></i></div><span><b>${Math.round(share)}%</b> of everything the home used today</span></div>` : ""}</div>`;
+          ${Number.isFinite(share) ? `<div class="edh-s"><div><i style="width:${Math.max(1.5, share)}%"></i></div><span>${say("adaptive.share_of_home", { p: `<b>${Math.round(share)}%</b>` })}</span></div>` : ""}</div>`;
       // a curve through the middle of each hour or day (monotone, so it never dips below zero), with a column under each for its numbers
       const N = bars.length, X = (i) => ((i + 0.5) / N) * 1000, Y = (v) => 100 - (v / max) * 100;
       const P = [[0, Y(bars[0].v)], ...bars.map((b, i) => [X(i), Y(b.v)]), [1000, Y(bars[N - 1].v)]];
@@ -7135,11 +7222,11 @@
             <path class="a" fill="url(#${gid})" d="${line}L1000,100L0,100Z"/><path class="l" d="${line}"/></svg>
           <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now ? "now" : ""}" data-tip="${esc(b.tip)} · ${wh(b.v)}${T.priced ? ` · ${eur(b.c)}` : ""}"><i style="bottom:calc(8px + (100% - 8px) * ${((b.v / max) || 0).toFixed(3)})"></i><u class="${b.cheap ? "cheap" : ""}"></u></div>`).join("")}</div></div></div>
           <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>`
-        : `<div class="edc-w">${raw?.err ? say("adaptive.history_is_not_available_right") : say("adaptive.loading_history")}</div>`;
+        : `<div class="edc-w">${raw?.err ? say("adaptive.history_error") : say("adaptive.loading_history")}</div>`;
       const usage = `<div class="edc" style="--c:${esc(col)}"><div class="edc-top"><div class="edc-s"><b>${D ? kwh(tot) : "–"}<i>kWh</i>${delta != null ? `<em class="${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}%</em>` : ""}</b>
-          <span>${D ? [T.priced ? eur(cost) : "", R !== "day" ? `${kwh(tot / n)} kWh a day` : "", delta != null ? `vs ${prevLabel}` : ""].filter(Boolean).join(" · ") || "&nbsp;" : "&nbsp;"}</span></div>
-          <div class="edc-seg">${[["day", say("adaptive.range_day")], ["week", say("adaptive.range_week")], ["month", say("adaptive.range_month")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" data-act="edrange" data-r="${k}">${l}</button>`).join("")}</div></div>${plot}
-          <div class="edc-lg"><span><i style="background:var(--c)"></i>${R === "day" ? say("adaptive.each_hour") : say("adaptive.each_day")}</span>${T.two && (R === "day" || T.sunday) ? `<span><i class="ch"></i>${say("adaptive.cheap_rate")}</span>` : ""}</div></div>`;
+          <span>${D ? [T.priced ? eur(cost) : "", R !== "day" ? say("adaptive.kwh_a_day", { n: kwh(tot / n) }) : "", delta != null ? say("adaptive.vs", { then: prevLabel }) : ""].filter(Boolean).join(" · ") || "&nbsp;" : "&nbsp;"}</span></div>
+          <div class="edc-seg">${[["day", say("range.24h")], ["week", say("range.7d")], ["month", say("range.30d")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" data-act="edrange" data-r="${k}">${l}</button>`).join("")}</div></div>${plot}
+          <div class="edc-lg"><span><i style="background:var(--c)"></i>${R === "day" ? say("adaptive.each_hour") : say("adaptive.each_day")}</span>${T.two && (R === "day" || T.sunday) ? `<span><i class="ch"></i>${say("energy.cheap_rate")}</span>` : ""}</div></div>`;
       const ctl = C.control && this._s(C.control) ? `data-act="swap" data-e="${esc(C.control)}"` : C.control_path ? `data-act="go" data-path="${esc(C.control_path)}"` : "";
       const ctlIcon = C.control_icon || this._s(C.control)?.attributes.icon || "mdi:tune-variant";
       return { head: this._head(C.icon || deviceIcon(`${name} ${id}`), on, on ? say("adaptive.using_w_now", { w: watt(w) }) : Number.isFinite(w) && w > 0.2 ? say("adaptive.on_standby") : C.power ? say("off") : "", ""),
@@ -7188,7 +7275,7 @@
           <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now && b.v != null ? "now" : ""}" style="--c:${carbonLevel(b.v, L).col}" data-tip="${esc(b.tip)} · ${b.v == null ? "–" : `${fmt(b.v, 0)} g/kWh${Number.isFinite(b.c) ? ` · ${esc(say("carbon.home_range", { v: grams(b.c) }))}` : ""}`}">${b.v == null ? "" : `<i style="bottom:calc(8px + (100% - 8px) * ${(b.v / max).toFixed(3)})"></i>`}</div>`).join("")}</div></div></div>
           <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>` : `<div class="edc-w">${esc(raw?.err ? say("carbon.history_error") : D ? say("carbon.no_history") : say("loading"))}</div>`;
       const usage = `<div class="edc" style="--c:${V.col}"><div class="edc-top"><div class="edc-s"><b>${Number.isFinite(mean) ? fmt(mean, 0) : "–"}<i>g/kWh</i></b><span>${total > 0 ? esc(say("carbon.home_range", { v: grams(total) })) : "&nbsp;"}</span></div>
-          <div class="edc-seg">${[["day", say("adaptive.range_day_short")], ["week", say("adaptive.range_week_short")], ["month", say("adaptive.range_month_short")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
+          <div class="edc-seg">${[["day", say("range.24h_short")], ["week", say("range.7d_short")], ["month", say("range.30d_short")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
           <div class="edc-lg"><span>${esc(say(R === "day" ? "carbon.each_hour" : "carbon.each_day"))}</span></div></div>`;
       // usual: the average of what is known, up to 30 days, once there is a day of it; the cleanest time once there are three
       const all = [...(D?.means || [])], usual = all.length >= 24 ? avg(all.map(([, v]) => v)) : NaN, r = g / usual, u = { v: fmt(usual, 0) };
@@ -7253,17 +7340,17 @@
       const pos = (t) => Math.max(0, Math.min(100, ((t - S0) / (S1 - S0)) * 100));
       const scale = `<div class="ins" style="--c:${tc(temp)}"><div class="ins-now"><b>${Number.isFinite(temp) ? fmt(temp, 1) : "–"}<i>${U}</i></b><span>${esc(feel(temp))}</span></div>
         <div class="ins-bar">${Number.isFinite(lo) && Number.isFinite(hi) ? `<i class="rng" style="left:${pos(lo)}%;width:${Math.max(1.5, pos(hi) - pos(lo))}%"></i>` : ""}${Number.isFinite(want) ? `<i class="want" style="left:${pos(want)}%"></i>` : ""}${Number.isFinite(temp) ? `<i class="now" style="left:clamp(9px, ${pos(temp)}%, calc(100% - 9px))"></i>` : ""}</div>
-        <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">Comfortable ${f1(c0)}–${f1(c1)}°</span><span>${f1(S1)}°</span></div></div>`;
+        <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">${say("adaptive.comfortable_range", { from: f1(c0), to: f1(c1) })}</span><span>${f1(S1)}°</span></div></div>`;
       const gap = Number.isFinite(want) && Number.isFinite(temp) ? temp - want : NaN, outTxt = Number.isFinite(out) ? say("adaptive.and_outside", { t: fmt(out, 0) }) : "";
       const tip = !Number.isFinite(temp) ? null : acOn && Number.isFinite(gap)
         ? (Math.abs(gap) <= k ? [say("adaptive.right_at", { t: fmt(want, 0) }), say(`adaptive.holding.${doing}`, { name: acShort }), "mdi:check-circle-outline", "#7ee2a8"]
-          : [`${fmt(Math.abs(gap), 1)}° ${gap < 0 ? "below" : "above"} your ${fmt(want, 0)}°`, `The ${acShort} is ${doing}${outTxt}`, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "#8e9dff"])
+          : [say(gap < 0 ? "adaptive.below_your" : "adaptive.above_your", { gap: fmt(Math.abs(gap), 1), t: fmt(want, 0) }), say(`adaptive.is.${doing}`, { name: acShort }) + outTxt, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "#8e9dff"])
         : temp < c0 - k ? [say("adaptive.cold_inside"), ac ? say("adaptive.turn_on_heat", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:snowflake-thermometer", "#6fd3ff"]
         : temp > c1 + 2 * k ? [say("adaptive.warm_inside"), Number.isFinite(out) && out < temp - 3 * k ? say("adaptive.open_window", { t: fmt(out, 0) }) : ac ? say("adaptive.turn_on_cool", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:sun-thermometer-outline", "#ffb36b"]
         : [say("air.comfortable"), say("adaptive.nothing_needed") + outTxt, "mdi:sofa-outline", "#7ee2a8"];
       const tiles = this._userTiles() || [
         C.humidity ? { e: C.humidity, cls: "hum", label: say("humidity"), value: Number.isFinite(hum) ? Math.round(hum) : null, unit: "%", art: ART.ring(hum), foot: !Number.isFinite(hum) ? this._text(C.humidity_off) || "" : hum < 35 ? say("air.dry") : hum > 60 ? say("air.humid") : say("air.comfortable") } : null,
-        Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? `${fmt(Math.abs(temp - out), 0)}° ${temp >= out ? "warmer" : "cooler"} inside` : "" } : null,
+        Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? say(temp >= out ? "adaptive.warmer_inside" : "adaptive.cooler_inside", { t: fmt(Math.abs(temp - out), 0) }) : "" } : null,
         { cls: "temp", label: say("today"), value: Number.isFinite(lo) ? `${Math.round(lo)}–${Math.round(hi)}` : null, unit: "°", art: ART.icon("mdi:arrow-up-down"), foot: say("adaptive.low_and_high") },
         ac ? { e: C.climate, cls: acOn ? "time" : "idle", label: acName, value: acOn ? (doing === "on" ? say("on") : say(`hvac.${doing}`)) : say("off"), unit: "", art: ART.icon(ac.attributes.icon || "mdi:air-conditioner"), foot: Number.isFinite(want) ? say("climate.set_to", { t: fmt(want, 0) }) : "" } : null,
       ];
@@ -7277,13 +7364,13 @@
         const vals = hrs.map((x) => x.v).filter(Number.isFinite), y0 = Math.floor(Math.min(...vals) - 1), y1 = Math.ceil(Math.max(...vals) + 0.5);
         const hh = (t) => new Date(t).toLocaleTimeString(this._c.locale || this._h.locale?.language, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
         // no hour with a reading (the sensor has been away for a day): the words below, not a scale from Infinity° to -Infinity°
-        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
-          <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : say("adaptive.no_reading")}${x.ac ? ` · ${esc(acShort)} on` : ""}">
+        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b>${C.climate ? `<span><i></i>${say("adaptive.name_on", { name: esc(acShort) })}</span>` : ""}</div>
+          <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : say("adaptive.no_reading")}${x.ac ? ` · ${say("adaptive.name_on", { name: esc(acShort) })}` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
           <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(hourLab(new Date(x.t), this._c.locale || this._h.locale?.language, this._h)) : ""}</span>`).join("")}</div></div>`;
       }
-      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b></div><div class="inc-w">${!I ? say("adaptive.loading") : I.rows.length ? say("adaptive.no_readings") : say("adaptive.no_history_yet")}</div></div>`;
-      const ago = ((m) => (m < 1 ? say("adaptive.just_now") : m < 60 ? say("ago.min", { n: m }) : say("ago.h", { n: Math.round(m / 60) })))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
+      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b></div><div class="inc-w">${!I ? say("loading_now") : I.rows.length ? say("adaptive.no_readings") : say("adaptive.no_history_yet")}</div></div>`;
+      const ago = ((m) => (m < 1 ? say("ago.now") : m < 60 ? say("ago.min", { n: m }) : say("ago.h", { n: Math.round(m / 60) })))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
       return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, say("adaptive.updated", { ago }), ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
         control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(say("adaptive.name_controls", { name: acName }))}</button></div>` : "" };
     }
@@ -7393,7 +7480,7 @@
       // heat recovery: how far the supply air was warmed (or the extract air cooled) towards the inside, of all it could be
       const eff = Number.isFinite(gap) && Math.abs(gap) >= 3 ? (Number.isFinite(su) ? (su - o) / gap : Number.isFinite(eh) ? (ex - eh) / gap : NaN) : NaN;
       const bp = this._s(R.bypass), open = !!bp && (/^(on|open|opened|opening|active|true)$/i.test(bp.state) || num(bp.state) > 0);
-      const mid = open ? ["mdi:debug-step-over", say("adaptive.bypass"), say("adaptive.fresh_air_skips_the_heat")] : Number.isFinite(eff) ? ["mdi:sync", `${Math.round(Math.max(0, Math.min(1, eff)) * 100)}%`, say("adaptive.heat_recovered")]
+      const mid = open ? ["mdi:debug-step-over", say("adaptive.bypass"), say("adaptive.bypass_text")] : Number.isFinite(eff) ? ["mdi:sync", `${Math.round(Math.max(0, Math.min(1, eff)) * 100)}%`, say("adaptive.heat_recovered")]
         : ["mdi:sync", "–", Number.isFinite(gap) ? say("adaptive.needs_3") : say("adaptive.heat_recovery")];
       const ar = (dir, k) => `<span class="ar ${k}" aria-hidden="true"><ha-icon icon="mdi:arrow-${dir}"></ha-icon></span>`;
       return `<div class="ventw"><div class="vent" role="group" aria-label="${say("adaptive.air_flow")}">${cell("outdoor")}${ar("right", "a1")}<div class="vu"><ha-icon icon="${mid[0]}"></ha-icon><b>${esc(mid[1])}</b><small>${esc(mid[2])}</small></div>${ar("right", "a2")}${cell("supply", true)}${cell("exhaust")}${ar("left", "a3")}${ar("left", "a4")}${cell("extract", true)}</div></div>`;
@@ -7406,14 +7493,14 @@
       const hum = num(a.current_humidity, num(this._s(this._c.humidity || this._sensorOf("humidity"))?.state));
       const pwId = this._sensorOf("power"), pw = num(this._s(pwId)?.state);
       const mode = d === "water_heater" ? a.operation_mode || s.state : s.state;
-      const sub = on ? `${label(CTL_MODE, a.hvac_action && a.hvac_action !== "idle" && d === "climate" ? mode : mode)}${Number.isFinite(target) ? ` to ${fmt(target, a.target_temp_step >= 1 || Math.abs(target - Math.round(target)) < 0.05 ? 0 : 1)}°` : ""}` : this._state(s);
+      const sub = on ? (Number.isFinite(target) ? say("adaptive.mode_to", { mode: label(CTL_MODE, mode), t: fmt(target, a.target_temp_step >= 1 || Math.abs(target - Math.round(target)) < 0.05 ? 0 : 1) }) : label(CTL_MODE, mode)) : this._state(s);
       const f1 = (x) => fmt(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
       let tip = null;
       if (!Number.isFinite(room)) tip = on ? [say("adaptive.running"), sub, "mdi:thermostat", "#8e9dff"] : null;
       else if (on && Number.isFinite(target)) { const gap = target - room;
         tip = Math.abs(gap) < 0.5 ? [say("adaptive.room_at", { t: f1(room) }), say("adaptive.holding_t", { t: f1(target) }), "mdi:check-circle-outline", "#7ee2a8"]
           // the mode decides what can happen: a heater with the room already warmer waits, it doesn't cool
-          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [say("adaptive.room_under", { gap: f1(gap), t: f1(target) }), say("adaptive.cooling_waits_until_it_is"), "mdi:pause-circle-outline", "#7ee2a8"]
+          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [say("adaptive.room_under", { gap: f1(gap), t: f1(target) }), say("adaptive.cooling_waits_warmer"), "mdi:pause-circle-outline", "#7ee2a8"]
             : [say("adaptive.heating_to_go", { gap: f1(gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:fire", "#ff9f7a"])
           : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [say("adaptive.room_over", { gap: f1(-gap), t: f1(target) }), (d === "climate" && mode !== "heat" ? say("adaptive.it_waits_cooler") : say("adaptive.heating_waits_cooler")), "mdi:pause-circle-outline", "#7ee2a8"]
             : [say("adaptive.cooling_to_go", { gap: f1(-gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:snowflake", "#6fd3ff"]; }
@@ -7433,9 +7520,9 @@
           Number.isFinite(room) ? { cls: "temp", label: d === "water_heater" ? say("adaptive.water") : say("room"), value: f1(room), unit: "°", art: ART.thermo(room, U === "°F" ? 50 : 10, U === "°F" ? 86 : 30), foot: Number.isFinite(target) ? `${on ? say("target") : say("adaptive.desired")} ${f1(target)}°` : "" } : null,
           Number.isFinite(hum) ? { cls: "hum", label: say("humidity"), value: Math.round(hum), unit: "%", art: ART.ring(hum), foot: hum < 35 ? say("air.dry") : hum <= 60 ? say("air.comfortable") : say("air.humid") }
             : this._c.humidity ? { e: this._c.humidity, cls: "hum", label: say("humidity"), value: null, art: ART.ring(NaN), foot: "" } : null,
-          w ? { e: w.entity_id, cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon(WX_ICON[w.state] || "mdi:weather-partly-cloudy"), foot: WX_TEXT[w.state] || word(w.state) } : null,
-          pwId ? { e: pwId, cls: on && pw > 0 ? "power" : "idle", label: say("power"), value: Number.isFinite(pw) && pw > 0 ? Math.round(pw) : say("off"), unit: Number.isFinite(pw) && pw > 0 ? " W" : "", art: ART.icon("mdi:lightning-bolt"), foot: pw > 0 ? say("adaptive.using_now") : say("adaptive.not_using_power") }
-            : { cls: on ? "time" : "idle", label: say("adaptive.mode"), value: label(CTL_MODE, mode), unit: "", art: ART.icon(icn(CTL_MODE, mode, "mdi:thermostat")), foot: a.hvac_action ? word(a.hvac_action) : "" },
+          w ? { e: w.entity_id, cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon(WX_ICON[w.state] || "mdi:weather-partly-cloudy"), foot: has(`wx.${w.state}`) ? say(`wx.${w.state}`) : word(w.state) } : null,
+          pwId ? { e: pwId, cls: on && pw > 0 ? "power" : "idle", label: say("power"), value: Number.isFinite(pw) && pw > 0 ? Math.round(pw) : say("off"), unit: Number.isFinite(pw) && pw > 0 ? " W" : "", art: ART.icon("mdi:lightning-bolt"), foot: pw > 0 ? say("energy.using_now") : say("adaptive.not_using_power") }
+            : { cls: on ? "time" : "idle", label: say("adaptive.mode"), value: s.state === "unavailable" ? say("offline") : label(CTL_MODE, mode), unit: "", art: ART.icon(icn(CTL_MODE, mode, "mdi:thermostat")), foot: a.hvac_action ? (has(`hvac.${a.hvac_action}`) ? say(`hvac.${a.hvac_action}`) : word(a.hvac_action)) : "" },
         ].filter(Boolean).concat(this._autoTiles([this._sensorOf("temperature"), this._sensorOf("humidity"), this._c.humidity, pwId], 1))),
         modes: d === "water_heater" ? this._chips(say("adaptive.mode"), (a.operation_list || []).map((m) => ({ label: word(m), on: a.operation_mode === m, attrs: this._svc("water_heater.set_operation_mode", { operation_mode: m }) })))
           : this._chips(say("adaptive.mode"), (a.hvac_modes || []).filter((m) => m !== "off").map((m) => ({ label: label(CTL_MODE, m), icon: icn(CTL_MODE, m, "mdi:thermostat"), on: s.state === m, attrs: this._svc("climate.set_hvac_mode", { hvac_mode: m }) }))),
@@ -7449,11 +7536,11 @@
     _humidifierBlocks(s) {
       const a = s.attributes, on = s.state === "on", now = num(a.current_humidity, num(this._s(this._sensorOf("humidity"))?.state)), target = this._target();
       const dry = a.device_class === "dehumidifier";
-      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? [say("adaptive.humidity_is_where_you_want"), say("adaptive.pct_now", { p: Math.round(now) }), "mdi:check-circle-outline", "#7ee2a8"]
-        : (now > target) === dry ? [on ? say(dry ? "adaptive.drying_to_go" : "adaptive.moist_to_go", { p: Math.abs(Math.round(now - target)) }) : say("adaptive.now_your_target", { p: Math.round(now), t: Math.round(target) }), on ? `${Math.round(now)}% → ${Math.round(target)}%` : say("adaptive.turn_it_on_to_reach"), "mdi:water-percent", "#6fb6ff"]
-        : [say("adaptive.no_need_to_run_it"), say("adaptive.now_target", { p: Math.round(now), t: Math.round(target) }), "mdi:sofa-outline", "#7ee2a8"];
+      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? [say("adaptive.humidity_right"), say("adaptive.pct_now", { p: Math.round(now) }), "mdi:check-circle-outline", "#7ee2a8"]
+        : (now > target) === dry ? [on ? say(dry ? "adaptive.drying_to_go" : "adaptive.moist_to_go", { p: Math.abs(Math.round(now - target)) }) : say("adaptive.now_your_target", { p: Math.round(now), t: Math.round(target) }), on ? `${Math.round(now)}% → ${Math.round(target)}%` : say("adaptive.turn_on_reach"), "mdi:water-percent", "#6fb6ff"]
+        : [say("adaptive.no_need"), say("adaptive.now_target", { p: Math.round(now), t: Math.round(target) }), "mdi:sofa-outline", "#7ee2a8"];
       return {
-        head: this._head(dry ? "mdi:air-humidifier-off" : "mdi:air-humidifier", on, on ? `${a.mode ? word(a.mode) + " · " : ""}${Number.isFinite(target) ? `to ${Math.round(target)}%` : say("on")}` : this._state(s), this._svc("humidifier.toggle")),
+        head: this._head(dry ? "mdi:air-humidifier-off" : "mdi:air-humidifier", on, on ? `${a.mode ? label(CTL_PRESET, a.mode) + " · " : ""}${Number.isFinite(target) ? say("adaptive.to_pct", { p: Math.round(target) }) : say("on")}` : this._state(s), this._svc("humidifier.toggle")),
         hint: this._hint(tip),
         target: `<div class="big ${on ? "" : "dim"}"><button class="tk" data-act="step" data-d="-1" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>
           <div><b>${Number.isFinite(target) ? Math.round(target) : "–"}<small>%</small></b><span>${say("adaptive.target_humidity")}</span></div><button class="tk" data-act="step" data-d="1" aria-label="${say("raise")}"><ha-icon icon="mdi:plus"></ha-icon></button></div>`,
@@ -7471,14 +7558,14 @@
       const filt = sensors.find((id) => /filter/.test(id) && this._s(id).attributes.unit_of_measurement === "%"), fv = num(this._s(filt)?.state);
       const tip = Number.isFinite(fv) && fv < 15 ? [say("adaptive.replace_the_filter_soon"), say("adaptive.pct_left", { p: Math.round(fv) }), "mdi:air-filter", "#ffb36b"]
         : aq ? (bad ? [on ? say("adaptive.cleaning_the_air") : say("adaptive.the_air_needs_cleaning"), `${this._h.entities?.[aq]?.name || say("adaptive.air_quality")} ${Math.round(aqv)}`, on ? "mdi:air-purifier" : "mdi:alert-outline", "#ffb36b"]
-          : [say("adaptive.the_air_is_clean"), on ? say("adaptive.keeping_it_that_way") : say("adaptive.no_need_to_run_it"), "mdi:leaf", "#7ee2a8"]) : null;
+          : [say("adaptive.the_air_is_clean"), on ? say("adaptive.keeping_it_that_way") : say("adaptive.no_need"), "mdi:leaf", "#7ee2a8"]) : null;
       const steps = num(a.percentage_step, 0) >= 10 ? Math.round(100 / a.percentage_step) : 4;
       const manual = (a.preset_modes || []).find((m) => /^manual$/i.test(m)), speedNow = !manual || (on && a.preset_mode === manual);
       return {
-        head: this._head(PROFILES[this._plan?.profile]?.icon || (aq ? "mdi:air-purifier" : "mdi:fan"), on, on ? [a.preset_mode && word(a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || "On" : this._state(s), this._svc("fan.toggle")),
+        head: this._head(PROFILES[this._plan?.profile]?.icon || (aq ? "mdi:air-purifier" : "mdi:fan"), on, on ? [a.preset_mode && label(CTL_PRESET, a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || say("on") : this._state(s), this._svc("fan.toggle")),
         hint: this._hint(tip),
         tiles: this._tiles(this._userTiles() || [
-          f & 1 ? { cls: on ? "net" : "idle", label: say("speed"), value: on && Number.isFinite(pct) ? Math.round(pct) : say("off"), unit: on && Number.isFinite(pct) ? "%" : "", art: ART.bars(on ? Math.max(1, Math.ceil((pct || 0) / 20)) : 0), foot: a.preset_mode ? word(a.preset_mode) : "" } : null,
+          f & 1 ? { cls: on ? "net" : "idle", label: say("speed"), value: on && Number.isFinite(pct) ? Math.round(pct) : say("off"), unit: on && Number.isFinite(pct) ? "%" : "", art: ART.bars(on ? Math.max(1, Math.ceil((pct || 0) / 20)) : 0), foot: a.preset_mode ? label(CTL_PRESET, a.preset_mode) : "" } : null,
           ...this._autoTiles([], 3)]),
         presets: this._chips(say("adaptive.mode"), (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: on && a.preset_mode === m, attrs: this._svc("fan.set_preset_mode", { preset_mode: m }) }))),
         speed: (f & 1 && speedNow ? this._chips(say("speed"), Array.from({ length: Math.min(steps, 6) }, (_, i) => { const p = Math.round(((i + 1) * 100) / Math.min(steps, 6));
@@ -7490,7 +7577,7 @@
 
     _vacuumBlocks(s) {
       const a = s.attributes, st = s.state, off = st === "unavailable" || st === "unknown";
-      const STATUS = { docked: say("adaptive.docked"), cleaning: say("adaptive.cleaning"), returning: say("adaptive.returning_to_dock"), paused: say("paused"), idle: say("adaptive.idle"), error: say("adaptive.needs_help") };
+      const STATUS = { docked: say("vacuum.docked"), cleaning: say("vacuum.cleaning"), returning: say("adaptive.returning_to_dock"), paused: say("paused"), idle: say("vacuum.idle"), error: say("vacuum.error") };
       const batId = this._sensorOf("battery"), bat = num(a.battery_level, num(this._s(batId)?.state));
       const sub = [off ? say("offline") : STATUS[st] || word(st), Number.isFinite(bat) && `${Math.round(bat)}%`].filter(Boolean).join(" · ");
       // parts: [{ entity, name, reset }] (else the % sensors of the device); water: its mop water select; mop: a sensor that is on while the mop is attached;
@@ -7507,19 +7594,19 @@
       const water = this._s(C.water), mop = C.mop ? this._s(C.mop)?.state === "on" : !!water;
       const SN = (f) => C.suction_names?.[f] || label(CTL_SUCTION, f);
       const tip = off ? [say("adaptive.vacuum_is_offline"), say("adaptive.it_left_the_wifi_check"), "mdi:wifi-off", "#ff7a90"]
-        : st === "error" ? [say("adaptive.vacuum_needs_help"), a.status || say("adaptive.check_it_for_a_stuck"), "mdi:alert-circle-outline", "#ff7a90"]
+        : st === "error" ? [say("adaptive.vacuum_needs_help"), a.status || say("adaptive.vacuum_check"), "mdi:alert-circle-outline", "#ff7a90"]
         : st === "cleaning" ? [room && room !== "None" ? say("adaptive.cleaning_the", { room: room.toLowerCase() }) : say("vacuum.cleaning"), Number.isFinite(area) && area > 0 ? say("adaptive.m2_so_far", { n: Math.round(area) }) : say("adaptive.just_started"), "mdi:robot-vacuum", "#8e9dff"]
         : worn.length ? [(worn[0].v <= 1 ? say("adaptive.needs_attention", { name: pn(worn[0]) }) : say("adaptive.needs_replacing", { name: pn(worn[0]) })), worn.map((p) => `${pn(p)} ${Math.round(p.v)}%`).join(" · "), "mdi:wrench-outline", "#ffb36b"]
-        : [say("adaptive.ready_to_clean"), parts.length ? say("adaptive.all_parts_are_in_good") : "", "mdi:check-circle-outline", "#7ee2a8"];
+        : [say("adaptive.ready_to_clean"), parts.length ? say("adaptive.parts_good") : "", "mdi:check-circle-outline", "#7ee2a8"];
       const busy = ["cleaning", "paused", "returning"].includes(st);
       const btn = (icon, text, svc, cls = "", dis = false) => `<button class="${cls}" ${this._svc(svc)} ${dis ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${text}</button>`;
       return {
         head: this._head("mdi:robot-vacuum", st === "cleaning" || st === "returning", sub, ""),
         hint: this._hint(tip),
         actions: `<div class="acts ${busy ? "four" : ""}" ${off ? 'aria-disabled="true"' : ""}>${st === "cleaning" ? btn("mdi:pause", say("pause"), "vacuum.pause", "pri") : btn("mdi:play", st === "paused" ? say("resume") : say("adaptive.clean_all"), "vacuum.start", "pri")}
-          ${busy ? btn("mdi:stop", say("stop"), "vacuum.stop") : ""}${btn("mdi:home-import-outline", say("adaptive.dock"), "vacuum.return_to_base", "", st === "docked")}${btn("mdi:map-marker-radius-outline", say("adaptive.find"), "vacuum.locate")}</div>`,
+          ${busy ? btn("mdi:stop", say("stop"), "vacuum.stop") : ""}${btn("mdi:home-import-outline", say("vacuum.dock"), "vacuum.return_to_base", "", st === "docked")}${btn("mdi:map-marker-radius-outline", say("vacuum.find"), "vacuum.locate")}</div>`,
         tiles: this._tiles(this._userTiles() || [
-          { e: batId, cls: Number.isFinite(bat) && bat < 20 ? "warn" : "air", label: say("battery"), value: Number.isFinite(bat) ? Math.round(bat) : null, unit: "%", art: ART.battery(bat), foot: st === "docked" ? (bat >= 100 ? say("adaptive.fully_charged") : say("adaptive.charging")) : STATUS[st] || st },
+          { e: batId, cls: Number.isFinite(bat) && bat < 20 ? "warn" : "air", label: say("battery"), value: Number.isFinite(bat) ? Math.round(bat) : null, unit: "%", art: ART.battery(bat), foot: st === "docked" ? (bat >= 100 ? say("adaptive.fully_charged") : say("adaptive.charging")) : off ? say("offline") : STATUS[st] || st },
           area > 0 ? { e: C.area, cls: "time", label: st === "cleaning" ? say("adaptive.cleaned") : say("adaptive.last_clean"), value: Math.round(area), unit: " m²", art: ART.icon("mdi:floor-plan"), foot: dur > 0 ? (st === "cleaning" ? say("adaptive.min_so_far", { n: Math.round(dur) }) : say("adaptive.min", { n: Math.round(dur) })) : "" }
             : { cls: "time", label: say("adaptive.suction"), value: a.fan_speed ? SN(a.fan_speed) : null, unit: "", art: ART.bars(Math.max(1, (a.fan_speed_list || []).indexOf(a.fan_speed) + 1) + ((a.fan_speed_list || []).length <= 4 ? 1 : 0)), foot: say("adaptive.for_the_next_clean") },
           water ? { e: C.water, cls: mop ? "hum" : "idle", label: say("adaptive.mop"), value: mop ? say("on") : say("off"), unit: "", art: ART.icon(mop ? "mdi:water" : "mdi:water-off-outline"), foot: mop ? say("adaptive.water_is", { state: water.state }) : say("adaptive.mop_not_attached") } : null,
@@ -7536,8 +7623,8 @@
         water: water ? this._chips(mop ? say("adaptive.mop_water") : say("adaptive.mop_water_off"), (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
           icon: { low: "mdi:water-outline", medium: "mdi:water", high: "mdi:water-plus", ultrahigh: "mdi:waves" }[o] || "mdi:water", attrs: this._svc("select.select_option", { option: o }, C.water) }))) : "",
         parts: parts.length ? `<div class="sec"><small>${(parts.some((p) => p.reset && this._s(p.reset)) ? say("adaptive.parts_reset") : say("adaptive.parts"))}</small><div class="rbars slim">${parts.map((p) => `<div class="rb ${p.v < 15 ? "warn" : ""}"><span>${esc(pn(p))}</span>
-          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "#ffb36b" : p.v < 40 ? "#f5d76e" : "#7ee2a8"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="Reset ${esc(pn(p))}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
-        more: `<button class="more" data-act="more" data-e="${esc(C.entity)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${say("adaptive.all_settings")}</button>`,
+          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "#ffb36b" : p.v < 40 ? "#f5d76e" : "#7ee2a8"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="${say("adaptive.part_reset", { name: esc(pn(p)) })}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
+        more: `<button class="more" data-act="more" data-e="${esc(C.entity)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${say("popup.all_settings")}</button>`,
       };
     }
 
@@ -7572,7 +7659,7 @@
         const pp = it.now || !(f & 1 || f & 16384) ? `data-act="key" data-k="play_pause"` : this._svc("media_player.media_play_pause", {}, mId);
         now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${cssUrl(it.pic)}')"></div>` : ""}
           <div class="tvh-row">${it.pic ? `<img alt="" src="${esc(it.pic)}">` : logo(it.app, true) || `<span class="tvh-ic"><ha-icon icon="${esc(it.app.icon || "mdi:television-play")}"></ha-icon></span>`}
-            <div class="tvh-t"><small>${esc(it.app.name || say("playing"))}${it.paused ? " · paused" : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
+            <div class="tvh-t"><small>${esc(it.app.name || say("playing"))}${it.paused ? ` · ${say("adaptive.paused_small")}` : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
           ${it.dur > 0 ? `<div class="tvh-prog" data-p0="${it.pos.toFixed(1)}" data-t0="${Date.now()}" data-dur="${it.dur}" ${it.paused ? "" : "data-run"}><i style="width:${Math.min(100, (it.pos / it.dur) * 100).toFixed(2)}%"></i></div>
             <div class="tvh-times"><span>${tvClock(it.pos)}</span><span>-${tvClock(it.dur - it.pos)}</span></div>` : ""}
           <div class="tvh-ctl">${!it.now && f & 16 ? tc("mdi:skip-previous", say("previous"), this._svc("media_player.media_previous_track", {}, mId), "sm") : ""}
@@ -7588,7 +7675,7 @@
         ? `<div class="chips apps">${APPS.map((x) => `<button data-act="app" data-app="${esc(x.id)}" class="${isCur(x) ? "cur" : ""}" ${on ? "" : "disabled"}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>`
         : `<div class="tva">${APPS.map((x) => { const cc = col(x); return `<button style="--c1:${cc[0]};--c2:${cc[1]}" class="${isCur(x) ? "cur" : ""}" data-act="app" data-app="${esc(x.id)}" ${on ? "" : "disabled"}>
             ${logo(x) || `<ha-icon icon="${esc(x.icon || "mdi:application-outline")}"></ha-icon>`}<b>${esc(x.name)}</b>${isCur(x) ? `<em>${say("open")}</em>` : ""}</button>`; }).join("")}
-            <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>More</b></button></div>`;
+            <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>${say("more")}</b></button></div>`;
       // the remote as arrows or as a touchpad (swipe to move, tap for OK), remembered on this device; a keyboard that types
       // into the TV's search box, with an Android TV Remote (its own or keyboard: remote.x)
       const kb = keys.up ? this._kbRemote(rId, mId) : null, padOk = keys.up && this._c.touchpad !== false, pad = padOk && tvPad() === "touch";
@@ -7596,15 +7683,15 @@
       const tvPlat = this._h.entities?.[rId]?.platform || this._h.entities?.[mId]?.platform || "";
       const kbNeed = !kb && keys.up && this._c.keyboard !== false && ["braviatv", "androidtv", "philips_js", "cast"].includes(tvPlat);
       const tvBar = padOk || kb || kbNeed ? `<div class="tvm">${padOk ? `<div class="seg" role="group" aria-label="${say("adaptive.remote_style")}">
-          <button class="${pad ? "" : "on"}" data-act="tvpad" data-m="keys" aria-pressed="${!pad}"><ha-icon icon="mdi:gamepad-round-outline"></ha-icon>Arrows</button>
-          <button class="${pad ? "on" : ""}" data-act="tvpad" data-m="touch" aria-pressed="${pad}"><ha-icon icon="mdi:gesture-tap"></ha-icon>Touchpad</button></div>` : "<span></span>"}
+          <button class="${pad ? "" : "on"}" data-act="tvpad" data-m="keys" aria-pressed="${!pad}"><ha-icon icon="mdi:gamepad-round-outline"></ha-icon>${say("adaptive.arrows")}</button>
+          <button class="${pad ? "on" : ""}" data-act="tvpad" data-m="touch" aria-pressed="${pad}"><ha-icon icon="mdi:gesture-tap"></ha-icon>${say("adaptive.touchpad")}</button></div>` : "<span></span>"}
         ${kb || kbNeed ? `<button class="kbb ${this._kbOpen ? "on" : ""} ${kb ? "" : "need"}" data-act="tvkb" aria-label="${say("adaptive.keyboard")}" aria-pressed="${!!this._kbOpen}" title="${say("adaptive.type_on_the_tv")}" ${on || !kb ? "" : "disabled"}><ha-icon icon="mdi:keyboard-outline"></ha-icon></button>` : ""}</div>` : "";
-      const kbRow = kbNeed && this._kbOpen ? `<div class="tvk-need"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>${say("adaptive.typing_needs_one_more_step")}</b>
+      const kbRow = kbNeed && this._kbOpen ? `<div class="tvk-need"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>${say("adaptive.tv_typing_step")}</b>
           <span>${say("adaptive.tv_typing_help", { option: `<i>${say("adaptive.enable_ime")}</i>` })}</span>
           ${this._h.user?.is_admin ? `<button data-act="tvkset"><ha-icon icon="mdi:plus"></ha-icon>${say("adaptive.add_android_tv_remote")}</button>` : ""}</div></div>`
-        : kb && this._kbOpen && on ? `<div class="tvk"><label><input class="tvk-in" type="text" enterkeyhint="send" placeholder="${say("adaptive.type_here")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${say("adaptive.text_to_type_on_the")}"></label>
+        : kb && this._kbOpen && on ? `<div class="tvk"><label><input class="tvk-in" type="text" enterkeyhint="send" placeholder="${say("adaptive.type_here")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${say("adaptive.tv_text")}"></label>
           <button class="tk" data-act="tvkdel" aria-label="${say("adaptive.delete_a_letter")}" title="${say("adaptive.delete_a_letter")}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button>
-          <button class="tk" data-act="tvkenter" aria-label="${say("adaptive.enter")}" title="Enter (search)"><ha-icon icon="mdi:keyboard-return"></ha-icon></button>
+          <button class="tk" data-act="tvkenter" aria-label="${say("adaptive.enter")}" title="${say("adaptive.enter_search")}"><ha-icon icon="mdi:keyboard-return"></ha-icon></button>
           <button class="tk go" data-act="tvksend" aria-label="${say("adaptive.send")}" title="${say("adaptive.send")}"><ha-icon icon="mdi:send"></ha-icon></button></div>
         <small class="tvk-h">${say("adaptive.tv_typing_hint")}</small>` : "";
       return {
@@ -7612,9 +7699,9 @@
         now, apps,
         // speakers: the ones to offer, or false for none
         speakers: this._c.speakers === false ? "" : this._joinBlock(mId, this._c.speakers),
-        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="${say("adaptive.touchpad_help")}"><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>Swipe to move, tap for OK</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
+        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="${say("adaptive.touchpad_help")}"><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>${say("adaptive.touchpad_hint")}</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
             : `<div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}
-            <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>`}${kbRow}
+            <button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}" ${on ? "" : "disabled"}>${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>`}${kbRow}
             <div class="keys">${k("back", "mdi:arrow-u-left-top", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("play_pause", "mdi:play-pause", say("adaptive.play_or_pause"))}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", say("mute"), a.is_volume_muted ? "muted" : "")}</div>
             <div class="vol">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="bar ${vol == null || !on ? "off" : ""}" style="--p:${vol ?? 0}%"><i></i><span><ha-icon icon="${a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-medium"}"></ha-icon>${vol == null || !on ? say("volume") : `${vol}%`}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "",
       };
@@ -9409,7 +9496,7 @@
       return `<div class="wrap totals"><div class="th"><b class="disp">${esc(c.name || say("network.network"))}</b>
           <span class="nowc"><i></i><span><ha-icon icon="mdi:arrow-down"></ha-icon><b>${mb(sd)}</b></span>${c.upload ? `<span><ha-icon icon="mdi:arrow-up"></ha-icon><b>${mb(su)}</b></span>` : ""}<span>Mbit/s</span></span></div>
         <div class="tg">${rows}</div>
-        ${c.navigation_path ? `<button class="lkr" data-act="nav" data-path="${esc(c.navigation_path)}"><span class="ic"><ha-icon icon="mdi:speedometer"></ha-icon></span><span class="tx"><b>${say("network.network_details")}</b><small class="muted">${say("network.speed_test_ping_traffic_over")}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>`;
+        ${c.navigation_path ? `<button class="lkr" data-act="nav" data-path="${esc(c.navigation_path)}"><span class="ic"><ha-icon icon="mdi:speedometer"></ha-icon></span><span class="tx"><b>${say("network.network_details")}</b><small class="muted">${say("network.details_text")}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>`;
     }
     _small() {
       const c = this._c, st = this._status(), ch = this._chart(false);
@@ -9424,7 +9511,7 @@
           <span class="tx"><b class="disp">${esc(c.name || say("network.network"))}</b><small class="muted">${esc(st.text || say("now"))}</small></span>
           ${c.navigation_path ? `<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>` : ""}</button>
         <div class="now">
-          <button class="rate" data-act="more" data-e="${esc(c.download)}"><span class="k"><i class="dl"></i>Download</span><b class="disp">${this._speed(this._bps(c.download))}</b></button>
+          <button class="rate" data-act="more" data-e="${esc(c.download)}"><span class="k"><i class="dl"></i>${say("network.download")}</span><b class="disp">${this._speed(this._bps(c.download))}</b></button>
           ${c.upload ? `<button class="rate" data-act="more" data-e="${esc(c.upload)}"><span class="k"><i class="ul"></i>${say("network.upload")}</span><b class="disp">${this._speed(this._bps(c.upload))}</b></button>` : ""}
         </div>
         <div class="chart">${ch.svg}</div>
@@ -9451,18 +9538,18 @@
       const stat = (pts) => { const v = pts.slice(0, -1); return v.length ? { peak: Math.max(...v.map((p) => p.m)), avg: v.reduce((a, p) => a + p.v, 0) / v.length } : null; };
       const sp = (b) => speed(b, c.bytes).join(" ");
       const big = (id, cls, label, st) => { const [a, b] = speed(this._bps(id), c.bytes); return `<button class="n-t" data-act="more" data-e="${esc(id)}"><span><i class="${cls}"></i>${label}</span>
-        <div class="n-v"><b>${a}</b><em>${b}</em></div>${st ? `<div class="n-pa"><span>Peak ${sp(st.peak)}</span><span>Average ${sp(st.avg)}</span></div>` : ""}</button>`; };
+        <div class="n-v"><b>${a}</b><em>${b}</em></div>${st ? `<div class="n-pa"><span>${say("network.peak", { v: sp(st.peak) })}</span><span>${say("network.average", { v: sp(st.avg) })}</span></div>` : ""}</button>`; };
       const t0 = new Date(Date.now() - hours * 3600e3), tm = new Date(Date.now() - hours * 1800e3);
       const when = (t) => hours > 48 ? t.toLocaleDateString(lang, { weekday: "short" }) : t.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" });
-      const ranges = [[1, say("network.range_1h")], [24, say("network.range_24h")], [168, say("network.range_7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
+      const ranges = [[1, say("range.1h")], [24, say("range.24h")], [168, say("range.7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
       const traffic = `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.traffic_title || say("network.traffic"))}</h2>${sd ? "" : status}<div class="seg" role="group" aria-label="${say("network.range")}">${ranges}</div></div>
         <div class="n-grid">${big(c.download, "dl", say("network.receiving"), stat(ch.d))}${c.upload ? big(c.upload, "ul", say("network.sending"), stat(ch.u)) : ""}</div>
         <div class="plot n-plot">${ch.svg ? `<span class="max muted">${sp(ch.top / 1.12)}</span>${ch.svg}<div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>`
-          : this._pts ? `<div class="muted nohist">${say("network.no_history_yet_the_line")}</div>` : ""}</div>
+          : this._pts ? `<div class="muted nohist">${say("network.no_history")}</div>` : ""}</div>
         ${c.traffic_note ? `<p class="n-note">${esc(c.traffic_note)}</p>` : ""}</div>`;
       const used = ids(c.data).length ? `<div class="n-card">${this._totals().replace('<b class="disp">' + esc(c.name || say("network.network")) + "</b>", '<b class="disp">${say("network.data_used")}</b>')}</div>` : "";
       const ex = (c.entities || []).map(item).filter((x) => this._s(x.entity));
-      const more = ex.length ? `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.entities_title || say("more"))}</h2>${c.entities_path ? `<button class="n-pill" data-act="nav" data-path="${esc(c.entities_path)}">Open<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>
+      const more = ex.length ? `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.entities_title || say("more"))}</h2>${c.entities_path ? `<button class="n-pill" data-act="nav" data-path="${esc(c.entities_path)}">${say("open")}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>
         <div class="n-grid">${ex.map((x) => { const s = this._s(x.entity), v = num(s.state), u = s.attributes.unit_of_measurement || "";
           return `<button class="n-t" data-act="more" data-e="${esc(x.entity)}"><span>${esc(this._name(x.entity, x.name))}</span><div class="n-v"><b>${Number.isFinite(v) ? fmt(v, Math.abs(v) < 10 && v % 1 ? 1 : 0) : esc(this._state(s))}</b><em>${esc(u)}</em></div></button>`; }).join("")}</div></div>` : "";
       return `<div class="n-page">${line}${traffic}${used}${more}</div>`;
@@ -9472,10 +9559,10 @@
       const stat = (pts) => { const v = pts.slice(0, -1).map((p) => p.v); return v.length ? { peak: Math.max(...pts.slice(0, -1).map((p) => p.m)), avg: v.reduce((a, b) => a + b, 0) / v.length } : null; };
       const sd = stat(ch.d), su = stat(ch.u);
       const big = (id, cls, label, s) => `<button class="big" data-act="more" data-e="${esc(id)}"><span class="k"><i class="${cls}"></i>${label}</span>
-        <b class="disp">${this._speed(this._bps(id))}</b>${s ? `<small class="muted pa"><span>Peak ${this._speed(s.peak)}</span><span>Average ${this._speed(s.avg)}</span></small>` : ""}</button>`;
+        <b class="disp">${this._speed(this._bps(id))}</b>${s ? `<small class="muted pa"><span>${say("network.peak", { v: this._speed(s.peak) })}</span><span>${say("network.average", { v: this._speed(s.avg) })}</span></small>` : ""}</button>`;
       const t0 = new Date(Date.now() - hours * 3600e3), tm = new Date(Date.now() - hours * 1800e3);
       const when = (t) => hours > 48 ? t.toLocaleDateString(lang, { weekday: "short" }) : t.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric" });
-      const ranges = [[1, say("network.range_1h")], [24, say("network.range_24h")], [168, say("network.range_7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
+      const ranges = [[1, say("range.1h")], [24, say("range.24h")], [168, say("range.7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
       const tests = [[c.speedtest_download, say("network.download"), "mdi:download"], [c.speedtest_upload, say("network.upload"), "mdi:upload"], [c.speedtest_ping, say("network.ping"), "mdi:pulse"]].filter(([id]) => id && this._s(id));
       const last = tests.length ? this._s(tests[0][0]).last_updated : null;
       const tile = (id, label, icon) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble"><ha-icon icon="${icon}"></ha-icon></span>
@@ -9496,12 +9583,12 @@
         <div class="bigs">${big(c.download, "dl", say("network.download"), sd)}${c.upload ? big(c.upload, "ul", say("network.upload"), su) : ""}
           ${c.latency && this._s(c.latency) ? `<button class="big" data-act="more" data-e="${esc(c.latency)}"><span class="k"><ha-icon icon="mdi:pulse"></ha-icon>${say("network.ping")}</span><b class="disp">${this._val(c.latency)}</b></button>` : ""}</div>
         <div class="plot">${ch.svg ? `<span class="max muted">${this._speed(ch.top / 1.12)}</span>${ch.svg}
-          <div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>` : this._pts ? `<div class="muted nohist">${say("network.no_history_yet_the_line")}</div>` : ""}</div>
+          <div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>` : this._pts ? `<div class="muted nohist">${say("network.no_history")}</div>` : ""}</div>
         ${c.lead === "speedtest" ? "" : lead}
         ${ids(c.data).length ? `<section><div class="sh"><b>${say("network.data_used")}</b></div><div class="tiles">${(c.data || []).map(item).filter((x) => this._s(x.entity)).map((x) => tile(x.entity, this._name(x.entity, x.name), x.icon || "mdi:swap-vertical")).join("")}</div></section>` : ""}
         ${extra.length ? `<section><div class="sh"><b>${say("more")}</b></div><div class="tiles">${extra.map((id) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble">${this._icon(id)}</span>
           <span class="muted">${esc(this._name(id))}</span><b class="disp">${this._val(id)}</b></button>`).join("")}</div></section>` : ""}
-        ${tr.length ? `<section><div class="sh"><b>${say("network.devices_online")}</b><span class="muted">${online.length} of ${tr.length}</span></div>
+        ${tr.length ? `<section><div class="sh"><b>${say("network.devices_online")}</b><span class="muted">${say("network.n_of", { n: online.length, all: tr.length })}</span></div>
           <div class="devs">${online.map((id) => { const a = this._s(id).attributes; return `<button class="dev" data-act="more" data-e="${esc(id)}"><ha-icon icon="${esc(a.icon || "mdi:lan-connect")}"></ha-icon>
             <span><b>${esc(this._name(id))}</b><small class="muted">${esc(a.ip || a.host_name || "")}</small></span></button>`; }).join("") || `<span class="muted">${say("network.nothing_online")}</span>`}</div></section>` : ""}
       </div>`;
@@ -9671,9 +9758,9 @@
       const c = this._c, st = this._s(c.entity), b = c.button, bs = b?.entity ? this._s(b.entity) : null, lit = b?.method ? !!this._main?.on : bs ? this._isOn(bs) : false;
       const status = /\{[{%]/.test(String(c.status || "")) ? this._tplOut : c.status || (st ? this._state(st) : "");
       return `<span class="sq">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : st ? this._icon(c.entity) : `<ha-icon icon="mdi:view-dashboard-outline"></ha-icon>`}</span>
-        <div>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}<b class="disp">${esc(c.title || (st ? this._name(c.entity) : say("glance.page")))}</b>${status ? `<span>${esc(status)}</span>` : ""}</div>
+        <div>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}<b class="disp">${esc(c.title || (st ? this._name(c.entity) : say("page.title")))}</b>${status ? `<span>${esc(status)}</span>` : ""}</div>
         ${b?.style === "pill" ? `<button class="pb pill ${lit ? "on" : ""}" data-act="btn">${esc(lit ? b.name_on || say("on") : b.name || say("off"))}</button>`
-        : b ? ((nm) => `<button class="pb ${lit ? "on" : ""} ${nm ? "" : "round"}" data-act="btn" aria-label="${esc(nm || b.label || ((b.icon || "mdi:power") === "mdi:power" ? say("power") : say("glance.button")))}"><ha-icon icon="${esc(b.icon || "mdi:power")}"></ha-icon>${nm ? esc(nm) : ""}</button>`)(lit && b.name_on ? b.name_on : b.name) : ""}`;
+        : b ? ((nm) => `<button class="pb ${lit ? "on" : ""} ${nm ? "" : "round"}" data-act="btn" aria-label="${esc(nm || b.label || ((b.icon || "mdi:power") === "mdi:power" ? say("power") : say("page.button")))}"><ha-icon icon="${esc(b.icon || "mdi:power")}"></ha-icon>${nm ? esc(nm) : ""}</button>`)(lit && b.name_on ? b.name_on : b.name) : ""}`;
     }
     // cards: a row of cards with widths of your own, such as 2, 1, 1. The next cards go on the next line in the same widths
     _widths() { const w = (Array.isArray(this._c.widths) ? this._c.widths : String(this._c.widths ?? "").split(/[,\s:/]+/)).map(Number).filter((x) => x > 0 && x <= 12).slice(0, 6); return w.length ? w : Array((this._c.cards || []).length < 4 ? Math.max(1, (this._c.cards || []).length) : 3).fill(1); }

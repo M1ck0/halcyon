@@ -6,10 +6,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Changed
 
-- **More of the cards can be in your language.** About 340 English phrases on the Energy, Adaptive and Network cards (the device panels, ad blocking, the TV remote, the vacuum, the speed test) were written into the cards. They are in the language file now, so your own file in `halcyon/translations` can change them. In English nothing reads differently. See [Languages](docs/reference/languages.md).
-
-### Changed
-
+- **More of the cards can be in your language.** More than 400 English phrases were written into the Energy page, the Network card and the Adaptive card's device panels (thermostats, fans, covers, the vacuum, the TV remote, ad blocking, a device's energy), with a few on the Favourites and Remote cards. They are in the language file now, so your own file in `halcyon/translations` can change them. The names of modes, such as "Quiet" and "Turbo", are among them. In English nothing reads differently, and a file you already have keeps working: the new texts show in English until you add them. See [Languages](docs/reference/languages.md#what-you-can-translate).
+- **Sensor tiles on a device panel are named by Home Assistant.** A tile says what it measures, such as "Temperature" or "Humidity", in Home Assistant's own words, so it follows the language of your profile with no file of your own. A few names read better in English too, such as "PM2.5", which was "Pm25".
 - **Less work in the background.** The Adaptive card drew itself again every 5 seconds, changed or not. Now it draws when one of its devices changes, once a minute for its times, and every 5 seconds only while something plays. The page styling's own checks wait while the tab is hidden.
 
 ### Fixed
@@ -20,6 +18,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **"NaN%"** for a brightness or a volume that a device reports as something other than a number, on the Devices, Media and Adaptive cards. It is left out.
 - **Hour labels where the clock is half an hour off.** In India, Nepal, central Australia and similar places an hour's bar starts at half past, and the label under it now says so ("6:30", not "6").
 - **A picture's address with a quote or a bracket** broke the styling of the card it was on. It can't any more.
+- **Adaptive card:** a thermostat or a vacuum that is offline said "Unavailable" on its Mode or Battery tile. It says "Offline", as the rest of the panel does.
+- **Energy page:** "Estimated from 1 devices" is "Estimated from 1 device".
 
 ## 1.12.0 (2026-12-23)
 

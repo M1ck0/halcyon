@@ -547,6 +547,52 @@ test("Devices card: a large tile is a group with two buttons side by side, its s
   document.querySelectorAll("halcyon-popup").forEach((x) => x.remove()); tap(el, ".dev .dd, .dev .dt .bubble"); await wait(20); if (opened() !== 1) fail("a tap on the tile opens nothing");
   document.querySelectorAll("halcyon-popup").forEach((x) => x.remove()); tap(el, ".dev .sw"); await wait(20); if (opened()) fail("the switch opens the device"); called(["light.toggle", { entity_id: "light.desk" }]);
 });
+// ---------- A person's own words (docs/reference/languages.md) on the cards that were English only until 1.13
+test("A person's own words show on the Adaptive, Energy, Network, Remote and Favourites cards, with English for the rest", async () => {
+  const own = { "adaptive.mode": "Stand", "mode.heat": "Verwarmen", "adaptive.mode_to": "{mode} naar {t}°", "choice.auto": "Vanzelf", "network.download": "Ophalen",
+    "network.devices.one": "{n} toestel", "network.devices.other": "{n} toestellen", ok: "Goed", not_available: "{name} is weg", "fav.one": "Favoriet",
+    "energy.where_it_went": "Waar het bleef", "energy.most": "Meeste: {name}", "energy.share_of": "{p}% van {what}" };
+  const nl = () => { const h = home(); return { ...h, language: "nl", locale: { ...h.locale, language: "nl" }, callWS: async (q) => (q.type === "halcyon/texts" ? { texts: own, problems: [] } : {}) }; };
+  const text = (el) => el.shadowRoot.textContent.replace(/\s+/g, " ");
+  const says = (el, what, ...parts) => { const t = text(el); for (const p of parts) if (!t.includes(p)) fail(`${what} doesn't say "${p}": ${t.slice(0, 400)}`); };
+  const not = (el, what, ...parts) => { const t = text(el); for (const p of parts) if (t.includes(p)) fail(`${what} still says "${p}": ${t.slice(0, 400)}`); };
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  // a thermostat: a heading, a mode that is read through a table of names, and a sentence with the mode and the temperature in it
+  let el = await drawn("adaptive", { entity: "climate.living_room" }, nl()); await wait(30);
+  says(el, "the thermostat", "Stand", "Verwarmen naar 21°", "Cool"); not(el, "the thermostat", "Heat to", "Mode");
+  // a fan: its presets by their own names
+  el = await drawn("adaptive", { entity: "fan.bedroom" }, nl()); says(el, "the fan", "Vanzelf", "Sleep"); not(el, "the fan", "Auto");
+  // the Network card, with a number that picks its form
+  const h = nl(), add = (id, state, attributes) => { h.states[id] = { ...h.states["sensor.temperature"], entity_id: id, state, attributes: { friendly_name: id, ...attributes } }; };
+  add("sensor.dl", "42.5", { unit_of_measurement: "Mbit/s", device_class: "data_rate" }); add("sensor.ul", "8.1", { unit_of_measurement: "Mbit/s", device_class: "data_rate" }); add("binary_sensor.wan", "on", { device_class: "connectivity" });
+  el = await drawn("network", { download: "sensor.dl", upload: "sensor.ul", online: "binary_sensor.wan", devices: ["person.ana"] }, h);
+  says(el, "the Network card", "Ophalen", "1 toestel", "Upload"); not(el, "the Network card", "Download", "1 device");
+  // the Energy page (detail: true), with a sentence that has a name in it and one that has two parts in it
+  const e = nl(), H = 36e5, top = Math.floor(Date.now() / H) * H, words = e.callWS;
+  e.states["sensor.kwh"] = { ...e.states["sensor.temperature"], entity_id: "sensor.kwh", state: "50", attributes: { friendly_name: "kwh", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" } };
+  e.states["sensor.pw"] = { ...e.states["sensor.temperature"], entity_id: "sensor.pw", state: "120", attributes: { friendly_name: "pw", unit_of_measurement: "W", device_class: "power" } };
+  e.callWS = async (q) => { if (q.type === "energy/get_prefs") throw new Error("No prefs"); if (q.type !== "recorder/statistics_during_period") return words(q);
+    const from = new Date(q.start_time).getTime(), step = q.period === "hour" ? H : 24 * H, rows = [];
+    for (let at = top - 24 * 40 * H; at <= top; at += step) if (at >= from) rows.push({ start: at, end: at + step, change: 0.5, sum: at / H, state: at / H });
+    return Object.fromEntries(q.statistic_ids.map((id) => [id, rows])); };
+  el = await drawn("energy", { entity: "sensor.kwh", detail: true, power: "sensor.pw", price: 0.2, devices: [{ entity: "sensor.kwh", power: "sensor.pw", name: "Kettle" }] }, e); el.hass = { ...e }; await wait(80);
+  says(el, "the Energy page", "Waar het bleef", "Meeste: Kettle", "100% van ", "Tariff"); not(el, "the Energy page", "Where it went", "Most: ", "% of ");
+  // a remote, and one whose device is gone
+  says(await drawn("remote", { entity: "remote.tv" }, nl()), "the remote", "Goed");
+  says(await drawn("remote", { entity: "remote.gone" }, nl()), "a remote without its device", "remote.gone is weg");
+  // a favourite without a name is called Favourite in the person's words; an app without a name keeps the app's name
+  el = await drawn("favorites", { favorites: [{ media_content_id: "http://example.com/jazz.mp3", media_content_type: "music", target: "media_player.speaker" }, { app: "Netflix", target: "media_player.lg" }] }, nl());
+  says(el, "the Favourites card", "Favoriet", "Netflix"); // (the heading above them stays "Favourites": the file has no word for it)
+  if (/Favourite(?!s)/.test(text(el))) fail(`the Favourites card still says "Favourite": ${text(el).slice(0, 300)}`);
+  if ((text(el).match(/Favoriet/g) || []).length !== 1) fail(`the app is called Favoriet too: ${text(el).slice(0, 300)}`);
+  // what a sensor measures comes from Home Assistant's own words, which need no file; a kind it has no word for stays as it is
+  const ha = { ...nl(), localize: (k) => ({ "component.sensor.entity_component.temperature.name": "Temperatuur" })[k] || "" };
+  ha.states["sensor.co2"] = { ...ha.states["sensor.temperature"], entity_id: "sensor.co2", state: "640", attributes: { friendly_name: "co2", unit_of_measurement: "ppm", device_class: "carbon_dioxide" } };
+  el = await drawn("adaptive", { entity: "switch.kettle", sections: ["tiles"], tiles: [{ entity: "sensor.temperature" }, { entity: "sensor.co2" }] }, ha);
+  says(el, "a sensor tile", "Temperatuur", "Carbon dioxide"); not(el, "a sensor tile", "Temperature");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  el = await drawn("adaptive", { entity: "climate.living_room" }, home()); says(el, "the thermostat in English", "Heat to 21°", "Mode"); not(el, "the thermostat in English", "Stand");
+});
 // ---------- Numbers as the person's Home Assistant profile says (Number format), and values that aren't numbers
 test("Numbers follow the number format in the person's profile, not the browser's language", async () => {
   const shown = async (locale) => { const h = sky("sunny", { temperature: 1234.4 }); h.locale = { ...h.locale, ...locale }; return find(await drawn("weather", { entity: "weather.home", forecast: false }, h), ".t").textContent; };
