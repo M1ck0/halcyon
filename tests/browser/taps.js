@@ -574,12 +574,14 @@ const STORAGE = {
 };
 const frameWith = async (storage, script) => {
   document.querySelectorAll("body > iframe").forEach((x) => x.remove());
-  const f = document.createElement("iframe"); document.body.append(f);
+  const f = document.createElement("iframe"), soon = (what) => wait(8000).then(() => fail(`${what} didn't load in 8 seconds`));
+  f.srcdoc = "<!doctype html><title>An empty page</title>";
+  await Promise.race([new Promise((ok) => { f.onload = ok; document.body.append(f); }), soon("the empty page")]);
   const w = f.contentWindow, failed = [];
   for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(w, k, { configurable: true, get: storage });
   w.addEventListener("error", (e) => failed.push(e.message)); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
-  const s = w.document.createElement("script"); s.type = "module"; s.src = `/halcyon_static/${script}`;
-  await new Promise((ok) => { s.onload = s.onerror = ok; w.document.head.append(s); });
+  const s = w.document.createElement("script"); s.type = "module"; s.src = new URL(`/halcyon_static/${script}`, location.href).href;
+  await Promise.race([new Promise((ok) => { s.onload = s.onerror = ok; w.document.head.append(s); }), soon(script)]);
   await wait(250);
   return { w, failed };
 };
@@ -2313,14 +2315,6 @@ test("Canvas card: the new pieces read well in all eleven themes, light and dark
   if (seen < 700) fail(`only ${seen} looked at`); if (bad.length) fail([...new Set(bad)].slice(0, 60).join("\n"));
 });
 
-const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
-for (const [name, run] of Object.entries(tests)) {
-  if (only && !name.toLowerCase().includes(only)) continue;
-  errors.length = 0; let problem = "";
-  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
-  results.push({ name, problem });
-}
-await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });
 // ---------- The Adaptive card's boxes: a colour per state for the dot, and a line per state
 test("Adaptive card: a box takes its own colours and lines for open and closed", () => {
   const G = { name: "Bath", entity: "binary_sensor.window", text: "Window open", off_text: "Window closed", color_on: "orange", color_off: "#3ec46d" };
@@ -2332,3 +2326,14 @@ test("Adaptive card: a box takes its own colours and lines for open and closed",
   const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
   if (plain.getAttribute("style")) fail("a state without a colour got one");
 });
+
+// ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
+const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
+for (const [name, run] of Object.entries(tests)) {
+  if (only && !name.toLowerCase().includes(only)) continue;
+  errors.length = 0; let problem = "";
+  await fetch("/now", { method: "POST", body: name }).catch(() => {});
+  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
+  results.push({ name, problem });
+}
+await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });

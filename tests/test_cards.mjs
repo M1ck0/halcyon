@@ -28,7 +28,7 @@ function browser() {
 }
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "halcyon-test-"));
-let chrome, log = "", over = false;
+let chrome, log = "", over = false, now = "", started = 0;
 function finish(code) {
   if (over) return; over = true;
   clearTimeout(timer); server.close(); server.closeAllConnections?.();
@@ -50,6 +50,8 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // the page names each test as it starts, so a run that never ends can say where it stopped
+  if (req.method === "POST" && url.pathname === "/now") { let body = ""; req.on("data", (d) => { body += d; }); req.on("end", () => { now = body; started++; res.end(); }); return; }
   if (url.pathname === "/") { res.setHeader("content-type", "text/html"); res.end('<!doctype html><meta charset="utf-8"><body><script type="module" src="/tests/taps.js"></script>'); return; }
   // made-up cameras: .ok has a picture, .wait never answers, and a number is the error Home Assistant gives
   const cam = /^\/api\/camera_proxy(_stream)?\/camera\.(\w+)$/.exec(url.pathname);
@@ -67,7 +69,7 @@ const server = http.createServer((req, res) => {
   if (!file?.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
 });
-const timer = setTimeout(() => { console.error(`No result after ${LIMIT} seconds. What the browser said:\n${log.slice(-3000)}`); finish(1); }, LIMIT * 1000);
+const timer = setTimeout(() => { console.error(`No result after ${LIMIT} seconds. ${started ? `Test ${started} never ended: ${now}` : "No test started."}\nWhat the browser said:\n${log.slice(-3000)}`); finish(1); }, LIMIT * 1000);
 
 server.listen(0, "127.0.0.1", () => {
   const only = process.argv[2] ? `?only=${encodeURIComponent(process.argv[2])}` : "";
