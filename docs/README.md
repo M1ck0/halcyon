@@ -58,6 +58,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Know whether everything still works: devices that are offline, batteries that run low | [Health card](cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](cards/today.md) |
 | Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](cards/health.md#phone-alerts) |
+| Keep a shopping list or a to-do list on my dashboard, and tick items off | [To-do card](cards/todo.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |

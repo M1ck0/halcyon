@@ -41,6 +41,7 @@ tap_action:
 | An alarm | Its arm buttons |
 | The weather | The full forecast |
 | A calendar | Upcoming events |
+| A to-do list | Its items, to tick off and add to, as on the [To-do card](../cards/todo.md) |
 | An update | The version you have and the new one, the release notes, **Install** (with **Back up first** where it can) and **Skip** |
 | A device on the Energy card | Its [energy panel](../cards/energy.md#a-devices-own-pop-up) |
 | Grid carbon on the Energy card | [How clean the power is](../cards/energy.md#how-clean-your-grid-power-is) now and over time |

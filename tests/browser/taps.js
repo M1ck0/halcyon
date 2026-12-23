@@ -965,6 +965,7 @@ const SWEEP = {
   modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }],
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
+  todo: [{ entity: "todo.shopping" }],
   "energy-tips": [{ entity: "sensor.temperature", power: "sensor.temperature" }],
   diagram: [{ title: "Map", nodes: [{ name: "Hub", entity: "light.desk", children: [{ name: "Lock", entity: "lock.front_door", items: ["light.hall", { name: "Site", url: "https://example.com" }] }] }] }],
   canvas: [{ pieces: [{ type: "switcher", entities: ["light.desk", "light.hall"] }, { type: "switch", entity: "light.desk" }, { type: "switch", entity: "climate.bedroom" }, { type: "player", entity: "media_player.speaker", controls: true }, { type: "callout", entity: "vacuum.robot" }, { type: "room", layout: "row", name: "Study", lights: ["light.desk"] }, { type: "button", look: "pill", entity: "scene.movie" }] }, { pieces: [{ type: "name", entity: "light.desk" }, { type: "reading", entity: "sensor.temperature" }, { type: "button", entity: "light.desk" }, { type: "button", entity: "lock.front_door" }, { type: "icon", entity: "switch.kettle" }, { type: "spot", entity: "light.hall" }, { type: "room", lights: ["light.desk"] }, { type: "line", entity: "light.desk" }] }],
@@ -2425,6 +2426,223 @@ test("Adaptive card: a box takes its own colours and lines for open and closed",
   if (!same(shut, ["--gc:#3ec46d", "Window closed"])) fail(`closed shows ${show(shut)}`);
   const plain = find(card("adaptive", { entity: "switch.kettle", sections: ["groups"], groups: [{ ...G, color_on: undefined }] }), ".grp .dot");
   if (plain.getAttribute("style")) fail("a state without a colour got one");
+});
+
+// ---------- To-do card: a tap ticks an item, the field adds one, done items wait behind a tap, and typing is never interrupted
+const SHOP = "todo.shopping", todoCard = (config = {}, change) => card("todo", { entity: SHOP, ...config }, change);
+const items = (el, part = ".open") => [...el.shadowRoot.querySelectorAll(`${part} .it`)].map((x) => `${x.querySelector(".tx b").textContent}${x.classList.contains("done") ? " ✓" : ""}${x.classList.contains("soon") ? " …" : ""}`);
+const shows = (el, part, ...want) => { const got = items(el, part); if (!same(got, want)) fail(`${part} shows ${show(got)}, expected ${show(want)}`); };
+// types into the field as a person does: the focus first, then the letters, then a key if any
+// a card in a home whose answers the test decides: late, never, refused, or counted
+const todoIn = (subscribeMessage) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  // (only the list's own subscription goes to the stand-in: other cards ask Home Assistant things too)
+  const h = ha.hass = home(), own = h.connection.subscribeMessage;
+  h.connection = { ...h.connection, subscribeMessage: (cb, q) => (q.type === "todo/item/subscribe" ? subscribeMessage(cb, q) : own.call(h.connection, cb, q)) };
+  const el = document.createElement("halcyon-todo-card"); el.setConfig({ type: "custom:halcyon-todo-card", entity: SHOP }); el.hass = h; document.body.append(el);
+  return el;
+};
+const jot = (el, text, k) => { const f = find(el, "input.entry"); f.focus(); f.value = text; f.dispatchEvent(new Event("input", { bubbles: true, composed: true })); if (k) key(f, k); return f; };
+test("To-do card: a tap ticks an item at once, and it stays in its place for a moment", () => {
+  const el = todoCard(); shows(el, ".open", "Milk", "Bread"); reads(el, ".h .n", "2 left");
+  tap(el, '[data-act=tick][data-uid="milk"]'); called(["todo.update_item", on(SHOP, { item: "milk", status: "completed" })]);
+  shows(el, ".open", "Milk ✓", "Bread"); reads(el, ".h .n", "1 left");
+  if (find(el, '[data-uid="milk"]').getAttribute("aria-checked") !== "true") fail("a screen reader isn't told it is ticked");
+});
+test("To-do card: an item ticked by mistake is opened again by the same tap", () => {
+  const el = todoCard(); tap(el, '[data-uid="milk"]'); tap(el, '[data-uid="milk"]');
+  called(["todo.update_item", on(SHOP, { item: "milk", status: "completed" })], ["todo.update_item", on(SHOP, { item: "milk", status: "needs_action" })]);
+  shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: a ticked item moves under the done ones after a moment", async () => {
+  const el = todoCard(); tap(el, '[data-uid="milk"]'); await wait(2650);
+  shows(el, ".open", "Bread"); reads(el, ".more", "2 done");
+});
+test("To-do card: a tick that Home Assistant refuses is taken back", async () => {
+  const el = todoCard(); ha.hass.callService = () => Promise.reject(new Error("no")); el.hass = ha.hass;
+  tap(el, '[data-uid="milk"]'); await wait(10);
+  shows(el, ".open", "Milk", "Bread"); reads(el, ".h .n", "2 left");
+});
+test("To-do card: the done items wait behind a tap, and a tap on one opens it again", () => {
+  const el = todoCard(); if (el.shadowRoot.querySelector(".rest .it")) fail("the done items show before the tap");
+  reads(el, ".more", "1 done"); tap(el, "[data-act=done]"); shows(el, ".rest", "Eggs ✓");
+  if (find(el, ".more").getAttribute("aria-expanded") !== "true") fail("a screen reader isn't told the list is open");
+  tap(el, '.rest [data-uid="eggs"]'); called(["todo.update_item", on(SHOP, { item: "eggs", status: "needs_action" })]);
+  shows(el, ".open", "Milk", "Bread", "Eggs");
+});
+test("To-do card: Remove done items asks first, and the second tap removes them", () => {
+  const el = todoCard(); tap(el, "[data-act=done]"); reads(el, ".clear", "Remove done items");
+  tap(el, "[data-act=clear]"); called(); reads(el, ".clear", "Tap again to confirm");
+  tap(el, "[data-act=clear]"); called(["todo.remove_completed_items", on(SHOP)]);
+  if (el.shadowRoot.querySelector(".rest .it")) fail("the done items are still open");
+});
+test("To-do card: Enter adds what was typed, and the field is ready for the next item", () => {
+  const el = todoCard(), f = jot(el, "  Tea ", "Enter");
+  called(["todo.add_item", on(SHOP, { item: "Tea" })]); shows(el, ".open", "Milk", "Bread", "Tea …"); reads(el, ".h .n", "3 left");
+  if (find(el, "input.entry") !== f) fail("the field was made again, which closes a phone's keyboard");
+  if (f.value || el.shadowRoot.activeElement !== f) fail(`the field holds "${f.value}"${el.shadowRoot.activeElement === f ? "" : " and lost the focus"}`);
+  // Home Assistant lists it: the stand-in goes, and the item can be ticked
+  ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "tea", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); tap(el, '[data-uid="tea"]');
+  called(["todo.add_item", on(SHOP, { item: "Tea" })], ["todo.update_item", on(SHOP, { item: "tea", status: "completed" })]);
+});
+test("To-do card: an item the list writes its own way takes the place of what was typed", () => {
+  const el = todoCard(); jot(el, "tea", "Enter"); shows(el, ".open", "Milk", "Bread", "tea …");
+  ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "t", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); reads(el, ".h .n", "3 left");
+});
+test("To-do card: the plus adds what is in the field, and waits while the field is empty", () => {
+  const el = todoCard(); if (!find(el, ".plus").disabled) fail("the plus can be tapped with nothing to add");
+  jot(el, "Tea"); if (find(el, ".plus").disabled) fail("the plus still waits");
+  tap(el, ".plus"); called(["todo.add_item", on(SHOP, { item: "Tea" })]);
+  jot(el, "   ", "Enter"); called(["todo.add_item", on(SHOP, { item: "Tea" })]);
+});
+test("To-do card: an item that Home Assistant refuses goes back into the field", async () => {
+  const el = todoCard(); ha.hass.callService = () => Promise.reject(new Error("no")); el.hass = ha.hass;
+  const f = jot(el, "Tea", "Enter"); await wait(10);
+  if (f.value !== "Tea") fail(`the field holds "${f.value}"`); shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: a list that changes while you type leaves the field, its words and the focus alone", () => {
+  const el = todoCard(), f = jot(el, "Te");
+  ha.hass.todo.tell(SHOP, [{ uid: "milk", summary: "Milk", status: "completed" }, { uid: "rice", summary: "Rice", status: "needs_action" }]);
+  shows(el, ".open", "Rice"); reads(el, ".h .n", "1 left"); reads(el, ".more", "1 done");
+  if (find(el, "input.entry") !== f || f.value !== "Te" || el.shadowRoot.activeElement !== f) fail("the field was made again");
+});
+test("To-do card: words typed before a redraw are still in the field after it", () => {
+  const el = todoCard(), f = jot(el, "Te"); f.blur(); tap(el, "[data-act=done]");
+  if (find(el, "input.entry").value !== "Te") fail(`the field holds "${find(el, "input.entry").value}"`);
+});
+test("To-do card: a long list keeps its place when an item is ticked, and when the whole card is drawn again", async () => {
+  const el = todoCard({ grid_options: { rows: 4 } }); el.style.cssText = "display:block; height:260px; width:300px";
+  ha.hass.todo.tell(SHOP, Array.from({ length: 40 }, (_, i) => ({ uid: `u${i}`, summary: `Item ${i}`, status: "needs_action" })));
+  const list = () => find(el, ".list"); list().scrollTop = 600; await wait(30);
+  if (list().scrollTop < 500) fail(`the list doesn't scroll: it is at ${list().scrollTop} of ${list().scrollHeight}, in a card ${el.offsetHeight} high`);
+  const was = list(); tap(el, '[data-uid="u20"]');
+  if (list() !== was || list().scrollTop !== 600) fail(`after a tick the list is at ${list().scrollTop}${list() === was ? "" : ", and is a new one"}`);
+  // everything from scratch, as when its look changes
+  el._redraw(); await wait(30);
+  if (list() === was) fail("the card wasn't drawn again");
+  if (list().scrollTop !== 600) fail(`after a redraw the list is at ${list().scrollTop}`);
+});
+test("To-do card: a redraw of the whole card gives the field its focus and its words back", async () => {
+  const el = todoCard(), f = jot(el, "Tea and"); f.setSelectionRange(3, 3);
+  el._redraw(); await wait(30);
+  const g = find(el, "input.entry"); if (g === f) fail("the card wasn't drawn again");
+  if (el.shadowRoot.activeElement !== g || g.value !== "Tea and" || g.selectionStart !== 3) fail(`the field holds "${g.value}", the caret is at ${g.selectionStart}${el.shadowRoot.activeElement === g ? "" : ", and it lost the focus"}`);
+});
+test("To-do card: with a keyboard, the focus stays on the item that was ticked, then goes to the one that takes its place", () => {
+  const el = todoCard(), row = (uid) => find(el, `.open [data-uid="${uid}"]`);
+  // (a key press first: only then does the browser show the focus, and only a shown focus is kept)
+  row("milk").focus(); key(row("milk"), "Tab");
+  if (!row("milk").matches(":focus-visible")) return; // a browser that shows no focus here has nothing to keep
+  row("milk").click();
+  if (el.shadowRoot.activeElement !== row("milk")) fail("the focus left the item that was ticked");
+  // three seconds on: the item has gone to the done ones
+  const real = Date.now; Date.now = () => real() + 3000; try { el._bump(); } finally { Date.now = real; }
+  shows(el, ".open", "Bread");
+  if (el.shadowRoot.activeElement !== row("bread")) fail(`the focus went to ${el.shadowRoot.activeElement?.className || "nothing"}`);
+});
+test("To-do card: a list that can't be changed shows its items without a tap, a field or a button", () => {
+  const el = todoCard(); ha.hass.states[SHOP] = { ...ha.hass.states[SHOP], attributes: { ...ha.hass.states[SHOP].attributes, supported_features: 0 }, last_updated: new Date().toISOString() }; el.hass = ha.hass;
+  shows(el, ".open", "Milk", "Bread"); tap(el, "[data-act=done]");
+  for (const sel of ["[data-act=tick]", "input.entry", ".clear"]) if (el.shadowRoot.querySelector(sel)) fail(`it still has ${sel}`);
+  if (find(el, ".rest .it").getAttribute("aria-disabled") !== "true") fail("a screen reader isn't told the items can't be changed");
+});
+test("To-do card: add: false and done: false leave out the field and the done items", () => {
+  const el = todoCard({ add: false, done: false });
+  for (const sel of ["input.entry", ".more"]) if (el.shadowRoot.querySelector(sel)) fail(`it still has ${sel}`);
+  shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: due dates read as days, an overdue one is marked, and sort puts them in order", () => {
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const list = [{ uid: "c", summary: "pay rent", status: "needs_action", due: day(1), description: "By bank" }, { uid: "a", summary: "Water plants", status: "needs_action" },
+    { uid: "b", summary: "bins out", status: "needs_action", due: day(-1) }, { uid: "d", summary: "Air filter", status: "needs_action", due: day(0) }];
+  const of = (config, l = list) => { const el = todoCard(config); ha.hass.todo.tell(SHOP, l); return el; };
+  let el = of({}); shows(el, ".open", "pay rent", "Water plants", "bins out", "Air filter");
+  reads(el, '[data-uid="c"] small', "Tomorrow · By bank"); reads(el, '[data-uid="b"] small', "Overdue: Yesterday"); reads(el, '[data-uid="d"] small', "Today");
+  if (!el.shadowRoot.querySelector('[data-uid="b"] .late ha-icon')) fail("overdue is told by its colour alone");
+  if (!el.shadowRoot.querySelector('[data-uid="b"] .late') || el.shadowRoot.querySelector('[data-uid="c"] .late, [data-uid="d"] .late')) fail("only the item due yesterday is overdue: one due today has the whole day");
+  shows(of({ sort: "due" }), ".open", "bins out", "Air filter", "pay rent", "Water plants");
+  shows(of({ sort: "name" }), ".open", "Air filter", "bins out", "pay rent", "Water plants");
+  // with a time, it is due until that time has passed
+  el = of({}, [{ uid: "soon", summary: "Call Ana", status: "needs_action", due: new Date(Date.now() + 120e3).toISOString() }, { uid: "gone", summary: "Take the cake out", status: "needs_action", due: new Date(Date.now() - 120e3).toISOString() }]);
+  if (!/\d{1,2}:\d{2}/.test(find(el, '[data-uid="gone"] small').textContent)) fail(`no time in "${find(el, '[data-uid="gone"] small').textContent}"`);
+  if (!el.shadowRoot.querySelector('[data-uid="gone"] .late') || el.shadowRoot.querySelector('[data-uid="soon"] .late')) fail("a time is overdue once it has passed, and not before");
+});
+test("To-do card: an item's name is shown as written, whatever is in it", () => {
+  const el = todoCard(); ha.hass.todo.tell(SHOP, [{ uid: 'x"><i>', summary: "<img src=x onerror=fail()> & <b>butter</b>", status: "needs_action", description: "<u>2</u>" }]);
+  const row = find(el, ".open .it"); if (row.querySelector("img, b b, u, i")) fail("it was read as HTML");
+  if (row.dataset.uid !== 'x"><i>') fail(`its id is ${row.dataset.uid}`);
+  row.click(); called(["todo.update_item", on(SHOP, { item: 'x"><i>', status: "completed" })]);
+});
+test("To-do card: what it says while a list loads, is empty, all done, offline or can't be read", async () => {
+  const says = (el) => find(el, ".none").textContent;
+  let el = todoCard(); ha.hass.todo.tell(SHOP, []); if (says(el) !== "Nothing on the list") fail(says(el));
+  ha.hass.todo.tell(SHOP, [{ uid: "a", summary: "Milk", status: "completed" }]); if (says(el) !== "All done") fail(says(el));
+  if (find(el, ".h .n").textContent) fail("it still counts what is left");
+  el = todoCard({}, { [SHOP]: "unavailable" }); if (says(el) !== "Offline" || el.shadowRoot.querySelector("input.entry")) fail(`offline: ${says(el)}`);
+  // a home that hasn't answered yet, and one that refuses
+  el = todoIn(() => new Promise(() => {})); if (says(el) !== "Loading") fail(says(el));
+  el = todoIn(() => Promise.reject({ code: "unknown_command" })); await wait(10); if (says(el) !== "This list could not be read") fail(says(el));
+});
+test("To-do card: a list that sends itself again unchanged leaves the card as it is", () => {
+  const el = todoCard(), rows = () => [...el.shadowRoot.querySelectorAll(".it")], was = rows();
+  ha.hass.todo.tell(SHOP, ha.hass.todo.lists[SHOP].map((x) => ({ ...x })));
+  if (rows().some((x, i) => x !== was[i])) fail("its items were made again");
+  // and one item that changes leaves the others' parts alone
+  const more = find(el, ".more"); ha.hass.todo.tell(SHOP, [...ha.hass.todo.lists[SHOP], { uid: "tea", summary: "Tea", status: "needs_action" }]);
+  shows(el, ".open", "Milk", "Bread", "Tea"); if (find(el, ".more") !== more) fail("the done items were made again");
+});
+test("To-do card: in the editor's preview a click on an item opens the list's setting and ticks nothing", () => {
+  const el = todoCard(); el.setAttribute("hx-pick", "");
+  let asked; const hear = (e) => { asked = e.detail.key; e.detail.handled = true; };
+  addEventListener("halcyon-edit-field", hear);
+  try { tap(el, '[data-uid="milk"]'); } finally { removeEventListener("halcyon-edit-field", hear); }
+  if (asked !== "entity") fail(`it opened ${asked}`);
+  called(); shows(el, ".open", "Milk", "Bread");
+});
+test("To-do card: let go once it leaves the page, also after a tap", async () => {
+  if (typeof gc !== "function") fail("this browser has no gc(): node tests/test_cards.mjs starts it with one");
+  let el = todoCard(); tap(el, '[data-uid="milk"]'); jot(el, "Tea", "Enter");
+  const ref = new WeakRef(el); el.remove(); el = null;
+  card("light", { entity: "light.hall" }).remove();
+  for (let i = 0; i < 30 && ref.deref(); i++) { await wait(40); gc(); await wait(10); }
+  if (ref.deref()) fail("still in memory after it left");
+});
+test("To-do card: a count that changes without its items means the subscription was lost, and the card asks again", async () => {
+  const asked = [], el = todoIn((cb, q) => { asked.push(q.type); cb({ items: [] }); return Promise.resolve(() => { asked.push("stop"); }); }), h = ha.hass;
+  if (!same(asked, ["todo/item/subscribe"])) fail(`asked ${show(asked)}`);
+  // Home Assistant restarted: the count is new, and nothing comes for the old subscription. (The waits of 5 s are cut short)
+  const real = window.setTimeout; window.setTimeout = (f, ms) => real(f, ms >= 5000 ? 20 : ms);
+  try { el._gotAt = 0; el.hass = { ...h, states: { ...h.states, [SHOP]: { ...h.states[SHOP], state: "5", last_updated: new Date().toISOString() } } }; await wait(80); } finally { window.setTimeout = real; }
+  if (!same([...asked].sort(), ["stop", "todo/item/subscribe", "todo/item/subscribe"])) fail(`asked ${show(asked)}`);
+  // a change soon after the items came is as it should be: nothing more is asked
+  el.hass = { ...h, states: { ...h.states, [SHOP]: { ...h.states[SHOP], state: "6", last_updated: new Date(Date.now() + 1000).toISOString() } } }; await wait(80);
+  if (asked.length !== 3) fail(`asked again: ${show(asked)}`);
+});
+test("To-do card: a person's own words show in the count, the field and the buttons", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const own = { "todo.left.other": "nog {n}", "todo.add": "Wat nog meer?", "todo.done.one": "{n} klaar", "todo.clear": "Ruim op" }, h = home();
+  const el = await drawn("todo", { entity: SHOP }, { ...h, language: "fy", locale: { ...h.locale, language: "fy" }, callWS: async (q) => (q.type === "halcyon/texts" ? { texts: own, problems: [] } : {}) });
+  await wait(30);
+  reads(el, ".h .n", "nog 2"); reads(el, ".more", "1 klaar");
+  if (find(el, "input.entry").placeholder !== "Wat nog meer?") fail(`the field says "${find(el, "input.entry").placeholder}"`);
+  tap(el, ".more"); reads(el, ".clear", "Ruim op");
+  // back in English on the card as it stands: the field's words change with the rest
+  el.hass = home(); await wait(30);
+  reads(el, ".h .n", "2 left");
+  if (find(el, "input.entry").placeholder !== "Add an item") fail(`in English the field says "${find(el, "input.entry").placeholder}"`);
+});
+test("To-do card: leaving the page ends the subscription, and coming back starts it again", async () => {
+  const asked = [], el = todoIn((cb, q) => { asked.push(q.entity_id); cb({ items: [] }); return Promise.resolve(() => { asked.push("stop"); }); });
+  el.remove(); await wait(10); document.body.append(el); await wait(10);
+  if (!same(asked, [SHOP, "stop", SHOP])) fail(`asked ${show(asked)}`);
+});
+test("Pop-up: a to-do list opens as its card, under its name and what is left", async () => {
+  const p = await popup(SHOP), c = p.shadowRoot.querySelector("halcyon-todo-card") || fail("no To-do card in the pop-up");
+  reads(p, "header .st", "2 left"); shows(c, ".open", "Milk", "Bread");
+  if (getComputedStyle(find(c, ".h")).display !== "none") fail("the card repeats the pop-up's header");
+  tap(c, '[data-uid="bread"]'); called(["todo.update_item", on(SHOP, { item: "bread", status: "completed" })]);
 });
 
 // ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run

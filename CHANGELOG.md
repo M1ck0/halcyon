@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **To-do card.** A to-do list or a shopping list from Home Assistant on your dashboard: tap an item to tick it off, type to add one, and find the done ones behind a tap, with **Remove done items** to clear them out. An item ticked by mistake stays in its place for a moment, so the same tap undoes it. Due dates show under an item, and an overdue one turns amber; `sort: name` or `sort: due` changes the order. It works with every list Home Assistant has, and a to-do list tapped on another card opens the same way in the pop-up. See [To-do card](docs/cards/todo.md).
+
 ### Changed
 
 - **More of the cards can be in your language.** More than 400 English phrases were written into the Energy page, the Network card and the Adaptive card's device panels (thermostats, fans, covers, the vacuum, the TV remote, ad blocking, a device's energy), with a few on the Favourites and Remote cards. They are in the language file now, so your own file in `halcyon/translations` can change them. The names of modes, such as "Quiet" and "Turbo", are among them. In English nothing reads differently, and a file you already have keeps working: the new texts show in English until you add them. See [Languages](docs/reference/languages.md#what-you-can-translate).
