@@ -71,7 +71,8 @@ const timer = setTimeout(() => { console.error(`No result after ${LIMIT} seconds
 
 server.listen(0, "127.0.0.1", () => {
   const only = process.argv[2] ? `?only=${encodeURIComponent(process.argv[2])}` : "";
-  chrome = spawn(browser(), ["--headless=new", "--disable-gpu", "--no-first-run", "--enable-logging=stderr", "--window-size=1280,900", `--user-data-dir=${profile}`,
+  // --expose-gc: a test asks the browser to clean up, to see that a card that left the page is let go
+  chrome = spawn(browser(), ["--headless=new", "--disable-gpu", "--no-first-run", "--enable-logging=stderr", "--window-size=1280,900", "--js-flags=--expose-gc", `--user-data-dir=${profile}`,
     ...(process.env.CI ? ["--no-sandbox"] : []), `http://127.0.0.1:${server.address().port}/${only}`], { stdio: ["ignore", "ignore", "pipe"] });
   chrome.stderr.on("data", (d) => { log += d; });
   chrome.on("error", (e) => { console.error(`The browser didn't start: ${e.message}`); finish(2); });

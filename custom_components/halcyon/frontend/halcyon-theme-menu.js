@@ -4,6 +4,13 @@
 // that on their account and applies it on every device they sign in on. Nobody else's look changes. A shared screen such
 // as a wall tablet gets its own look by signing in as its own user.
 // Open and close, Escape and click-outside are the browser's own popover; the script only fills the list and applies a pick.
+// This browser's storage, when it has one that works. Storage that is blocked, missing or full (a private window, a kiosk app,
+// a full disk) must never stop Halcyon: reading gives nothing, and what can't be written is skipped
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked or full */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+};
 const NAMES = ["Modern", "Mono", "Mission", "Tactile", "Dot", "Monochrome", "Minimal", "Condensed", "Glass", "Porcelain", "Night"];
 const MODES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -62,7 +69,7 @@ button.back:focus-visible { outline:2px solid var(--halcyon-accent-text, var(--p
 // The header's buttons (this one, add, search, Assist, edit) can be folded away into a small arrow, for a wall tablet that
 // should keep its tabs and sidebar. Kept in this browser only: a person's other devices keep their buttons.
 const FOLD = "halcyon-header-buttons";
-const folded = () => localStorage.getItem(FOLD) === "off";
+const folded = () => store.get(FOLD) === "off";
 const foldSheet = new CSSStyleSheet();
 foldSheet.replaceSync(".action-items:has(> halcyon-theme-menu[folded]) > :not(halcyon-theme-menu) { display: none !important; }");
 
@@ -70,7 +77,7 @@ foldSheet.replaceSync(".action-items:has(> halcyon-theme-menu[folded]) > :not(ha
 // device's window, and no All settings in Halcyon's pop-ups. On for this device (kept in this browser) or for the person
 // (kept on their account). It only hides things: anyone can turn it off here, and Home Assistant still allows what it allowed.
 const SIMPLE = "halcyon-simple", SIMPLE_ME = "halcyon-simple-account", SIMPLES = [["off", "Off"], ["device", "This device"], ["account", "My account"]];
-const simple = () => (localStorage.getItem(SIMPLE_ME) ? "account" : localStorage.getItem(SIMPLE) ? "device" : "off");
+const simple = () => (store.get(SIMPLE_ME) ? "account" : store.get(SIMPLE) ? "device" : "off");
 const simpleSheet = new CSSStyleSheet(), simplePage = new CSSStyleSheet(); // inside Home Assistant's elements, and for the page
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, simplePage];
 const heads = () => { // the headers and sidebars on screen
@@ -102,8 +109,8 @@ const GLANCE = "halcyon-glance", WAITS = [["0", "Off"], ["2", "2 min"], ["5", "5
 const GRADS = [["auto", "Auto"], ["on", "On"], ["off", "Off"]];
 const gradSheet = new CSSStyleSheet();
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, gradSheet];
-let userData = {}, grad = localStorage.getItem("halcyon-gradients") || "auto";
-const paintGrad = () => { gradSheet.replaceSync(grad === "on" || grad === "off" ? `:root { --halcyon-gradients-pick: ${grad}; }` : ""); localStorage.setItem("halcyon-gradients", grad); };
+let userData = {}, grad = store.get("halcyon-gradients") || "auto";
+const paintGrad = () => { gradSheet.replaceSync(grad === "on" || grad === "off" ? `:root { --halcyon-gradients-pick: ${grad}; }` : ""); store.set("halcyon-gradients", grad); };
 paintGrad();
 const conn = () => document.querySelector("home-assistant")?.hass?.connection;
 const loaded = (async () => {
@@ -111,7 +118,7 @@ const loaded = (async () => {
   try {
     userData = (await conn()?.sendMessagePromise({ type: "frontend/get_user_data", key: "halcyon" }))?.value || {};
     if (userData.gradients && userData.gradients !== grad) { grad = userData.gradients; paintGrad(); }
-    if (!!userData.simple !== !!localStorage.getItem(SIMPLE_ME)) setSimple(userData.simple ? "account" : localStorage.getItem(SIMPLE) ? "device" : "off");
+    if (!!userData.simple !== !!store.get(SIMPLE_ME)) setSimple(userData.simple ? "account" : store.get(SIMPLE) ? "device" : "off");
   } catch (e) { /* an older Home Assistant: this browser keeps it */ }
 })();
 const saveGrad = (g) => {
@@ -121,8 +128,8 @@ const saveGrad = (g) => {
 
 // pick: what the browser keeps. saveSimple also writes it to the account, after what is there has been read
 function setSimple(pick) {
-  if (pick === "account") localStorage.setItem(SIMPLE_ME, "1"); else localStorage.removeItem(SIMPLE_ME);
-  if (pick === "device") localStorage.setItem(SIMPLE, "1"); else if (pick === "off") localStorage.removeItem(SIMPLE);
+  if (pick === "account") store.set(SIMPLE_ME, "1"); else store.del(SIMPLE_ME);
+  if (pick === "device") store.set(SIMPLE, "1"); else if (pick === "off") store.del(SIMPLE);
   paintSimple();
   for (const el of heads()) if (el.localName === "hui-root") el.requestUpdate?.(); else simpleIn(el);
 }
@@ -196,7 +203,7 @@ class HalcyonThemeMenu extends HTMLElement {
       const { set } = e.target.dataset, v = e.target.value;
       if (set === "grad") saveGrad(v);
       else if (set === "simple") saveSimple(v);
-      else if (set === "glance") localStorage.setItem(GLANCE, v);
+      else if (set === "glance") store.set(GLANCE, v);
       setTimeout(() => this._fill(), 0);
     });
     // the name beside "Style" is the one under the pointer or the focus, else the one you have
@@ -210,7 +217,7 @@ class HalcyonThemeMenu extends HTMLElement {
   // simple mode it isn't there: a guest shouldn't rearrange the page of the account they use
   _arranges() { const r = this._root(); return simple() === "off" && !r?.lovelace?.editMode && !!r?.hass?.user && !!window.__halcyonArrange?.strategy(r.lovelace); }
   _fold(off) {
-    if (off) localStorage.setItem(FOLD, "off"); else localStorage.removeItem(FOLD);
+    if (off) store.set(FOLD, "off"); else store.del(FOLD);
     if (this._p.classList.contains("old")) this._p.classList.remove("show"); else if (off) this._p.hidePopover();
     this.toggleAttribute("folded", off);
     this.shadowRoot.querySelector(off ? ".back" : ".open").focus({ preventScroll: true });
@@ -258,7 +265,7 @@ class HalcyonThemeMenu extends HTMLElement {
     return `<button class="row top" data-page="look" aria-label="Back"><ha-icon icon="mdi:chevron-left"></ha-icon><span>More settings</span></button>
       <div class="rows">${pick("grad", "Gradients", "A soft shine", GRADS, grad)}
       ${pick("simple", "Simple mode", "For guests", SIMPLES, simple())}
-      ${header ? pick("glance", "Glance screen", "When idle", WAITS, localStorage.getItem(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0")) : ""}</div>
+      ${header ? pick("glance", "Glance screen", "When idle", WAITS, store.get(GLANCE) ?? ("halcyonKiosk" in document.documentElement.dataset ? "" : "0")) : ""}</div>
       ${header || setup || arrange ? `<div class="line rows">${arrange ? `
       <button class="row arrange"><span>${esc(window.__halcyonArrange.say("arrange.title"))}<small>Move, hide and pin, only for you</small></span><ha-icon icon="mdi:swap-vertical"></ha-icon></button>` : ""}${header ? `
       <button class="row hide"><span>Hide the header buttons<small>An arrow brings them back</small></span><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}${setup ? `

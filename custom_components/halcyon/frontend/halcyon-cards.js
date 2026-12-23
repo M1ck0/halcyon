@@ -1201,11 +1201,21 @@
     }
     return out;
   };
+  // A list of cards that share a timer or an answer. It holds them weakly: a card that left the page for good is let go by the
+  // browser, with the home as the card last saw it. A plain Set kept both in memory until the next answer came, which for some
+  // lists is never. A card that is only off the page for now (another view is open) stays in the list and isn't drawn
+  const cardList = () => {
+    const refs = new Set(), of = new WeakMap();
+    return {
+      add(el) { if (!of.has(el)) { const r = new WeakRef(el); of.set(el, r); refs.add(r); } },
+      *[Symbol.iterator]() { for (const r of [...refs]) { const el = r.deref(); if (el) yield el; else refs.delete(r); } },
+    };
+  };
   // cards with a time condition look again every 20 s (only a card whose items change draws anything)
-  const TIMED = new Set();
+  const TIMED = cardList();
   const timed = (el) => {
     TIMED.add(el);
-    TIMED.t ||= setInterval(() => { for (const x of TIMED) { if (!x.isConnected) TIMED.delete(x); else x._paint(); } }, 20000);
+    TIMED.t ||= setInterval(() => { for (const x of TIMED) if (x.isConnected) x._paint(); }, 20000);
     TIMED.t.unref?.(); // (in Node, where the docs are checked, it doesn't keep the process running)
   };
   // a card in the edit dialog's preview (not one shown inside the form, such as a picture of a card)
@@ -5739,13 +5749,13 @@
   };
 
   // the day's numbers from Pi-hole (halcyon/pihole_stats), shared by every card on the page and asked for once a minute
-  const PI = { data: null, at: 0, busy: false, tried: 0, err: null, cards: new Set() };
+  const PI = { data: null, at: 0, busy: false, tried: 0, err: null, cards: cardList() };
   const piStats = (card) => {
     PI.cards.add(card);
     if (!PI.busy && Date.now() - PI.at > 60e3 && Date.now() - PI.tried > 30e3) {
       PI.busy = true; PI.tried = Date.now();
       card._h.callWS({ type: "halcyon/pihole_stats" }).then((r) => { PI.data = r; PI.at = Date.now(); PI.err = null; }, (e) => { PI.err = e?.code === "unknown_command" ? "Restart Home Assistant once to load Pi-hole's detailed numbers" : e?.message || "Pi-hole did not answer"; })
-        .finally(() => { PI.busy = false; for (const c of PI.cards) c.isConnected ? c._redraw() : PI.cards.delete(c); });
+        .finally(() => { PI.busy = false; for (const c of PI.cards) if (c.isConnected) c._redraw(); });
     }
     return PI.data;
   };
@@ -7996,13 +8006,13 @@
   };
   // "I know about this", for the whole home: kept by Halcyon's integration (health.py), which also forgets it once it is fixed.
   // One subscription for all cards. can: false with an older integration, and then the cards work without it
-  const KNOWN = { map: new Map(), can: false, n: 0, conn: null, late: 0, cards: new Set() };
+  const KNOWN = { map: new Map(), can: false, n: 0, conn: null, late: 0, cards: cardList() };
   const askKnown = (card) => {
     KNOWN.cards.add(card);
     const conn = card._h.connection; if (!conn?.subscribeMessage || (KNOWN.conn === conn && !(KNOWN.late && Date.now() > KNOWN.late))) return;
     Object.assign(KNOWN, { conn, late: 0, can: false, map: new Map() });
     const got = (m) => { if (KNOWN.conn !== conn || !plain(m?.known)) return; KNOWN.map = new Map(Object.entries(m.known)); KNOWN.can = true; KNOWN.n++;
-      for (const x of [...KNOWN.cards]) if (x.isConnected) x._paint(); else KNOWN.cards.delete(x); };
+      for (const x of KNOWN.cards) if (x.isConnected) x._paint(); };
     Promise.resolve(conn.subscribeMessage(got, { type: "halcyon/health/known" })).catch(() => { if (KNOWN.conn === conn) KNOWN.late = Date.now() + 600000; }); // asked again in 10 minutes
   };
   const roomSet = (h, areas) => { const l = [].concat(areas || []); return l.length ? new Set(Object.values(h.areas || {}).filter((a) => l.includes(a.area_id) || l.includes(a.name)).map((a) => a.area_id)) : null; };
@@ -8324,7 +8334,7 @@
   // they change. A key that starts with ~ is a device's: it holds only whether that is there ("+") or not ("-")
   let DAY = null;
   const HOLE = 90000; // nobody looked for this long (another page was open, or the connection was gone): what happened meanwhile is asked for
-  const dayFor = (h) => { const conn = h.connection || h.callWS; if (DAY?.conn !== conn) DAY = { conn, rows: new Map(), again: new Map(), boots: [], from: new Map(), seen: new Map(), cards: new Set(), n: 0, at: 0, busy: 0, late: 0, none: false, hole: new Set(), miss: new Set() }; return DAY; };
+  const dayFor = (h) => { const conn = h.connection || h.callWS; if (DAY?.conn !== conn) DAY = { conn, rows: new Map(), again: new Map(), boots: [], from: new Map(), seen: new Map(), cards: cardList(), n: 0, at: 0, busy: 0, late: 0, none: false, hole: new Set(), miss: new Set() }; return DAY; };
   const dayRow = (key, s) => (key[0] === "~" ? (s === "unavailable" ? "-" : "+") : s || "unavailable");
   const dayAdd = (D, key, more) => {
     const all = [...(D.rows.get(key) || []), ...more].sort((a, b) => a[0] - b[0]), out = [];
@@ -8355,7 +8365,7 @@
     for (const k of want) { D.hole.delete(k); D.miss.delete(k); D.from.set(k, Math.min(from, D.from.get(k) ?? from)); }
     D.states = null; dayFeed(h); D.busy++;
     const by = new Map(); for (const k of want) { const id = k.replace("~", ""); by.set(id, [...(by.get(id) || []), k]); }
-    const done = () => { D.busy--; D.n++; for (const c of [...D.cards]) if (c.isConnected) c._paint(); else D.cards.delete(c); };
+    const done = () => { D.busy--; D.n++; for (const c of D.cards) if (c.isConnected) c._paint(); };
     // only states, no attributes. Not "minimal_response": that leaves out the states Home Assistant writes again when it restarts
     h.callWS({ type: "history/history_during_period", start_time: new Date(since).toISOString(), entity_ids: [...by.keys()], no_attributes: true }).then((r) => {
       for (const [id, list] of Object.entries(r || {})) for (const k of by.get(id) || []) {
@@ -8877,7 +8887,7 @@
     const lines = ["### Setup", "",
       `- Halcyon: ${new URL(import.meta.url).searchParams.get("v") || "?"}`, `- Home Assistant: ${h?.config?.version || "?"}`,
       `- Browser: ${navigator.userAgent}`, `- Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x, ${matchMedia("(pointer: coarse)").matches ? "touch" : "mouse"}`,
-      `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${localStorage.getItem("halcyon-ui-off") ? "yes" : "no"}`, ""];
+      `- Theme: ${theme || "default"}, ${h?.themes?.darkMode ? "dark" : "light"}`, `- Page: ${location.pathname}`, `- Halcyon UI off here: ${(() => { try { return localStorage.getItem("halcyon-ui-off") ? "yes" : "no"; } catch { return "can't tell, this browser blocks storage"; } })()}`, ""];
     for (const c of cards) {
       const ent = [...new Set((c._showing || c._deps)?.call(c) || [])].filter(Boolean).slice(0, 20);
       lines.push(`### ${c.localName}`, "", "```yaml", "# config", JSON.stringify(clean(c._c), null, 2), "# entities",

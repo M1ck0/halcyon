@@ -10,6 +10,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const t = (key, v) => esc(say(key, v));
 const icon = (i, cls = "") => `<ha-icon icon="${esc(i)}"${cls ? ` class="${cls}"` : ""} aria-hidden="true"></ha-icon>`;
 const PRE = "Halcyon ", AUTHOR = "halcyon-author", DRAFT = "halcyon-theme-draft", BIG = 512;
+// This browser's storage, when it has one that works. Storage that is blocked, missing or full (a private window, a kiosk app,
+// a full disk) must never stop Halcyon: reading gives nothing, and what can't be written is skipped
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked or full */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+};
 const ORDER = ["Modern", "Glass", "Porcelain", "Minimal", "Mono", "Condensed", "Tactile", "Mission", "Dot", "Monochrome", "Night"].map((n) => PRE + n);
 const nameOf = (key) => (has(`themes.set.${key}`) ? say(`themes.set.${key}`) : key);
 const short = (name) => (name.startsWith(PRE) ? name.slice(PRE.length) : name);
@@ -126,15 +133,15 @@ class HalcyonThemeEditor extends HTMLElement {
   }
 
   // ---------- The draft: the theme on screen, how it was, and the steps between
-  _draft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); return d?.theme && d.start && typeof d.name === "string" ? d : null; } catch { return null; } }
-  _keep() { clearTimeout(this._later); const d = this.d; try { if (d && this._dirty()) localStorage.setItem(DRAFT, JSON.stringify({ name: this._full(), pre: d.pre, theme: d.theme, start: d.start, was: d.was })); else localStorage.removeItem(DRAFT); } catch { /* no room in this browser: the draft lives as long as the page */ } }
+  _draft() { try { const d = JSON.parse(store.get(DRAFT)); return d?.theme && d.start && typeof d.name === "string" ? d : null; } catch { return null; } }
+  _keep() { clearTimeout(this._later); const d = this.d; try { if (d && this._dirty()) store.set(DRAFT, JSON.stringify({ name: this._full(), pre: d.pre, theme: d.theme, start: d.start, was: d.was })); else store.del(DRAFT); } catch { /* no room in this browser: the draft lives as long as the page */ } }
   _dirty() { const d = this.d; return !!d && (!same(d.theme, d.start) || (d.was ? this._full() !== d.was : d.fresh !== this._full())); }
   _full() { return (this.d.pre + this.d.name).trim(); }
   async _open(name, theme, was, more) {
     if (!more && this._draft() && !await this._ask(say("themes.draft", { name: this._draft().name }), "", say("themes.draft_drop"))) return;
     const pre = name.startsWith(PRE) ? PRE : "", th = copy(theme); delete th["halcyon-extends"];
     this.d = { pre, name: name.slice(pre.length), theme: th, start: copy(th), was: was || null, fresh: name, past: [], next: [], ...more };
-    if (!more) localStorage.removeItem(DRAFT);
+    if (!more) store.del(DRAFT);
     const have = modesOf(this.d.theme), want = this._h.themes?.darkMode ? "dark" : "light"; this.mode = !have.length || have.includes(want) ? want : have[0];
     this.size ||= this.clientWidth < 820 ? "phone" : "desktop"; this.view = "home"; this._cards = null; this._draw(true);
   }
@@ -292,7 +299,7 @@ class HalcyonThemeEditor extends HTMLElement {
       case "edit": this._open(x.n, this.list.themes[x.n], x.n); break;
       case "duplicate": this._open(this._free(say("themes.copy_name", { name: x.n })), this.list.themes[x.n]); break;
       case "resume": { const s = this._draft(); if (s) this._open(s.name, s.theme, s.was && this.list.themes[s.was] ? s.was : null, { start: s.start, fresh: "" }); break; }
-      case "drop": localStorage.removeItem(DRAFT); this._draw(); break;
+      case "drop": store.del(DRAFT); this._draw(); break;
       case "back": this._keep(); this.d = this._st = this._cards = this._demo = this._every = null; this._sig = this._warnHtml = this._hardN = this._onlyWas = undefined; await this._load(); this._draw(true); break;
       case "undo": this._step(-1); break; case "redo": this._step(1); break;
       case "mode": this.mode = x.v; this._now = this._base = null; this._look(); if (this._q("[data-g=more]").open) this._more(); else this._sync(); break;

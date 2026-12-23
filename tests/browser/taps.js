@@ -544,6 +544,59 @@ test("Welcome and Media cards: the picture of what plays has a name for a screen
   if (!pic) fail("the Welcome card has no player"); if (!pic.getAttribute("aria-label")) fail("the Welcome card's picture has no name");
 });
 
+// ---------- Memory: a card that left the page for good is let go. Four kinds of card were in a list that kept them, and the
+// home as they last saw it, until an answer came that often never does
+// draws a card, takes it off the page and gives back only a weak reference to it
+const gone = async (tag, config) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home();
+  let el = document.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); el.hass = hass; document.body.append(el);
+  await wait(30); el.hass = { ...hass }; await wait(10);
+  const ref = new WeakRef(el); el.remove(); el = null;
+  return ref;
+};
+test("Memory: the Right now, Health, Today and ad-blocking cards are let go once they leave the page", async () => {
+  if (typeof gc !== "function") fail("this browser has no gc(): node tests/test_cards.mjs starts it with one");
+  const refs = [];
+  for (const [tag, config] of [["halcyon-right-now-card", {}], ["halcyon-health-card", {}], ["halcyon-today-card", {}], ["halcyon-ad-blocking", { entity: "switch.kettle", pihole: {} }], ["halcyon-room-card", { name: "Desk", entities: ["light.desk"] }]]) refs.push([tag, await gone(tag, config)]);
+  card("light", { entity: "light.hall" }).remove(); // a new home: nothing of the last one is the page's any more
+  let held = refs;
+  for (let i = 0; i < 30 && held.length; i++) { await wait(40); gc(); await wait(10); held = held.filter(([, r]) => r.deref()); }
+  if (held.length) fail(`still in memory after they left: ${held.map(([tag]) => tag).join(", ")}`);
+});
+
+// ---------- A browser whose storage is blocked, missing or full (a private window, a kiosk app, a full disk): the page styling
+// and the theme menu still load. Each runs in a page of its own, an empty frame, with the storage it is given
+const STORAGE = {
+  blocked: () => { throw new DOMException("The operation is insecure.", "SecurityError"); },
+  missing: () => null,
+  full: () => ({ getItem: () => null, removeItem() {}, setItem() { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); } }),
+};
+const frameWith = async (storage, script) => {
+  document.querySelectorAll("body > iframe").forEach((x) => x.remove());
+  const f = document.createElement("iframe"); document.body.append(f);
+  const w = f.contentWindow, failed = [];
+  for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(w, k, { configurable: true, get: storage });
+  w.addEventListener("error", (e) => failed.push(e.message)); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
+  const s = w.document.createElement("script"); s.type = "module"; s.src = `/halcyon_static/${script}`;
+  await new Promise((ok) => { s.onload = s.onerror = ok; w.document.head.append(s); });
+  await wait(250);
+  return { w, failed };
+};
+for (const [kind, storage] of Object.entries(STORAGE)) {
+  test(`Storage that is ${kind}: the page styling still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-ui.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    const rules = w.document.adoptedStyleSheets.reduce((n, sh) => n + sh.cssRules.length, 0);
+    if (rules < 5) fail(`the page has ${rules} rules of Halcyon's styling`);
+  });
+  test(`Storage that is ${kind}: the theme menu still loads`, async () => {
+    const { w, failed } = await frameWith(storage, "halcyon-theme-menu.js");
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    if (!w.customElements.get("halcyon-theme-menu")) fail("there is no theme menu");
+  });
+}
+
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list
 const ROOM3 = { name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] };

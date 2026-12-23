@@ -164,12 +164,20 @@ async def main():
     check("unload removes the page scripts", not any("halcyon" in u for u in urls), str(urls))
     check("unload removes the setup wizard", page() is None, str(page()))
     check("unload removes the theme editor", "halcyon-themes" not in hass.data["frontend_panels"])
+
+    async def start_page():
+        async with aiohttp.ClientSession() as s, s.get(f"http://127.0.0.1:{PORT}/", allow_redirects=False) as r:
+            return await r.text()
+    html = await start_page()
+    check("unload gives the start page back", "halcyon_start" not in html and "halcyon_static" not in html and "<head>" in html, html[:300])
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     check("themes from the theme editor are there after a reload", "Halcyon Seaside" in hass.data["frontend_themes"] and "halcyon-themes" in hass.data["frontend_panels"])
     check("Health card: what is known is there after a reload", list(hass.data["halcyon_health"].items) == ["offline:kept"], str(hass.data["halcyon_health"].items))
     check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
     check("reload works (static path not registered twice)", entry.state.value == "loaded", entry.state.value)
+    html = await start_page()
+    check("the start page is patched again after a reload", "halcyon_start" in html and html.count("halcyon_start") == 1 and 'rel="modulepreload" href="/halcyon_static/halcyon-cards.js' in html, html[:300])
 
     # an edited script shows after a reload of the entry, without a restart: new address, new gzip copy
     def card_url():
