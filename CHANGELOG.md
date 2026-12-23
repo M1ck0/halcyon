@@ -6,6 +6,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Changed
 
+- **More of the cards can be in your language.** About 340 English phrases on the Energy, Adaptive and Network cards (the device panels, ad blocking, the TV remote, the vacuum, the speed test) were written into the cards. They are in the language file now, so your own file in `halcyon/translations` can change them. In English nothing reads differently. See [Languages](docs/reference/languages.md).
+
+### Changed
+
 - **Less work in the background.** The Adaptive card drew itself again every 5 seconds, changed or not. Now it draws when one of its devices changes, once a minute for its times, and every 5 seconds only while something plays. The page styling's own checks wait while the tab is hidden.
 
 ### Fixed
