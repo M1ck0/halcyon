@@ -28,6 +28,10 @@ Yes. The integration loads Halcyon's scripts on every page by itself, so you don
 
 Yes. Each person picks a style and light or dark from the theme menu in the dashboard header, and gradients on or off under its **More settings**. Home Assistant keeps the choice on their account, so it follows them to every device. To give one dashboard the same theme for everyone, set it in the [integration options](../reference/integration-options.md).
 
+## How are numbers, dates and times written?
+
+As your Home Assistant profile says: its language, its **Number format** (21.5 or 21,5, and how thousands are grouped) and its **Time format** (12 or 24 hours). The same person sees the same on every device. Change them under your name at the bottom of the sidebar. A few cards also take a `locale` for days and times.
+
 ## Can a wall tablet have its own look?
 
 Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons, or choose **Hide the header buttons** in the theme menu, under **More settings**, to hide only the buttons.

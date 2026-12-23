@@ -14,12 +14,27 @@
   const hourOf = (t = Date.now()) => Math.floor(+t / 36e5) * 36e5;
   const FMT = []; // a number format per count of decimals: making one is slow, using it isn't
   // signDisplay "negative": -0.4° with no decimals is 0°, not -0°. A browser from before 2023 doesn't know the word and writes -0
-  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d }; try { return new Intl.NumberFormat(undefined, { ...o, signDisplay: "negative" }); } catch { return new Intl.NumberFormat(undefined, o); } };
+  // Numbers as the person set them in their Home Assistant profile (Number format), as Home Assistant's own cards write them:
+  // their language's way, the device's, or one of the three fixed ways. NUMS.key changes when the profile does
+  const NUMS = { key: "", lang: undefined, group: true };
+  const numbersOf = (h) => {
+    const l = h?.locale, f = l?.number_format, key = `${f}|${l?.language}`; if (!l || key === NUMS.key) return NUMS.key;
+    const lang = f === "comma_decimal" ? "en-US" : f === "decimal_comma" ? "de" : f === "space_comma" ? "fr" : f === "system" ? undefined : f === "none" ? "en-US" : l.language;
+    Object.assign(NUMS, { key, lang, group: f !== "none" }); FMT.length = 0; return key;
+  };
+  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: NUMS.group }, of = (x) => { try { return new Intl.NumberFormat(NUMS.lang, x); } catch { return new Intl.NumberFormat(undefined, x); } };
+    try { return new Intl.NumberFormat(NUMS.lang, { ...o, signDisplay: "negative" }); } catch { return of(o); } };
   const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= numFmt(d)).format(n) : "–");
   // a temperature with its degree sign, or a dash alone when there is none
   const deg = (v, d = 0) => (Number.isFinite(num(v)) ? `${fmt(num(v), d)}°` : "–");
   // hour and minute as the person set it in their Home Assistant profile (12 or 24 hours), else as their language does
   const hm = (h) => ({ hour: "2-digit", minute: "2-digit", ...(h?.locale?.time_format === "12" ? { hour12: true } : h?.locale?.time_format === "24" ? { hourCycle: "h23" } : {}) });
+  // A picture's address inside url('...') in a style. Escaping for HTML alone isn't enough there: a quote, a bracket or a
+  // backslash in the address would end the address early and break the rest of that style
+  const cssUrl = (u) => esc(String(u).replace(/['"()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase()));
+  // The label under an hour's bar: the hour alone, "6" or "6 PM". Where the clock is half an hour off (see hourOf) a bar starts
+  // at half past, and its label says so: "6:30"
+  const hourLab = (d, lang, h) => d.toLocaleTimeString(lang, { ...hm(h), hour: "numeric", ...(d.getMinutes() ? {} : { minute: undefined }) });
   const ids = (list) => (list || []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
   const item = (x) => (typeof x === "string" ? { entity: x } : x || {});
   // service data with {title}, {id} and the like filled in from an item; "{season}" alone keeps the number
@@ -1631,7 +1646,7 @@
     _paint() {
       if (!this._h || !this._c) return;
       const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
-        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
+        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this) + "|" + numbersOf(this._h);
       if (sig === this._sig) return;
       const fresh = this._sig == null; this._sig = sig;
       this.toggleAttribute("one-color", this._c.colors === false);
@@ -1715,7 +1730,7 @@
     _spoken(id) {
       const s = this._s(id); if (!s) return "";
       const a = s.attributes, d = id.split(".")[0], set = a.temperature ?? (a.target_temp_low != null ? `${a.target_temp_low} – ${a.target_temp_high}` : null);
-      return this._state(s) + (d === "climate" && s.state !== "off" && set != null ? `, ${set}°` : "") + (d === "media_player" && a.volume_level != null && this._isOn(s) ? `, ${Math.round(num(a.volume_level) * 100)}%` : "");
+      return this._state(s) + (d === "climate" && s.state !== "off" && set != null ? `, ${set}°` : "") + (d === "media_player" && Number.isFinite(num(a.volume_level)) && this._isOn(s) ? `, ${Math.round(num(a.volume_level) * 100)}%` : "");
     }
     _tell() {
       const out = [], t = Date.now();
@@ -2073,7 +2088,7 @@
       const appIcon = N ? (m.app.logo ? `<img alt="" src="${esc(m.app.logo)}">` : `<ha-icon icon="${esc(m.app.icon || "mdi:television-play")}"></ha-icon>`)
         : `<ha-icon icon="${esc(a.app_id && /youtube/i.test(a.app_id + app) ? "mdi:youtube" : "mdi:play")}"></ha-icon>`;
       const ms = (svc, icon, lbl, cls, data = {}, e = id) => `<button class="tc ${cls}" ${this._svc(svc, data, e)} aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const keys = keyMap(this, this._c.remote, tv.entity_id, this._c.commands), vol = ta.volume_level != null ? Math.round(ta.volume_level * 100) : null;
+      const keys = keyMap(this, this._c.remote, tv.entity_id, this._c.commands), vol = Number.isFinite(num(ta.volume_level)) ? Math.round(num(ta.volume_level) * 100) : null;
       const k = (key, icon, lbl, cls = "") => keys[key] ? `<button class="tk ${cls}" data-act="key" data-k="${key}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
       const jump = (d, icon, lbl) => `<button class="tc" data-act="nvjump" data-sec="${d}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
       const seek = (d, icon, lbl) => N ? (this._nowSeek() && dur ? jump(d, icon, lbl) : keys[d < 0 ? "rewind" : "fast_forward"] ? jump(d, d < 0 ? "mdi:rewind" : "mdi:fast-forward", d < 0 ? say("rewind") : say("fast_forward")) : "")
@@ -2088,7 +2103,7 @@
         <div class="npv">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="vb"><i style="width:${vol ?? 0}%"></i><span><ha-icon icon="mdi:volume-high"></ha-icon>${vol == null ? "–" : vol + "%"}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "";
       const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
       const sharp = N && !!(art.still || art.bg);
-      return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${esc(bgPic)}')"` : ""}></div>
+      return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${cssUrl(bgPic)}')"` : ""}></div>
         <button class="npp" data-act="more" data-e="${esc(id)}" aria-label="${esc(this._name(id))}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
         <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? say("np.choose") : paused ? say("paused") : say("playing")}</div>
           <h2>${esc(N ? m.title : a.media_title)}</h2>${meta ? `<div class="npm">${esc(meta)}</div>` : ""}${sub ? `<div class="nps">${esc(sub)}</div>` : ""}${epBlock}</div>
@@ -2232,7 +2247,7 @@
       const chips = (this._c.entities || []).map(item).filter((x) => x.entity).map((x) => `
         <button class="chip" ${x.path ? `data-act="nav" data-path="${esc(x.path)}"` : `data-act="more" data-e="${esc(x.entity)}"`}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}
           <span><b>${esc(x.value != null ? this._text(x.value) : ["states", "unit", "precision", "format", "scale", "attribute"].some((k) => x[k] != null) ? ((r) => { const u = String(r.u || "").trim(); return r.v + (!u || /^[°%]/.test(u) ? u : " " + u); })(this._value(this._s(x.entity), x)) : this._state(this._s(x.entity)))}</b><small>${esc(this._name(x.entity, x.name))}</small></span></button>`).join("");
-      const img = this._image(h), bg = img ? ` style="background-image:url('${esc(img)}'); background-size:cover; background-position:center"` : "";
+      const img = this._image(h), bg = img ? ` style="background-image:url('${cssUrl(img)}'); background-size:cover; background-position:center"` : "";
       const panel = pm ? "" : this._panel();
       return `${pnow}<div class="wrap sky ${partOfDay(h)}${img ? " photo" : ""}${panel ? " has-panel" : ""}"><div class="bg"${bg}></div>
         <div class="row"><div class="top"><div class="date muted">${esc(date)}</div>
@@ -2462,7 +2477,7 @@
         !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
         a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
-      const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}'); background-size:cover; background-position:center"`
+      const bg = this._c.image ? ` style="background-image:url('${cssUrl(this._c.image)}'); background-size:cover; background-position:center"`
         : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${off ? "mdi:cloud-off-outline" : WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
       const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
@@ -2531,7 +2546,7 @@
         : ART.icon(mm >= 0.5 ? "mdi:weather-pouring" : "mdi:umbrella-closed-variant");
       tiles.push(tile("rain", say("rain"), fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? say("rain.heavy") : mm >= 4 ? say("rain.steady") : say("rain.light")) : say("rain.none")));
       const night = today && darkNow, clip = this._c.video !== false && !this._c.image ? wxClip(st, night) : "", own = this._c.videos?.[clip];
-      const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
+      const bg = this._c.image ? ` style="background-image:url('${cssUrl(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       // a reading that isn't there is left out or a dash, never NaN°: the day's low on some services, all of them while one is offline
       const range = [today && Number.isFinite(num(d.temperature)) ? `↑ ${deg(d.temperature)}` : "", Number.isFinite(num(d.templow)) ? `↓ ${deg(d.templow)}` : ""].filter(Boolean).join("  ");
       return `<div class="sw-d open"><button class="sw-ban" data-act="wxday" data-i="${i}" aria-expanded="true"><div class="bg"${bg}></div>
@@ -3143,7 +3158,7 @@
         const status = x.live ? `<span class="live ${x.liveState}"><i></i>${x.liveState === "playing" ? say("watch.playing_tv") : say("watch.paused_tv")}</span>`
           : x.watched ? `<span class="chip ok"><ha-icon icon="mdi:check"></ha-icon>${say("watched")}</span>` : x.at ? `<span class="chip">${esc(ago(x.at))}</span>` : "";
         const left = x.len && x.pos ? Math.max(0, x.len - x.pos) : 0;
-        hero = `<div class="hero" style="--pic:url('${esc(x.bg2 || x.poster)}')"><div class="bg">${x.bg ? `<img alt="" src="${esc(x.bg)}" data-alt="${esc(x.bg2)}">` : x.poster ? `<img class="blur" alt="" src="${esc(x.poster)}">` : ""}</div>
+        hero = `<div class="hero" style="--pic:url('${cssUrl(x.bg2 || x.poster)}')"><div class="bg">${x.bg ? `<img alt="" src="${esc(x.bg)}" data-alt="${esc(x.bg2)}">` : x.poster ? `<img class="blur" alt="" src="${esc(x.poster)}">` : ""}</div>
           <div class="hx">${status ? `<div class="top">${status}</div>` : ""}
             <div class="logo">${x.logo ? `<img alt="${esc(x.title)}" src="${esc(x.logo)}">` : ""}<b class="disp">${esc(x.title)}</b></div>
             ${meta ? `<div class="meta">${meta}</div>` : ""}
@@ -3181,13 +3196,13 @@
       const dur = num(a.media_duration), pos = num(a.media_position);
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="media_player.${svc}" data-e="${esc(this._c.entity)}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${esc(pic)}')"></div>` : ""}
+      return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${cssUrl(pic)}')"></div>` : ""}
         <button class="cover" data-act="more" data-e="${esc(this._c.entity)}" aria-label="${esc(this._name(this._c.entity, this._c.name))}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
           <div class="row">${off ? b("turn_on", "mdi:power", say("turn_on"), "main") : `${b("media_previous_track", "mdi:skip-previous", say("previous"))}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? say("pause") : say("play"), "main")}${b("media_next_track", "mdi:skip-next", say("next"))}
-            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
+            ${Number.isFinite(num(a.volume_level)) ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
     }
   }
   MediaCard.css = `
@@ -5173,11 +5188,11 @@
       const a = s.attributes, d = s.entity_id.split(".")[0], on = this._isOn(s);
       if (d === "climate" && a.current_temperature != null) return [show(fmt(num(a.current_temperature), 1), "°", say("room")), ...(on && a.temperature != null ? [show(fmt(num(a.temperature), 1), "°", say("target"))] : [])];
       if (d === "fan" && on && a.percentage != null) return [show(fmt(num(a.percentage), 0), "%", say("speed"))];
-      if (d === "light" && on && a.brightness != null) return [show(Math.round(num(a.brightness) / 2.55), "%", say("brightness"))];
+      if (d === "light" && on && Number.isFinite(num(a.brightness))) return [show(Math.round(num(a.brightness) / 2.55), "%", say("brightness"))];
       if (d === "vacuum" && a.battery_level != null) return [show(fmt(num(a.battery_level), 0), "%", say("battery"))];
       if (d === "humidifier" && a.humidity != null) return [show(fmt(num(a.humidity), 0), "%", say("target"))];
       if (d === "cover" && a.current_position != null) return [show(fmt(num(a.current_position), 0), "%", say("open_state"))];
-      if (d === "media_player" && on && a.volume_level != null) return [show(Math.round(num(a.volume_level) * 100), "%", say("volume"))];
+      if (d === "media_player" && on && Number.isFinite(num(a.volume_level))) return [show(Math.round(num(a.volume_level) * 100), "%", say("volume"))];
       return [];
     }
     _html() {
@@ -5229,9 +5244,9 @@
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
         const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : tilePaint(this, x, isOn);
-        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
+        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="group" aria-label="${esc(this._name(x.entity, x.name))}"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
-          ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
+          ${data ? `<div class="dd">${data}</div>` : ""}<button class="dm" data-act="more" data-e="${esc(x.entity)}"><b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></button></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
         <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
         ${tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
@@ -5239,7 +5254,6 @@
     constructor() {
       super();
       this.shadowRoot.addEventListener("input", (e) => { if (e.target.matches("input.q")) { this._q = e.target.value; this._redraw(); } });
-      this.shadowRoot.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dev")) { e.preventDefault(); this._more(e.target.dataset.e); } });
       onHold(this, (ev) => {
         const tile = ev.composedPath().find((n) => n.classList?.contains("holds")), id = (tile?.dataset.e ? tile : tile?.querySelector("[data-e]"))?.dataset.e;
         const a = id && this._holdOf(this._list().find((x) => x.entity === id));
@@ -5293,7 +5307,10 @@
     .large { padding:calc(22px * var(--halcyon-pad, 1)); gap:18px; }
     .large .grid { flex:1; min-height:0; grid-auto-rows:minmax(0, 1fr); gap:calc(14px * var(--halcyon-gap, 1)); }
     .dev { gap:0; justify-content:flex-start; padding:16px; border-radius:calc(22px * var(--halcyon-round, 1)); cursor:pointer; overflow:hidden; min-height:0; container:tile / inline-size; }
-    .dev:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    /* The tile is a group of two buttons side by side, its switch and its name (which opens the device), never one inside the
+       other: a keyboard and a screen reader reach each. A tap anywhere else on the tile opens the device too */
+    .dm { all:unset; display:flex; flex-direction:column; min-width:0; cursor:pointer; } .dm:focus-visible { outline:none; }
+    .dev:has(.dm:focus-visible) { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     .dev.gone > .dt { opacity:.45; } /* offline: the icon and switch fade; the name and "Offline" stay readable (fading the whole tile left them near 2:1) */
     .dev.gone .dn { color:var(--halcyon-text-2, var(--primary-text-color)); } .dev.gone { box-shadow:inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line, rgba(127,127,127,.2)); background:transparent; }
     .dt { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:auto; }
@@ -6206,8 +6223,9 @@
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
       ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : [])]; }
-    _extra() { return `${this._want?.v ?? ""}|${Math.floor(Date.now() / 5000)}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
-    // a playing title's bar and times move each second in place; the card itself redraws every 5 s
+    _extra() { return `${this._want?.v ?? ""}|${Math.floor(Date.now() / (this._want || this._s(this._media())?.state === "playing" ? 5000 : 60000))}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
+    // a playing title's bar and times move each second in place; the card itself redraws every 5 s while something plays or
+    // a tap waits for its answer, and once a minute otherwise (its times are in minutes), plus whenever one of its devices changes
     connectedCallback() { clearInterval(this._t); this._t = setInterval(() => {
       const pg = this.shadowRoot?.querySelector(".tvh-prog[data-run]"); if (!pg) return;
       const d = pg.dataset, p = Math.min(+d.dur, +d.p0 + (Date.now() - +d.t0) / 1000), clk = (x) => tvClock(x);
@@ -6727,7 +6745,7 @@
       let bars = [], prev = NaN, prevLabel = "", n = 1;
       if (R === "day") {
         for (let i = 23; i >= 0; i--) { const t = hourT - i * H, d = new Date(t);
-          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(C.locale || lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: i === 0 ? `${hh(d)}, so far` : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
+          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? hourLab(d, C.locale || lang, this._h) : "", tip: i === 0 ? `${hh(d)}, so far` : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
         if (D) { prev = 0; for (let i = 24; i < 48; i++) prev += hv(hourT - i * H); } prevLabel = "the day before";
       } else {
         n = R === "week" ? 7 : 30;
@@ -6816,7 +6834,7 @@
       const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
       // each hour, or each day's average; an hour or day without a reading is left out of the line
       const bars = R === "day" ? Array.from({ length: 24 }, (_, i) => { const t = hourT - (23 - i) * H, d = new Date(t), cur = t === hourT;
-          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
+          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? hourLab(d, lang, this._h) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
         : Array.from({ length: R === "week" ? 7 : 30 }, (_, i, n = R === "week" ? 7 : 30) => { const k = n - 1 - i, t = back(k), e = back(k - 1), d = new Date(t), v = avg(between(t, e));
           return { v: Number.isFinite(v) ? v : undefined, c: t >= new Date(first).setHours(0, 0, 0, 0) ? kg(t, e) : NaN, lab: R === "week" ? d.toLocaleDateString(lang, { weekday: "short" }) : k % 7 === 0 ? d.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "",
             tip: d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }), now: k === 0 }; });
@@ -6921,7 +6939,7 @@
         if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
           <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
-          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
+          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(hourLab(new Date(x.t), this._c.locale || this._h.locale?.language, this._h)) : ""}</span>`).join("")}</div></div>`;
       }
       if (!chart) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${!I ? "Loading…" : I.rows.length ? "No readings" : "No history yet"}</div></div>`;
       const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
@@ -7197,7 +7215,7 @@
       const logo = (x, big) => (x?.logo ? `<span class="lg ${big ? "big" : ""} img"><img alt="" src="${esc(x.logo)}"></span>` : x?.icon === "mdi:youtube" ? `<span class="lg ${big ? "big" : ""}">${TV_YT}</span>` : "");
       const k = (key, icon, lbl, cls = "") => keys[key] ? `<button class="tk ${cls}" data-act="key" data-k="${key}" aria-label="${lbl}" title="${lbl}" ${on ? "" : "disabled"}><ha-icon icon="${icon}"></ha-icon></button>` : "";
       const tc = (icon, lbl, attrs, cls = "") => `<button class="tc ${cls}" ${attrs} aria-label="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null, f = a.supported_features || 0;
+      const vol = Number.isFinite(num(a.volume_level)) ? Math.round(num(a.volume_level) * 100) : null, f = a.supported_features || 0;
       const pwr = rId ? this._svc("remote.toggle", {}, rId) : mId ? this._svc("media_player.toggle", {}, mId) : "";
       // what is on: the title an app plays (now), else the player's own
       const n = on && this._c.now ? this._nowItem() : null, playing = on && m && ["playing", "paused", "buffering"].includes(m.state) && a.media_title;
@@ -7211,7 +7229,7 @@
         const hc = it.app.icon || it.app.color ? col(it.app) : TV_BRAND["mdi:cast"], seek10 = it.now ? this._nowSeek() && it.dur : f & 2;
         const jump = (sec) => (it.now ? `data-act="nvjump" data-sec="${sec}"` : f & 2 ? `data-act="seek" data-sec="${sec}"` : `data-act="key" data-k="${sec < 0 ? "rewind" : "fast_forward"}"`);
         const pp = it.now || !(f & 1 || f & 16384) ? `data-act="key" data-k="play_pause"` : this._svc("media_player.media_play_pause", {}, mId);
-        now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${esc(it.pic)}')"></div>` : ""}
+        now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${cssUrl(it.pic)}')"></div>` : ""}
           <div class="tvh-row">${it.pic ? `<img alt="" src="${esc(it.pic)}">` : logo(it.app, true) || `<span class="tvh-ic"><ha-icon icon="${esc(it.app.icon || "mdi:television-play")}"></ha-icon></span>`}
             <div class="tvh-t"><small>${esc(it.app.name || "Playing")}${it.paused ? " · paused" : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
           ${it.dur > 0 ? `<div class="tvh-prog" data-p0="${it.pos.toFixed(1)}" data-t0="${Date.now()}" data-dur="${it.dur}" ${it.paused ? "" : "data-run"}><i style="width:${Math.min(100, (it.pos / it.dur) * 100).toFixed(2)}%"></i></div>
@@ -10177,7 +10195,7 @@
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
-      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${[name || esc(t), t !== "switch" && s && !["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]) ? esc(this._state(s)) : ""].filter(Boolean).join(", ")}"` : ""}>${body}</div>`;
     }
     // what a reading says now, as { v, u }. value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
     _readNow(p, s) {

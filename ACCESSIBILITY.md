@@ -19,7 +19,7 @@ In practice that means:
 
 ## What works today
 
-- **The Home layout by keyboard.** We tabbed through it in December 2026: every control on the Welcome, Devices, Climate, Energy, Camera and Security cards can be reached and has a name. A focused device tile shows a ring, Enter opens its pop-up, Escape closes it, and focus goes back to the tile you came from. On the Climate card, the − and + buttons set the temperature.
+- **The Home layout by keyboard.** We tabbed through it in December 2026: every control on the Welcome, Devices, Climate, Energy, Camera and Security cards can be reached and has a name. A focused device tile shows a ring, Enter opens its pop-up (a large tile is a group of two buttons, its switch and its name, so a screen reader can tell them apart), Escape closes it, and focus goes back to the tile you came from. On the Climate card, the − and + buttons set the temperature.
 - **The card editor:** every field can be reached with Tab, and the colour fields and preview size switch have names screen readers read out. See [Keyboard and screen readers](docs/dashboards/visual-editor.md#keyboard-and-screen-readers) in the editor guide.
 - **Brightness by keyboard.** On the Light card and in the pop-up for a light, Tab to the bar. The arrow keys move it 5%, Page Up and Page Down 20%, End makes the light fully bright and Home turns it off. A screen reader says the light's name and the value.
 - **Colours have names.** The colour buttons of a light are called Warm white, Soft white, White, Blue, Purple and Pink.

@@ -254,7 +254,9 @@
   }
   gate();
   const early = setInterval(() => gate() && clearInterval(early), 250);
-  setInterval(gate, 4000);
+  // (a page in a tab nobody looks at waits, and looks again as soon as it shows)
+  setInterval(() => document.hidden || gate(), 4000);
+  document.addEventListener("visibilitychange", () => document.hidden || gate());
   window.addEventListener("location-changed", () => setTimeout(gate));
   window.addEventListener("popstate", () => setTimeout(gate));
 
@@ -330,7 +332,8 @@
   // every frame until the dashboard is on screen (so the top bar never shows first), then every 2 s
   const navEarly = () => { if (!phoneNav() || !document.querySelector("home-assistant")?.hass) requestAnimationFrame(navEarly); };
   navEarly();
-  setInterval(phoneNav, 2000);
+  setInterval(() => document.hidden || phoneNav(), 2000);
+  document.addEventListener("visibilitychange", () => document.hidden || phoneNav());
   // a theme picked in any menu: Home Assistant stores it a moment later, then a page that follows it ("match") repaints
   window.addEventListener("settheme", () => { setTimeout(gate, 100); setTimeout(gate, 700); }, true);
 
