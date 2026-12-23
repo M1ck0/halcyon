@@ -9,8 +9,15 @@
   const DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/", ADB_DOCS = `${DOCS}devices/android-tv-adb.md`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  // the start of an hour as Home Assistant's history counts hours: on the hour in UTC. That is the hour on the clock too, except
+  // where the clock is half or three quarters of an hour off (India, Nepal, central Australia): there its hours start at half past
+  const hourOf = (t = Date.now()) => Math.floor(+t / 36e5) * 36e5;
   const FMT = []; // a number format per count of decimals: making one is slow, using it isn't
-  const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= new Intl.NumberFormat(undefined, { minimumFractionDigits: d, maximumFractionDigits: d })).format(n) : "–");
+  // signDisplay "negative": -0.4° with no decimals is 0°, not -0°. A browser from before 2023 doesn't know the word and writes -0
+  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d }; try { return new Intl.NumberFormat(undefined, { ...o, signDisplay: "negative" }); } catch { return new Intl.NumberFormat(undefined, o); } };
+  const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= numFmt(d)).format(n) : "–");
+  // a temperature with its degree sign, or a dash alone when there is none
+  const deg = (v, d = 0) => (Number.isFinite(num(v)) ? `${fmt(num(v), d)}°` : "–");
   // hour and minute as the person set it in their Home Assistant profile (12 or 24 hours), else as their language does
   const hm = (h) => ({ hour: "2-digit", minute: "2-digit", ...(h?.locale?.time_format === "12" ? { hour12: true } : h?.locale?.time_format === "24" ? { hourCycle: "h23" } : {}) });
   const ids = (list) => (list || []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
@@ -724,6 +731,10 @@
   const has = (key) => key in EN;
   const word2 = (group, key) => (has(`${group}.${key}`) ? say(`${group}.${key}`) : key ?? "");
   const wx = (st) => word2("wx", st);
+  // a weather service that is offline knows nothing about the sky: cards say Offline, not "unavailable"
+  const wxOff = (s) => !s || s.state === "unavailable" || s.state === "unknown";
+  // a day's high and low. Some services give no low: then the high alone
+  const hiLo = (f) => (Number.isFinite(num(f?.templow)) ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("weather.hi", { hi: fmt(num(f?.temperature), 0) }));
   // Halcyon comes in English. Texts in another language, or other English ones, are the person's own file for the language of
   // their Home Assistant profile, in <config>/halcyon/translations. Called by each card before it draws; the answer changes when
   // the words arrive, so the card knows to draw again. They are kept in this browser, so the next visit has them at once, also
@@ -2068,7 +2079,7 @@
       const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
       const sharp = N && !!(art.still || art.bg);
       return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${esc(bgPic)}')"` : ""}></div>
-        <button class="npp" data-act="more" data-e="${esc(id)}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
+        <button class="npp" data-act="more" data-e="${esc(id)}" aria-label="${esc(this._name(id))}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
         <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? say("np.choose") : paused ? say("paused") : say("playing")}</div>
           <h2>${esc(N ? m.title : a.media_title)}</h2>${meta ? `<div class="npm">${esc(meta)}</div>` : ""}${sub ? `<div class="nps">${esc(sub)}</div>` : ""}${epBlock}</div>
         <div class="npl">${dur > 0 ? `<div class="bar"><i style="width:${Math.min(100, (pos / dur) * 100).toFixed(2)}%"></i></div><div class="tm"><b>${clock(pos)}</b><span>${esc(leftTxt)}</span></div>` : ""}
@@ -2077,8 +2088,9 @@
             ${f & 32 ? ms("media_player.media_next_track", "mdi:skip-next", say("next"), "sm") : ""}${k("vol_up", "mdi:volume-plus", say("volume_up"), "phv")}</div></div>${remote}</div>`;
     }
     _summary() {
-      const w = this._s(this._c.weather), parts = [];
-      if (w) parts.push(say("welcome.outside", { t: fmt(num(w.attributes.temperature), 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
+      const w = this._s(this._c.weather), parts = [], t = num(w?.attributes.temperature);
+      // an offline weather service has no temperature and no sky: nothing about outside, sooner than a dash and "unavailable" in a sentence
+      if (!wxOff(w) && Number.isFinite(t)) parts.push(say("welcome.outside", { t: fmt(t, 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
       // status LEDs and other config lights (an entity category) are not room lights
       const lights = this._pick(["light"], (s) => s.state === "on" && !this._h.entities?.[s.entity_id]?.entity_category).length;
       parts.push(lights ? say("welcome.lights_on", { n: lights }) : say("welcome.lights_off"));
@@ -2191,7 +2203,7 @@
         return `<button class="pci" ${this._c.play?.action ? `data-act="cwplay" data-i="${i}"` : `data-act="more" data-e="${esc(this._c.recent)}"`}><span class="pcp">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ""}<ha-icon icon="mdi:play"></ha-icon></span><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`; }).join("")}</div></div>` : "";
       return `<div class="pnow"${clip ? ` style="--pn-bg:url('${CLIPS}wx-${clip}.jpg')"` : ""}><div class="pin">
         <div class="pts"><button class="nt" ${inId ? `data-act="more" data-e="${esc(inId)}"` : ""}><span>${say("inside")}</span><b>${Number.isFinite(inside) ? fmt(inside, 1) + "°" : "–"}</b><small>${Number.isFinite(hum) ? `${say("humidity")} ${Math.round(hum)}%` : esc(o.inside_name || say("inside"))}</small></button>
-          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wx(w.state))}</span><b>${fmt(num(w.attributes.temperature), 0)}°</b><small>${f?.temperature != null ? say("weather.hi_lo", { hi: fmt(num(f.temperature), 0), lo: fmt(num(f.templow), 0) }) : say("outside")}</small></button>` : ""}</div>
+          ${w ? `<button class="nt out" data-act="more" data-e="${esc(this._c.weather)}"><span><ha-icon icon="${wxOff(w) ? "mdi:cloud-off-outline" : WX_ICON[w.state] || "mdi:weather-cloudy"}"></ha-icon>${esc(wxOff(w) ? say("offline") : wx(w.state))}</span><b>${deg(w.attributes.temperature)}</b><small>${!wxOff(w) && f?.temperature != null ? hiLo(f) : say("outside")}</small></button>` : ""}</div>
         <div class="nls">${rows.join("")}</div>${pm ? `<div class="pcw pm">${pm}</div>` : ""}${cw}</div></div>`;
     }
     _html() {
@@ -2434,22 +2446,23 @@
       const a = s.attributes, h = this.hour ?? new Date().getHours(), lang = this._h.locale?.language || navigator.language, compact = this._c.forecast === false; // hour: the theme editor shows each sky
       let sky = WX_SKY[s.state] || "cloud";
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
-      const today = this._fc?.[0];
-      const facts = [today ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : "",
+      // offline: the word for it, a dash for the temperature, and no high and low from a forecast that may be old
+      const off = wxOff(s), today = off ? null : this._fc?.[0];
+      const facts = [today?.temperature != null ? hiLo(today) : "",
         !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
         a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}'); background-size:cover; background-position:center"`
         : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
-      const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
-      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(wx(s.state));
+      const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${off ? "mdi:cloud-off-outline" : WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
+      const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
       if (compact) return `<div class="${cls} compact" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
-        <div><div class="muted">${name} · ${cond}</div><div class="t disp">${fmt(num(a.temperature), 0)}°</div><div class="muted small">${facts}</div></div>${icon}</div>`;
+        <div><div class="muted">${name} · ${cond}</div><div class="t disp">${deg(a.temperature)}</div><div class="muted small">${facts}</div></div>${icon}</div>`;
       const days = (this._fc || []).slice(0, 5).map((f) => `<div class="d"><small>${esc(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }))}</small>
-          <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${fmt(num(f.temperature), 0)}°</b><small>${fmt(num(f.templow), 0)}°</small></div>`).join("");
+          <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${deg(f.temperature)}</b><small>${Number.isFinite(num(f.templow)) ? deg(f.templow) : "&nbsp;"}</small></div>`).join("");
       return `<div class="${cls}" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div class="now"><div><div class="muted">${name}</div>
-          <div class="t disp">${fmt(num(a.temperature), 0)}°</div><div class="c">${cond}</div>
+          <div class="t disp">${deg(a.temperature)}</div><div class="c">${cond}</div>
           <div class="muted small">${facts}</div></div>${icon}</div>
         ${days ? `<div class="days glass">${days}</div>` : ""}</div>`;
     }
@@ -2509,18 +2522,19 @@
       tiles.push(tile("rain", say("rain"), fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? say("rain.heavy") : mm >= 4 ? say("rain.steady") : say("rain.light")) : say("rain.none")));
       const night = today && darkNow, clip = this._c.video !== false && !this._c.image ? wxClip(st, night) : "", own = this._c.videos?.[clip];
       const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
-      const big = Math.round(num(today ? a.temperature : d.temperature));
+      // a reading that isn't there is left out or a dash, never NaN°: the day's low on some services, all of them while one is offline
+      const range = [today && Number.isFinite(num(d.temperature)) ? `↑ ${deg(d.temperature)}` : "", Number.isFinite(num(d.templow)) ? `↓ ${deg(d.templow)}` : ""].filter(Boolean).join("  ");
       return `<div class="sw-d open"><button class="sw-ban" data-act="wxday" data-i="${i}" aria-expanded="true"><div class="bg"${bg}></div>
-          <div class="sw-dt"><small>${esc(today ? say("today") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(wx(st))}</b></div>
-          <div class="sw-dtemp"><b>${big}°</b><span>${today ? `↑ ${Math.round(num(d.temperature))}°  ↓ ${Math.round(num(d.templow))}°` : `↓ ${Math.round(num(d.templow))}°`}</span></div></button>
+          <div class="sw-dt"><small>${esc(today ? say("today") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" }))}</small><b>${esc(today && wxOff(w) ? say("offline") : wx(st))}</b></div>
+          <div class="sw-dtemp"><b>${deg(today ? a.temperature : d.temperature)}</b><span>${range}</span></div></button>
         <div class="sw-body"><div class="sw-tip" style="--c:${tip[2]}"><span><ha-icon icon="${tip[1]}"></ha-icon></span><div><b>${esc(tip[0])}</b><small>${esc(rain)}</small></div></div>
-          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = Math.round(num(x.temperature)); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? say("now") : hh(x.datetime)}</span>
-            ${ic(x.condition, x.datetime)}<b style="color:${tc(t)}">${t}°</b>${num(x.precipitation, 0) >= 0.1 ? `<em>${fmt(num(x.precipitation), 1)}</em>` : ""}</div>`; }).join("")}</div>` : ""}
+          ${hrs.length ? `<div class="sw-hours">${hrs.map((x, k) => { const t = num(x.temperature); return `<div class="${today && k === 0 ? "cur" : ""}"><span>${today && k === 0 ? say("now") : hh(x.datetime)}</span>
+            ${ic(x.condition, x.datetime)}<b${Number.isFinite(t) ? ` style="color:${tc(t)}"` : ""}>${deg(t)}</b>${num(x.precipitation, 0) >= 0.1 ? `<em>${fmt(num(x.precipitation), 1)}</em>` : ""}</div>`; }).join("")}</div>` : ""}
           <div class="bento">${tiles.join("")}</div></div></div>`;
     };
     const row = (d, i) => { const l = num(d.templow, num(d.temperature)), h = num(d.temperature);
       return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${pu}` : ""}</em>
-        <i>${Math.round(l)}°</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i style="color:${tc(h)}">${Math.round(h)}°</i></button>`; };
+        <i>${deg(l)}</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i${Number.isFinite(h) ? ` style="color:${tc(h)}"` : ""}>${deg(h)}</i></button>`; };
     const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${icon(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
         <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>${say("weather")}</b></div><button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
     return `<div class="sw">${head}<div class="sw-list">${days.map((d, i) => (i === sel ? open(d, i) : row(d, i))).join("") || `<div class="empty muted">${say("weather.waiting")}</div>`}</div>
@@ -3158,7 +3172,7 @@
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="media_player.${svc}" data-e="${esc(this._c.entity)}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
       return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${esc(pic)}')"></div>` : ""}
-        <button class="cover" data-act="more" data-e="${esc(this._c.entity)}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
+        <button class="cover" data-act="more" data-e="${esc(this._c.entity)}" aria-label="${esc(this._name(this._c.entity, this._c.name))}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
@@ -6661,7 +6675,7 @@
       const id = this._c.entity, D = this._ed;
       if (this._edBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._edBusy = true;
-      const now = new Date(), hour = new Date(now); hour.setMinutes(0, 0, 0);
+      const now = new Date(), hour = new Date(hourOf(now));
       const today = new Date(now); today.setHours(0, 0, 0, 0);
       const fromH = new Date(today); fromH.setDate(fromH.getDate() - 30);
       const fromD = new Date(today); fromD.setDate(fromD.getDate() - 61);
@@ -6691,7 +6705,7 @@
       const hh = (d) => d.toLocaleTimeString(C.locale || lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
       const w = num(this._s(C.power)?.state, NaN), on = w > 3, name = C.name || this._name(id).replace(/ energy$/i, "");
       const today = new Date(now); today.setHours(0, 0, 0, 0);
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
+      const hourT = D?.hour ?? hourOf(now), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
       const priceAt = (t) => T.price(new Date(t + 18e5)), dayOf = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
       // each day from its hours, so every hour gets its own rate
       const dK = new Map(), dC = new Map(), dN = new Map();
@@ -6768,7 +6782,7 @@
       const id = this._c.entity, D = this._cd;
       if (this._cdBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._cdBusy = true;
-      const now = new Date(), hour = new Date(now).setMinutes(0, 0, 0), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
+      const now = new Date(), hour = hourOf(now), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
       const home = [].concat(this._c.home || []).filter(Boolean), ask = (list, start, period, types, units) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: now.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) });
       Promise.all([ask([id], from, "hour", ["mean"]), home.length ? ask(home, from, "hour", ["change"], { energy: "kWh" }) : {}, home.length ? ask(home, hour, "5minute", ["change"], { energy: "kWh" }) : {}])
         .then(([air, use, run]) => {
@@ -6786,7 +6800,7 @@
       const C = this._c, o = plain(C.carbon) ? C.carbon : {}, L = carbonLimits(o), lang = C.locale || this._h.locale?.language, g = num(s.state) * carbonScale(s), V = carbonLevel(g, L), ok = Number.isFinite(g);
       const raw = this._carbonData(), D = raw && !raw.err ? raw : null, R = this._edRange || "day", H = 36e5, now = new Date(), today = new Date(now).setHours(0, 0, 0, 0);
       const hh = (d) => d.toLocaleTimeString(lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)), fossil = pctOf(this._s(o.fossil)), low = 100 - fossil;
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
+      const hourT = D?.hour ?? hourOf(now), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
       const back = (n) => { const x = new Date(today); x.setDate(x.getDate() - n); return x.getTime(); };
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), between = (a, b) => [...means].filter(([t]) => t >= a && t < b).map(([, v]) => v);
       const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
@@ -6831,7 +6845,7 @@
       const id = this._c.entity, ac = this._c.climate, I = this._in;
       if (this._inBusy || !this._h?.callWS || (I && I.id === id && Date.now() - I.at < 5 * 60e3)) return I?.id === id ? I : null;
       this._inBusy = true;
-      const now = new Date(), from = new Date(now.getTime() - 24 * 36e5); from.setMinutes(0, 0, 0);
+      const now = new Date(), from = new Date(hourOf(now.getTime() - 24 * 36e5));
       const mid = new Date(now); mid.setHours(0, 0, 0, 0);
       Promise.all([
         this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Math.min(from, mid)).toISOString(), end_time: now.toISOString(), statistic_ids: [id], period: "hour", types: ["mean", "min", "max"] }),
@@ -6887,17 +6901,19 @@
       // the last 24 hours: a bar for each hour (its mean), coloured like the scale, with the hours the climate device ran underneath
       let chart = "";
       if (I && I.rows.length) {
-        const start = new Date(now); start.setMinutes(0, 0, 0);
+        const start = new Date(hourOf(now));
         const by = new Map(I.rows.map((r) => [r.t, r])), off = (x) => !x || ["off", "unavailable", "unknown"].includes(x);
         const ran = (t0, t1) => { let st = null; for (const a of I.acs) { if (a.t <= t0) st = a.s; else break; } return !off(st) || I.acs.some((a) => a.t > t0 && a.t < t1 && !off(a.s)); };
         const hrs = []; for (let i = 23; i >= 0; i--) { const t = start.getTime() - i * 36e5, r = by.get(t); hrs.push({ t, v: i === 0 && !r && Number.isFinite(temp) ? temp : r?.mean, ac: !!C.climate && ran(t, t + 36e5) }); }
         const vals = hrs.map((x) => x.v).filter(Number.isFinite), y0 = Math.floor(Math.min(...vals) - 1), y1 = Math.ceil(Math.max(...vals) + 0.5);
         const hh = (t) => new Date(t).toLocaleTimeString(this._c.locale || this._h.locale?.language, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
-        chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
+        // no hour with a reading (the sensor has been away for a day): the words below, not a scale from Infinity° to -Infinity°
+        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
           <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
           <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
-      } else chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${I ? "No history yet" : "Loading…"}</div></div>`;
+      }
+      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${!I ? "Loading…" : I.rows.length ? "No readings" : "No history yet"}</div></div>`;
       const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
       return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, `Updated ${ago}`, ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
         control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(acName)} controls</button></div>` : "" };
@@ -9647,9 +9663,9 @@
     return list.map((x) => (typeof x === "string" ? { entity: x } : isObj(x) ? x : null)).filter((x) => x && typeof x.entity === "string" && /^[a-z_]+\.\w+$/.test(x.entity)); };
   // bars from long-term statistics: how long each period is, how many of them by default, and the start of the one now
   const CV_PERIOD = { hour: [36e5, 24], day: [864e5, 7], week: [7 * 864e5, 8], month: [30 * 864e5, 12] };
-  const cvPeriodStart = (period, t = Date.now()) => { const d = new Date(t); d.setMinutes(0, 0, 0); if (period === "hour") return d;
-    d.setHours(0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
-  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setHours(x.getHours() - n); return x; };
+  const cvPeriodStart = (period, t = Date.now()) => { if (period === "hour") return new Date(hourOf(t));
+    const d = new Date(t); d.setHours(0, 0, 0, 0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
+  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setTime(x.getTime() - n * 36e5); return x; };
   // a field writes to these, with their own set_value
   const CV_FIELD = ["input_number", "number", "input_text", "text"];
   // a list's rows: "text | value" in a line of text, or an object with a name and a value
@@ -10235,7 +10251,9 @@
       const starts = []; for (let j = n - 1; j >= 0; j--) starts.push(cvPeriodBack(cvPeriodStart(per), per, j).getTime());
       const pick = (x, row) => { const sc = this._s(x.entity)?.attributes?.state_class, stat = ["sum", "mean", "max"].includes(p.stat) ? p.stat : /^total/.test(sc || "") ? "sum" : "mean";
         const v = stat === "sum" ? (row.change ?? null) : row[stat]; return v == null ? null : num(v); };
-      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return Math.abs(s0 - t0) < 36e5 * 2 || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
+      // a day, week or month may start up to two hours off (summer time, a server in another time zone). An hour is its own
+      // hour only, or every bar would show the hour before it
+      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return (per !== "hour" && Math.abs(s0 - t0) < 36e5 * 2) || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
       const vals = cols.flat().filter((v) => v != null), span = Math.max(0, ...vals) || 1;
       const unit = (x) => String(this._s(x.entity)?.attributes?.unit_of_measurement || ""), say1 = (v, x) => (v == null ? "–" : `${fmt(v, num(p.precision, Math.abs(v) < 10 && v % 1 ? 1 : 0))}${unit(x) ? ` ${unit(x)}` : ""}`);
       const label = (t) => per === "hour" ? new Date(t).toLocaleTimeString(lang, { hour: "numeric" }) : per === "month" ? new Date(t).toLocaleDateString(lang, { month: "short" })

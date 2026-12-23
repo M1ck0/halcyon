@@ -99,6 +99,7 @@ It also takes the [options every card shares](shared-options.md).
 
 - **Nothing shows under what's playing.** The TV's media player has to report a title. [What's playing](../devices/tv.md#whats-playing) explains which ones do, and what a `now` sensor is.
 - **A title has no poster.** Turn on `lookup`, which finds posters by title.
+- **The summary says nothing about the weather.** The weather service is offline, so there is no temperature to tell. The sentence is back when the service is.
 
 ## Related
 

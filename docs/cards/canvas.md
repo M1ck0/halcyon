@@ -518,7 +518,7 @@ A device counts as down when it is unavailable, when a connectivity sensor is of
 
 Give a **Graph** piece `entities` instead of an `entity` and it draws a line for each, on one scale over the same hours, with each one's name, colour and value now on top. Each can be an entity ID or `{ entity, name, color }`; a line without a colour takes the next one in turn.
 
-With `style: bars` a graph draws a bar for each hour, day, week or month (`period`) from Home Assistant's long-term statistics, `count` of them, the one now last. For a meter that counts up, such as energy, a bar is how much it went up in that period; for anything else it is the average. `stat: sum`, `mean` or `max` chooses for you. Several entities stand side by side in each period.
+With `style: bars` a graph draws a bar for each hour, day, week or month (`period`) from Home Assistant's long-term statistics, `count` of them, the one now last. For a meter that counts up, such as energy, a bar is how much it went up in that period; for anything else it is the average. `stat: sum`, `mean` or `max` chooses for you. Several entities stand side by side in each period. An hour is an hour as Home Assistant keeps them, which is half past to half past where the clock is half an hour off, such as in India.
 
 A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
 
