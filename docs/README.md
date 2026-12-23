@@ -76,6 +76,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
+| Show the same favourites on several views | [One list for the whole dashboard](cards/favorites.md#one-list-for-the-whole-dashboard) |
 | Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
 | Show a button or a device only sometimes, such as Group only while a speaker plays alone | [Show an item only sometimes](cards/shared-options.md#show-an-item-only-sometimes) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |

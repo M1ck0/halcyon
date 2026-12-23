@@ -170,7 +170,7 @@ Then it's yours to change, in the visual editor or in YAML: move or hide anythin
 
 <img src="docs/screenshots/favorites-play-on-dark.webp" alt="Play on: choosing which speaker plays a favourite" width="420">
 
-Your playlists, stations and albums as pictures. A tap asks which speaker plays it, and shows what each one is playing now. It works with Home Assistant's own media browser, so Spotify, Music Assistant, radio and your own files all fit. **[The Favourites card](docs/cards/favorites.md)**
+Your playlists, stations and albums as pictures. A tap asks which speaker plays it, and shows what each one is playing now. It works with Home Assistant's own media browser, so Spotify, Music Assistant, radio and your own files all fit. Fill in the list once: a second card without one shows the same favourites. **[The Favourites card](docs/cards/favorites.md)**
 
 ## Ready-made dashboards
 

@@ -67,6 +67,32 @@ In YAML, they look like this:
 
 A link has no picture of its own, so add one under **Picture**.
 
+## One list for the whole dashboard
+
+Fill in the list once. A Favourites card with no favourites of its own shows the dashboard's list, so a second card on the kitchen tablet's view or in the bedroom needs only its speakers:
+
+```yaml
+type: custom:halcyon-favorites-card
+speakers: [media_player.bedroom_speaker]
+```
+
+The dashboard's list is the list of the first Favourites card on the dashboard that has one. Change it there, and every card without a list follows. The card's editor says which list it shows and where to change it.
+
+You can also keep the list in the dashboard itself, away from any card. Open the dashboard's raw configuration editor and add it at the top, next to `views`:
+
+```yaml
+halcyon:
+  favorites:
+    - { name: Morning radio, media_content_id: https://example.com/stream.mp3, media_content_type: music }
+    - { name: Rain sounds, media_content_id: https://example.com/rain.mp3, media_content_type: music }
+views:
+  - title: Home
+```
+
+A list written there comes before any card's list. Each favourite takes the same options as on a card.
+
+A card with favourites of its own always shows only those. What a card shares is the list: its speakers, its title and its size stay its own. The list is shared within one dashboard, not between dashboards, and a player's pop-up shows only [the favourites written on it](../popups/your-own.md#favourites-under-a-player).
+
 ## Where it plays
 
 <img src="../screenshots/favorites-play-on-dark.webp" width="360" alt="Play on: the speakers to choose from, with what each one is playing">
@@ -136,6 +162,7 @@ Without a picture of your own, the card uses the cover that came with what you p
 
 ## Ideas
 
+- **The same stations in every room.** One card with the list, and a card without one on each room's view, with that room's `speakers` or `target`. See [One list for the whole dashboard](#one-list-for-the-whole-dashboard).
 - **A Media page that starts music in any room.** One Favourites card next to a Media card for each speaker.
 - **The kids' tablet.** A card with `target: media_player.kids_room` and `size: large`, so each picture starts their music with one tap and never asks.
 - **Bedtime.** A favourite with its own `speakers`, only the bedrooms.
@@ -149,7 +176,7 @@ Without a picture of your own, the card uses the cover that came with what you p
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading. Empty: Favourites. `title: ""` hides it |
-| `favorites` | list | The list. Each favourite takes the options below |
+| `favorites` | list | The list. Each favourite takes the options below. Empty: [the dashboard's list](#one-list-for-the-whole-dashboard) |
 | `speakers` | list of entities (media_player) | The speakers to choose from. Empty: every player that can play media |
 | `size` | `small`, `medium` or `large` | The size of the pictures. Empty: medium |
 | `group` | true/false | `true` groups the speakers that can be grouped when you play on several |
@@ -177,6 +204,7 @@ It also takes the [options every card shares](shared-options.md).
 - **Home Assistant shows an error.** The speaker can't play that kind of media. A favourite picked through one integration usually plays on the speakers of that integration. A Spotify playlist plays on Spotify Connect speakers, and a Music Assistant favourite on Music Assistant speakers. Pick a speaker from the same integration, or set `speakers` on that favourite to the ones that can play it.
 - **Nothing happens, and there's no error.** If the speaker is off, turn it on and try again.
 - **A TV doesn't open the app.** Open the card's editor: a note says why, such as a player that works over ADB with debugging off (see [Setting up ADB](../devices/android-tv-adb.md#when-something-doesnt-work)). Or pick the TV's other player, as in [Apps and TVs](#apps-and-tvs).
+- **A card shows favourites you didn't add to it.** It has none of its own, so it shows [the dashboard's list](#one-list-for-the-whole-dashboard). Add a favourite to give it its own list.
 - **There's no picture.** Not every integration sends a cover with what you pick. Add a picture of your own.
 
 If it still doesn't work, [Report a problem](../help/report-a-problem.md) says what to collect for an issue.
