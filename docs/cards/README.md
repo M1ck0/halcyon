@@ -42,9 +42,9 @@ Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and
 
 No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen. Want to choose where everything goes? Build it with [the Canvas card](canvas.md).
 
-<details><summary>Energy, security and more, in all ten themes</summary>
+<details><summary>Energy, security and more, in all eleven themes</summary>
 
-<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
+<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
 
 </details>
 

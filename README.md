@@ -130,13 +130,13 @@ The cards fit any layout. All six below use only Halcyon cards and Home Assistan
 
 ## Eleven themes
 
-<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all ten themes, dark">
+<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
 
 Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md).
 
 ## Cards
 
-<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
+<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
 
 | For | Cards |
 | --- | --- |
