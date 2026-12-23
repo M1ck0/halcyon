@@ -26,9 +26,9 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `head_actions` | YAML list | By condition: `{ entity, state, not_state, action..., icon, name }`. The first one that holds is used, ahead of all of the above. See [Another entity first](buttons-and-actions.md#another-entity-first) |
 | `head_name` | text | What a screen reader calls it |
 | `actions_inline` | true/false | Covers and valves: up, stop and down sit in the head, to the right of the name, in place of the Move row. With `sections: [head]` the card is a single row. See [Up, stop and down in the head](blocks.md#up-stop-and-down-in-the-head) |
-| `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device. Or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor. A block can be `{ part: buttons, visibility: [...] }`, to show it only while [its conditions](../cards/shared-options.md#show-an-item-only-sometimes) hold |
+| `sections` | a list, in order, of any of `head`, `hint`, `alert`, `status`, `profile`, `picture`, `target`, `tiles`, `modes`, `fan`, `swing`, `presets`, `speed`, `suction`, `actions`, `options`, `now`, `apps`, `remote`, `buttons`, `bars`, `flow`, `links`, `updates`, `lists`, `rooms`, `picks`, `water`, `parts`, `camera`, `scale`, `chart`, `control`, `use`, `usage`, `more` | Empty: the usual ones for this kind of device. Or [drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor. A block can be `{ part: buttons, visibility: [...] }`, to show it only while [its conditions](../cards/shared-options.md#show-an-item-only-sometimes) hold |
 | `buttons` | list | `{ name, icon, tap_action, when, when_entity, visibility }`; older `action` + `data` still work |
-| `buttons_title`, `bars_title`, `links_title`, `groups_title`, `updates_title` | text | A heading over that block. `buttons_title: ""` and `links_title: ""` leave it out |
+| `buttons_title`, `bars_title`, `links_title`, `groups_title`, `updates_title`, `flow_title` | text | A heading over that block. `buttons_title: ""` and `links_title: ""` leave it out |
 | `bars` | list | `{ entity, name, min, max, warn_below, warn_above }`; min and max default to 0 and 100 |
 | `bars_sort` | `asc` or `desc` | `asc` puts the lowest first |
 | `bars_style` | `slim` | Thinner bars |
@@ -38,6 +38,7 @@ Every option of `custom:halcyon-adaptive-card` in one place. They work the same 
 | `lists` | list | Ranked lists with bars, from a sensor attribute or Pi-hole (`source: pihole`) |
 | `groups` | list | A box each, such as a machine with its load as bars and a dot: green on, grey off, red down. `{ name, icon, entity, text, text_entity, text_format, off_text, color_on, color_off, color_down, bars }`: `text` is the line while on and `off_text` while off or down, both can be templates; `color_*` set the dot's (and the icon's) colour per state. See [Boxes](blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | `updates` | `true` or a list | Updates waiting to install |
+| `flow` | `true`, or `{ solar, grid, battery, battery_level, home, grid_invert, battery_invert }` | Power right now: solar, battery, grid and home. `true` takes the sensors from Home Assistant's Energy settings. See [Power right now](blocks.md#power-right-now) |
 | `weather` | entity (weather) | The weather entity for the Outside tile |
 | `remote` | entity (remote) | For a TV. Empty: the one on the same device |
 | `camera` | entity (camera) | A live picture that belongs with the device. It [says what's wrong](../cards/camera.md#when-something-doesnt-work) when it can't load, and a tap tries again |

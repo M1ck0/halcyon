@@ -841,6 +841,19 @@
     "adaptive.apps": "Apps",
     "adaptive.check_it": "check it",
     "adaptive.updates": "Updates",
+    "adaptive.flow": "Power right now",
+    "adaptive.flow_solar": "Solar",
+    "adaptive.flow_home": "Home",
+    "adaptive.flow_grid": "Grid",
+    "adaptive.flow_from_grid": "From the grid",
+    "adaptive.flow_to_grid": "To the grid",
+    "adaptive.flow_battery": "Battery",
+    "adaptive.flow_battery_level": "Battery {pct}%",
+    "adaptive.flow_charging": "{name}, charging",
+    "adaptive.flow_in_use": "{name}, in use",
+    "adaptive.flow_share": "{name} {pct}%",
+    "adaptive.flow_bar": "Where the home's power comes from now: {list}",
+    "adaptive.flow_none": "No live power sensors yet. Add them to Energy in Home Assistant's settings, or list them on this card.",
     "adaptive.all_up_to_date": "Everything is up to date",
     "adaptive.nothing_yet": "Nothing yet",
     "adaptive.nothing_to_show": "Nothing to show",
@@ -6538,6 +6551,26 @@
   // the words are tried in turn (the name you gave, Home Assistant's name, the entity id), so a name beats a word in the id
   const optionIcon = (...words) => { for (const w of words) { const t = String(w || "").toLowerCase().replace(/[_.]/g, " "); const hit = t && OPTION_ICONS.find(([re]) => re.test(t)); if (hit) return hit[1]; } };
 
+  // ---------- Power right now: solar, battery, grid and home in one block of the Adaptive card (flow: true, or its own sensors).
+  // The live power sensors come from Home Assistant's Energy settings, asked for once for every card and again after ten minutes.
+  // There the grid is positive while it is bought and a battery while it is in use; a sensor of your own can be turned (grid_invert, battery_invert).
+  const FLOW = { got: null, at: 0, wait: null, n: 0, cards: new Set() };
+  const flowAsk = (card) => {
+    if (!card.isConnected || !card._h?.callWS) return;
+    FLOW.cards.add(card);
+    if (FLOW.by !== card._h.callWS) { FLOW.by = card._h.callWS; FLOW.at = 0; } // another connection is asked anew
+    if (FLOW.wait || (FLOW.got && Date.now() - FLOW.at < 600000)) return;
+    FLOW.wait = card._h.callWS({ type: "energy/get_prefs" }).catch(() => null).then((p) => { // a home without Energy settings answers with an error
+      const src = Array.isArray(p?.energy_sources) ? p.energy_sources.filter(plain) : [], of = (t, k = "stat_rate") => src.filter((x) => x.type === t).map((x) => x[k]).filter((x) => typeof x === "string" && x);
+      const got = { solar: of("solar"), grid: of("grid"), battery: of("battery"), home: of("home"), battery_level: of("battery", "stat_soc") };
+      const changed = JSON.stringify(got) !== JSON.stringify(FLOW.got);
+      FLOW.got = got; FLOW.at = Date.now(); FLOW.wait = null;
+      if (changed) { FLOW.n++; for (const c of [...FLOW.cards]) { if (c.isConnected) c._redraw(); else FLOW.cards.delete(c); } }
+    });
+  };
+  const FLOW_KEYS = ["solar", "grid", "battery", "home", "battery_level"];
+  // a power reading in watts, whatever unit its sensor has
+  const wattsOf = (st) => { const n = num(st?.state); return Number.isFinite(n) ? n * ({ mW: 0.001, kW: 1000, MW: 1e6, GW: 1e9 }[st.attributes.unit_of_measurement] || 1) : null; };
   class AdaptiveCard extends HalcyonCard {
     // the Picture group: the image, its description, and a fold-out for each reading pinned on it, with sliders beside the preview
     static _pics(c, h) {
@@ -6585,7 +6618,7 @@
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "flow", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
             .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
           { name: "actions_inline", label: "Up, stop and down in the head", helper: "Covers and valves: the buttons sit on the right of the name, in place of the Move row. With only the head, the card is one row.", selector: { boolean: {} } },
         ] },
@@ -6598,6 +6631,7 @@
           ROW("links", "Links", BLOCK.links, "A row each that opens a page, a web address or the device's details."), ROW("links_title", "Links heading", TXT, "Empty: Apps."),
           ROW("lists", "Ranked lists", BLOCK.lists), ROW("groups", "Boxes", BLOCK.groups, "A box each, such as a machine with its load."), ROW("groups_title", "Boxes heading", TXT),
           { type: "grid", name: "", schema: [ROW("updates", "Updates waiting", BOOL), ROW("updates_title", "Updates heading", TXT)] },
+          { type: "grid", name: "", schema: [ROW("flow", "Power right now", BOOL, "Solar, battery, grid and home, from the sensors in Home Assistant's Energy settings."), ROW("flow_title", "Power heading", TXT)] },
         ] },
         { type: "expandable", name: "", title: "Linked devices", icon: "mdi:link-variant", schema: [
           { type: "grid", name: "", schema: [{ name: "weather", selector: { entity: { domain: "weather" } } }, { name: "remote", selector: { entity: { domain: "remote" } } }] },
@@ -6942,8 +6976,8 @@
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
-      ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : [])]; }
-    _extra() { return `${this._want?.v ?? ""}|${Math.floor(Date.now() / (this._want || this._s(this._media())?.state === "playing" ? 5000 : 60000))}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
+      ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : []), ...Object.values(this._flowIds() || {}).flat()]; }
+    _extra() { return `${this._c.flow ? FLOW.n : ""}|${this._want?.v ?? ""}|${Math.floor(Date.now() / (this._want || this._s(this._media())?.state === "playing" ? 5000 : 60000))}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
     // a playing title's bar and times move each second in place; the card itself redraws every 5 s while something plays or
     // a tap waits for its answer, and once a minute otherwise (its times are in minutes), plus whenever one of its devices changes
     connectedCallback() { clearInterval(this._t); this._t = setInterval(() => {
@@ -6951,7 +6985,7 @@
       const d = pg.dataset, p = Math.min(+d.dur, +d.p0 + (Date.now() - +d.t0) / 1000), clk = (x) => tvClock(x);
       pg.firstElementChild.style.width = `${((p / +d.dur) * 100).toFixed(2)}%`;
       const t = pg.nextElementSibling; if (t) { t.firstElementChild.textContent = clk(p); t.lastElementChild.textContent = `-${clk(+d.dur - p)}`; }
-    }, 1000); this._feed?.open(); this._cam(); }
+    }, 1000); this._feed?.open(); this._cam(); if (this._c?.flow) flowAsk(this); } // (a card that got its states before it was placed asks here)
     disconnectedCallback() { this._untext(); clearInterval(this._t); this._feed?.close(); }
     _unit() { return this._h.config?.unit_system?.temperature || "°"; }
     _target() {
@@ -7196,6 +7230,46 @@
           <span class="tx"><b>${esc(x.name || this._name(x.entity))}</b><small class="muted">${esc([r ? r.v + r.u : "", x.foot, ok == null ? "" : ok ? "healthy" : say("adaptive.check_it")].filter(Boolean).join(" · "))}</small></span>
           ${ok == null ? "" : `<i class="dot ${ok ? "ok" : "bad"}"></i>`}<ha-icon class="chev" icon="${url ? "mdi:open-in-new" : "mdi:chevron-right"}"></ha-icon></button>`; }).join("")}</div></div>`;
     }
+    // flow: true takes the sensors from Home Assistant's Energy settings; flow: { solar, grid, battery, battery_level, home } names
+    // your own (one or a list each, added up), and what you leave out still comes from the Energy settings unless it is false
+    _flowIds() {
+      const c = this._c.flow; if (!c) return null;
+      const own = plain(c) ? c : {}, got = FLOW.got || {};
+      return Object.fromEntries(FLOW_KEYS.map((k) => [k, own[k] === false ? [] : ids([].concat(own[k] || [])).length ? ids([].concat(own[k])) : got[k] || []]));
+    }
+    _flowBlock() {
+      const I = this._flowIds(); if (!I) return "";
+      flowAsk(this);
+      const own = plain(this._c.flow) ? this._c.flow : {};
+      for (const l of Object.values(I)) for (const id of l) this._seen?.add(id);
+      // what each side does now, in watts: null when none of its sensors answers
+      const sum = (l, turn) => { const v = l.map((id) => wattsOf(this._s(id))).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) * (turn ? -1 : 1) : null; };
+      const quiet = (w) => (w != null && Math.abs(w) < 5 ? 0 : w); // a meter's noise around nothing is nothing
+      const sun = quiet(sum(I.solar)), grid = quiet(sum(I.grid, own.grid_invert)), bat = quiet(sum(I.battery, own.battery_invert)), meter = quiet(sum(I.home));
+      const title = `<small>${esc(this._text(this._c.flow_title) || say("adaptive.flow"))}</small>`;
+      if (sun == null && grid == null && bat == null && meter == null) return FLOW.got || Object.values(I).some((l) => l.length) ? `<div class="sec pf">${title}<p class="muted pfn">${say("adaptive.flow_none")}</p></div>` : "";
+      const S = Math.max(0, sun || 0), gin = Math.max(0, grid || 0), gout = Math.max(0, -(grid || 0)), bout = Math.max(0, bat || 0), bin = Math.max(0, -(bat || 0));
+      const home = meter != null ? Math.max(0, meter) : grid != null || sun != null ? Math.max(0, S + gin + bout - gout - bin) : null;
+      const watt = (w) => (w >= 1000 ? `${fmt(w / 1000, w >= 10000 ? 1 : 2)} kW` : `${fmt(w, 0)} W`);
+      const lv = I.battery_level.map((id) => num(this._s(id)?.state)).filter(Number.isFinite), level = lv.length ? Math.round(lv.reduce((a, b) => a + b, 0) / lv.length) : null;
+      const tile = (k, icon, w, label, id) => (w == null ? "" : `<${id ? `button data-act="more" data-e="${esc(id)}"` : "div"} class="pft ${k}"><span class="ic"><ha-icon icon="${icon}"></ha-icon></span><span class="tx"><b>${watt(Math.abs(w))}</b><small class="muted">${esc(label)}</small></span></${id ? "button" : "div"}>`);
+      const tiles = [tile("s", "mdi:solar-power-variant-outline", sun == null ? null : S, say("adaptive.flow_solar"), I.solar[0]),
+        tile("b", level == null ? "mdi:battery-outline" : `mdi:battery${level >= 95 ? "" : `-${Math.max(10, Math.round(level / 10) * 10)}`}`, bat, ((name) => (bat < 0 ? say("adaptive.flow_charging", { name }) : bat > 0 ? say("adaptive.flow_in_use", { name }) : name))(level == null ? say("adaptive.flow_battery") : say("adaptive.flow_battery_level", { pct: level })), I.battery[0]),
+        tile("g", "mdi:transmission-tower", grid, grid > 0 ? say("adaptive.flow_from_grid") : grid < 0 ? say("adaptive.flow_to_grid") : say("adaptive.flow_grid"), I.grid[0]),
+        tile("h", "mdi:home-lightning-bolt-outline", home, say("adaptive.flow_home"), I.home[0])].join("");
+      // where the home's power comes from now: the sun first, then the battery, the grid for the rest
+      let bar = "";
+      if (home > 0 && (sun != null || bat != null)) {
+        const fromSun = Math.min(home, Math.max(0, S - gout - bin)), fromBat = Math.min(bout, home - fromSun), fromGrid = Math.max(0, home - fromSun - fromBat);
+        const parts = [["s", say("adaptive.flow_solar"), fromSun], ["b", say("adaptive.flow_battery"), fromBat], ["g", say("adaptive.flow_grid"), fromGrid]].filter((x) => x[2] > 0);
+        // whole percents that add up to 100: the largest part takes what rounding leaves
+        const pct = parts.map((x) => Math.round((x[2] / home) * 100)), big = pct.indexOf(Math.max(...pct)); pct[big] += 100 - pct.reduce((a, b) => a + b, 0);
+        const names = parts.map((x, i) => say("adaptive.flow_share", { name: x[1], pct: pct[i] }));
+        bar = `<div class="pfb" role="img" aria-label="${esc(say("adaptive.flow_bar", { list: names.join(", ") }))}">${parts.map((x) => `<i class="${x[0]}" style="flex:${x[2].toFixed(1)} 0 0"></i>`).join("")}</div>
+          <div class="pfl" aria-hidden="true">${parts.map((x, i) => `<span><i class="${x[0]}"></i>${esc(names[i])}</span>`).join("")}</div>`;
+      }
+      return `<div class="sec pf">${title}<div class="pfg">${tiles}</div>${bar}</div>`;
+    }
     // updates: true lists every update waiting (or a list of update entities to watch), each opening its details
     _updates() {
       const pool = Array.isArray(this._c.updates) ? ids(this._c.updates).map((id) => this._s(id)).filter(Boolean) : statesOf(this._h, "update");
@@ -7376,7 +7450,7 @@
       let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._c.carbon ? "carbon" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
       // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
       if (!given) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
-        ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
+        ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.flow ? ["flow"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
       // favourites go under what plays, or first among your own blocks on a device without a player
       if (!given && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
@@ -7385,7 +7459,7 @@
         return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? say("on") : say("off")}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="${esc(say("camera.name"))}"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
+        watch: () => this._watchBlock(), flow: () => this._flowBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="${esc(say("camera.name"))}"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
       const seen0 = new Set(this._seen);
       const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
       // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
@@ -8121,6 +8195,19 @@
     .pw, .x { width:42px; height:42px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:20px; }
     .pw.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .x { background:transparent; color:var(--halcyon-muted); }
     .rbars { display:flex; flex-direction:column; gap:8px; }
+    .pf { --pf-s:var(--halcyon-yellow, #e0a800); --pf-b:var(--halcyon-green, #22a36b); --pf-g:var(--halcyon-blue, #2f7be0); }
+    .pfg { display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:8px; }
+    .pft { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 12px; box-sizing:border-box; text-align:left; color:inherit; border-radius:calc(14px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); }
+    button.pft { cursor:pointer; } button.pft:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .pft .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); --mdc-icon-size:20px; background:color-mix(in srgb, currentColor 8%, transparent); }
+    .pft.s .ic { background:color-mix(in srgb, var(--pf-s) 22%, transparent); } .pft.b .ic { background:color-mix(in srgb, var(--pf-b) 22%, transparent); } .pft.g .ic { background:color-mix(in srgb, var(--pf-g) 22%, transparent); }
+    .pft .tx { min-width:0; display:flex; flex-direction:column; } .pft .tx b { font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .pft .tx small { font-size:12.5px; line-height:1.25; overflow-wrap:anywhere; }
+    .pfb { display:flex; gap:3px; height:10px; margin-top:12px; } .pfb i { min-width:4px; border-radius:5px; }
+    .pfb .s, .pfl .s { background:var(--pf-s); } .pfb .b, .pfl .b { background:var(--pf-b); } .pfb .g, .pfl .g { background:var(--pf-g); }
+    .pfl { display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 2px 0; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .pfl span { display:inline-flex; align-items:center; gap:6px; } .pfl i { width:8px; height:8px; border-radius:50%; }
+    .pfn { margin:0 2px; font-size:13px; }
     .lks { display:flex; flex-direction:column; gap:8px; }
     .grps { display:flex; flex-direction:column; gap:12px; }
     .grp { padding:14px; border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); display:flex; flex-direction:column; gap:10px; }
