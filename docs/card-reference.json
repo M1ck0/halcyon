@@ -227,6 +227,7 @@
       "speakers",
       "buttons",
       "bars",
+      "flow",
       "links",
       "updates",
       "lists",
@@ -355,6 +356,17 @@
     },
     "updates_title": {
      "label": "Updates heading",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "flow": {
+     "label": "Power right now",
+     "help": "Solar, battery, grid and home, from the sensors in Home Assistant's Energy settings.",
+     "group": "Your own blocks",
+     "kind": "boolean"
+    },
+    "flow_title": {
+     "label": "Power heading",
      "group": "Your own blocks",
      "kind": "text"
     },

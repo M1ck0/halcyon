@@ -474,6 +474,56 @@ test("Favourites card: its editor says where the list comes from", async () => {
   if (notes({}).length) fail("a note without a dashboard list");
 });
 
+// ---------- Adaptive card: power right now
+// sensors of a home with solar, a battery and a grid meter, in watts unless a unit says otherwise
+const watts = (list) => Object.fromEntries(Object.entries(list).map(([id, v]) => [`sensor.${id}`, { entity_id: `sensor.${id}`, state: String(Array.isArray(v) ? v[0] : v), attributes: { friendly_name: id, device_class: id === "level" ? "battery" : "power", unit_of_measurement: Array.isArray(v) ? v[1] : id === "level" ? "%" : "W" } }]));
+const powerCard = (flow, list, more = {}) => { const el = card("adaptive", { entity: "light.desk", sections: ["flow"], flow, ...more }); el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, ...watts(list) } }; return el; };
+const flowTiles = (el) => [...el.shadowRoot.querySelectorAll(".pft")].map((t) => `${t.querySelector("b").textContent} ${t.querySelector("small").textContent}`);
+const flowShares = (el) => [...el.shadowRoot.querySelectorAll(".pfl span")].map((x) => x.textContent);
+const ALL = { solar: "sensor.sun", grid: "sensor.grid", battery: "sensor.bat", battery_level: "sensor.level" };
+test("Adaptive card, power right now: the sun runs the home, charges the battery and the rest is sold", () => {
+  const el = powerCard(ALL, { sun: 4200, grid: -900, bat: -1300, level: 64 });
+  if (!same(flowTiles(el), ["4.20 kW Solar", "1.30 kW Battery 64%, charging", "900 W To the grid", "2.00 kW Home"])) fail(show(flowTiles(el)));
+  if (!same(flowShares(el), ["Solar 100%"])) fail(show(flowShares(el)));
+  if (find(el, ".pfb").getAttribute("aria-label") !== "Where the home's power comes from now: Solar 100%") fail(find(el, ".pfb").getAttribute("aria-label"));
+});
+test("Adaptive card, power right now: in the evening the battery and the grid share the home, and the percents add up to 100", () => {
+  const el = powerCard(ALL, { sun: 0, grid: 1000, bat: 2000, level: 31 });
+  if (!same(flowTiles(el), ["0 W Solar", "2.00 kW Battery 31%, in use", "1.00 kW From the grid", "3.00 kW Home"])) fail(show(flowTiles(el)));
+  if (!same(flowShares(el), ["Battery 67%", "Grid 33%"])) fail(show(flowShares(el)));
+  const three = flowShares(powerCard(ALL, { sun: 1000, grid: 1000, bat: 1000, level: 50 })); if (!same(three, ["Solar 34%", "Battery 33%", "Grid 33%"])) fail(show(three));
+});
+test("Adaptive card, power right now: kilowatts, sensors that count the other way, several sensors added up, and a home meter of its own", () => {
+  let el = powerCard({ solar: ["sensor.sun", "sensor.sun2"], grid: "sensor.grid", grid_invert: true, battery: "sensor.bat", battery_invert: true }, { sun: [1.5, "kW"], sun2: 500, grid: -400, bat: 300 });
+  if (!same(flowTiles(el), ["2.00 kW Solar", "300 W Battery, charging", "400 W From the grid", "2.10 kW Home"])) fail(show(flowTiles(el)));
+  el = powerCard({ grid: "sensor.grid", home: "sensor.house" }, { grid: 800, house: 650 });
+  if (!same(flowTiles(el), ["800 W From the grid", "650 W Home"]) || el.shadowRoot.querySelector(".pfb")) fail(`a home with only a grid: ${show(flowTiles(el))}`);
+  el = powerCard({ solar: "sensor.sun", grid: "sensor.grid" }, { sun: 3, grid: -2 }); // a meter's noise at night
+  if (!same(flowTiles(el), ["0 W Solar", "0 W Grid", "0 W Home"]) || el.shadowRoot.querySelector(".pfb")) fail(`noise: ${show(flowTiles(el))}`);
+});
+test("Adaptive card, power right now: a tile opens its sensor, and a sensor that is away is left out", async () => {
+  const el = powerCard(ALL, { sun: 900, grid: 100, bat: "unavailable", level: "unknown" });
+  if (!same(flowTiles(el), ["900 W Solar", "100 W From the grid", "1.00 kW Home"])) fail(show(flowTiles(el)));
+  if (find(el, ".pft.h").localName !== "div") fail("the home is a button with nothing to open");
+  const was = opened(); tap(el, "button.pft.g"); await wait(20); if (opened() !== was + 1) fail("the grid's tile opens nothing"); document.querySelectorAll("halcyon-popup").forEach((x) => x.remove());
+  const none = powerCard(ALL, { sun: "unavailable", grid: "unknown" }); if (flowTiles(none).length || !find(none, ".pfn")) fail("no word that there is nothing to show");
+});
+test("Adaptive card, power right now: flow: true takes the sensors from Home Assistant's Energy settings", async () => {
+  const prefs = { energy_sources: [{ type: "solar", stat_energy_from: "sensor.sun_kwh", stat_rate: "sensor.sun" }, { type: "grid", stat_energy_from: "sensor.grid_kwh", stat_rate: "sensor.grid" }, { type: "battery", stat_rate: "sensor.bat", stat_soc: "sensor.level" }, { type: "gas", stat_energy_from: "sensor.gas" }] };
+  card("adaptive", { entity: "light.desk" }); let asks = 0; // (a clean page)
+  const el = document.createElement("halcyon-adaptive-card"); el.setConfig({ type: "custom:halcyon-adaptive-card", entity: "light.desk", flow: true, flow_title: "Now" }); document.body.append(el);
+  el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, ...watts({ sun: 2500, grid: -500, bat: 0, level: 100 }) }, callWS: (m) => { if (m.type === "energy/get_prefs") asks++; return Promise.resolve(m.type === "energy/get_prefs" ? prefs : []); } };
+  await wait(30);
+  if (!same(flowTiles(el), ["2.50 kW Solar", "0 W Battery 100%", "500 W To the grid", "2.00 kW Home"])) fail(show(flowTiles(el)));
+  if (find(el, ".pf > small").textContent !== "Now") fail("the heading");
+  el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, ...watts({ sun: 2600, grid: -600, bat: 0, level: 100 }) } }; await wait(30);
+  if (flowTiles(el)[0] !== "2.60 kW Solar") fail(`it doesn't follow its sensors: ${show(flowTiles(el))}`);
+  if (asks !== 1) fail(`asked ${asks} times`);
+  // a card that gets its states before it is placed, as on a dashboard, finds them too
+  const late = document.createElement("halcyon-adaptive-card"); late.setConfig({ type: "custom:halcyon-adaptive-card", entity: "light.desk", flow: true }); late.hass = ha.hass; document.body.append(late); await wait(30);
+  if (flowTiles(late)[0] !== "2.60 kW Solar") fail(`placed after its states: ${show(flowTiles(late))}`);
+});
+
 const JAZZ = { name: "Jazz", media_content_id: "http://example.com/jazz.mp3", media_content_type: "music" }, jazz = (id) => ["media_player.play_media", on(id, { media_content_id: JAZZ.media_content_id, media_content_type: "music" })];
 test("Adaptive card: a favourite plays on the card's player", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [JAZZ] }), "[data-act=fav]"); called(jazz("media_player.kitchen")); });
 test("Adaptive card: a favourite with a target plays there", () => { tap(card("adaptive", { entity: "media_player.kitchen", favorites: [{ ...JAZZ, target: "media_player.speaker" }] }), "[data-act=fav]"); called(jazz("media_player.speaker")); });

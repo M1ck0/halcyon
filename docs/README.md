@@ -60,6 +60,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](cards/health.md#phone-alerts) |
 | Keep a shopping list or a to-do list on my dashboard, and tick items off | [To-do card](cards/todo.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
+| See what solar, the battery, the grid and the home do right now | [Power right now](adaptive-card/blocks.md#power-right-now) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
