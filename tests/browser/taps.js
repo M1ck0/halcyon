@@ -1090,6 +1090,62 @@ test("Canvas card: bars from statistics show the change of a total per day, and 
   if (rows[0] !== (vals[0] >= vals[1] ? "sensor.temperature" : "sensor.humidity")) fail(`order ${show(rows)}`);
   const one = canvas([{ type: "bars", entity: "sensor.temperature" }]); if (!find(one, ".bz.one .bzb i").style.width) fail("a single reading has no meter");
 });
+// ---------- Charts by the hour. The recorder's hours start on the hour in UTC, which is half past on the clock in India or
+// central Australia. CI runs the tests with "by the hour" in their name once more in such a time zone (TZ=Asia/Kolkata).
+// a home whose recorder has a row for each hour: rows(start, period) gives them, oldest first
+const hourly = (row, more = {}) => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), H = 36e5, top = Math.floor(Date.now() / H) * H;
+  Object.assign(hass.states, more);
+  hass.callWS = async (q) => { if (q.type !== "recorder/statistics_during_period") return {};
+    const from = new Date(q.start_time).getTime(), out = [];
+    if (q.period === "hour") for (let t = top - 40 * H; t <= top; t += H) { const r = t >= from && row(t, top); if (r) out.push({ start: t, end: t + H, ...r }); }
+    return Object.fromEntries(q.statistic_ids.map((id) => [id, out])); };
+  return { hass, top, H };
+};
+const panelOf = async (hass, entity) => {
+  const el = document.createElement("halcyon-adaptive-card"); el.setConfig({ type: "custom:halcyon-adaptive-card", entity }); el.hass = hass; document.body.append(el);
+  await wait(60); el.hass = { ...hass }; await wait(30);
+  return el;
+};
+test("Adaptive card: a temperature's last 24 hours has a bar for each hour, by the hour", async () => {
+  const { hass } = hourly((t) => ({ mean: 20 + ((t / 36e5) % 5), min: 19, max: 26 }));
+  const el = await panelOf(hass, "sensor.temperature"), bars = [...el.shadowRoot.querySelectorAll(".inc-b .b i")], filled = bars.filter((b) => parseFloat(b.style.height) > 0).length;
+  if (bars.length !== 24 || filled !== 24) fail(`${filled} of ${bars.length} hours have a bar`);
+});
+test("Adaptive card: a temperature with no reading for a day says so, by the hour", async () => {
+  // the sensor went away a day ago: the recorder still has the hour before that, and the chart has nothing to draw
+  const { hass } = hourly((t, top) => (t <= top - 24 * 36e5 ? { mean: 21, min: 20, max: 22 } : null));
+  hass.states["sensor.temperature"] = { ...hass.states["sensor.temperature"], state: "unavailable" };
+  const el = await panelOf(hass, "sensor.temperature"), all = el.shadowRoot.textContent;
+  if (/Infinity|NaN/.test(all)) fail(`it says: ${(el.shadowRoot.querySelector(".inc")?.textContent || all).replace(/\s+/g, " ").trim().slice(0, 120)}`);
+  reads(el, ".inc-w", "No readings");
+});
+test("Adaptive card: a device's energy adds up its last 24 hours, by the hour", async () => {
+  const meter = { entity_id: "sensor.kettle_energy", state: "12.5", attributes: { friendly_name: "Kettle energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" }, last_changed: "", last_updated: "" };
+  const { hass } = hourly(() => ({ change: 0.25 }), { "sensor.kettle_energy": meter });
+  hass.entities["sensor.kettle_energy"] = { entity_id: "sensor.kettle_energy", platform: "demo" };
+  // 23 whole hours of a quarter of a kWh each; the hour now is counted from five-minute rows, and there are none
+  const el = await panelOf(hass, "sensor.kettle_energy"), total = find(el, ".edc-s b").textContent;
+  if (!/^5[.,]75/.test(total)) fail(`24 hours add up to ${total}`);
+});
+test("Adaptive card: the grid's carbon has a point for each of its last 24 hours, by the hour", async () => {
+  const grid = { entity_id: "sensor.grid_carbon", state: "210", attributes: { friendly_name: "Grid carbon", unit_of_measurement: "gCO2eq/kWh", state_class: "measurement" }, last_changed: "", last_updated: "" };
+  const { hass } = hourly(() => ({ mean: 200 }), { "sensor.grid_carbon": grid });
+  hass.entities["sensor.grid_carbon"] = { entity_id: "sensor.grid_carbon", platform: "demo" };
+  const el = document.createElement("halcyon-adaptive-card"); el.setConfig({ type: "custom:halcyon-adaptive-card", entity: "sensor.grid_carbon", carbon: {} }); el.hass = hass; document.body.append(el);
+  await wait(60); el.hass = { ...hass }; await wait(30);
+  const points = el.shadowRoot.querySelectorAll(".edc-c .b i").length; if (points !== 24) fail(`${points} of 24 hours have a point`);
+});
+test("Canvas card: bars by the hour each show their own hour", async () => {
+  const { hass, top, H } = hourly((t) => ({ mean: 100 + new Date(t).getUTCHours() }));
+  hass.states["sensor.temperature"] = { ...hass.states["sensor.temperature"], attributes: { ...hass.states["sensor.temperature"].attributes, state_class: "measurement" } };
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "graph", entity: "sensor.temperature", style: "bars", period: "hour", count: 6, stat: "mean", at: [0, 0, 12, 4] }] }); el.hass = hass; document.body.append(el);
+  await wait(60);
+  const got = [...el.shadowRoot.querySelectorAll(".gbb i")].map((x) => parseInt(x.getAttribute("aria-label").split(": ").pop(), 10)), want = Array.from({ length: 6 }, (_, j) => 100 + new Date(top - (5 - j) * H).getUTCHours());
+  if (!same(got, want)) fail(`the bars show ${show(got)}, the hours had ${show(want)}`);
+});
 test("Canvas card: your own words for a state, and a chip", () => {
   reads(canvas([{ type: "button", entity: "light.desk", states: { on: "Lamp on", off: "Lamp off" } }]), ".bt small", "Lamp");
   const el = canvas([{ type: "reading", entity: "input_boolean.guests", states: { on: "Guests here", off: "No guests" }, background: "chip" }]);

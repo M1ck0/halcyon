@@ -26,6 +26,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Right now card: a smoke, gas or leak sensor that is offline.** The card said that nothing was going on while such a sensor couldn't warn you. It now shows after 5 minutes. See [What it shows](docs/cards/right-now.md#what-it-shows).
 - **Canvas card with a keyboard:** Enter and Space now work on every piece that does something when you tap it.
+- **Charts by the hour where the clock is half an hour off.** In India, Nepal, central Australia and other places whose time is half or three quarters of an hour off, a temperature's last 24 hours showed one bar, and the 24 hour curves of a device's energy and of the grid's carbon were empty. They now show every hour. On the Canvas card, each bar by the hour showed the hour before it, in every time zone. A temperature sensor with no reading for a day says "No readings", where it had a scale from Infinity° to -Infinity°.
 
 ## 1.11.0 (2026-12-22)
 

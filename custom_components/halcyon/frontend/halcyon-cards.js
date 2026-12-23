@@ -9,6 +9,9 @@
   const DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/", ADB_DOCS = `${DOCS}devices/android-tv-adb.md`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  // the start of an hour as Home Assistant's history counts hours: on the hour in UTC. That is the hour on the clock too, except
+  // where the clock is half or three quarters of an hour off (India, Nepal, central Australia): there its hours start at half past
+  const hourOf = (t = Date.now()) => Math.floor(+t / 36e5) * 36e5;
   const FMT = []; // a number format per count of decimals: making one is slow, using it isn't
   const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= new Intl.NumberFormat(undefined, { minimumFractionDigits: d, maximumFractionDigits: d })).format(n) : "–");
   // hour and minute as the person set it in their Home Assistant profile (12 or 24 hours), else as their language does
@@ -6657,7 +6660,7 @@
       const id = this._c.entity, D = this._ed;
       if (this._edBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._edBusy = true;
-      const now = new Date(), hour = new Date(now); hour.setMinutes(0, 0, 0);
+      const now = new Date(), hour = new Date(hourOf(now));
       const today = new Date(now); today.setHours(0, 0, 0, 0);
       const fromH = new Date(today); fromH.setDate(fromH.getDate() - 30);
       const fromD = new Date(today); fromD.setDate(fromD.getDate() - 61);
@@ -6687,7 +6690,7 @@
       const hh = (d) => d.toLocaleTimeString(C.locale || lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
       const w = num(this._s(C.power)?.state, NaN), on = w > 3, name = C.name || this._name(id).replace(/ energy$/i, "");
       const today = new Date(now); today.setHours(0, 0, 0, 0);
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
+      const hourT = D?.hour ?? hourOf(now), hv = (t) => (t === hourT ? D?.cur || 0 : D?.hours.get(t) || 0);
       const priceAt = (t) => T.price(new Date(t + 18e5)), dayOf = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
       // each day from its hours, so every hour gets its own rate
       const dK = new Map(), dC = new Map(), dN = new Map();
@@ -6764,7 +6767,7 @@
       const id = this._c.entity, D = this._cd;
       if (this._cdBusy || !this._h?.callWS || (D && D.id === id && Date.now() - D.at < 60e3)) return D?.id === id ? D : null;
       this._cdBusy = true;
-      const now = new Date(), hour = new Date(now).setMinutes(0, 0, 0), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
+      const now = new Date(), hour = hourOf(now), from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 29);
       const home = [].concat(this._c.home || []).filter(Boolean), ask = (list, start, period, types, units) => this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: now.toISOString(), statistic_ids: list, period, types, ...(units ? { units } : {}) });
       Promise.all([ask([id], from, "hour", ["mean"]), home.length ? ask(home, from, "hour", ["change"], { energy: "kWh" }) : {}, home.length ? ask(home, hour, "5minute", ["change"], { energy: "kWh" }) : {}])
         .then(([air, use, run]) => {
@@ -6782,7 +6785,7 @@
       const C = this._c, o = plain(C.carbon) ? C.carbon : {}, L = carbonLimits(o), lang = C.locale || this._h.locale?.language, g = num(s.state) * carbonScale(s), V = carbonLevel(g, L), ok = Number.isFinite(g);
       const raw = this._carbonData(), D = raw && !raw.err ? raw : null, R = this._edRange || "day", H = 36e5, now = new Date(), today = new Date(now).setHours(0, 0, 0, 0);
       const hh = (d) => d.toLocaleTimeString(lang, C.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h)), fossil = pctOf(this._s(o.fossil)), low = 100 - fossil;
-      const hourT = D?.hour ?? new Date(now).setMinutes(0, 0, 0), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
+      const hourT = D?.hour ?? hourOf(now), means = new Map(D?.means || []); if (ok && D) means.set(hourT, g);
       const back = (n) => { const x = new Date(today); x.setDate(x.getDate() - n); return x.getTime(); };
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), between = (a, b) => [...means].filter(([t]) => t >= a && t < b).map(([, v]) => v);
       const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
@@ -6827,7 +6830,7 @@
       const id = this._c.entity, ac = this._c.climate, I = this._in;
       if (this._inBusy || !this._h?.callWS || (I && I.id === id && Date.now() - I.at < 5 * 60e3)) return I?.id === id ? I : null;
       this._inBusy = true;
-      const now = new Date(), from = new Date(now.getTime() - 24 * 36e5); from.setMinutes(0, 0, 0);
+      const now = new Date(), from = new Date(hourOf(now.getTime() - 24 * 36e5));
       const mid = new Date(now); mid.setHours(0, 0, 0, 0);
       Promise.all([
         this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Math.min(from, mid)).toISOString(), end_time: now.toISOString(), statistic_ids: [id], period: "hour", types: ["mean", "min", "max"] }),
@@ -6883,17 +6886,19 @@
       // the last 24 hours: a bar for each hour (its mean), coloured like the scale, with the hours the climate device ran underneath
       let chart = "";
       if (I && I.rows.length) {
-        const start = new Date(now); start.setMinutes(0, 0, 0);
+        const start = new Date(hourOf(now));
         const by = new Map(I.rows.map((r) => [r.t, r])), off = (x) => !x || ["off", "unavailable", "unknown"].includes(x);
         const ran = (t0, t1) => { let st = null; for (const a of I.acs) { if (a.t <= t0) st = a.s; else break; } return !off(st) || I.acs.some((a) => a.t > t0 && a.t < t1 && !off(a.s)); };
         const hrs = []; for (let i = 23; i >= 0; i--) { const t = start.getTime() - i * 36e5, r = by.get(t); hrs.push({ t, v: i === 0 && !r && Number.isFinite(temp) ? temp : r?.mean, ac: !!C.climate && ran(t, t + 36e5) }); }
         const vals = hrs.map((x) => x.v).filter(Number.isFinite), y0 = Math.floor(Math.min(...vals) - 1), y1 = Math.ceil(Math.max(...vals) + 0.5);
         const hh = (t) => new Date(t).toLocaleTimeString(this._c.locale || this._h.locale?.language, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
-        chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
+        // no hour with a reading (the sensor has been away for a day): the words below, not a scale from Infinity° to -Infinity°
+        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
           <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
           <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
-      } else chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${I ? "No history yet" : "Loading…"}</div></div>`;
+      }
+      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${!I ? "Loading…" : I.rows.length ? "No readings" : "No history yet"}</div></div>`;
       const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
       return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, `Updated ${ago}`, ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
         control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(acName)} controls</button></div>` : "" };
@@ -9643,9 +9648,9 @@
     return list.map((x) => (typeof x === "string" ? { entity: x } : isObj(x) ? x : null)).filter((x) => x && typeof x.entity === "string" && /^[a-z_]+\.\w+$/.test(x.entity)); };
   // bars from long-term statistics: how long each period is, how many of them by default, and the start of the one now
   const CV_PERIOD = { hour: [36e5, 24], day: [864e5, 7], week: [7 * 864e5, 8], month: [30 * 864e5, 12] };
-  const cvPeriodStart = (period, t = Date.now()) => { const d = new Date(t); d.setMinutes(0, 0, 0); if (period === "hour") return d;
-    d.setHours(0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
-  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setHours(x.getHours() - n); return x; };
+  const cvPeriodStart = (period, t = Date.now()) => { if (period === "hour") return new Date(hourOf(t));
+    const d = new Date(t); d.setHours(0, 0, 0, 0); if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (period === "month") d.setDate(1); return d; };
+  const cvPeriodBack = (d, period, n) => { const x = new Date(d); if (period === "month") x.setMonth(x.getMonth() - n); else if (period === "week") x.setDate(x.getDate() - 7 * n); else if (period === "day") x.setDate(x.getDate() - n); else x.setTime(x.getTime() - n * 36e5); return x; };
   // a field writes to these, with their own set_value
   const CV_FIELD = ["input_number", "number", "input_text", "text"];
   // a list's rows: "text | value" in a line of text, or an object with a name and a value
@@ -10231,7 +10236,9 @@
       const starts = []; for (let j = n - 1; j >= 0; j--) starts.push(cvPeriodBack(cvPeriodStart(per), per, j).getTime());
       const pick = (x, row) => { const sc = this._s(x.entity)?.attributes?.state_class, stat = ["sum", "mean", "max"].includes(p.stat) ? p.stat : /^total/.test(sc || "") ? "sum" : "mean";
         const v = stat === "sum" ? (row.change ?? null) : row[stat]; return v == null ? null : num(v); };
-      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return Math.abs(s0 - t0) < 36e5 * 2 || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
+      // a day, week or month may start up to two hours off (summer time, a server in another time zone). An hour is its own
+      // hour only, or every bar would show the hour before it
+      const cols = starts.map((t0) => list.map((x) => { const row = (data?.[x.entity] || []).find((r) => { const s0 = typeof r.start === "number" ? r.start : Date.parse(r.start); return (per !== "hour" && Math.abs(s0 - t0) < 36e5 * 2) || (s0 >= t0 && s0 < t0 + CV_PERIOD[per][0]); }); return row ? pick(x, row) : null; }));
       const vals = cols.flat().filter((v) => v != null), span = Math.max(0, ...vals) || 1;
       const unit = (x) => String(this._s(x.entity)?.attributes?.unit_of_measurement || ""), say1 = (v, x) => (v == null ? "–" : `${fmt(v, num(p.precision, Math.abs(v) < 10 && v % 1 ? 1 : 0))}${unit(x) ? ` ${unit(x)}` : ""}`);
       const label = (t) => per === "hour" ? new Date(t).toLocaleTimeString(lang, { hour: "numeric" }) : per === "month" ? new Date(t).toLocaleDateString(lang, { month: "short" })

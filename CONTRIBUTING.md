@@ -146,6 +146,12 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 node tests/test_cards.mjs
 ```
 
+Charts by the hour once more where the clock is half an hour off, as CI does (on macOS and Linux):
+
+```bash
+TZ=Asia/Kolkata node tests/test_cards.mjs "by the hour"
+```
+
 What counts as offline in the phone alerts. The Health card has the same rules in JavaScript, and both are tested with the homes in `tests/browser/health_cases.json`. If you change a rule, change it in both and add a home:
 
 ```bash
