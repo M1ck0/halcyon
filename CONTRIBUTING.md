@@ -292,7 +292,7 @@ Halcyon has two branches. `beta` is where new work lands and beta releases come 
 1. Fork the repository, or make a branch from `beta` if you have access, and keep one change per pull request.
 2. Run the checks above. If you fix what a tap does, add a test that fails without your fix.
 3. Open the pull request against `beta`. Only an urgent fix for the current stable release goes against `main` (see [Releases](#releases)). Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
-4. All five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`.
+4. Five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`. A sixth, `install (2026.6)`, installs Halcyon into the oldest Home Assistant it supports; look at it too, although a merge doesn't wait for it.
 
 By contributing you agree that your work is released under the project's [MIT licence](LICENSE).
 
