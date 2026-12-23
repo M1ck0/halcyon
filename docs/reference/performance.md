@@ -25,7 +25,7 @@ The pages are three from a demo home with made-up devices: **Home** (11 cards), 
 
 The browser keeps these files until Halcyon changes. Fonts and weather videos come on top, when a page uses them.
 
-Halcyon has grown since these were measured. With the cards added after 1.9.0, a page needs about 310 KB in 1.11.0 and about 330 KB with what was added after it, and the visual editors are about 60 KB. The times below are those of 1.9.0 and haven't been measured again.
+Halcyon has grown since these were measured. With the cards added after 1.9.0, a page needs about 310 KB in 1.11.0 and about 330 KB in 1.12.0, and the visual editors are about 60 KB. The times below are those of 1.9.0 and haven't been measured again.
 
 ## Until all cards are drawn
 

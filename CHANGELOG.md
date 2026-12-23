@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.12.0 (2026-12-23)
+
 ### Added
 
 - **Health card.** One calm line that says whether everything is working, or how many things need a look: devices that are offline and batteries that run low. A tap opens the list, with the room, since when and what to try. It needs no settings, shows a whole hub as one line, puts smoke and leak sensors first and leaves out lamps that are only switched off at the wall. **I know about this** silences a line for everyone at home until it is fixed (administrators only). On the ready-made dashboards, turn on **Health check at the top** in the dashboard's settings, or use `health: true`. Beside a Right now card, `safety: false` leaves safety sensors to that one. See [Health card](docs/cards/health.md).
