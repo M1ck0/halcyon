@@ -1749,7 +1749,8 @@ function nowCard(config, things = {}, more = {}) {
 const nowRows = (el) => [...el.shadowRoot.querySelectorAll(".it")].map((b) => [b.querySelector("b").textContent, b.querySelector("small")?.textContent ?? ""].join(": ").replace(/\u00a0/g, " "));
 const nowIs = (el, ...want) => { const got = nowRows(el); if (!same(got, want)) fail(`shows ${show(got)}, expected ${show(want)}`); };
 const nowList = async (el, list) => { tap(el, `[data-list=${list}]`); await wait(20); return document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-right-now-list") || fail("no list opened"); };
-const WASHER = { "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] };
+// made when a test asks for it: made once as the page loaded, its 42 minutes read 41 in a run that took over half a minute to get here
+const washer = () => ({ "binary_sensor.washer_runs": ["on", { device_class: "running" }, { device_id: "w" }], "sensor.washer_end": [ahead(42), { device_class: "timestamp" }, { device_id: "w" }] });
 const calm = (el) => { nowIs(el); if (find(el, ".calm").textContent !== "Nothing going on right now") fail("no calm line"); };
 
 test("Right now card: one calm line with nothing going on", () => {
@@ -1758,7 +1759,7 @@ test("Right now card: one calm line with nothing going on", () => {
 });
 test("Right now card: what needs a look, then what finishes, then what is on", () => {
   nowIs(nowCard({ max: 20, timers: true }, {
-    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...WASHER, "timer.off": ["paused", { remaining: "0:05:00" }],
+    "vacuum.robot": ["cleaning"], "media_player.tv": ["playing", { media_title: "A film" }], "light.a": ["on"], "light.b": ["on"], "timer.eggs": ["active", { finishes_at: ahead(5) }], ...washer(), "timer.off": ["paused", { remaining: "0:05:00" }],
     "lock.front": ["unlocked"], "cover.garage": ["open", { device_class: "garage" }, { since: 180 }], "binary_sensor.leak": ["on", { device_class: "moisture" }, { since: 0 }], "alarm_control_panel.home": ["triggered", {}, { since: 0 }], "lock.back": ["jammed", {}, { since: 0 }],
   }, { devices: { w: { id: "w", name: "Washing machine" } } }),
   "leak: Water leak", "home: Triggered", "back: jammed", "front: Unlocked for 30 min", "garage: Open for 3 h", "eggs: 5 min left", "Washing machine: 42 min left", "2 lights on: a, b", "tv: A film", "robot: cleaning");
@@ -1809,7 +1810,7 @@ test("Right now card: areas, show, hide, the halcyon-hide label and hidden entit
   nowIs(nowCard({ hide: ["light.k"] }, H, { areas, devices }), "1 light on: free", "v: cleaning"); nowIs(nowCard({ show: ["vacuum"] }, H, { areas, devices }), "v: cleaning");
 });
 test("Right now card: timers show only when asked for; your own always do, and an appliance's time too", async () => {
-  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...WASHER }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
+  const H = { "timer.motion": ["active", { finishes_at: ahead(5) }], "timer.eggs": ["active", { finishes_at: ahead(9) }], "light.a": ["on"], ...washer() }, more = () => ({ devices: { w: { id: "w", name: "Washer" } } });
   const m = "motion: 5 min left", e = "eggs: 9 min left", w = "Washer: 42 min left", l = "1 light on: a", is = (c, ...want) => nowIs(nowCard(c, H, more()), ...want);
   is({}, w, l); is({ timers: false }, w, l); is({ timers: true }, m, e, w, l); is({ show: ["timers"] }, m, e); is({ show: ["lights"], timers: true }, m, e, l); is({ show: ["lights"] }, l);
   is({ entities: ["timer.eggs"] }, e, w, l); is({ show: ["lights"], entities: ["timer.eggs"] }, e, l);
