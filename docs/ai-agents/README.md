@@ -31,7 +31,7 @@ Written for Halcyon 1.12.0 and Home Assistant 2026.12. Each card's options are i
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-six cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-seven cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
@@ -87,6 +87,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |
+| A to-do list or a shopping list | `halcyon-todo-card` | One `todo` entity. Items are ticked and added on the card; `sort: name` or `due`. |
 | A robot vacuum | `halcyon-vacuum-card` | For a full panel with rooms, use the Adaptive card. |
 | A camera | `halcyon-camera-card` | `live: true` for video in the card. |
 | Network speed, ping, data used | `halcyon-network-card` | `detail: true` for a whole page. See [The network page](../cards/network.md#a-whole-network-page). |
@@ -179,6 +180,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-security-card` | [Security card](../cards/security.md#all-options) |
 | `halcyon-light-card` | [Light card](../cards/light.md#all-options) |
 | `halcyon-agenda-card` | [Agenda card](../cards/agenda.md#all-options) |
+| `halcyon-todo-card` | [To-do card](../cards/todo.md#all-options) |
 | `halcyon-devices-card` | [Devices card](../cards/devices.md#all-options) |
 | `halcyon-camera-card` | [Camera card](../cards/camera.md#all-options) |
 | `halcyon-remote-card` | [Remote card](../cards/remote.md#all-options) |

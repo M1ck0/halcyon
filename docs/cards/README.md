@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-seven cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -38,6 +38,7 @@ Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and
 | A map of your network or your house | [Diagram](diagram.md) | Boxes in a tree joined by lines: what is up and what is down, readings, and lists such as services and devices |
 | **The house as a whole** | | |
 | Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
+| A to-do list or a shopping list | [To-do](todo.md) | The items left, with a tap to tick one off, a field to add one, and the done ones behind a tap |
 | A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |
 
 No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen. Want to choose where everything goes? Build it with [the Canvas card](canvas.md).
