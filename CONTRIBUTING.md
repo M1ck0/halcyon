@@ -71,7 +71,8 @@ Outside it:
 - `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
-- `.github/workflows/validate.yml` runs all of that, plus hassfest and the HACS check.
+- `tests/looks.mjs` is a tool, not a test: it draws [a card in every theme](#a-card-in-every-theme-as-one-picture) as one picture. `tests/chrome.mjs` finds the browser for it and for the tap tests.
+- `.github/workflows/validate.yml` runs all the tests, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
 
 ## Set up a test Home Assistant
@@ -96,6 +97,24 @@ If symlinks don't work on your system, copy the folder in instead and copy it ag
 - **Python** (`*.py`): restart Home Assistant.
 
 A card that can't draw says why in its place, and the browser console warns about option names that are one or two letters off. Keep the console open while you work.
+
+## A card in every theme, as one picture
+
+A change to a card's colours or spacing can look right in the theme you work in and wrong in another. One command draws the card in every Halcyon theme your [test Home Assistant](#set-up-a-test-home-assistant) has, light and dark, and puts them side by side in `looks.png`:
+
+```bash
+HA_TOKEN=... node tests/looks.mjs /lovelace/0
+```
+
+- The first word is a page of the test install with the card on it, as in the browser's address bar. The first Halcyon card on that page is drawn. A second word picks another: a CSS selector such as `halcyon-weather-card`.
+- `HA_TOKEN` is a long-lived access token of the test install: your profile there, **Security**, **Long-lived access tokens**. Never use one of the home you live in, and keep it out of files you commit.
+- `HA_URL` is the test install's address if it isn't `http://localhost:8123`.
+- After the page, any of `out=looks-before.png`, `width=420` for a phone's width, `scale=2` for a sharper and much larger picture, `across=6` for six pictures in a row, and `wait=1500` when a card needs longer to settle after the theme changes.
+- `themes=` picks themes by how their names start: `themes="Halcyon Glass"` draws one, and `themes=` alone draws every theme the install has. Left out, it is `"Halcyon "`, which takes in themes of your own with such a name.
+
+Home Assistant keeps the picked theme for the user and not for the browser, so the theme of the token's user changes while the command runs. It is put back as it was at the end, also when you stop the command early.
+
+It needs Node 22 or newer and Chrome, Chromium or Edge, with nothing to install. Run it before and after your change and add both pictures to the pull request.
 
 ## Run the checks
 
@@ -213,7 +232,7 @@ All in `frontend/halcyon-cards.js`:
 6. A page in `docs/cards`, named after the tag (`weather.md` for `halcyon-weather-card`), from the [card page template](#how-the-docs-are-organised), and a picture of it in `docs/screenshots/card-<name>.webp`. The card's **documentation** link in Home Assistant goes to that page by itself.
 7. A row in the table in [Cards](docs/cards/README.md), a row in [Card sizes](docs/cards/shared-options.md#card-sizes), and a link in the README. The card count is in the README, `docs/cards/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
 8. Its taps in `tests/browser/taps.js`: a test for each thing a tap should do, and a line in `SWEEP`, which taps every button on the card.
-9. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen.
+9. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen. [One picture of it in every theme](#a-card-in-every-theme-as-one-picture) shows the others.
 
 ### An Adaptive card block, or a new kind of device
 
@@ -299,7 +318,7 @@ Halcyon has two branches. `beta` is where new work lands and beta releases come 
 
 1. Fork the repository, or make a branch from `beta` if you have access, and keep one change per pull request.
 2. Run the checks above. If you fix what a tap does, add a test that fails without your fix.
-3. Open the pull request against `beta`. Only an urgent fix for the current stable release goes against `main` (see [Releases](#releases)). Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible.
+3. Open the pull request against `beta`. Only an urgent fix for the current stable release goes against `main` (see [Releases](#releases)). Say what changed and why, how you tested it (Home Assistant version, browsers, themes), and add a before and after screenshot for anything visible. For a card, [one picture of it in every theme](#a-card-in-every-theme-as-one-picture) shows the most.
 4. Five checks must pass before it can be merged: `hassfest`, `hacs`, `files`, `install (stable)` and `install (beta)`. A sixth, `install (2026.6)`, installs Halcyon into the oldest Home Assistant it supports; look at it too, although a merge doesn't wait for it.
 
 By contributing you agree that your work is released under the project's [MIT licence](LICENSE).
