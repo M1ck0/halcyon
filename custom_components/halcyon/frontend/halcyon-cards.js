@@ -787,6 +787,8 @@
     "update.backup_help": "A backup is made before it installs",
     "arrange.title": "Arrange my home",
     "arrange.note": "Only for you, on this dashboard. New devices still appear by themselves.",
+    "arrange.note_page": "Only for you, on this page. Cards added later still appear by themselves.",
+    "arrange.cards": "Cards: {n}",
     "arrange.pinned": "Pinned",
     "arrange.pin": "Pin a device",
     "arrange.search": "Search for a device",
@@ -9582,8 +9584,8 @@
   //   extra: more cards at the end, any kind.
   // "Take control" in the dashboard menu turns it into ordinary cards you can edit one by one.
 
-  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices on the two ready-made dashboards.
-  // Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
+  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices. Here for the two ready-made dashboards;
+  // for a dashboard with cards of its own, see arrangePage. Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
   // pins: [entity ids] }. The layout is made fresh each time and these are laid over it, so what is new still appears.
   // halcyon-arrange.js is the panel, opened from the theme menu.
   const ARRANGED = new Map(); // what this page read or saved last, by person and dashboard
@@ -9604,11 +9606,13 @@
   const arrangeAgain = (path) => { if (location.pathname.split("/")[1] === path) arrangeRoot()?.dispatchEvent(new CustomEvent("config-refresh", { bubbles: true, composed: true })); };
   // Read before the page is drawn. An answer that takes longer than two seconds isn't waited for: the usual layout shows, and the
   // person's own follows when it comes. When it fails, what this page knew before counts.
-  const myArrangement = async (h) => {
-    const path = arrangePath(h); if (!path || !h.user?.id || !h.callWS) return null;
-    const known = ARRANGED.get(`${h.user.id}|${path}`) ?? null; let late = false;
+  // (quick: what this page knew is used at once, and checked behind it)
+  const myArrangement = async (h, path = arrangePath(h), again = () => arrangeAgain(path), quick = false) => {
+    if (!path || !h.user?.id || !h.callWS) return null;
+    const who = `${h.user.id}|${path}`, known = ARRANGED.get(who) ?? null; let late = quick && ARRANGED.has(who);
     const read = readArranged(h, path).catch(() => known);
-    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) arrangeAgain(path); });
+    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) again(); });
+    if (late) return known;
     return Promise.race([read, new Promise((r) => setTimeout(() => { late = true; r(known); }, 2000))]);
   };
   // "Take control" writes out the page as it is on screen, for everyone. So while a ready-made dashboard's settings are open (el:
@@ -9837,13 +9841,95 @@
   // What the panel (halcyon-arrange.js) needs. blocks: the layout's blocks in the usual order, with a name to show
   const blockName = (b, h) => { const c = b.card, k = b.key && `arrange.block.${b.key}`; if (b.name) return b.name; if (k && has(k)) return say(`arrange.block.${b.key}`); const t = c?.type || b.cards[0].type || "";
     return String(c?.title || c?.name || c?.heading || h.states[c?.entity]?.attributes.friendly_name || (window.customCards || []).find((x) => `custom:${x.type}` === t)?.name?.replace(/^Halcyon | card$/g, "") || t.replace(/^custom:/, "")); };
+  // ---------- Arrange my home on a dashboard with cards of its own, a page (view) at a time. A block is a section, with its cards
+  // inside, or a card on a page without sections. Nothing there has an id, so a block goes by what it is about: a section by its
+  // heading, a card by its type and its entity or title. Only what is drawn changes. The dashboard's configuration is never touched,
+  // and in edit mode the page is everyone's, since Home Assistant saves a card by its place in it.
+  const PAGES = ["sections", "masonry", "sidebar"];
+  const text1 = (...all) => all.find((x) => typeof x === "string" && x) || "";
+  const firstOf = (c) => { const e = [].concat(c.entities || [])[0]; return text1(c.entity, e, e?.entity); };
+  const inCard = (c) => [].concat(c.cards || [], c.card || []).find(plain);
+  const cardAbout = (c) => text1(c.entity, c.title, c.name, c.heading, firstOf(c)) || (inCard(c) ? `${inCard(c).type}:${cardAbout(inCard(c))}` : text1(c.content, c.url).slice(0, 60));
+  const pageBlocks = (v) => {
+    const used = new Map(), once = (id) => { const n = (used.get(id) || 0) + 1; used.set(id, n); return n > 1 ? `${id}#${n}` : id; };
+    const block = (c, more) => ({ card: c, keep: JSON.stringify(c).includes('"phone_head":true'), ...more });
+    const cards = (list) => (Array.isArray(list) ? list : []).filter(plain).map((c) => block(c, { id: once(`card:${c.type}:${cardAbout(c)}`), heading: c.type === "heading" }));
+    if (v.type !== "sections") return cards(v.cards);
+    return (Array.isArray(v.sections) ? v.sections : []).filter(plain).map((s) => {
+      const all = cards(s.cards), head = all[0]?.heading ? all.shift() : null; // the heading at its top names the section and stays there
+      return block(s, { id: once(`section:${text1(head?.card.heading, s.title, all[0]?.id)}`), head, inner: all });
+    });
+  };
+  // the page (v: its configuration) as one person has it; the same object when nothing is different
+  const arrangePage = (v, mine, h) => {
+    if (!mine || !PAGES.includes(v.type)) return v;
+    const hidden = new Set(mine.hidden), pins = mine.pins.filter(finder(h).visible), usual = pageBlocks(v);
+    const left = (list) => {
+      const by = new Map(list.map((b) => [b.id, b])), out = inOrder([...by.keys()], mine.order).map((id) => by.get(id)).filter((b) => b.keep || !hidden.has(b.id));
+      if (out.length === list.length) return out;
+      const kept = out.filter((b, i) => !b.heading || (out[i + 1] && !out[i + 1].heading)); return kept.some((b) => !b.heading) ? kept : []; // no heading over nothing
+    };
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    const show = left(usual).flatMap((b) => { if (!b.inner?.length) return [b.card]; const l = left(b.inner);
+      return same(l, b.inner) ? [b.card] : l.length || b.card.sections?.length ? [{ ...b.card, cards: [...(b.head ? [b.head.card] : []), ...l.map((x) => x.card)] }] : []; });
+    if (!pins.length && (!show.length || same(show, usual.map((b) => b.card)))) return v; // an empty page would be of no use
+    const pinned = (columns) => ({ type: "custom:halcyon-devices-card", title: say("arrange.pinned"), entities: pins, tabs: false, search: false, columns, rows: 0 });
+    if (v.type !== "sections") return { ...v, cards: [...(pins.length ? [pinned(2)] : []), ...show] };
+    // as wide as the sections under it are together, so the page doesn't get more columns than it had
+    const span = Math.max(1, Math.min(num(v.max_columns, 4), show.reduce((n, s) => n + num(s.column_span, 1), 0)));
+    return { ...v, sections: [...(pins.length ? [{ type: "grid", column_span: span, cards: [{ ...pinned(Math.min(6, span * 2, Math.max(3, pins.length))), grid_options: { columns: "full", rows: "auto" } }] }] : []), ...show] };
+  };
+  const ownStrategy = (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; };
+  // where a page's arrangement is kept, or "" where there is none: other panels, dashboards that aren't Halcyon's, the ready-made ones
+  const pageKey = (view) => {
+    const root = view.getRootNode?.().host, L = view.lovelace, v = L?.config?.views?.[view.index];
+    if (!v || root?.getRootNode?.().host?.localName !== "ha-panel-lovelace" || ownStrategy(L) || window.__halcyonOwn?.(root) === false) return "";
+    return `${L.urlPath || "lovelace"}/${text1(v.path, v.title) || view.index}`;
+  };
+  const pageAgain = (view) => () => { if (!view.lovelace?.editMode) view._initializeConfig(); };
+  // Home Assistant's page element makes its configuration in _generateConfig, then draws it
+  customElements.whenDefined("hui-view").then((cls) => {
+    const P = (cls || customElements.get("hui-view"))?.prototype, make = P?._generateConfig, will = P?.willUpdate;
+    if (!make || !P._initializeConfig || P.__halcyonArrange) return; // a Home Assistant that does it another way: every page is the usual one
+    P.__halcyonArrange = true;
+    P._generateConfig = async function (raw) {
+      const key = pageKey(this), [v, mine] = await Promise.all([make.call(this, raw), key && !this.lovelace.editMode ? myArrangement(this.hass, key, pageAgain(this), true).catch(() => null) : null]);
+      const now = this.lovelace?.config?.views?.[this.index]; if (now && now !== raw) return this._generateConfig(now); // changed while the answer was on its way
+      this.__halcyonUsual = v; let out = v;
+      if (key && !this.lovelace.editMode) try { out = arrangePage(v, mine, this.hass); } catch (e) { console.warn("Halcyon: this page couldn't be arranged your way.", e); }
+      this.__halcyonMine = out !== v; return out;
+    };
+    P.willUpdate = function (ch) {
+      const was = ch.get("lovelace"), L = this.lovelace; will?.call(this, ch);
+      if (!was || !L || was.editMode === L.editMode || ch.has("index") || was.config.views[this.index] !== L.config.views[this.index]) return;
+      const key = pageKey(this); if (L.editMode ? this.__halcyonMine : key && ARRANGED.get(`${this.hass?.user?.id}|${key}`) !== null) this._initializeConfig();
+    };
+    // a page that was drawn before this file was there
+    const view = arrangeRoot()?.shadowRoot?.querySelector("hui-view"), key = view && !view.__halcyonUsual && pageKey(view);
+    if (key) myArrangement(view.hass, key, pageAgain(view)).then((mine) => { if (mine) pageAgain(view)(); }).catch(() => {});
+  });
+  const blockLabel = (c, h) => text1(c.title, c.name, c.heading, h.states[c.entity]?.attributes.friendly_name, (window.customCards || []).find((x) => `custom:${x.type}` === c.type)?.name?.replace(/^Halcyon | card$/g, ""), h.states[firstOf(c)]?.attributes.friendly_name)
+    || (inCard(c) ? blockLabel(inCard(c), h) : text1(c.type, c.strategy?.type).replace(/^custom:/, "").replace(/[-_]/g, " ").replace(/^./, (x) => x.toUpperCase()));
+  // the blocks of a page for the panel, without what is only for other people
+  const pageList = (v, h) => {
+    const mayShow = (b) => conds(b.card.visibility).every((c) => c.condition !== "user" || meet(c, { h })), icon = (c) => text1(c.icon) || BLOCK_ICON[/^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]?.replace(/-/g, "_")] || (c.type === "heading" ? "mdi:format-title" : "mdi:card-outline");
+    const row = (b) => ({ id: b.id, name: blockLabel(b.card, h), icon: icon(b.card), entity: text1(b.card.icon) || !h.states[b.card.entity] ? "" : b.card.entity, keep: b.keep });
+    return pageBlocks(v).filter(mayShow).map((b) => { if (!b.inner) return row(b); const inner = b.inner.filter(mayShow).map(row);
+      return { ...row(b), name: text1(b.head?.card.heading, b.card.title) || inner.slice(0, 2).map((x) => x.name).join(", ") || blockLabel(b.card, h), icon: "mdi:view-grid-outline", inner }; });
+  };
+  const pinnable = (h, visible) => { const room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
+    return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); };
   window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, usual: usualWhile, inOrder,
-    // the strategy of the dashboard on screen, when it still makes itself; null for one with cards of its own
-    strategy: (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; },
+    // what the panel arranges on the dashboard on screen (root: its hui-root): the ready-made page, or the open page of any other.
+    // null where it can't: a page that is one card, or whose layout comes from another add-on
+    page: (root) => {
+      const A = window.__halcyonArrange, st = ownStrategy(root?.lovelace), path = location.pathname.split("/")[1]; if (st) return { key: path, blocks: (h) => A.blocks(st, h), devices: (h) => A.devices(st, h), again: () => arrangeAgain(path) };
+      const view = root?.shadowRoot?.querySelector("hui-view"), key = view?.__halcyonArrange && pageKey(view), v = view?.__halcyonUsual || view?._config;
+      return key && PAGES.includes(v?.type) && pageBlocks(v).length ? { key, own: true, blocks: (h) => pageList(v, h), devices: (h) => pinnable(h, finder(h).visible), again: pageAgain(view) } : null;
+    },
     blocks: (st, h) => HalcyonDashboardStrategy.plan(st.type === "custom:halcyon-home" ? { layout: "home", ...st } : st, h).blocks.map((b) => ({ id: b.id, name: blockName(b, h), icon: b.icon || BLOCK_ICON[b.key] || (b.heading ? "mdi:format-title" : "mdi:card-outline"), keep: b.keep })),
     // every device a person can pin, by name; what the dashboard leaves out isn't offered
-    devices: (st, h) => { const { visible } = HalcyonDashboardStrategy.plan(st, h), room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
-      return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); } };
+    devices: (st, h) => pinnable(h, HalcyonDashboardStrategy.plan(st, h).visible) };
   // halcyon-strategies.js has usually registered stand-ins already (Home Assistant waits only 5 seconds for a strategy);
   // they wait for these. Without it (the cards added by hand as a resource), these are registered themselves.
   window.__halcyonStrategies = { halcyon: HalcyonDashboardStrategy, "halcyon-home": HalcyonHomeStrategy };

@@ -53,7 +53,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-wizard-build.js` | The wizard's words, brands and what it makes of a home: devices, modes and the dashboard. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
-| `frontend/halcyon-arrange.js` | The Arrange my home panel, loaded when a person opens it. What it saves, and how a page is made from it, is in `halcyon-cards.js`, before the strategies |
+| `frontend/halcyon-arrange.js` | The Arrange my home panel, loaded when a person opens it. What it saves, and how a page is made from it, is in `halcyon-cards.js`, before the strategies, and for a dashboard with cards of its own after them |
 | `frontend/halcyon-theme-editor.js` | The theme editor's page. Loaded only when that page opens |
 | `frontend/halcyon-theme-model.js` | The theme editor's words, the settings it offers and which go together, contrast, and the made-up home in its preview. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |

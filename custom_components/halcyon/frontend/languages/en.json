@@ -704,6 +704,8 @@
   "update.backup_help": "A backup is made before it installs",
   "arrange.title": "Arrange my home",
   "arrange.note": "Only for you, on this dashboard. New devices still appear by themselves.",
+  "arrange.note_page": "Only for you, on this page. Cards added later still appear by themselves.",
+  "arrange.cards": "Cards: {n}",
   "arrange.pinned": "Pinned",
   "arrange.pin": "Pin a device",
   "arrange.search": "Search for a device",
