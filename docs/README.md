@@ -16,9 +16,9 @@ New to Home Assistant? Answer a few questions and the setup wizard makes a finis
 
 ## Build your own card
 
-<a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
+<a href="canvas-editor/README.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
 
-With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [Open the editor](cards/canvas.md#open-the-editor) and start with any device.
+With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [See the editor in short clips](canvas-editor/README.md) and start with any device.
 
 ## I want to...
 
@@ -36,9 +36,10 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | See what a card of my own can look like, and copy one | [Canvas cards to copy](canvas-showcase/README.md) |
-| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](cards/canvas.md#place-pieces-freely) |
-| Use a piece I made again on another card | [Save pieces](cards/canvas.md#save-pieces-to-use-again) |
-| Give my card a ready-made style | [Styles](cards/canvas.md#a-style-in-one-tap) |
+| See what the card editor can do, in short clips | [The Canvas editor](canvas-editor/README.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](canvas-editor/README.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](canvas-editor/README.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](canvas-editor/README.md#pick-a-style) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
 | Put my own photo, video, GIF or Figma drawing on a card | [Your own file](cards/canvas.md#your-own-file) |
@@ -48,7 +49,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Write a text with the value of any device in it | [Text with values](cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](cards/canvas.md#buttons-that-go-up-or-down) |
-| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](cards/canvas.md#rows-columns-and-grids-that-keep-in-line) |
+| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](canvas-editor/README.md#rows-columns-and-grids) |
 | Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
 | Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Show a timer or progress toward a goal, such as a fast, with what each stage means | [Rings and stages](cards/canvas.md#rings-and-stages) |

@@ -1027,7 +1027,7 @@ Your own photos do the talking: the living room with its readings on it, a list 
 **What you need:** a few photos in your `config/www` folder (`/local/living-room.jpg` is `config/www/living-room.jpg`), a temperature, a humidity and a power sensor, a robot vacuum, one or more lamps and one or more speakers. A PNG with a see-through background looks best for the vacuum.
 
 - **Rows of cards with different widths** come from the Page card. `widths: 4, 3, 3` makes the first card a bit wider. On a phone they stack. See [Cards side by side](../cards/page.md#cards-side-by-side).
-- **The cards** are Canvas cards, so you can open each one and drag its pieces. The Canvas editor also has them ready-made: see [Start with a whole card](../cards/canvas.md#start-with-a-whole-card).
+- **The cards** are Canvas cards, so you can open each one and drag its pieces. The Canvas editor also has them ready-made: see [Start with a whole card](../canvas-editor/README.md#open-it).
 - **More than one lamp or speaker:** the arrows at the top go from one to the next, and the whole card follows.
 
 <details>

@@ -49,7 +49,7 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them, or build a map of your home from rooms, spots and lines. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
-**[The Canvas card](docs/cards/canvas.md)** · **[Copy these cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
+**[See the editor](docs/canvas-editor/README.md)** · **[The Canvas card](docs/cards/canvas.md)** · **[Copy these cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
 
 ## Install
 
@@ -73,9 +73,10 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | See what a card of my own can look like, and copy one | [Canvas cards to copy](docs/canvas-showcase/README.md) |
-| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
-| Use a piece I made again on another card | [Save pieces](docs/cards/canvas.md#save-pieces-to-use-again) |
-| Give my card a ready-made style | [Styles](docs/cards/canvas.md#a-style-in-one-tap) |
+| See what the card editor can do, in short clips | [The Canvas editor](docs/canvas-editor/README.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/canvas-editor/README.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](docs/canvas-editor/README.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](docs/canvas-editor/README.md#pick-a-style) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](docs/cards/canvas.md#moving-weather) |
 | Put my own photo, video, GIF or Figma drawing on a card | [Your own file](docs/cards/canvas.md#your-own-file) |
@@ -85,7 +86,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Write a text with the value of any device in it | [Text with values](docs/cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](docs/cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down) |
-| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](docs/cards/canvas.md#rows-columns-and-grids-that-keep-in-line) |
+| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](docs/canvas-editor/README.md#rows-columns-and-grids) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |

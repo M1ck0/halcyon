@@ -2,7 +2,7 @@
 
 # Canvas cards to copy
 
-Seven cards made with the [Canvas card](../cards/canvas.md), without any `css`. Copy one, put in your own devices and photos, and change it in the [editor](../cards/canvas.md#open-the-editor).
+Seven cards made with the [Canvas card](../cards/canvas.md), without any `css`. Copy one, put in your own devices and photos, and change it in the [editor](../canvas-editor/README.md).
 
 <img src="../screenshots/canvas-showcase.webp" width="1000" alt="Seven Canvas cards in use: a living room, a car charging over a night photo, weather on film that goes from sun to rain to snow, a record that turns with the album cover, a front door that turns red when it is unlocked and green when it is locked again, three energy rings, and a sauna whose temperature is turned up">
 
