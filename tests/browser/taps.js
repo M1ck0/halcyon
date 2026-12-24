@@ -488,6 +488,18 @@ test("Favourites card: its editor says where the list comes from", async () => {
   if (notes({}).length) fail("a note without a dashboard list");
 });
 
+test("Editors say what a card reads from Pi-hole or asks other sites, in What this card needs", async () => { await dashboard({ config: { views: [] } }, () => {
+  const names = (tag, c) => (customElements.get(tag).editorNeeds(c, ha.hass) || []).filter((x) => x.fyi).map((x) => x.name);
+  const same1 = (got, want, what) => { if (got.join() !== want.join()) fail(`${what}: ${show(got)}`); };
+  same1(names("halcyon-adaptive-card", { sections: ["pi_hint", "pi_lists"] }), ["Pi-hole top lists"], "Pi-hole parts");
+  same1(names("halcyon-adaptive-card", { lists: [{ source: "pihole", list: "blocked" }] }), ["Pi-hole top lists"], "a list from Pi-hole");
+  same1(names("halcyon-adaptive-card", { pihole: { queries: "sensor.queries" } }), [], "only the integration's sensors");
+  same1(names("halcyon-page-card", { side: { sections: ["pi_devices"] } }), ["Pi-hole top lists"], "a page with Pi-hole parts");
+  same1(names("halcyon-media-card", { entity: "media_player.x", lookup: true }), ["Posters from other sites"], "poster lookup on");
+  same1(names("halcyon-media-card", { entity: "media_player.x" }), [], "poster lookup off");
+  });
+});
+
 // ---------- Adaptive card: power right now
 // sensors of a home with solar, a battery and a grid meter, in watts unless a unit says otherwise
 const watts = (list) => Object.fromEntries(Object.entries(list).map(([id, v]) => [`sensor.${id}`, { entity_id: `sensor.${id}`, state: String(Array.isArray(v) ? v[0] : v), attributes: { friendly_name: id, device_class: id === "level" ? "battery" : "power", unit_of_measurement: Array.isArray(v) ? v[1] : id === "level" ? "%" : "W" } }]));

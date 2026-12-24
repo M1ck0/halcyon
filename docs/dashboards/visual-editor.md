@@ -55,7 +55,8 @@ The box is open while something is missing, and closed otherwise. What's missing
 | Card | What it checks |
 | --- | --- |
 | Remote, and the Adaptive card for a TV | A remote whose keys Halcyon knows (or your own `commands`), a media player for what's playing, and whether the TV answers when it works [over ADB](../devices/android-tv-adb.md). On an Android TV added another way, it says that ADB can stay off. The Remote card also says when app buttons can't work; the Adaptive card says what typing needs. |
-| Adaptive card with Pi-hole parts | The Pi-hole integration. |
+| Adaptive card with Pi-hole parts | The Pi-hole integration. It also says in a **Good to know** line that the top lists are read from your Pi-hole with the login that integration saved. A Page card with Pi-hole parts says the same. |
+| Media, Welcome or Adaptive card with `lookup` on | A **Good to know** line: while it is on, the browser sends the title of what plays to TVmaze, Wikipedia and Wikidata, and gets pictures from MetaHub. |
 | Welcome and Media, with a `now` sensor | That the sensor is there, and that ADB answers when the TV has it, since such a sensor is often read over ADB. |
 | People | A phone for each person, and location set to *Always* on it. |
 | Camera with live video | That the camera streams. |
