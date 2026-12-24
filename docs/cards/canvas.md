@@ -40,7 +40,7 @@ Nothing on your dashboard changes until you save. If you close the editor with c
 
 ### Start with a whole card
 
-An empty card offers five that are finished, filled with your own devices: **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+An empty card offers six that are finished, filled with your own devices: **The weather, on video** (see [The weather on video](#the-weather-on-video)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
 
 ## Move and resize
 
@@ -150,10 +150,10 @@ pieces:
 | **Icon** | `icon` | Just an icon, in the device's colour |
 | **Graph** | `graph` | A reading over the last hours or days, several readings as lines in one graph, or bars by hour, day, week or month. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
 | **Bars** | `bars` | Readings side by side as bars across, such as the power of each device, or one meter such as a CPU at 45%. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
-| **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
+| **Text** | `text` | Your own words, with the value of any device in them. See [Text with the values of your devices](#text-with-the-values-of-your-devices). [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
-| **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
+| **Weather** | `weather` | The weather now with today's high and low, or the next hours or days, beside or under each other. See [Weather](#weather) |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
@@ -178,6 +178,8 @@ These are the **Basic elements**, to build a card from nothing. See [Build a car
 | **Progress** | `progress` | How far a number is, as a bar, steps, a ring, a half circle or a gauge |
 | **Loader** | `loader` | Something that moves: a spinner, dots, bars, a pulse or a line, always or while a device is on |
 | **Table** | `table` | Rows and columns of words, readings and templates |
+| **Moving weather** | `effect` | Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather. See [Moving weather](#moving-weather) |
+| **Your own file** | `media` | A picture, an animation, a video or a drawing of yours, or footage of the weather. See [Your own file](#your-own-file) |
 
 **Text** and **Line** from the table above are under **Basic elements** in the editor too.
 
@@ -206,7 +208,31 @@ pieces:
     at: [0, 4, 12, 3]
 ```
 
-A shape and a progress piece can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+A shape, a progress piece, moving weather and your own file can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+
+### Text with the values of your devices
+
+A text can say what any device, sensor or helper in your home says, in the middle of your own words. In the editor, pick a **Text**, select **Add a value** and choose the device. Its value goes where your cursor is. Then choose what to show of it: its state, any of its details, its name or when it last changed, and how many decimals.
+
+<img src="../screenshots/canvas-text-values.webp" width="820" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: text, text: "It is {sensor.living_room_temperature:0} inside, set to {climate.living_room.temperature:1}", at: [0, 0, 12, 1] }
+  - { type: text, text: "{light.chandelier.name} is at {light.chandelier.brightness}", at: [0, 1, 12, 1] }
+  - { type: text, text: "{sensor.phone_battery}", size: xl, bold: true, align: center, at: [0, 2, 12, 2] }
+```
+
+| Write | It shows |
+| --- | --- |
+| `{sensor.phone_battery}` | The state, with its unit |
+| `{climate.living_room.temperature}` | One of its details (an attribute) |
+| `{sensor.phone_battery.name}` | Its name |
+| `{light.chandelier.last_changed}` | When it last changed |
+| `{sensor.living_room_temperature:1}` | A number with that many decimals, 0 to 9. After a detail it works too: `{climate.living_room.temperature:1}` |
+
+The text follows the devices, and every setting in **Look** works on it: size, colour, font, weight, a box or a pill. Something in braces that isn't a device stays as you wrote it. For sums or "if this, then that", use a [template](https://www.home-assistant.io/docs/configuration/templating/) in double braces, also in the same text.
 
 ### Shapes
 
@@ -229,6 +255,8 @@ pieces:
 ### Progress
 
 It follows a sensor, a light's brightness, how far a blind is open, a player's volume or a fan's speed, by itself. `attribute` follows a detail of the device, and `value` takes a number or a template of your own.
+
+In the editor you pick instead of type. **What it follows** lists the numbers of your device with what each one says now: its details, such as how much of a filter is left, and its other sensors. Under **Empty at** and **Full at** are the lowest and highest the device gives, a tap away. [Reading](#the-pieces), callout, graph and ring have the same list.
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -274,6 +302,119 @@ pieces:
 - **Add a row for a device** in the editor writes the row for you.
 - **`template`** makes the rows from a template instead: a line for each row, or a JSON list of rows.
 - A table with more rows than its space scrolls.
+
+### Your own file
+
+Put anything of yours on a card: a photo, an animated GIF, a video, a logo or a drawing from Figma. Other pieces can lie on it.
+
+- **Drop** it on the card in the editor, from your computer.
+- **Paste** it with Ctrl + V (⌘ + V on a Mac): a picture you copied, the web address of one, or what you copied in Figma with **Copy as SVG**.
+- **Pick a file** in the settings of a **Your own file** element, under **Basic elements**. That works on a phone too.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: /local/garden.mp4, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 6] }
+  - { type: text, text: "Garden, {sensor.garden_temperature}", color: white, bold: true, at: [0, 5, 12, 1] }
+```
+
+- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
+- **Videos** play without sound, over and over. They stand still when your device asks for less motion.
+- **Drawings** (SVG) keep their own colours, or take one of yours from **Look**. Animations inside them play. Scripts in them never run, and they can't load anything from elsewhere.
+- **Where files go:** photos go to Home Assistant's own pictures, up to 10 MB. Videos and other pictures go to its media folder, up to 20 MB. Only an administrator can upload. Drawings are kept in the card.
+- To cut a photo to a circle, zoom in on it or show a camera, use a [Picture](#pictures).
+
+### The weather on video
+
+`src: weather` plays real footage of the weather now, by day and by night. On an empty card, pick **The weather, on video** for a whole one:
+
+<img src="../screenshots/canvas-weather-video.webp" width="820" alt="The same Canvas card in three kinds of weather, each over real footage: rain on a street, a blue sky with clouds, and falling snow. Each has the weather in words, the temperature, and the next three days under each other with icons in colour">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: weather, entity: weather.home, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 9] }
+  - { type: text, text: "{weather.home}", color: white, bold: true, align: center, at: [0, 1, 12, 2] }
+  - { type: reading, entity: weather.home, attribute: temperature, precision: 0, unit: "°", label: false, color: white, size: xl, bold: true, align: center, at: [3, 3, 6, 4] }
+  - { type: weather, entity: weather.home, show: days, layout: rows, icons: color, count: 3, at: [0, 9, 12, 5] }
+```
+
+### Moving weather
+
+Rain, snow, clouds, sun, stars, lightning and fog that move over whatever is under them, such as your own photo. Give it your `weather` entity and it shows what the weather is now.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: /local/house.jpg, fit: fill, edges: true, at: [0, 0, 12, 6] }
+  - { type: effect, entity: weather.home, edges: true, at: [0, 0, 12, 6] }
+```
+
+- **Show** picks what moves yourself, one or several together, such as `look: [clouds, snow]`.
+- **With a rain sensor** or anything else that turns on and off, it shows only while that is on. It is rain unless you pick another.
+- **How much** and **Speed** are under **Look**, and a colour there paints all of it.
+- **Reach the card's edges** (`edges: true`) takes it over the empty border of the card. Shapes, pictures, your own files and whole cards have it too.
+
+It takes no taps, so what is under it still works. It stands still when your device asks for less motion.
+
+### Pieces that change with a device
+
+Any piece can look different when something happens: a shape turns red while a door is open, a text says something else, a picture changes with the weather. In the piece's **Look** tab, open **Change it with a device** and choose **Add a change**. Pick when, then only what should be different. **Try it** shows it in the editor right away, whatever the device says now.
+
+<img src="../screenshots/canvas-changes.webp" width="820" alt="Four Canvas cards: a green one that says All locked, the same card in red saying Front door is open, a fan icon that turns while the fan is on, and a washing machine with how far it is">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: shape
+    color: green
+    color_2: teal
+    edges: true
+    at: [0, 0, 12, 6]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        color: "#e5484d"
+        color_2: "#8f1d33"
+  - type: icon
+    icon: mdi:shield-check
+    color: white
+    at: [4, 0, 4, 3]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        icon: mdi:lock-open-alert
+        motion: shake
+  - type: text
+    text: All locked
+    color: white
+    align: center
+    at: [0, 3, 12, 2]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        text: "{lock.front_door.name} is open"
+```
+
+- **When** takes the same conditions as [Show a piece only sometimes](#show-a-piece-only-sometimes).
+- **Several changes** can hold at once. The later one in the list wins where they set the same thing.
+- **In YAML** a change can hold any option of the piece's looks. Its type, device, place, visibility and what a tap does stay the same. For those, use two pieces that take turns with **Visibility**.
+
+### Pieces that move
+
+In the **Look** tab, under **Movement**, a piece can spin, swing, float, slide, pulse, shake now and then or fade in and out. A piece with a device can move only while that is on, so a fan turns while the real one runs:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: icon
+    icon: mdi:fan
+    entity: fan.bedroom
+    motion: spin
+    motion_speed: fast
+    motion_while: "on"
+    align: center
+    at: [0, 0, 12, 4]
+```
+
+Nothing moves for someone who asked their device for less movement.
 
 ### Buttons that go up or down
 
@@ -833,6 +974,8 @@ pieces:
   - { type: weather, entity: weather.home, show: days, count: 7, at: [0, 4, 12, 3] }
 ```
 
+With `layout: rows` (**Under each other** in the editor) the hours or days are a list instead of a strip, with the whole name of the day. `icons: color` gives the icons colours: blue for rain, yellow for sun.
+
 A tap shows more about the weather. Not every weather integration has a forecast by the hour; when it has none, the strip says so.
 
 ## Pictures
@@ -921,7 +1064,7 @@ A piece in a pop-up can open a pop-up of its own.
 
 ## Show a piece only sometimes
 
-The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
+The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, only while a device says one of a few things, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
 
 In YAML, a piece takes the same `visibility` conditions as [any other item](shared-options.md#show-an-item-only-sometimes), such as a time, a person or a template. The editor keeps a rule it has no words for.
 
@@ -936,6 +1079,18 @@ pieces:
     at: [0, 1, 12, 1]
     visibility:
       - { condition: state, entity: cover.garage_door, state: open }
+```
+
+**Only while a device says…** is for anything with more than on and off: an umbrella only while it rains, a picture for each mode of your home, a note while the washing machine is done. Pick the device, then everything it may say:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: text
+    text: Take an umbrella
+    at: [0, 0, 12, 1]
+    visibility:
+      - { condition: state, entity: weather.home, state: [rainy, pouring, lightning-rainy] }
 ```
 
 ## On a phone
@@ -1015,12 +1170,17 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `letter_spacing` | -5 to 30 | Space between letters, in pixels |
 | `fluid` | true/false | Changes its layout with its size, or never does, whatever the card says. See [Cards that change with their size](#cards-that-change-with-their-size) |
 | `rotate` | -180 to 180 | Turns it, in degrees |
+| `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, your own files and whole cards |
+| `changes` | list | Other looks while something holds. Each has `when`, a list of conditions, and any looks of the piece. See [Pieces that change with a device](#pieces-that-change-with-a-device) |
+| `motion` | `spin`, `swing`, `float`, `slide`, `pulse`, `shake` or `blink` | How it moves. In a change, `none` stops it. See [Pieces that move](#pieces-that-move) |
+| `motion_speed` | `slow` or `fast` | Empty: normal |
+| `motion_while` | `"on"` | Moves only while its `entity` is on |
 
 ### Options for one kind of piece
 
 | Piece | Option | What it does |
 | --- | --- | --- |
-| Name, text | `text` | What it says. A text piece can hold a template |
+| Name, text | `text` | What it says. A text piece can hold a template, and the value of any device as `{sensor.x}`, `{sensor.x.attribute}` or `{sensor.x:1}` for decimals. See [Text with the values of your devices](#text-with-the-values-of-your-devices) |
 | Reading | `attribute` | Shows an attribute instead of the state |
 | Reading | `precision` | Decimals |
 | Reading | `unit` | `false` hides the unit; a text replaces it |
@@ -1066,8 +1226,18 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Bars | `max` | What a full bar is: a number or an entity. Empty: the largest, 100 for %, or for one number helper its own maximum |
 | Bars | `count` | How many rows at most |
 | Bars | `label` | `false` leaves out the names |
+| Moving weather | `entity` | A `weather` entity to follow, or anything that turns on and off, to show it only while that is on |
+| Moving weather | `look` | `rain`, `snow`, `clouds`, `sun`, `stars`, `lightning` or `fog`, or a list of them. Empty: what the weather is, or rain without a weather entity |
+| Moving weather | `amount` | `light` or `heavy`. Empty: normal |
+| Moving weather | `speed` | `slow` or `fast`. Empty: normal |
+| Your own file | `src` | A web address, `/local/` and a file name, an upload, or `weather` for footage of the weather of its `entity`. `{sensor.x}` in it becomes what that device says |
+| Your own file | `svg` | The code of an SVG drawing, in place of `src`. It can hold a template |
+| Your own file | `fit` | `fill` fills the space and may cut off its sides. Empty: shown whole |
+| Your own file | `dim` | 0 to 80. Darkens it, so words on it read better |
 | Weather | `entity` | A `weather` entity |
 | Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
+| Weather | `layout` | `rows`: the hours or days under each other. Empty: beside each other |
+| Weather | `icons` | `color`: icons in colour. Empty: the theme's |
 | Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |
 | Weather | `high_low` | `false` leaves today's high and low out of the weather now |
 | Weather | `rain` | `false` leaves out the chance of rain |
@@ -1142,7 +1312,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Shape, progress | `colors` | The colour by its number: a list of `{ from, color }` |
 | Progress | `look` | `bar`, `steps`, `ring`, `half` or `gauge`. Empty: bar |
 | Progress | `entity`, `attribute`, `value` | The device it follows, one of its attributes, or a number or a template instead |
-| Progress | `min`, `max` | Where it is empty and full. Empty: the device's own, or 0 and 100 |
+| Progress | `min`, `max` | Where it is empty and full: a number, or a device that holds one, such as `input_number.goal`. Empty: the device's own, or 0 and 100 |
 | Progress | `show_value`, `label` | `true` shows the number (a ring, half circle and gauge do unless it is `false`), and the name |
 | Progress | `unit`, `precision` | Your own unit, or `false` for none; decimals |
 | Progress | `direction`, `steps` | `up` makes a bar stand, `across` keeps it lying in a fluid card; how many steps, 2 to 60 |

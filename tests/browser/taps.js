@@ -3218,6 +3218,118 @@ test("Fluid cards: the player stands up once it is narrow, and lies down again w
   const c = sized(card("media", { entity: "media_player.speaker", fluid: true, css: "ha-card { display:block; }" }), 180), way = () => getComputedStyle(c.shadowRoot.querySelector(".wrap")).flexDirection;
   await comes("the narrow layout", () => way() === "column"); c.style.width = "420px"; await wait(60); if (way() !== "row") fail(`wide it is a ${way()}`);
 });
+test("Canvas card: a text shows the values of any device in it, follows them, and leaves everything else alone", async () => {
+  const c = canvas([{ type: "text", text: "Desk {light.desk}, set to {climate.living_room.temperature:1}, {climate.living_room.name}.\n{no.such} {light.desk.nothing} <b>{light.desk.name}</b>" }]);
+  const el = await comes("the values", () => { const x = c.shadowRoot.querySelector(".p0 .tx"); return x && !x.textContent.includes("{light") && x; }), st = home().states;
+  if (!el.textContent.includes(`set to ${st["climate.living_room"].attributes.temperature.toFixed(1)}, Living room.`)) fail(el.textContent);
+  if (!el.textContent.includes("{no.such} – <b>Desk</b>") || el.querySelector("b")) fail(el.textContent);
+  if (!["light.desk", "climate.living_room"].every((id) => c._deps().includes(id))) fail("it does not follow the devices in it");
+  c.hass = { ...c._h, states: { ...c._h.states, "climate.living_room": { ...c._h.states["climate.living_room"], attributes: { ...c._h.states["climate.living_room"].attributes, temperature: 25 }, last_updated: new Date().toISOString() } } }; await wait(60);
+  if (!c.shadowRoot.querySelector(".p0 .tx").textContent.includes("set to 25")) fail(`it stayed at ${c.shadowRoot.querySelector(".p0 .tx").textContent}`);
+});
+test("Canvas editor: a device picked for a text puts its value in, and what it shows of it can be changed", async () => {
+  const st = studio({ pieces: [{ type: "text", text: "Your text", at: [0, 0, 12, 2] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, pick = async (id) => { r.querySelector(".props .pick .cur").click(); await wait(20); [...r.querySelectorAll(".props .pick .o")].find((b) => b.textContent.includes(id)).click(); await wait(40); };
+    st._pick(0); await wait(40); await pick("climate.living_room"); if (st._c.pieces[0].text !== "{climate.living_room}") fail(st._c.pieces[0].text);
+    const sel = r.querySelector(".props select"); sel.value = "temperature"; sel.onchange(); await wait(40); if (st._c.pieces[0].text !== "{climate.living_room.temperature}") fail(st._c.pieces[0].text);
+    [...r.querySelectorAll(".props .seg button")].find((b) => b.textContent === "1").click(); await wait(40); if (st._c.pieces[0].text !== "{climate.living_room.temperature:1}") fail(st._c.pieces[0].text);
+    await pick("light.desk"); if (st._c.pieces[0].text !== "{climate.living_room.temperature:1} {light.desk}") fail(st._c.pieces[0].text);
+  } finally { st.remove(); }
+});
+test("Canvas card: moving weather follows the weather, or shows what it is told, and only while its sensor is on", async () => {
+  const at = async (piece, ok) => { const c = canvas([piece, { type: "shape" }]); return comes(JSON.stringify(piece), () => { const x = c.shadowRoot.querySelector(".p0"); return c.shadowRoot.querySelector(".p1 .shb") && ok(x) && x; }); };
+  const has = (x) => [...x.querySelectorAll(".fx > span")].map((q) => q.className).join();
+  await at({ type: "effect" }, (x) => has(x) === "fx-rain"); await at({ type: "effect", look: ["snow", "clouds"] }, (x) => has(x) === "fx-clouds,fx-snow");
+  await at({ type: "effect", entity: "light.desk", look: "rain" }, (x) => has(x) === "fx-rain"); await at({ type: "effect", entity: "light.hall", look: "rain" }, (x) => !has(x));
+  const c = canvas([{ type: "effect", entity: "weather.home" }, { type: "shape" }]), say = async (state) => { c.hass = { ...c._h, states: { ...c._h.states, "weather.home": { ...c._h.states["weather.home"], entity_id: "weather.home", state, attributes: {}, last_updated: state } } }; await wait(40); return has(c.shadowRoot.querySelector(".p0")); };
+  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb"));
+  for (const [state, want] of [["pouring", "fx-clouds,fx-rain"], ["snowy", "fx-clouds,fx-snow"], ["fog", "fx-fog"], ["unavailable", ""]]) { const got = await say(state); if (got !== want) fail(`${state}: ${got}`); }
+});
+test("Canvas card: an own drawing is a picture, so nothing in it runs, and a colour paints it", async () => {
+  window.hxRan = 0; const svg = '<svg viewBox="0 0 10 10" onload="parent.hxRan=1"><script>parent.hxRan=1</script><circle cx="5" cy="5" r="5"/></svg>', c = canvas([{ type: "media", svg, name: "Dot" }, { type: "media", svg, color: "red" }, { type: "media", svg: "no drawing" }]);
+  const img = await comes("the drawing", () => { const x = c.shadowRoot.querySelector(".p0 img"); return x?.naturalWidth && x; });
+  if (img.alt !== "Dot" || !img.src.includes("xmlns")) fail(img.outerHTML); if (c.shadowRoot.querySelector(".p1 img") || !c.shadowRoot.querySelector(".p1 .drw")?.style.background) fail("the colour did not paint it");
+  if (c.shadowRoot.querySelector(".p2").textContent.trim() || c.shadowRoot.querySelector("svg, script") || window.hxRan) fail("something of it got onto the page");
+});
+test("Canvas card: a file of your own can follow a device, a video goes on playing, and an upload gets its link", async () => {
+  const c = canvas([{ type: "media", src: "/local/{weather.home}.png", name: "Sky" }, { type: "media", src: "/local/a.mp4?x=1", fit: "fill" }, { type: "media", src: "media-source://media_source/local/b.webp" }, { type: "media", src: "weather", entity: "weather.home" }]);
+  let asked = 0; const states = { ...c._h.states, "weather.home": { entity_id: "weather.home", state: "rainy", attributes: {}, last_updated: "a" } }, callWS = async (m) => (m.type === "media_source/resolve_media" ? (asked++, { url: "/media/local/b.webp?authSig=1" }) : null); await comes("the file", () => c.shadowRoot.querySelector("[data-film]")); c._links = {}; c.hass = { ...c._h, states, callWS };
+  const q = (s) => c.shadowRoot.querySelector(s), v = await comes("the video", () => q(".p1 video"));
+  if (!q(".p0 img").src.endsWith("/local/rainy.png") || !v.muted || !v.loop) fail(q(".p0").innerHTML); await comes("the link", () => q(".p2 img")?.src.includes("authSig=1")); if (!q(".p3 video").src.endsWith("wx-rain.mp4")) fail(q(".p3").innerHTML);
+  c.hass = { ...c._h, states: { ...states, "weather.home": { ...states["weather.home"], state: "snowy", last_updated: "b" } } }; await comes("the snow", () => q(".p0 img").src.endsWith("/local/snowy.png") && q(".p3 video").src.endsWith("wx-snow.mp4"));
+  if (q(".p1 video") !== v || asked !== 1) fail(`it started over, or asked ${asked} times`);
+});
+test("Canvas editor: files, links and drawings dropped or pasted on the card become pieces, or fill the empty one", async () => {
+  const st = studio({ pieces: [{ type: "media", at: [0, 0, 6, 4] }, { type: "clock", at: [6, 0, 6, 4] }] }); await wait(80);
+  try {
+    const sent = [], svg = '<svg viewBox="0 0 1 1"><path d="M0 0h1v1z"/></svg>'; st._h = { ...st._h, fetchWithAuth: async (url, o) => { sent.push([url, o.body.get("file").name]); return { ok: !url.includes("media_source") || !st._no, json: async () => ({ id: "abc", media_content_id: "media-source://media_source/local/./v.mp4" }) }; } };
+    const data = (files, text) => { const d = new DataTransfer(); for (const f of files) d.items.add(f); if (text) d.setData("text/plain", text); return d; }, box = st._els?.[0] || st._pc(0), r = box.getBoundingClientRect(), stage = st.shadowRoot.querySelector(".stage");
+    stage.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, dataTransfer: data([new File(["x"], "a.png", { type: "image/png" })]) }));
+    await comes("the picture in the empty piece", () => st._c.pieces[0].src === "/api/image/serve/abc/original"); if (st._c.pieces.length !== 2) fail("it added one too");
+    const paste = (d) => window.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: d })); paste(data([], svg)); await comes("the drawing", () => st._c.pieces.find((p) => p.svg === svg));
+    paste(data([new File(["x"], "my film.mp4", { type: "video/mp4" })])); await comes("the video", () => st._c.pieces.find((p) => p.src === "media-source://media_source/local/v.mp4")); if (!/^halcyon-\d+\.mp4$/.test(sent.at(-1)[1])) fail(sent.at(-1)[1]);
+    st._c.layout = "free"; st._boxes(); if (!st._g.free) fail("not free");  const m = st._c.pieces.length; stage.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 300, dataTransfer: data([new File([svg], "a.svg", { type: "image/svg+xml" })]) })); await comes("the drawing, placed freely", () => st._c.pieces.length === m + 1);
+    const n = st._c.pieces.length; paste(data([], "just words")); paste(data([new File(["x"], "a.pdf", { type: "application/pdf" })])); st._no = true; paste(data([new File(["x"], "b.mp4", { type: "video/mp4" })])); await wait(80); if (st._c.pieces.length !== n) fail("something else got on");
+  } finally { st.remove(); }
+});
+test("Canvas card: a piece reaches the card's edges, on a grid and placed freely, and what lies on it stays on it on a phone", async () => {
+  for (const layout of [undefined, "free"]) {
+    const c = canvas([{ type: "shape", edges: true, at: [0, 0, 12, 4] }, { type: "effect", look: "rain", edges: true, at: [0, 0, 12, 4] }, { type: "text", text: "Hi", at: [0, 5, 12, 1] }], layout ? { layout } : {}); await sized(c, 400);
+    await comes("the edges", () => c.shadowRoot.querySelector("style")?.textContent.includes("--pd"));
+    const card = c.shadowRoot.querySelector(".cv").getBoundingClientRect(); for (const k of [0, 1]) { const r = c.shadowRoot.querySelector(`.p${k}`).getBoundingClientRect(); for (const s of ["left", "right", "top"]) if (Math.abs(r[s] - card[s]) > 1.5) fail(`${layout} ${k}: ${s} is ${Math.round(r[s] - card[s])} px off`); if (r.bottom > card.bottom - 40) fail("it reached down too"); }
+  }
+});
+test("Canvas card: the days of a forecast can lie under each other, with icons in colour", async () => {
+  const c = canvas([{ type: "weather", entity: "weather.home", show: "days", layout: "rows", icons: "color", count: 3, at: [0, 0, 12, 4] }]); await sized(c, 400);
+  c._fcs = { "weather.home|daily": [["sunny", 20], ["rainy", 18], ["cloudy", 16]].map(([condition, temperature], n) => ({ datetime: new Date(Date.UTC(2026, 0, 5 + n, 12)).toISOString(), condition, temperature, templow: 9 })) }; c._redraw();
+  const l = await comes("the rows", () => { const x = [...c.shadowRoot.querySelectorAll(".wxd")]; return x.length === 3 && x[1].getBoundingClientRect().top >= x[0].getBoundingClientRect().bottom - 1 && x; });
+  const [sun, rain] = l.map((x) => getComputedStyle(x.querySelector("ha-icon")).color); if (sun === rain) fail("the icons have one colour"); if (l[0].firstElementChild.textContent.length < 5) fail("the day's name is short");
+});
+test("Canvas editor: a piece can show only while a device says one of a few things, and fields stand apart", async () => {
+  const st = studio({ pieces: [{ type: "picture", entity: "camera.door", at: [0, 0, 12, 3] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, showing = () => r.querySelector(".props select[aria-label='Show it']"); st._pick(0); st._tab = "show"; st._panel(); await wait(30);
+    const put = async (v) => { const s = showing(); s.value = v; s.onchange(); await wait(40); }, vis = () => JSON.stringify(st._c.pieces[0].visibility);
+    await put("above"); if (st._c.pieces[0].visibility[0].entity) fail("a camera is no reading");
+    const f = showing().closest(".f"), kids = [...f.children].filter((x) => !x.matches(".lab, small")).map((x) => x.getBoundingClientRect()); for (let k = 1; k < kids.length; k++) if (kids[k].top - kids[k - 1].bottom < 6) fail(`${kids[k].top - kids[k - 1].bottom} px between two fields`);
+    st._c.pieces[0].visibility = [{ condition: "state", entity: "light.desk", state: "docked" }]; st._panel(); await wait(30); if (showing().value !== "is") fail("it is not read as 'a device says'");
+    const b = [...r.querySelectorAll(".props .sev button")]; b.find((x) => x.getAttribute("aria-pressed") === "false").click(); await wait(40); if (st._c.pieces[0].visibility[0].state.length !== 2) fail(vis());
+  } finally { st.remove(); }
+});
+test("Canvas card: a piece changes its looks with a device, and moves while it is told to", async () => {
+  const on = [{ condition: "state", entity: "light.hall", state: "on" }], c = canvas([{ type: "text", text: "Closed", entity: "light.hall", motion: "spin", motion_while: "on", changes: [{ when: on, text: "Open", color: "#ff0000", type: "clock", at: [5, 5, 1, 1] }, { when: [{ condition: "state", entity: "light.hall", state: "blue" }], text: "Blue" }] }, { type: "shape", motion: "nothing" }, { type: "icon", icon: "mdi:fan", motion: "spin", at: [0, 4, 12, 3] }]);
+  const p = () => c.shadowRoot.querySelector(".p0"), say = async (state) => { c.hass = { ...c._h, states: { ...c._h.states, "light.hall": { ...c._h.states["light.hall"], state, last_updated: state } } }; await wait(40); };
+  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb")); if (c.shadowRoot.querySelector(".p1").style.animation) fail("an unknown movement moves"); if (getComputedStyle(c.shadowRoot.querySelector(".p2 .ic")).animationName !== "hx-mv-spin" || c.shadowRoot.querySelector(".p2").style.animation) fail("an icon does not turn around its own middle");
+  await say("off"); if (p().textContent.trim() !== "Closed" || p().style.animation || p().style.color) fail(`off: ${p().outerHTML}`);
+  await say("on"); if (p().textContent.trim() !== "Open" || p().style.color !== "rgb(255, 0, 0)" || !p().style.animation.includes("hx-mv-spin") || !p().matches(".k-text")) fail(`on: ${p().outerHTML}`);
+  await say("blue"); if (p().textContent.trim() !== "Blue" || p().style.color) fail(`blue: ${p().outerHTML}`);
+  if (canvas([{ type: "text", text: "a", changes: [{ when: on }] }])._deps()[0] !== "light.hall") fail("it does not follow the device in its rule");
+});
+test("Canvas editor: a change is added, tried and removed, and trying it changes nothing on the card itself", async () => {
+  const st = studio({ pieces: [{ type: "text", text: "Hi", entity: "light.hall", at: [0, 0, 12, 1] }, { type: "clock", at: [0, 1, 12, 1] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, press = async (t) => { const b = [...r.querySelectorAll(".props button")].find((x) => x.textContent.trim() === t); if (!b) fail(`no ${t}`); b.click(); await wait(40); }, says = () => st._card.shadowRoot.querySelector(".p0").textContent.trim();
+    st._pick(0); st._tab = "look"; st._panel(); await wait(30); await press("Add a change"); if (st._c.pieces[0].changes?.[0].when[0].entity !== "light.hall") fail(JSON.stringify(st._c.pieces[0]));
+    const w = r.querySelector(".props .stg textarea"); w.value = "Bye"; w.oninput(); await comes("the words", () => st._c.pieces[0].changes[0].text === "Bye"); await wait(300);
+    st._pick(0); st._panel(); await press("Try it"); await comes("the change", () => says() === "Bye"); const kept = JSON.stringify(st._c); st._pick(1); await wait(40); if (says() !== "Hi" || JSON.stringify(st._c) !== kept) fail("trying it stayed");
+    st._pick(0); await wait(30); await press("Remove"); if (st._c.pieces[0].changes) fail("the change stayed");
+  } finally { st.remove(); }
+});
+test("Canvas editor: a progress bar offers the device's own details, other readings and ends", async () => {
+  const st = studio({ pieces: [{ type: "progress", entity: "fan.purifier", at: [0, 0, 12, 1] }] }), h = st._h, put = (id, state, attributes = {}) => ({ [id]: { entity_id: id, state, attributes, last_updated: "a" } });
+  st.hass = { ...h, devices: { ...h.devices, d1: { name: "Purifier" } }, entities: { ...h.entities, "fan.purifier": { device_id: "d1" }, "sensor.pm": { device_id: "d1" }, "sensor.max_pm": { device_id: "d1" }, "sensor.words": { device_id: "d1" } },
+    states: { ...h.states, ...put("fan.purifier", "on", { friendly_name: "Purifier", percentage: 40, filter_left: 80, max_hours: 500, mode: "auto" }), ...put("sensor.pm", "12", { friendly_name: "Purifier PM2.5" }), ...put("sensor.max_pm", "60", { friendly_name: "Purifier Max PM" }), ...put("sensor.words", "good") } }; await wait(60);
+  try {
+    const r = st.shadowRoot, open = async () => { st._pick(0); st._tab = "what"; st._panel(); await wait(30); }, field = (n) => [...r.querySelectorAll(".props .f")].find((x) => x.querySelector(":scope > .lab")?.textContent === n), piece = () => st._c.pieces[0];
+    const choose = async (n) => { await open(); field("What it follows").querySelector(".cur").click(); const o = [...field("What it follows").querySelectorAll(".o")], x = o.find((q) => q.querySelector("b").textContent === n); if (!x) fail(`no ${n} in ${o.map((q) => q.textContent)}`); x.click(); await wait(60); return o.map((q) => q.querySelector("b").textContent); };
+    const all = await choose("Filter left"); if (all.includes("Mode") || all.some((x) => /words/i.test(x))) fail(`words to follow: ${all}`); if (piece().attribute !== "filter_left") fail(JSON.stringify(piece()));
+    await open(); const chip = (n, t) => [...field(n).querySelectorAll(".sev .b")].find((x) => x.textContent === t); if (!chip("Full at", "Max hours: 500")) fail(field("Full at").textContent); chip("Full at", "Max hours: 500").click(); await wait(40); if (piece().max !== 500) fail("the number was not taken");
+    await open(); chip("Full at", "Max PM: 60").click(); await wait(60); if (piece().max !== "sensor.max_pm") fail(JSON.stringify(piece())); await comes("its end", () => st._pc(0)?.querySelector("[aria-valuemax='60']")); if (!st._card._deps().includes("sensor.max_pm")) fail("it does not follow the end");
+    await choose("PM2.5"); if (piece().entity !== "sensor.pm" || piece().attribute) fail(JSON.stringify(piece())); await choose("A number or template of my own"); if (piece().value !== "") fail(JSON.stringify(piece())); await open(); if (!field("What it follows").querySelector("textarea")) fail("nowhere to write it");
+    await choose("Its state"); if ("value" in piece()) fail(JSON.stringify(piece()));
+  } finally { st.remove(); }
+});
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });

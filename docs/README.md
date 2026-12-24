@@ -37,6 +37,12 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](cards/canvas.md#place-pieces-freely) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
+| Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
+| Put my own photo, video, GIF or Figma drawing on a card | [Your own file](cards/canvas.md#your-own-file) |
+| Show real footage of the weather now | [The weather on video](cards/canvas.md#the-weather-on-video) |
+| Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](cards/canvas.md#pieces-that-change-with-a-device) |
+| Make a piece spin, float or pulse | [Pieces that move](cards/canvas.md#pieces-that-move) |
+| Write a text with the value of any device in it | [Text with values](cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](cards/canvas.md#buttons-that-go-up-or-down) |
 | Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](cards/canvas.md#rows-columns-and-grids-that-keep-in-line) |
