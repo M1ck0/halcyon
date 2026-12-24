@@ -332,6 +332,7 @@ For the maintainer. Pushing a `v` tag runs `.github/workflows/release.yml`, whic
 1. On `beta`, set the version to the next release with a beta number, such as `1.8.0-beta.1`, in `custom_components/halcyon/const.py` (`VERSION`) and `custom_components/halcyon/manifest.json` (`version`). Merge that through a pull request.
 2. Tag the merge on `beta` as `v1.8.0-beta.1` and push the tag. The release is named "Halcyon 1.8.0 beta 1", takes its notes from **Unreleased** in CHANGELOG.md, and is marked as a pre-release, so only people who turned on beta versions are offered it.
 3. Fixes found in testing go into `beta` as usual, then the next beta: `1.8.0-beta.2`.
+4. While it is in beta, [try it on real devices](#try-it-on-real-devices).
 
 ### A stable release
 
@@ -354,3 +355,34 @@ Before you tag a release, check the docs:
 - The card count and the theme list agree in the README, `docs/cards/README.md`, `docs/themes/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
 - Every YAML example still loads, and every link works.
 - Screenshots show what the release looks like.
+
+### Try it on real devices
+
+The tests draw the cards in one browser on a computer, in a made-up home. Three places they can't reach are worth ten minutes each while a release is in beta, in a home with real devices or a test one.
+
+**Safari on an iPhone, and the Home Assistant app on it**
+
+- Open a device from the Devices card. The pop-up comes up from the bottom. Pulling it down from its top closes it, and so does the swipe back from the edge of the screen, without leaving the dashboard.
+- On a Light card, dragging the bar sideways sets the brightness. A swipe up or down that starts on the bar scrolls the dashboard and leaves the light as it was.
+- On a dashboard with [tabs at the bottom](docs/dashboards/phones.md#tabs-at-the-bottom), the bar stays clear of the home indicator, and the last card scrolls into view above it.
+- On a To-do card, tap the field. The keyboard comes up, the field stays in view, and Return adds the item.
+- On a Weather card, the sky moves by itself, in its place on the card, and nothing is left blank when Low Power Mode stops videos.
+- In Halcyon Glass, panels blur what is behind them and scrolling stays smooth.
+
+**A wall tablet in a kiosk app**, such as Fully Kiosk Browser, and best an old one
+
+- Nothing is missing or out of place in its browser, which may be years old. Glass shows solid panels there.
+- With the app's storage turned off or cleared, the dashboard, its theme and its tabs still load.
+- The [glance screen](docs/dashboards/wall-tablets.md#4-show-a-glance-screen-when-nobody-uses-it) comes up when nobody uses the tablet, and a touch brings the dashboard back without pressing anything.
+- Restart Home Assistant with the dashboard open. Once it is back, the cards show current values, cameras show their picture and a to-do list follows a change made on another device, all without a reload.
+- Leave it open overnight. In the morning the times are right and a tap answers at once.
+
+**A screen reader**: VoiceOver on an iPhone or a Mac, TalkBack or NVDA
+
+- Move through a dashboard from the top. Every button says a name, and a device says its name and its state.
+- Turn a light on and unlock a door. The new state is said once, when the device reports it.
+- Open a pop-up. Reading stays inside it, Close can be reached, and after closing you are back on the tile you came from.
+- On a Light card, the brightness can be changed, and its value is said.
+- On a Camera card, it says that the camera is connecting, and what went wrong when it fails.
+
+Write what you tried, and on what, in the pull request of the stable release. Something that doesn't work is a fix for the next beta. If it has to wait, it gets a line under **Known problems** in [Accessibility](ACCESSIBILITY.md), or under **When something doesn't work** on the card's page.
