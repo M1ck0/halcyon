@@ -653,6 +653,7 @@
   "canvas.days_count.other": "{n} days",
   "canvas.days_none": "None",
   "canvas.days_nothing": "Nothing that day",
+  "canvas.timeline_now": "now",
   "canvas.days_highest": "Highest",
   "canvas.field": "Field",
   "canvas.field_send": "Set",

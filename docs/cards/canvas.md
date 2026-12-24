@@ -82,6 +82,7 @@ On a Mac, use ⌘ for Ctrl.
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
+| **Timeline** | `timeline` | A row for each day with a 24 hour track, and every stretch of time something was on drawn from its start to its end, such as a fast, the heating, a charger or a sleep, carrying on in the next row when it crosses midnight. See [A timeline of stretches of time](#a-timeline-of-stretches-of-time) |
 | **Field** | `field` | A box to type a number or words into, which sets a number or text helper. See [Type in a number or words](#type-in-a-number-or-words) |
 | **List** | `list` | Rows of words with a value on the right, from your own rows, a template or an attribute. See [A list](#a-list) |
 | **Choice** | `choice` | A row of pills to pick a thermostat's mode, a fan's preset or a select's option, or pills of your own that each do something. See [Pick a mode or an option](#pick-a-mode-or-an-option) |
@@ -204,6 +205,51 @@ pieces:
   - { type: button, entity: input_boolean.fasting, name: End fast, icon: mdi:stop, state: false, confirm: twice, at: [6, 6, 6, 1] }
   - { type: days, entity: input_boolean.fasting, goal: input_number.fasting_goal, at: [0, 8, 12, 4] }
 ```
+
+### A timeline of stretches of time
+
+Something that begins one evening and ends the next day doesn't fit a bar for each day. A **Timeline** piece draws a row for each day, each row a 24 hour track, and every stretch of time something was on as a bar from its start to its end. One that crosses midnight carries on in the next row. The one that is running is striped, with a line where it is now. Under it are the average and the longest of the stretches that ended. Use it for a fast, the heating, a charger, a night's sleep, a pump, or anything else with a start and an end.
+
+<img src="../screenshots/canvas-timeline.webp" width="820" alt="A Canvas card named Your fasts: a row for each of the last seven days, with a bar over a 24 hour track for each fast, such as from 7 PM to 11 AM the next day split over two rows, the one running now striped with a line for now, and the average and longest under it">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: name, text: Your fasts, at: [0, 0, 12, 1] }
+  - type: timeline
+    entity: input_boolean.fasting
+    since: input_datetime.fast_started
+    goal: input_number.fasting_goal
+    stage_colors: true
+    at: [0, 1, 12, 6]
+```
+
+With `entity` the bars come from the history of a switch, a helper, a binary sensor or any device with an on and an off. `since` is for a timer you can move, such as the start of a fast: a date and time helper that says when the one running now began, as on the ring, so a start you moved counts. Leave it out for anything else.
+
+```yaml
+- type: timeline
+  entity: switch.boiler
+  color: orange
+  days: 14
+  at: [0, 0, 12, 7]
+```
+
+To draw your own list, give it a `template` that answers a JSON list with `start` and `end` as a time in seconds since 1970, or as a date and time. One with no `end` is running now. This one draws the last fasts of a log that holds `end:minutes:goal`, with the end in minutes since 1970:
+
+```yaml
+- type: timeline
+  template: >-
+    {% set ns = namespace(r=[]) %}
+    {% for e in states('input_text.fasting_log').split() %}
+    {% set p = e.split(':') %}
+    {% set ns.r = ns.r + [{'start': (p[0] | int - p[1] | int) * 60, 'end': p[0] | int * 60}] %}
+    {% endfor %}
+    {{ ns.r | tojson }}
+  days: 14
+  at: [0, 0, 12, 7]
+```
+
+With `stage_colors: true` each bar takes the `color` of the stage its hours reached, from the card's Stages piece, or give a list of `{ from, color }` of your own. The mouse pointer on a bar shows when it began and ended, and how long it was.
 
 ### Days of a number
 
@@ -812,6 +858,13 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Days | `unit`, `precision` | For a number: your own unit, and decimals |
 | Days | `stats` | `false` hides the streak, average and longest (highest, for a number) |
 | Days | `stage_colors` | `true` colours each bar with the `color` of the stage its hours reached, from the card's Stages piece. Or a list of `{ from, color }` of its own, or `{ percent, color }` for a percent of the goal, which also colours the bars of a number such as calories |
+| Timeline | `entity` | What was on: a switch, a helper, a binary sensor or any device with an on and an off. Its history gives the bars |
+| Timeline | `since` | A date and time helper: when the one running now began, for a timer you can move. Empty: when it was turned on |
+| Timeline | `template` | Your own list instead: a JSON list of `{ start, end }`, where one without `end` is running |
+| Timeline | `days` | How many rows, 3 to 31. Empty: 7 |
+| Timeline | `goal` | Hours, a number or a number entity. For stage colours given as a percent of it |
+| Timeline | `stage_colors` | `true` colours each bar with the `color` of the stage its hours reached, from the card's Stages piece. Or a list of `{ from, color }` |
+| Timeline | `stats` | `false` hides the average and the longest |
 | Field | `entity` | An `input_number`, `input_text`, `number` or `text` |
 | Field | `placeholder` | A hint in the empty box. A template works |
 | Field | `label`, `unit` | `false` hides the name above the box, or a number's unit |

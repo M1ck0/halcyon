@@ -739,15 +739,15 @@
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["switch", "Switch", "mdi:toggle-switch-outline"], ["slider", "Slider", "mdi:tune-variant"],
     ["weather", "Weather", "mdi:weather-partly-cloudy"], ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["bars", "Bars", "mdi:align-horizontal-left"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
-    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["choice", "Choice", "mdi:format-list-checks"], ["player", "Player", "mdi:music-circle-outline"], ["switcher", "Device switcher", "mdi:arrow-left-right"], ["callout", "Callout", "mdi:tooltip-text-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"],
+    ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["timeline", "Timeline", "mdi:chart-gantt"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["choice", "Choice", "mdi:format-list-checks"], ["player", "Player", "mdi:music-circle-outline"], ["switcher", "Device switcher", "mdi:arrow-left-right"], ["callout", "Callout", "mdi:tooltip-text-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"],
     ["room", "Room", "mdi:floor-plan"], ["spot", "Spot", "mdi:map-marker-radius-outline"], ["line", "Line", "mdi:vector-line"]];
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
-    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
+    text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", timeline: "Every stretch of time something was on, such as a fast or the heating, from its start to its end over the days", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
     switch: "A track and a knob, for anything that turns on and off", player: "What plays, its artwork in a ring that shows how far it is", switcher: "Arrows and a list to pick which device the card shows", callout: "A label with a thin line to a point on a picture",
     room: "A room on your home map or in a list, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
+  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
@@ -1340,6 +1340,7 @@
       if (kind === "list") p.items = ["First row | 1", "Second row | 2"];
       if (kind === "bars") { const st = this._h?.states || {}, u = (x) => st[x]?.attributes?.unit_of_measurement, nums = Object.keys(st).filter((x) => x.startsWith("sensor.") && Number.isFinite(parseFloat(st[x].state)) && u(x));
         const first = nums.find((x) => ["W", "kW", "%"].includes(u(x))) || nums[0]; if (first) p.entities = nums.filter((x) => u(x) === u(first)).slice(0, 4); }
+      if (kind === "timeline") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
       if (kind === "days") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
@@ -1599,6 +1600,19 @@
         what(F(nums ? "Goal (a number or a helper)" : "Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "dgoal" + i }); }), { placeholder: "16" })));
         what(F(nums ? "Streak, average and highest" : "Streak, average and longest", yesNo("stats", true)));
         what(F("Bars in the colour of the stage reached", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined }))));
+      }
+      if (t === "timeline") {
+        const fromT = p.template != null;
+        what(F("Where the stretches come from", S([["", "A device's history"], ["t", "A template"]], fromT ? "t" : "", (v) => set(v ? { template: "[]", entity: undefined, since: undefined } : { template: undefined }))));
+        if (fromT) what(F("Template (a JSON list of start and end)", Object.assign(this._text(String(p.template), (v) => set({ template: v }, { panel: false, group: "tlt" + i })), { placeholder: "[{\"start\": 1766300000, \"end\": 1766360000}]" })));
+        else {
+          what(F("Device", this._entity(p.entity, ["input_boolean", "binary_sensor", "switch", "light", "fan", "climate", "media_player", "timer"], (v) => set({ entity: v || undefined }))));
+          what(F("The one running began at (a date and time helper)", this._entity(p.since, ["input_datetime", "sensor"], (v) => set({ since: v || undefined }))));
+        }
+        what(F("Days", S([["", "7"], ["14", "14"]], p.days ? String(p.days) : "", (v) => set({ days: v ? +v : undefined }))));
+        what(F("Goal in hours (a number or a helper)", Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "tgoal" + i }); }), { placeholder: "16" })));
+        what(F("Bars in the colour of the stage reached", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined }))));
+        what(F("Average and longest", yesNo("stats", true)));
       }
       if (t === "field") {
         what(F("Name above the box", yesNo("label", true)));
