@@ -27,10 +27,11 @@
   // Another dashboard keeps Home Assistant's own header. Option "Style every dashboard" (scope=all in this address) turns that off.
   // Home Assistant's own Energy page, kiosk mode and Halcyon's other pages are not affected.
   let scopeAll = false;
+  let bars = "scrollbars-off"; // option "Show scrollbars" (bars=on in this address): which of the style sheet's two blocks about them is used
   let yes = [], no = []; // dashboards the person named: always Halcyon's, never Halcyon's (options "yes" and "no" in this address)
   try {
     const q = new URL(import.meta.url).searchParams;
-    scopeAll = q.get("scope") === "all"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
+    scopeAll = q.get("scope") === "all"; if (q.get("bars") === "on") bars = "scrollbars-on"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
   } catch {}
   const OWN = "halcyon-own:", ownSeen = new WeakMap();
   // true / false once the dashboard's configuration is there, undefined before; the answer is kept in this browser per dashboard
@@ -194,7 +195,8 @@
     for (const part of text.split("/*@").slice(1)) {
       const end = part.indexOf("*/");
       const body = part.slice(end + 2);
-      for (const tag of part.slice(0, end).split(",").map((s) => s.trim()).filter(Boolean)) map.set(tag, (map.get(tag) || "") + body);
+      const tags = part.slice(0, end).split(",").map((s) => s.trim()).filter(Boolean);
+      for (const tag of tags.flatMap((t) => (t === bars ? [":root", "*"] : t.startsWith("scrollbars-") ? [] : t))) map.set(tag, (map.get(tag) || "") + body);
     }
     return map;
   };

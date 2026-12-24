@@ -34,7 +34,7 @@ from homeassistant.util.yaml import load_yaml_dict
 
 from . import alerts, health, own_themes, wizard
 from .pihole import async_register as _pihole_ws
-from .const import CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
+from .const import CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_SCROLLBARS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
 from .slim import brotli_copies, gzip_copies, set_aside
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
@@ -80,6 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
     ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
     ui += "&scope=all" if entry.options.get(CONF_ALL_DASHBOARDS) else ""
+    ui += "&bars=on" if entry.options.get(CONF_SCROLLBARS) else ""
     for key, conf in (("yes", CONF_HALCYON_DASHBOARDS), ("no", CONF_PLAIN_DASHBOARDS)):
         names = _dashboard_names(entry.options.get(conf, ""))
         ui += f"&{key}=" + quote(",".join(names), safe="") if names else ""

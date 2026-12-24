@@ -25,6 +25,7 @@ Only the look. Halcyon styles the pages from the outside and doesn't change Home
 ## When something doesn't work
 
 - **The pages look stock.** A Halcyon theme isn't selected. Pick one from the theme menu.
+- **There are no scrollbars.** Halcyon hides them. Turn on **Show scrollbars** in the [integration options](../reference/integration-options.md#show-or-hide-scrollbars).
 - **One page looks stock after a Home Assistant update.** Home Assistant moved something Halcyon styles. The next Halcyon release catches up. See [After a Home Assistant update](../getting-started/install.md#after-a-home-assistant-update).
 
 ## Related

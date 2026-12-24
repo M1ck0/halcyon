@@ -73,6 +73,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show lights in the colour they give, and let the room glow | [Lights in their own colour](cards/room.md#lights-in-their-own-colour) |
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
+| Show scrollbars, or hide them again | [Show or hide scrollbars](reference/integration-options.md#show-or-hide-scrollbars) |
 | Get more themes than the eleven | [More themes to import](themes/gallery.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
