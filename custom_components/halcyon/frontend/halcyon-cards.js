@@ -5383,7 +5383,7 @@
     .top { display:flex; align-items:center; gap:12px; } .bubble { width:44px; height:44px; --mdc-icon-size:22px; }
     .on .bubble { background:var(--lc); color:#1a1a1a; box-shadow:0 0 24px color-mix(in srgb, var(--lc) 55%, transparent); }
     .tx { display:flex; flex-direction:column; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
-    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:none;
+    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:pan-y;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .slider:focus { outline:none; } .slider:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; }
     .slider i { position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--lc); }
