@@ -6,10 +6,15 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Canvas card: place pieces freely.** Choose **Free** at the top of the editor and pieces go exactly where you drop them, also on top of each other, with soft lines when edges meet and a handle to turn a piece. The arrangement keeps its shape at every width. In YAML it is `layout: free`. **Grid** works as before and stays the default. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
 - **Diagram card: a tap on a device shows what is known about it.** A device from a list opens a window with its status, uptime or when it was last seen, IP and MAC address, host name and maker, and an **Open** button when it has a page. `url: "http://{ip}"` in `items_from` gives every device the address of its own page, and `details: true` on the card does the same for services such as Pi-hole, with **More about it** for their entity. See [What a tap shows](docs/cards/diagram.md#what-a-tap-shows).
 - **Diagram card: when an away device was last seen.** With `uptime: true`, a device in a list from an entity that is offline shows "Seen 3 h ago" from its `seen`, `last_seen` or `last_online` time. A list entry's state can also be called `on`. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
 
 - **Diagram card: how long each device has been up.** `uptime: true` puts "Up 3 d 4 h" under every box and item whose device is up. A box or item can take its own sensor (a time it started or a number of seconds, such as the router's uptime), count from when its own entity turned on, or read it from a list from an entity (`uptime_key`). A device that is off or down, or that has no real uptime to read, shows none. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
+
+### Changed
+
+- **Canvas card editor: dragging is smoother.** A piece follows the pointer without the card being drawn again on every step, the others slide out of the way, also while you drag a new piece in, and the view scrolls when you reach its edge. Undo and redo slide pieces back to their places. With reduced motion on, nothing slides. The whole card's **Size** tab is now called **Layout**.
 
 ### Fixed
 

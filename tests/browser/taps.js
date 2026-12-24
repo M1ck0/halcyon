@@ -1396,6 +1396,50 @@ test("Diagram card: a tap on a device from a list opens what is known about it, 
     tap(el, '.bh[data-k="n1"]'); find(el, "dialog.sheet"); find(el, '[data-act="dm"]'); find(el, '[data-act="do"]'); tap(el, '[data-act="dx"]');
   } finally { window.open = w; }
 });
+// where a piece of a Canvas card is, in pixels from the card's own corner
+const spot = (el, i) => { const r = find(el, `.p${i}`).getBoundingClientRect(), c = find(el, ".cv").getBoundingClientRect(); return { x: r.x - c.x, y: r.y - c.y, w: r.width, h: r.height, all: c.width }; };
+const near = (what, is, want, by = 1.5) => { if (Math.abs(is - want) > by) fail(`${what} is ${is.toFixed(1)}, expected about ${want.toFixed(1)}`); };
+test("Canvas card, layout: free: pieces lie where they are put, over each other, and grow with the card", () => {
+  const pieces = [{ type: "button", entity: "light.desk", at: [0, 0, 6, 2] }, { type: "button", entity: "light.hall", at: [1.5, 0.25, 6, 2] }], el = canvas(pieces, { layout: "free" }), box = el.parentElement;
+  const a = spot(el, 0), b = spot(el, 1), u = a.all / 560; // on a card 560 wide a cell is as big as on the grid
+  near("the first piece's left", a.x, 22 * u); near("the second piece's left", b.x, (22 + 1.5 * 43.67) * u); near("its top", b.y, (22 + 0.25 * 48) * u); near("its height", b.h, 88 * u);
+  const r = find(el, ".p1").getBoundingClientRect(), top = el.shadowRoot.elementFromPoint(r.x + 8 * u, r.y + r.height / 2); if (!top?.closest(".p1")) fail("the piece later in the list isn't on top");
+  tap(el, ".p1"); called(["light.toggle", on("light.hall")]);
+  if (spot(canvas(pieces), 1).x === b.x) fail("without layout: free it has the same place, so parts of a cell count on the grid");
+});
+test("Canvas card, layout: free: a phone keeps the arrangement, or takes its own", () => {
+  const P = [{ type: "name", text: "A", at: [0.5, 0, 6, 1] }, { type: "name", text: "B", at: [6.5, 0.5, 5, 1], phone: [0.5, 2.5, 8, 1] }];
+  const same = card("canvas", { layout: "free", pieces: [P[0], { ...P[1], phone: undefined }] }), own = card("canvas", { layout: "free", pieces: P });
+  for (const el of [same, own]) el.setAttribute("force-phone", ""), el.setConfig({ ...el._c, type: "custom:halcyon-canvas-card" });
+  const s = spot(same, 1), o = spot(own, 1); if (s.x < s.all / 2) fail("without a phone place it moved"); if (o.x > o.all / 4 || o.y < s.y) fail("its phone place isn't used");
+});
+// the full screen editor with a card in it. No animations, so what is measured is where things end up
+const studio = (cfg) => { const st = document.createElement("halcyon-canvas-studio"); st.hass = document.querySelector("home-assistant").hass; st.open({ type: "custom:halcyon-canvas-card", ...cfg }, null, () => {}); return st; };
+const drags = async (el, dx, dy, more = {}) => {
+  const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, go = (t, on, k) => on.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === "pointerup" ? 0 : 1, clientX: x + dx * k, clientY: y + dy * k, ...more }));
+  go("pointerdown", el, 0); for (const k of [0.3, 0.7, 1]) { go("pointermove", el, k); await wait(20); } go("pointerup", el, 1); await wait(60);
+};
+test("Canvas editor: a drag on the grid takes whole cells and the others make room, Undo puts them back", async () => {
+  const st = studio({ pieces: [{ type: "name", text: "A", at: [0, 0, 12, 1] }, { type: "button", entity: "light.desk", at: [0, 1, 12, 2] }] }); await wait(80);
+  try {
+    const drawn = st._card.shadowRoot.querySelector(".p1"); await drags(st._els[1], 0, -60);
+    const [a, b] = st._c.pieces.map((p) => p.at); if (String(b) !== "0,0,12,2" || a[1] < 2) fail(`after the drag they are at ${a} and ${b}`);
+    if (!drawn) fail("the card isn't drawn in the editor");
+    st._do("undo"); await wait(60); if (String(st._c.pieces.map((p) => p.at)) !== "0,0,12,1,0,1,12,2") fail(`Undo left ${st._c.pieces.map((p) => p.at)}`);
+  } finally { st.remove(); }
+});
+test("Canvas editor: placed freely, a piece goes over another and stays there, and back on the grid they make room", async () => {
+  const st = studio({ pieces: [{ type: "button", entity: "light.desk", at: [0, 0, 6, 2] }, { type: "button", entity: "light.hall", at: [6, 0, 6, 2] }] }); await wait(80);
+  try {
+    st._setFree(true); await wait(60); if (st._c.layout !== "free") fail("layout: free isn't set");
+    await drags(st._els[1], -71, 13, { altKey: true }); const [a, b] = st._c.pieces.map((p) => p.at); // Alt: no snapping
+    if (String(a) !== "0,0,6,2") fail(`the piece under it moved to ${a}`);
+    if (b[0] >= 6 || b[0] <= 0 || Number.isInteger(b[0]) || b[2] !== 6) fail(`the dragged piece is at ${b}`);
+    st._setFree(false); await wait(60); const [c, d] = st._c.pieces.map((p) => p.at);
+    if (st._c.layout) fail("layout is still set"); if (![...c, ...d].every(Number.isInteger)) fail(`not whole cells: ${c} and ${d}`);
+    if (c[0] < d[0] + d[2] && d[0] < c[0] + c[2] && c[1] < d[1] + d[3] && d[1] < c[1] + c[3]) fail(`they still cover each other: ${c} and ${d}`);
+  } finally { st.remove(); }
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);

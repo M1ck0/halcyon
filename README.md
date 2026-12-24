@@ -72,6 +72,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |

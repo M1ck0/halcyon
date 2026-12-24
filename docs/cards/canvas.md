@@ -31,8 +31,8 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 
 - **On the left** are the pieces you can add, and a list of everything on the card. Select a name in the list to pick that piece.
 - **In the middle** is your card with live values. It looks as it will on your dashboard.
-- **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Size**.
-- **At the top** you switch between **Big screens** and **Phones**, and undo or redo.
+- **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Layout**.
+- **At the top** you switch between **Big screens** and **Phones**, choose **Grid** or **Free** ([Place pieces freely](#place-pieces-freely)), and undo or redo. On a phone, **Grid** and **Free** are under **Whole card**, in **Layout**.
 
 An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
 
@@ -56,6 +56,8 @@ An empty card offers five that are finished, filled with your own devices: **A r
 | --- | --- |
 | Arrows | Moves the picked piece |
 | Shift + arrows | Makes it bigger or smaller |
+| Alt while dragging | With **Free**: doesn't line up with other pieces |
+| Shift on a corner | With **Free**: keeps the piece's shape |
 | Delete | Removes it |
 | Ctrl + D | Makes a copy |
 | Ctrl + Z, Ctrl + Shift + Z | Undo and redo |
@@ -63,6 +65,32 @@ An empty card offers five that are finished, filled with your own devices: **A r
 | ? | Shows these keys |
 
 On a Mac, use ⌘ for Ctrl.
+
+### Place pieces freely
+
+On the **Grid**, pieces take whole cells and make room for each other. Choose **Free** at the top of the editor and they go exactly where you drop them, also on top of each other.
+
+<img src="../screenshots/canvas-free.webp" width="820" alt="The Canvas editor with Free chosen: a humidity ring, a big temperature, a tilted sofa icon, and a purple Shelf button dragged over an orange Lamp button, with pink lines where it meets the edges of other pieces">
+
+- **Move** a piece anywhere, up to the card's edge. It catches lightly when it lines up with another piece, and a pink line shows where. Hold **Alt** to place it without that.
+- **Turn** it with the round handle under it. It catches at every 45°. Hold **Shift** for steps of 15°.
+- **What is on top:** a tap picks the piece on top. The small bar puts the picked one to the front or the back. In YAML, a piece later in the list lies on top.
+- **On a phone** the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own.
+- **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other. **Undo** brings the free arrangement back.
+
+In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
+
+```yaml
+type: custom:halcyon-canvas-card
+layout: free
+gradient: { colors: [orange, purple], direction: diagonal, strength: 35 }
+pieces:
+  - { type: ring, entity: sensor.living_room_humidity, goal: 100, name: Humidity, at: [-0.2, -0.1, 4.6, 5] }
+  - { type: reading, entity: sensor.living_room_temperature, name: Living room, size: xl, at: [5, 0, 5, 2.3] }
+  - { type: icon, icon: "mdi:sofa", color: purple, rotate: -12, at: [9.6, 0.2, 2.2, 2.2] }
+  - { type: button, entity: light.floor_lamp, name: Lamp, color: orange, at: [4.9, 2.5, 4.2, 1.7] }
+  - { type: button, entity: light.shelf, name: Shelf, color: purple, at: [7.4, 3.4, 4.2, 1.7] }
+```
 
 ## The pieces
 
@@ -708,7 +736,7 @@ pieces:
 
 ## On a phone
 
-On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller.
+On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller. So does a card with [pieces placed freely](#place-pieces-freely).
 
 To arrange it yourself, select **Phones** at the top of the editor and move a piece. From then on the phone has its own layout, and the big screen keeps the other. **Let pieces stack by themselves** goes back.
 
@@ -732,6 +760,7 @@ pieces:
 | Option | Values | What it does |
 | --- | --- | --- |
 | `pieces` | list of pieces | What is on the card. See [Options for every piece](#options-for-every-piece) |
+| `layout` | `free` | Pieces go anywhere, also on top of each other, and the arrangement grows and shrinks with the card. Empty: they take whole cells. See [Place pieces freely](#place-pieces-freely) |
 | `columns` | 4 to 24 | How many columns the card is divided into. Empty: 12 |
 | `rows` | `compact`, `normal`, `roomy` | How tall a row is: 32, 40 or 52 pixels. Empty: normal |
 | `row_height` | 20 to 120 | Your own row height in pixels, when `rows` isn't set |
@@ -752,7 +781,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Option | Values | What it does |
 | --- | --- | --- |
 | `type` | see [The pieces](#the-pieces) | What the piece is |
-| `at` | `[column, row, width, height]` | Where it goes, counted in columns and rows from 0. Empty: the first free spot |
+| `at` | `[column, row, width, height]` | Where it goes, counted in columns and rows from 0. With `layout: free`, parts of a cell work too, such as `2.5`. Empty: the first free spot |
 | `phone` | `[column, row, width, height]` | Where it goes on a narrow card. Empty: it stacks by itself |
 | `entity` | entity | The device or reading it shows |
 | `name` | text | Your own name. Empty: the device's |
@@ -926,7 +955,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 - **A slider doesn't move.** It works with lights, covers, valves, players, fans, thermostats, water heaters, humidifiers and number helpers. With any other device it stays still.
 - **A graph says "No history yet".** Home Assistant has no recorded numbers for that sensor in the time it covers. Check that the recorder keeps it.
 - **A device panel is empty.** That device has nothing for the part you picked. Pick another one under **Which part**.
-- **The card is taller than its pieces.** Open the whole card's **Size** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
+- **The card is taller than its pieces.** Open the whole card's **Layout** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
 - **On a phone it isn't the layout you made.** A phone has its own arrangement. Select **Phones** at the top of the editor to change it.
 - **A room doesn't light up or has no temperature.** With an `area`, it only finds lights, motion sensors and temperature sensors that are in that area, or on a device in it, and not hidden. Check the area in Settings > Areas, or list them in `lights`, `motion` and `temperature`.
 - **A Spot stays grey.** Only a device that can be on lights it up, such as a light, a switch, a motion sensor or a person at home. A sensor shows its number instead.
