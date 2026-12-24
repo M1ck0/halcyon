@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.14.2 (2026-12-24)
+
 ### Fixed
 
 - **Card editor preview: the screen size buttons work again.** When you added or edited a card, the Mobile, Tablet, Desktop and Wide buttons above the preview did nothing (the browser console showed "store is not defined"), so the preview stayed at one size. Your choice is now applied and remembered, as before 1.12.0.
