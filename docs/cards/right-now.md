@@ -118,7 +118,7 @@ It also takes the [options every card shares](shared-options.md).
 ## Related
 
 - [Today card](today.md): what happened earlier today
-- [Health card](health.md): every device that is offline, and low batteries
+- [Health card](health.md): every device that is offline, low batteries, the backup and repairs
 - [Welcome card](welcome.md)
 - [Security card](security.md)
 - [Dashboard options](../dashboards/dashboard-options.md)

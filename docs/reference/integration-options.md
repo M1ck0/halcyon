@@ -11,6 +11,7 @@ Settings for the whole of Halcyon. Open them under **Settings > Devices & servic
 | **Dashboards with a theme of their own** | Gives a dashboard one theme for everyone, whatever theme they picked. See below |
 | **Use Halcyon pop-ups everywhere** | Every card in Home Assistant opens the [Halcyon pop-up](../popups/README.md), not only Halcyon's own |
 | **Style Home Assistant's own pages** | On unless you turn it off. See below |
+| **Show scrollbars** | Off unless you turn it on. Pages, lists and pop-ups that scroll then show a slim scrollbar. See below |
 | **Style every dashboard** | Off unless you turn it on. Halcyon's header and theme menu then show on every dashboard, not only Halcyon's own. See below |
 | **Dashboards that always get Halcyon's header** | Dashboard addresses, such as `wall, energy-tablet`. They get Halcyon's header and theme menu whatever their configuration holds |
 | **Dashboards that never get Halcyon's header** | Dashboard addresses. They keep Home Assistant's own header, even with Halcyon cards on them or **Style every dashboard** on |
@@ -30,6 +31,14 @@ Halcyon's header (the pill bar of views and the round buttons) and the theme men
 To make a dashboard count as Halcyon's without a card, write its address under **Dashboards that always get Halcyon's header**, or add `halcyon: {}` at the top of its configuration, next to `views` (raw configuration editor). To keep one plain, write its address under **Dashboards that never get Halcyon's header**; that wins over everything else. The address is the part after the first `/` when the dashboard is open, and several go in one line, separated by commas. To give every dashboard Halcyon's header and theme menu, turn on **Style every dashboard**.
 
 Your theme is still your choice: a Halcyon theme in your profile colours every page. Home Assistant's own pages (sidebar, Settings, History), its Energy page and kiosk mode are not affected by this option.
+
+## Show or hide scrollbars
+
+With a Halcyon theme on, scrollbars are hidden. You still scroll by wheel, touch, trackpad or keys. To see them, turn on **Show scrollbars** and refresh your browser. Pages, the sidebar, lists and pop-ups that scroll then have a slim bar in the theme's colours, for everyone at home.
+
+- Rows you swipe sideways, such as chips and tabs, stay without a bar.
+- On phones, tablets and many Macs the system shows a scrollbar only while you scroll. That stays so.
+- With a theme that isn't Halcyon's, or with **Style Home Assistant's own pages** off, Home Assistant's own scrollbars show, whatever you pick here.
 
 ## Give a dashboard its own theme
 

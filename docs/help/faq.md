@@ -28,6 +28,10 @@ Yes. The integration loads Halcyon's scripts on every page by itself, so you don
 
 Yes. Each person picks a style and light or dark from the theme menu in the dashboard header, and gradients on or off under its **More settings**. Home Assistant keeps the choice on their account, so it follows them to every device. To give one dashboard the same theme for everyone, set it in the [integration options](../reference/integration-options.md).
 
+## How are numbers, dates and times written?
+
+As your Home Assistant profile says: its language, its **Number format** (21.5 or 21,5, and how thousands are grouped) and its **Time format** (12 or 24 hours). The same person sees the same on every device. Change them under your name at the bottom of the sidebar. A few cards also take a `locale` for days and times.
+
 ## Can a wall tablet have its own look?
 
 Sign it in as its own user and pick a theme there. Add `?kiosk` to the dashboard's address to hide the sidebar and the header's buttons, or choose **Hide the header buttons** in the theme menu, under **More settings**, to hide only the buttons.
@@ -44,7 +48,7 @@ Your devices, automations and dashboards keep working. Halcyon styles Home Assis
 
 ## Will it slow down a big home?
 
-Halcyon is built to keep the cost low. It loads as four scripts and a style sheet, about 330 KB compressed in all. Most of that is the file with the cards. The visual editors are in a file of their own, about 60 KB more, which loads the first time you open one. Your browser keeps them all until they change. Each card redraws only when one of its own devices changes, not on every change in the house, and a card that is off the screen waits until you scroll near it. The weather videos load and play only while their card is near the screen, and not at all with "reduce motion" on. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles. [Performance](../reference/performance.md) has the numbers for a low-end phone and tablet, and what makes a slow screen faster.
+Halcyon is built to keep the cost low. It loads as four scripts and a style sheet, about 340 KB compressed in all, or about 260 KB over HTTPS, where browsers can take a smaller kind of copy. Most of that is the file with the cards. The visual editors are in a file of their own, about 60 KB more, which loads the first time you open one. Your browser keeps them all until they change. Each card redraws only when one of its own devices changes, not on every change in the house, and a card that is off the screen waits until you scroll near it. The weather videos load and play only while their card is near the screen, and not at all with "reduce motion" on. How fast a dashboard feels still depends on the device showing it and how much is on the page: a busy page with live cameras and videos on an old tablet does more work than a page of tiles. [Performance](../reference/performance.md) has the numbers for a low-end phone and tablet, and what makes a slow screen faster.
 
 ## Does it do anything while no dashboard is open?
 

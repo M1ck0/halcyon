@@ -5,6 +5,7 @@ Pass "restart" for the second boot, which checks that a Halcyon house default su
 """
 import asyncio
 import gzip
+import importlib.util
 import json
 import logging
 import sys
@@ -27,11 +28,28 @@ def check(name, ok, detail=""):
 
 
 async def main():
+    front = Path(CFG) / "custom_components/halcyon/frontend"
+    brotli = importlib.util.find_spec("brotli") is not None
+    if len(sys.argv) > 1 and sys.argv[1] == "restart":
+        # Home Assistant was stopped: the brotli copies are set aside, so an older Halcyon someone goes back to never sends them
+        check("while stopped: no brotli copy is where browsers get it", not list(front.glob("*.br")) and (not brotli or (front / "halcyon-cards.js.br.kept").exists()), str(sorted(f.name for f in front.glob("*.br*"))))
+
     hass = await bootstrap.async_setup_hass(RuntimeConfig(config_dir=CFG, skip_pip=True, safe_mode=False, recovery_mode=False, verbose=False, log_rotate_days=None, log_file=None, log_no_color=True, debug=False, open_ui=False))
     await hass.async_start()
     await hass.async_block_till_done()
 
+    async def packed(*names):
+        """Wait until these files have a brotli copy (all scripts and the style sheet when no name is given)."""
+        files = [front / n for n in names] or await hass.async_add_executor_job(lambda: [f for f in [*front.glob("*.js"), *front.glob("*.css")] if not f.name.startswith(".")])
+        for _ in range(240):
+            if not brotli or all(f.with_name(f.name + ".br").exists() for f in files):
+                break
+            await asyncio.sleep(0.5)
+
     if len(sys.argv) > 1 and sys.argv[1] == "restart":
+        await packed()
+        left = await hass.async_add_executor_job(lambda: sorted(f.name for f in front.glob("*.kept")))
+        check("after restart: the brotli copies are back in place", not left and (not brotli or (front / "halcyon-cards.js.br").exists()), str(left))
         # second boot: the entry exists and the saved house default is a Halcyon theme
         check("after restart: default is Halcyon Glass", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
         own = hass.data["frontend_themes"].get("Halcyon Seaside", {})
@@ -68,15 +86,29 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
+    # the brotli copies are made once Home Assistant has started, where it has the brotli module
+    if not brotli:
+        print("NOTE this Home Assistant has no brotli module, so Halcyon keeps gzip copies only", flush=True)
+    await packed()
+
     async with aiohttp.ClientSession() as s:
         for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
-            async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
+            kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
+            async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip"}) as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
-                kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
                 if kind:
                     check(f"sends the small copy of {path}", r.headers.get("Content-Encoding") == "gzip" and kind in r.content_type
-                          and len(body) < (Path(CFG) / "custom_components/halcyon/frontend" / path).stat().st_size, str(dict(r.headers)))
+                          and len(body) < (front / path).stat().st_size, str(dict(r.headers)))
+            if kind:
+                # browsers ask for brotli over HTTPS, and get the smaller copy with the same text in it
+                async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip, deflate, br"}) as r:
+                    same = await r.read() == body
+                    if brotli:
+                        check(f"sends the brotli copy of {path} to a browser that asks for one", r.headers.get("Content-Encoding") == "br" and kind in r.content_type and same
+                              and (front / f"{path}.br").stat().st_size < (front / f"{path}.gz").stat().st_size, str(dict(r.headers)))
+                    else:
+                        check(f"without brotli, a browser that asks for it gets the gzip copy of {path}", r.headers.get("Content-Encoding") == "gzip" and same, str(dict(r.headers)))
         async with s.get(f"http://127.0.0.1:{PORT}/", allow_redirects=False) as r:
             html = await r.text()
             check("start page patched", "halcyon_start" in html and "halcyon-start-bg" in html)
@@ -159,6 +191,15 @@ async def main():
         urls = [u for u in hass.data["frontend_extra_module_url"].urls]
         check(f"page styling {'on' if on else 'off'}", any("halcyon-ui.js" in u for u in urls) == on and any("halcyon-cards.js" in u for u in urls), str(urls))
 
+    # the option "Show scrollbars" reaches the page styling through its address
+    for on in (True, False):
+        of = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(of["flow_id"], {"show_scrollbars": on})
+        await hass.async_block_till_done()
+        entry = hass.config_entries.async_entries("halcyon")[0]
+        urls = [u for u in hass.data["frontend_extra_module_url"].urls]
+        check(f"scrollbars {'on' if on else 'off'}", any("halcyon-ui.js" in u and "bars=on" in u for u in urls) == on, str(urls))
+
     await hass.config_entries.async_unload(entry.entry_id)
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("unload removes the page scripts", not any("halcyon" in u for u in urls), str(urls))
@@ -170,8 +211,22 @@ async def main():
             return await r.text()
     html = await start_page()
     check("unload gives the start page back", "halcyon_start" not in html and "halcyon_static" not in html and "<head>" in html, html[:300])
+    # the wizard's place in the menu and its notice in someone's own words, which are read as Halcyon starts: a new install again
+    from homeassistant.helpers.storage import Store
+    kept = await Store(hass, 1, "halcyon.wizard").async_load()
+    await Store(hass, 1, "halcyon.wizard").async_save({k: v for k, v in kept.items() if k not in ("done", "told")})
+    words = Path(CFG) / "halcyon/translations/en.json"
+    words.write_text(json.dumps({"wizard.title": "Set my home up", "wizard.notice.title": "Halcyon is here", "wizard.notice.link": "Start"}), encoding="utf-8")
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
+    note = dict(hass.data.get("persistent_notification", {}).get("halcyon-setup") or {})
+    check("setup wizard: its name in the menu and its notice in your own words, and in English where you have none",
+          page() and page()["title"] == "Set my home up" and note.get("title") == "Halcyon is here"
+          and note.get("message") == "Answer a few questions and get a finished dashboard with your own devices on it.\n\n[Start](/halcyon-setup)", f"{page()} {note}")
+    words.unlink()
+    hass.data["halcyon_wizard"]["state"] = kept  # finished, as it was
+    await hass.data["halcyon_wizard"]["store"].async_save(kept)
+    await hass.services.async_call("persistent_notification", "dismiss", {"notification_id": "halcyon-setup"}, blocking=True)
     check("themes from the theme editor are there after a reload", "Halcyon Seaside" in hass.data["frontend_themes"] and "halcyon-themes" in hass.data["frontend_panels"])
     check("Health card: what is known is there after a reload", list(hass.data["halcyon_health"].items) == ["offline:kept"], str(hass.data["halcyon_health"].items))
     check("setup wizard keeps its answers after a reload", hass.data["halcyon_wizard"]["state"].get("answers") == {"mode": "simple"} and page(), str(page()))
@@ -192,6 +247,11 @@ async def main():
     check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
     check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
+    if brotli:
+        import brotli as codec
+        await packed(src.name)
+        br = src.with_name(src.name + ".br")
+        check("an edit refreshes the brotli copy after a reload", br.exists() and codec.decompress(br.read_bytes()).decode() == gz)
 
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Seaside", "mode": "dark"}, blocking=True)
     await hass.async_block_till_done()
@@ -313,6 +373,14 @@ async def health(hass):
         check("Health card: a battery that wavers around the limit stays known", "battery:abc" in known.items)
         await state("sensor.cell", "100")
         check("Health card: a new battery is forgotten", not known.items and await told() == set())
+        await state("sensor.last_backup", "2026-01-01T03:00:00+00:00")
+        await ask(admin, "know", key="backup:auto", entities=["sensor.last_backup"])
+        await told()
+        for value in ("unknown", "2026-01-01T03:00:00+00:00", "soon"):
+            await state("sensor.last_backup", value)
+        check("Health card: a backup that failed stays known without a newer one", "backup:auto" in known.items)
+        await state("sensor.last_backup", "2099-01-01T03:00:00+00:00")
+        check("Health card: a new backup is forgotten", not known.items and await told() == set())
         await ask(admin, "know", **one)
         check("Health card: undo", await told() == {"offline:abc"} and await ask(admin, "forget", key="offline:abc") is True and await told() == set() and not known.items)
         await ask(admin, "know", key="offline:kept", entities=["switch.kept"])
@@ -506,6 +574,22 @@ async def phone_alerts(hass, entry):
     put("off", smoke)
     await look(w); await look(w, 3)
     check("phone alerts: another notifier gets a short message when it is back", [x[0] for x in said] == ["Smoke detector is offline", "Smoke detector is back"], str(said))
+    await reset(w)
+    # in someone's own words, for the language of Home Assistant itself. The file is read for each message, so no restart
+    words = Path(CFG) / "halcyon/translations/en.json"
+    words.parent.mkdir(parents=True, exist_ok=True)
+    words.write_text(json.dumps({"alerts.offline": "{name} doesn't answer", "alerts.in": "{area}: {kind}", "alerts.kind.smoke": "Smoke alarm", "alerts.back": "{name} answers again"}), encoding="utf-8")
+    said.clear()
+    put("unavailable", smoke)
+    w = await watch(("notify.old_bell",))
+    clock["ahead"] = 0
+    await look(w, 16)
+    put("off", smoke)
+    await look(w); await look(w, 3)
+    check("phone alerts: in your own words, and in English where you have none",
+          [x[0] for x in said] == ["Smoke detector doesn't answer", "Smoke detector answers again"] and said[0][1].startswith("Entrance hall: Smoke alarm, offline since ")
+          and "change its battery" in said[0][1] and said[1][1] == "It works again.", str(said))
+    words.unlink()
     await reset(w)
 
     # by itself: the timer and the changes, with a wait of a second

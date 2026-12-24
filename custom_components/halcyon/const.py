@@ -1,7 +1,7 @@
 """Constants for Halcyon."""
 
 DOMAIN = "halcyon"
-VERSION = "1.12.0"
+VERSION = "1.13.0"
 URL_BASE = "/halcyon_static"
 # Loaded on every page: the dashboard strategies (a small file, so they are registered within Home Assistant's
 # 5 seconds), the UI layer (styles Home Assistant's own pages), the theme menu in the dashboard header,
@@ -23,6 +23,8 @@ CONF_ALL_DASHBOARDS = "style_all_dashboards"
 # Options: dashboard addresses that always (or never) get that header and theme menu, whatever their configuration holds
 CONF_HALCYON_DASHBOARDS = "halcyon_dashboards"
 CONF_PLAIN_DASHBOARDS = "plain_dashboards"
+# Option: show scrollbars. Off (the default) hides them wherever a Halcyon theme is on; scrolling works the same
+CONF_SCROLLBARS = "show_scrollbars"
 # Option: dashboards that always show in one theme, whatever the person picked: "halcyon-home=Halcyon Glass, wall=Halcyon Night"
 CONF_THEMES = "dashboard_themes"
 # Options for the phone alerts (alerts.py), in a part of their own on the form: on or off, who gets them, and after how many minutes

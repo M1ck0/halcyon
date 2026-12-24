@@ -4,7 +4,7 @@
 
 Halcyon has eleven themes. Each changes colour, type and shape, and each person picks their own from the theme menu in a dashboard's header.
 
-<img src="../screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all ten themes, dark">
+<img src="../screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
 
 ## Pages in this section
 
@@ -12,6 +12,7 @@ Halcyon has eleven themes. Each changes colour, type and shape, and each person 
 | --- | --- |
 | [Style one card](card-style.md) | How do I change one card's colours, corners, spacing and text? |
 | [The theme editor](theme-editor.md) | How do I make, share or import a theme without YAML? |
+| [More themes to import](gallery.md) | Are there more themes than the eleven? Volt, Breeze and Meadow, as files |
 | [Make your own theme in YAML](your-own-theme.md) | How do I start from a Halcyon theme and change only what I want in a file? |
 | [Home Assistant's own pages](home-assistant-pages.md) | What happens to the sidebar, Settings and History? |
 
@@ -35,15 +36,15 @@ Every theme has a light and a dark mode, except Night, which is dark only.
 
 <details><summary>The same in light mode</summary>
 
-<img src="../screenshots/home-desktop-light.webp" width="640" alt="The dashboard in all ten themes, light">
+<img src="../screenshots/home-desktop-light.webp" width="640" alt="The dashboard in all eleven themes, light">
 
 </details>
 
 <details><summary>On phones</summary>
 
-<img src="../screenshots/home-phone-dark.webp" width="640" alt="The dashboard on phones in all ten themes, dark">
+<img src="../screenshots/home-phone-dark.webp" width="640" alt="The dashboard on phones in all eleven themes, dark">
 
-<img src="../screenshots/home-phone-light.webp" width="640" alt="The dashboard on phones in all ten themes, light">
+<img src="../screenshots/home-phone-light.webp" width="640" alt="The dashboard on phones in all eleven themes, light">
 
 </details>
 
@@ -59,6 +60,7 @@ Open the theme menu, the palette button in a Halcyon dashboard's header, and cho
 | --- | --- |
 | One dashboard in the same theme for everyone | Set it in the [integration options](../reference/integration-options.md) |
 | A shared screen with a look of its own | Sign it in as its own user. See [Wall tablets](../dashboards/wall-tablets.md) |
+| Scrollbars you can see | Turn on **Show scrollbars** in the [integration options](../reference/integration-options.md#show-or-hide-scrollbars) |
 | One card in another colour | [Style one card](card-style.md) |
 
 ## Which one to change

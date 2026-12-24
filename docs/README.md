@@ -55,10 +55,12 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
-| Know whether everything still works: devices that are offline, batteries that run low | [Health card](cards/health.md) |
+| Know whether everything still works: devices that are offline, batteries that run low, a backup that failed, repairs | [Health card](cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](cards/today.md) |
 | Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](cards/health.md#phone-alerts) |
+| Keep a shopping list or a to-do list on my dashboard, and tick items off | [To-do card](cards/todo.md) |
 | Pick a card, or look up its options | [Cards](cards/README.md) |
+| See what solar, the battery, the grid and the home do right now | [Power right now](adaptive-card/blocks.md#power-right-now) |
 | Show how clean my grid power is | [Grid carbon](cards/energy.md#how-clean-your-grid-power-is) |
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
@@ -71,10 +73,13 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show lights in the colour they give, and let the room glow | [Lights in their own colour](cards/room.md#lights-in-their-own-colour) |
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
+| Show scrollbars, or hide them again | [Show or hide scrollbars](reference/integration-options.md#show-or-hide-scrollbars) |
+| Get more themes than the eleven | [More themes to import](themes/gallery.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
+| Show the same favourites on several views | [One list for the whole dashboard](cards/favorites.md#one-list-for-the-whole-dashboard) |
 | Put my stations in a player's pop-up | [Favourites under a player](popups/your-own.md#favourites-under-a-player) |
 | Show a button or a device only sometimes, such as Group only while a speaker plays alone | [Show an item only sometimes](cards/shared-options.md#show-an-item-only-sometimes) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |
@@ -96,7 +101,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
 | [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
-| [Themes and styling](themes/README.md) | The eleven themes, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
+| [Themes and styling](themes/README.md) | The eleven themes, three more to import, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
 | [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |

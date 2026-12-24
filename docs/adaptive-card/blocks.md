@@ -53,6 +53,7 @@ In the visual editor you can also [drag the blocks in the preview](../dashboards
 | `more` | Everything no other block showed, folded under More | all |
 | `buttons` | Your `buttons`: any action, with a label, shown in the states you pick | all |
 | `bars` | Your `bars`: readings drawn as bars (`bars_sort: asc` puts the lowest first) | all |
+| `flow` | Power right now: solar, battery, grid and home, with a bar of where the home's power comes from (`flow: true`). See [Power right now](#power-right-now) | all |
 | `links` | Your `links`: a row each that opens a page or another app, with a reading and a dot that is green while `ok` holds | all |
 | `updates` | The updates waiting to install (`updates: true` for all of them, or a list) | all |
 | `lists` | Ranked lists with bars, from a sensor attribute or from Pi-hole (`source: pihole`, `list: blocked`, `domains` or `clients`) | all |
@@ -116,6 +117,41 @@ buttons:
     tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.server_restart }, confirmation: true }
 updates: true
 ```
+
+## Power right now
+
+What the panels make, what the battery does, what you buy or sell and what the home uses, at this moment. Under them, a bar shows where the home's power comes from now.
+
+<img src="../screenshots/adaptive-power-now.webp" width="380" alt="A Home energy card with Power right now: solar 1.80 kW, battery 42% in use at 800 W, 400 W from the grid, home 3.00 kW, and a bar that says solar 60%, battery 27%, grid 13%">
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: sensor.house_power
+name: Home energy
+sections: [head, flow]
+flow: true
+```
+
+`flow: true` takes the sensors from Home Assistant's own Energy settings (**Settings > Dashboards > Energy**): the power sensor of your solar panels, your battery and your grid connection, and the battery's charge. If you have filled those in for the Energy dashboard, there's nothing more to do. A home without solar or a battery shows only what it has.
+
+To use other sensors, name them. Each takes one sensor or a list, which is added up. What you leave out still comes from the Energy settings, and `false` leaves a part out:
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: sensor.house_power
+flow:
+  solar: [sensor.solar_east_string, sensor.solar_west_string]
+  grid: sensor.grid_power
+  battery: sensor.battery_power
+  battery_level: sensor.home_battery
+  home: false
+flow_title: Right now
+```
+
+- **Which way a sensor counts.** The grid is positive while you buy and negative while you sell. A battery is positive while the home uses it and negative while it charges. If a sensor of yours counts the other way, add `grid_invert: true` or `battery_invert: true`. The sensors from the Energy settings are already the right way round.
+- **Home.** Without a `home` sensor it is worked out: solar, plus what you buy, plus what the battery gives, minus what you sell and what the battery takes.
+- **The bar.** The sun counts first, then the battery, and the grid covers the rest. It's left out when there is neither solar nor a battery, because then everything comes from the grid.
+- Watts, kilowatts and megawatts are all read. A reading under 5 W counts as nothing. A tile opens its sensor.
 
 ## More on each block
 

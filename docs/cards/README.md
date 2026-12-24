@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-seven cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -32,19 +32,20 @@ Halcyon has twenty-six cards. Add one from **Add card** by typing "Halcyon", and
 | How to use less energy, or pay less | [Energy tips](energy-tips.md) | Your use today, this week and this month, and tips from your own history: the cheap rate, always-on use, a device using more than usual |
 | One reading over time | [Sensor](sensor.md) | A value with a line of the last hours |
 | The alarm, locks and doors | [Security](security.md) | The alarm with its arm buttons, and the doors and locks you watch |
-| Whether everything still works | [Health](health.md) | Devices that are offline and batteries that run low, with what to try; one calm line when all is well |
+| Whether everything still works | [Health](health.md) | Devices that are offline, batteries that run low, a backup that failed and Home Assistant's repairs, with what to try; one calm line when all is well |
 | What happened today | [Today](today.md) | Who came home, doors that opened, the alarm, a washing machine that finished; one calm line when there is nothing to tell |
 | Network speed and data used | [Network](network.md) | Download and upload now, ping, speed test and data used |
 | A map of your network or your house | [Diagram](diagram.md) | Boxes in a tree joined by lines: what is up and what is down, readings, and lists such as services and devices |
 | **The house as a whole** | | |
 | Scenes and house modes | [Modes](modes.md) | Big buttons for scenes and scripts, or one for each option of a dropdown helper |
+| A to-do list or a shopping list | [To-do](todo.md) | The items left, with a tap to tick one off, a field to add one, and the done ones behind a tap |
 | A whole page around one card | [Page](page.md) | Any card, large, with a header and a device panel beside it |
 
 No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It works for devices Halcyon has never seen. Want to choose where everything goes? Build it with [the Canvas card](canvas.md).
 
-<details><summary>Energy, security and more, in all ten themes</summary>
+<details><summary>Energy, security and more, in all eleven themes</summary>
 
-<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
+<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
 
 </details>
 

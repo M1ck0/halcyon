@@ -41,6 +41,7 @@ tap_action:
 | An alarm | Its arm buttons |
 | The weather | The full forecast |
 | A calendar | Upcoming events |
+| A to-do list | Its items, to tick off and add to, as on the [To-do card](../cards/todo.md) |
 | An update | The version you have and the new one, the release notes, **Install** (with **Back up first** where it can) and **Skip** |
 | A device on the Energy card | Its [energy panel](../cards/energy.md#a-devices-own-pop-up) |
 | Grid carbon on the Energy card | [How clean the power is](../cards/energy.md#how-clean-your-grid-power-is) now and over time |
@@ -48,11 +49,11 @@ tap_action:
 
 The **All settings** line at the end opens Home Assistant's own pop-up. To always open that one from a card, set `more_info: home-assistant` on the card.
 
-<details><summary>The pop-up in all ten themes</summary>
+<details><summary>The pop-up in all eleven themes</summary>
 
-<img src="../screenshots/popup-desktop-light.webp" width="640" alt="The Halcyon pop-up in all ten themes, light">
+<img src="../screenshots/popup-desktop-light.webp" width="640" alt="The Halcyon pop-up in all eleven themes, light">
 
-<img src="../screenshots/popup-phone-dark.webp" width="640" alt="The Halcyon pop-up on phones in all ten themes, dark">
+<img src="../screenshots/popup-phone-dark.webp" width="640" alt="The Halcyon pop-up on phones in all eleven themes, dark">
 
 </details>
 

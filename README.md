@@ -31,7 +31,7 @@ After you [install Halcyon](#install), open **Halcyon setup** in the menu on the
 
 - **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
 - **[Eleven themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
-- **[Twenty-six cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
+- **[Twenty-seven cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
@@ -91,7 +91,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Pick a card, or look up an option | [Cards](docs/cards/README.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](docs/adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](docs/cards/right-now.md) |
-| Know whether everything still works: devices that are offline, batteries that run low | [Health card](docs/cards/health.md) |
+| Know whether everything still works: devices that are offline, batteries that run low, a backup that failed, repairs | [Health card](docs/cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](docs/cards/today.md) |
 | Get a message on my phone when a smoke or leak sensor or a lock is offline | [Phone alerts](docs/cards/health.md#phone-alerts) |
 | Control a device that has no card | [The Adaptive card](docs/adaptive-card/README.md) |
@@ -130,13 +130,13 @@ The cards fit any layout. All six below use only Halcyon cards and Home Assistan
 
 ## Eleven themes
 
-<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all ten themes, dark">
+<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
 
-Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md).
+Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md). Three more, Volt, Breeze and Meadow, are [files to import](docs/themes/gallery.md).
 
 ## Cards
 
-<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all ten themes">
+<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
 
 | For | Cards |
 | --- | --- |
@@ -144,7 +144,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porc
 | Devices and rooms | [Devices](docs/cards/devices.md), [Room](docs/cards/room.md), [Light](docs/cards/light.md), [Climate](docs/cards/climate.md), [Vacuum](docs/cards/vacuum.md), [Camera](docs/cards/camera.md), and the [Adaptive card](docs/adaptive-card/README.md) for anything else |
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Diagram](docs/cards/diagram.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md), [Health](docs/cards/health.md), [Today](docs/cards/today.md) |
-| The house as a whole | [Modes](docs/cards/modes.md), [Page](docs/cards/page.md) |
+| The house as a whole | [Modes](docs/cards/modes.md), [To-do](docs/cards/todo.md), [Page](docs/cards/page.md) |
 | Your own design | [Canvas](docs/cards/canvas.md) |
 
 The Energy card also shows [how clean your grid power is](docs/cards/energy.md#how-clean-your-grid-power-is), with Electricity Maps.
@@ -170,7 +170,7 @@ Then it's yours to change, in the visual editor or in YAML: move or hide anythin
 
 <img src="docs/screenshots/favorites-play-on-dark.webp" alt="Play on: choosing which speaker plays a favourite" width="420">
 
-Your playlists, stations and albums as pictures. A tap asks which speaker plays it, and shows what each one is playing now. It works with Home Assistant's own media browser, so Spotify, Music Assistant, radio and your own files all fit. **[The Favourites card](docs/cards/favorites.md)**
+Your playlists, stations and albums as pictures. A tap asks which speaker plays it, and shows what each one is playing now. It works with Home Assistant's own media browser, so Spotify, Music Assistant, radio and your own files all fit. Fill in the list once: a second card without one shows the same favourites. **[The Favourites card](docs/cards/favorites.md)**
 
 ## Ready-made dashboards
 
@@ -182,11 +182,11 @@ Chrome slowed down to match a low-end phone (Moto G Power 2022) and a tablet jus
 
 | | Low-end phone, slow 4G | Low-end tablet, weak Wi-Fi |
 | --- | --- | --- |
-| A page with 24 cards, first visit | 4.4 s | 2.9 s |
-| The same page, after that | 4.2 s | 2.8 s |
-| Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.4 ms |
+| A page with 24 cards, first visit | 3.7 s | 3.6 s |
+| The same page, after that | 3.7 s | 3.5 s |
+| Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.3 ms |
 
-The times include Home Assistant's own start. Halcyon is about 330 KB to download, once. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
+The times include Home Assistant's own start. Halcyon is about 340 KB to download, once, or about 260 KB over HTTPS. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
 
 ## Requirements
 

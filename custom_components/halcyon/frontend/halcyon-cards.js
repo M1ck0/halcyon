@@ -14,12 +14,27 @@
   const hourOf = (t = Date.now()) => Math.floor(+t / 36e5) * 36e5;
   const FMT = []; // a number format per count of decimals: making one is slow, using it isn't
   // signDisplay "negative": -0.4° with no decimals is 0°, not -0°. A browser from before 2023 doesn't know the word and writes -0
-  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d }; try { return new Intl.NumberFormat(undefined, { ...o, signDisplay: "negative" }); } catch { return new Intl.NumberFormat(undefined, o); } };
+  // Numbers as the person set them in their Home Assistant profile (Number format), as Home Assistant's own cards write them:
+  // their language's way, the device's, or one of the three fixed ways. NUMS.key changes when the profile does
+  const NUMS = { key: "", lang: undefined, group: true };
+  const numbersOf = (h) => {
+    const l = h?.locale, f = l?.number_format, key = `${f}|${l?.language}`; if (!l || key === NUMS.key) return NUMS.key;
+    const lang = f === "comma_decimal" ? "en-US" : f === "decimal_comma" ? "de" : f === "space_comma" ? "fr" : f === "system" ? undefined : f === "none" ? "en-US" : l.language;
+    Object.assign(NUMS, { key, lang, group: f !== "none" }); FMT.length = 0; return key;
+  };
+  const numFmt = (d) => { const o = { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: NUMS.group }, of = (x) => { try { return new Intl.NumberFormat(NUMS.lang, x); } catch { return new Intl.NumberFormat(undefined, x); } };
+    try { return new Intl.NumberFormat(NUMS.lang, { ...o, signDisplay: "negative" }); } catch { return of(o); } };
   const fmt = (n, d = 0) => (Number.isFinite(n) ? (FMT[d] ||= numFmt(d)).format(n) : "–");
   // a temperature with its degree sign, or a dash alone when there is none
   const deg = (v, d = 0) => (Number.isFinite(num(v)) ? `${fmt(num(v), d)}°` : "–");
   // hour and minute as the person set it in their Home Assistant profile (12 or 24 hours), else as their language does
   const hm = (h) => ({ hour: "2-digit", minute: "2-digit", ...(h?.locale?.time_format === "12" ? { hour12: true } : h?.locale?.time_format === "24" ? { hourCycle: "h23" } : {}) });
+  // A picture's address inside url('...') in a style. Escaping for HTML alone isn't enough there: a quote, a bracket or a
+  // backslash in the address would end the address early and break the rest of that style
+  const cssUrl = (u) => esc(String(u).replace(/['"()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase()));
+  // The label under an hour's bar: the hour alone, "6" or "6 PM". Where the clock is half an hour off (see hourOf) a bar starts
+  // at half past, and its label says so: "6:30"
+  const hourLab = (d, lang, h) => d.toLocaleTimeString(lang, { ...hm(h), hour: "numeric", ...(d.getMinutes() ? {} : { minute: undefined }) });
   const ids = (list) => (list || []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
   const item = (x) => (typeof x === "string" ? { entity: x } : x || {});
   // service data with {title}, {id} and the like filled in from an item; "{season}" alone keeps the number
@@ -132,6 +147,19 @@
     "count_on": "{n} on",
     "open_count": "{n} open",
     "all_off": "All off",
+    "ok": "OK",
+    "loading_now": "Loading…",
+    "not_available": "{name} is not available",
+    "range.24h": "24 h",
+    "range.7d": "7 days",
+    "range.30d": "30 days",
+    "range.24h_short": "24h",
+    "range.7d_short": "7d",
+    "range.30d_short": "30d",
+    "range.1h": "1 h",
+    // A card that could not be drawn says so in its place. {name} is the card, such as Weather card
+    "oops.title": "{name} could not be drawn",
+    "oops.help": "Check the card's settings. If they look right, run Halcyon.report() in the browser console and add it to an issue.",
     // The Room card's climate and shade block
     "shutters": "Shutters",
     "climate.line": "Climate",
@@ -264,6 +292,15 @@
     "health.try_quiet": "Check that it is switched on, also at the wall.",
     "health.try_power": "Check that it has power, then turn it off and on again.",
     "health.try_battery": "Change or charge its battery soon.",
+    "health.backup": "Automatic backup",
+    "health.backup_failed": "The last one failed",
+    "health.backup_failed_since": "It failed. The last good one was {time} ago",
+    "health.backup_old": "The last one was {time} ago",
+    "health.try_backup": "Open Backups to see what went wrong, and make a backup now.",
+    "health.backups": "Backups",
+    "health.repair": "Home Assistant found this to fix",
+    "health.repair_now": "Home Assistant says this needs fixing now",
+    "health.try_repair": "Open Repairs. It says what is wrong, and often fixes it for you.",
     "health.device": "Device page",
     "health.integration": "Integration page",
     "health.repairs": "Repairs",
@@ -382,6 +419,14 @@
     "fav.everywhere": "Everywhere",
     "fav.no_speakers": "No speakers found. Add some under Speakers to pick from.",
     "fav.empty": "Add favourites in the card editor: pick a playlist, a station or an album from your media.",
+    "fav.gone": "{name} isn't in Home Assistant any more.",
+    "fav.no_links": "{name} can't play links from Home Assistant.",
+    "fav.cant_play": "{name} can't play this.",
+    "fav.only_youtube": "{name} opens YouTube, but can't start a particular video or playlist from Home Assistant.",
+    "fav.cast_cant_open": "Google Cast can't open {app}. Use this TV's Android TV Remote or ADB player instead.",
+    "fav.cant_open": "{name} can't open {app} from Home Assistant.",
+    "fav.cant_open_listed": "{name} can't open {app} from Home Assistant: it isn't in the TV's app list.",
+    "fav.one": "Favourite",
     "button.done": "{name}, done",
     "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
     "modes.not_now": "No button fits its conditions right now",
@@ -440,6 +485,54 @@
     "energy.no_use": "No use recorded yet. Home Assistant adds up the meter once an hour, so the first bar shows after the next full hour.",
     "energy.no_history": "Home Assistant keeps no history for {name}. Pick a meter in kWh that only counts up, such as one from your energy settings.",
     "energy.these_devices": "these devices",
+    // Energy card with detail: true, its page: the tiles, the tariff, the bars and where the power goes. {price} and {cost} are money with its sign
+    "energy.full_history": "Full history",
+    "energy.use_estimated": "Energy use · estimated",
+    "energy.energy": "Energy",
+    "energy.yesterday_by_now": "yesterday by now",
+    "energy.this_week": "This week",
+    "energy.last_week_by_now": "last week by now",
+    "energy.this_month": "This month",
+    "energy.last_month_by_now": "last month by now",
+    "energy.using_now": "Using now",
+    "energy.most": "Most: {name}",
+    "energy.by_month_end": "{cost} · about {all} by month end",
+    "energy.estimated_from.one": "Estimated from {n} device",
+    "energy.estimated_from.other": "Estimated from {n} devices",
+    "energy.estimated_yours": "Estimated from your devices",
+    "energy.no_live_power": "No live power",
+    "energy.w_right_now": "{w} W right now",
+    "energy.cheap_rate_at": "cheap rate {price}/kWh",
+    "energy.day_rate_at": "day rate {price}/kWh",
+    "energy.detailed_charts": "Detailed charts",
+    "energy.price_per_kwh": "Price per kWh",
+    "energy.cheap_all_day_today": "Cheap all day today",
+    "energy.cheap_rate_now": "Cheap rate now",
+    "energy.day_rate_now": "Day rate now",
+    "energy.per_kwh": "{price} per kWh",
+    "energy.sunday_until_midnight": "It is Sunday · {price} per kWh until midnight",
+    "energy.per_kwh_until": "{price} per kWh until {time}",
+    "energy.cheap_starts": "{price} per kWh · the cheap rate starts at {time}",
+    "energy.cheap_starts_sunday": "{price} per kWh · the cheap rate starts at {time}, and all of Sunday",
+    "energy.vs": "{p}% vs {then}",
+    "energy.month": "Month",
+    "energy.not_yet": "not yet",
+    "energy.this_hour": "This hour",
+    "energy.day_rate": "Day rate",
+    "energy.cheap_rate": "Cheap rate",
+    "energy.share_of": "{p}% of {what}",
+    "energy.about": "about {cost}",
+    "energy.nothing_measured": "Nothing measured yet in this period",
+    "energy.no_live_readings": "No live readings",
+    "energy.tariff": "Tariff",
+    "energy.cheap_sunday_on": "Cheap Sunday on",
+    "energy.cheap_sunday_off": "Cheap Sunday off",
+    "energy.price": "Price",
+    "energy.all_day": "All day",
+    "energy.from_to": "{from} to {to}",
+    "energy.from_to_sunday": "{from} to {to} and all Sunday",
+    "energy.where_it_went": "Where it went",
+    "energy.right_now": "Right now",
     // Energy card: how clean the grid's power is, on the card and in its pop-up. {v} is a weight with its unit, such as 640 g
     "carbon.title": "Grid carbon",
     "carbon.about": "CO₂ for each kWh from the grid",
@@ -561,6 +654,18 @@
     "agenda": "Agenda",
     "agenda.all_day": "All day",
     "agenda.nothing": "Nothing planned",
+    // To-do card
+    "todo.left.one": "{n} left",
+    "todo.left.other": "{n} left",
+    "todo.done.one": "{n} done",
+    "todo.done.other": "{n} done",
+    "todo.all_done": "All done",
+    "todo.empty": "Nothing on the list",
+    "todo.add": "Add an item",
+    "todo.add_button": "Add",
+    "todo.clear": "Remove done items",
+    "todo.failed": "This list could not be read",
+    "todo.overdue": "Overdue",
     // Vacuum card: its buttons, then its states
     "vacuum.clean": "Clean",
     "vacuum.dock": "Dock",
@@ -722,6 +827,376 @@
     "arrange.block.right_now": "Right now",
     "arrange.block.health": "Health check",
     "arrange.block.today": "Today at home",
+    // Adaptive card: the blocks any device can have (buttons, readings, alerts, links, lists, updates, options), and what it says with nothing to show
+    "adaptive.start": "Start",
+    "adaptive.good": "Good",
+    "adaptive.fair": "Fair",
+    "adaptive.poor": "Poor",
+    "adaptive.not_using_power": "Not using power",
+    "adaptive.actions": "Actions",
+    "adaptive.are_you_sure": "Are you sure?",
+    "adaptive.readings": "Readings",
+    "adaptive.all_good": "All good",
+    "adaptive.list_and": "{list} and {last}",
+    "adaptive.apps": "Apps",
+    "adaptive.check_it": "check it",
+    "adaptive.updates": "Updates",
+    "adaptive.flow": "Power right now",
+    "adaptive.flow_solar": "Solar",
+    "adaptive.flow_home": "Home",
+    "adaptive.flow_grid": "Grid",
+    "adaptive.flow_from_grid": "From the grid",
+    "adaptive.flow_to_grid": "To the grid",
+    "adaptive.flow_battery": "Battery",
+    "adaptive.flow_battery_level": "Battery {pct}%",
+    "adaptive.flow_charging": "{name}, charging",
+    "adaptive.flow_in_use": "{name}, in use",
+    "adaptive.flow_share": "{name} {pct}%",
+    "adaptive.flow_bar": "Where the home's power comes from now: {list}",
+    "adaptive.flow_none": "No live power sensors yet. Add them to Energy in Home Assistant's settings, or list them on this card.",
+    "adaptive.all_up_to_date": "Everything is up to date",
+    "adaptive.nothing_yet": "Nothing yet",
+    "adaptive.nothing_to_show": "Nothing to show",
+    "adaptive.blocked_most": "Blocked most",
+    "adaptive.asked_for_most": "Asked for most",
+    "adaptive.busiest_devices": "Busiest devices",
+    "adaptive.not_responding": "Not responding",
+    "adaptive.options": "Options",
+    "adaptive.less": "Less",
+    "adaptive.lights": "Lights",
+    "adaptive.vacuum": "Vacuum",
+    "adaptive.fan": "Fan",
+    "adaptive.heating": "Heating",
+    "adaptive.tv": "TV",
+    "adaptive.empty_title": "One card, any device",
+    "adaptive.empty_name": "Adaptive",
+    "adaptive.empty_text": "Pick a device and the card builds itself from what it can do: its controls, readings and settings. Change any part after.",
+    "adaptive.nothing_to_show_yet": "This device has nothing to show yet",
+    "adaptive.status": "Status",
+    // Adaptive card: ad blocking with Pi-hole, and its device watch. {n} is a number already written out, {ago} a time such as 5 min ago. dns: the kinds of lookup
+    "adaptive.pihole_restart": "Restart Home Assistant once to load Pi-hole's detailed numbers",
+    "adaptive.pihole_no_answer": "Pi-hole did not answer",
+    "adaptive.ads_paused": "Paused: ads are not being blocked",
+    "adaptive.blocking_on": "Blocking ads and trackers for the whole house",
+    "adaptive.ad_blocking_is_paused": "Ad blocking is paused",
+    "adaptive.ads_paused_text": "Every device in the house sees ads until it is turned back on",
+    "adaptive.detailed_numbers_unavailable": "Detailed numbers unavailable",
+    "adaptive.pihole_basic": "Pi-hole did not answer; showing the basic numbers",
+    "adaptive.ads_stopped_today": "{n} ads and trackers stopped today",
+    "adaptive.one_in": "About 1 in {n} requests from your devices went to an ad or tracker",
+    "adaptive.watching": "Watching every request on the network",
+    "adaptive.under_an_hour_ago": "under an hour ago",
+    "adaptive.requests": "Requests",
+    "adaptive.last_24_hours": "Last 24 hours",
+    "adaptive.a_minute_now": "{n} a minute now",
+    "adaptive.blocked": "Blocked",
+    "adaptive.n_requests": "{n} requests",
+    "adaptive.from_cache": "From cache",
+    "adaptive.answered_instantly": "Answered instantly",
+    "adaptive.blocklist": "Blocklist",
+    "adaptive.domains": "Domains",
+    "adaptive.updated": "Updated {ago}",
+    "adaptive.requests_small": "requests",
+    "adaptive.day_blocked": "Last 24 hours · {n} blocked",
+    "adaptive.busiest": "Busiest {time}",
+    "adaptive.hour_requests": "{time} · {n} requests, {blocked} blocked",
+    "adaptive.allowed": "Allowed",
+    "adaptive.most_blocked": "Most blocked",
+    "adaptive.nothing_blocked_yet": "Nothing blocked yet",
+    "adaptive.no_requests_yet": "No requests yet",
+    "adaptive.most_visited": "Most visited",
+    "adaptive.n_active": "{n} active",
+    "adaptive.pct_blocked": "{p}% blocked",
+    "adaptive.pct_blocked_own": "{p}% blocked · its own lookups",
+    "adaptive.no_devices_yet": "No devices yet",
+    "adaptive.asked": "Asked {name}",
+    "adaptive.how_requests_were_answered": "How requests were answered",
+    "adaptive.what_was_asked": "What was asked",
+    "dns.A": "Web address (IPv4)",
+    "dns.AAAA": "Web address (IPv6)",
+    "dns.HTTPS": "Secure web lookup",
+    "dns.DS": "Security check (DNSSEC)",
+    "dns.DNSKEY": "Security key (DNSSEC)",
+    "dns.PTR": "Name of a device",
+    "dns.SVCB": "Service lookup",
+    "dns.TXT": "Text record",
+    "dns.SRV": "Service record",
+    "dns.SOA": "Zone info",
+    "adaptive.device_watch": "Device watch",
+    "adaptive.all_normal": "All normal",
+    "adaptive.n_new": "{n} new",
+    "adaptive.no_address_yet": "no address yet",
+    "adaptive.no_lookups_yet": "no lookups yet",
+    "adaptive.learning": "learning",
+    "adaptive.last_lookup": "last lookup {ago}",
+    "adaptive.nothing_seen_yet": "Nothing seen yet",
+    "adaptive.last_check": "Last check {ago}.",
+    // Adaptive card: a device's energy. {cost} and {price} are money with its sign, {w} a power with its unit, {time} a time of day
+    "adaptive.the_day_before": "the day before",
+    "adaptive.today_so_far": "Today, so far",
+    "adaptive.the_week_before": "the week before",
+    "adaptive.the_month_before": "the month before",
+    "adaptive.typical_day": "Typical day",
+    "adaptive.needs_a_full_day": "Needs a full day",
+    "adaptive.a_month": "{cost} a month",
+    "adaptive.highest_draw": "Highest draw",
+    "adaptive.peak_24h": "Peak, 24 h",
+    "adaptive.today_around": "today around {time}",
+    "adaptive.yesterday_around": "yesterday around {time}",
+    "adaptive.a_year_usual": "about {cost} a year at its usual use",
+    "adaptive.an_hour_now": "About {cost} an hour right now",
+    "adaptive.price_at": "Price {price}/kWh",
+    "adaptive.cheap_rate_at": "Cheap rate {price}/kWh",
+    "adaptive.day_rate_at": "Day rate {price}/kWh, cheap from {time}",
+    "adaptive.using_w_now": "Using {w} now",
+    "adaptive.standby_w": "On standby, {w}",
+    "adaptive.a_year_waiting": "About {cost} a year just waiting",
+    "adaptive.off_right_now": "Off right now",
+    "adaptive.not_used_recently": "Not used recently",
+    "adaptive.last_used": "Last used {when}",
+    "adaptive.so_far": "so far",
+    "adaptive.cost_so_far": "{cost} so far",
+    "adaptive.standby_now": "standby",
+    "adaptive.off_now": "off",
+    "adaptive.using_now_small": "using now",
+    "adaptive.share_of_home": "{p} of everything the home used today",
+    "adaptive.loading_history": "Loading history…",
+    "adaptive.history_error": "History is not available right now",
+    "adaptive.kwh_a_day": "{n} kWh a day",
+    "adaptive.vs": "vs {then}",
+    "adaptive.each_hour": "Each hour",
+    "adaptive.each_day": "Each day",
+    "adaptive.on_standby": "On standby",
+    "adaptive.name_controls": "{name} controls",
+    // Adaptive card: a temperature sensor with the room's comfort. {t} is a temperature without its sign, {name} the air conditioner
+    "adaptive.cold": "Cold",
+    "adaptive.a_bit_cool": "A bit cool",
+    "adaptive.a_bit_warm": "A bit warm",
+    "adaptive.warm": "Warm",
+    "adaptive.hot": "Hot",
+    "adaptive.comfortable_range": "Comfortable {from}–{to}°",
+    "adaptive.and_outside": ", {t}° outside",
+    "adaptive.right_at": "Right at your {t}°",
+    "adaptive.holding.heating": "The {name} is heating and holding it",
+    "adaptive.holding.cooling": "The {name} is cooling and holding it",
+    "adaptive.holding.on": "The {name} is on and holding it",
+    "adaptive.below_your": "{gap}° below your {t}°",
+    "adaptive.above_your": "{gap}° above your {t}°",
+    "adaptive.is.heating": "The {name} is heating",
+    "adaptive.is.cooling": "The {name} is cooling",
+    "adaptive.is.on": "The {name} is on",
+    "adaptive.cold_inside": "Cold inside",
+    "adaptive.turn_on_heat": "Turn the {name} on to heat up",
+    "adaptive.in_here": "It is {t}° in here",
+    "adaptive.warm_inside": "Warm inside",
+    "adaptive.open_window": "It is {t}° outside: opening a window cools it for free",
+    "adaptive.turn_on_cool": "Turn the {name} on to cool down",
+    "adaptive.nothing_needed": "No heating or cooling needed",
+    "adaptive.warmer_inside": "{t}° warmer inside",
+    "adaptive.cooler_inside": "{t}° cooler inside",
+    "adaptive.low_and_high": "Low and high",
+    "adaptive.name_on": "{name} on",
+    "adaptive.no_reading": "no reading",
+    "adaptive.no_readings": "No readings",
+    "adaptive.no_history_yet": "No history yet",
+    // Adaptive card: covers, ventilation, thermostats, humidifiers, fans and air purifiers. {out} is the outside temperature as in adaptive.and_outside, or nothing
+    "adaptive.valve": "Valve",
+    "adaptive.move": "Move",
+    "adaptive.outdoor": "Outdoor",
+    "adaptive.supply": "Supply",
+    "adaptive.extract": "Extract",
+    "adaptive.exhaust": "Exhaust",
+    "adaptive.bypass": "Bypass",
+    "adaptive.heat_recovered": "Heat recovered",
+    "adaptive.bypass_text": "Fresh air skips the heat exchanger",
+    "adaptive.heat_recovery": "Heat recovery",
+    "adaptive.needs_3": "Needs 3° between inside and out",
+    "adaptive.air_flow": "Air flow",
+    "adaptive.mode_to": "{mode} to {t}°",
+    "adaptive.running": "Running",
+    "adaptive.room_at": "Room is at {t}°",
+    "adaptive.holding_t": "Holding {t}°",
+    "adaptive.room_under": "Room is {gap}° under {t}°",
+    "adaptive.cooling_waits_warmer": "Cooling waits until it is warmer",
+    "adaptive.heating_to_go": "Heating, {gap}° to go",
+    "adaptive.room_to": "Room {from}° → {to}°",
+    "adaptive.room_over": "Room is {gap}° over {t}°",
+    "adaptive.it_waits_cooler": "It waits until it is cooler",
+    "adaptive.heating_waits_cooler": "Heating waits until it is cooler",
+    "adaptive.cooling_to_go": "Cooling, {gap}° to go",
+    "adaptive.inside_reach": "{t}° inside{out}. Turn it on to reach it",
+    "adaptive.inside_cool": "{t}° inside{out}. Turn it on to cool down",
+    "adaptive.inside_no_need": "{t}° inside{out}. No need to run it",
+    "adaptive.your_desired_temperature": "Your desired temperature",
+    "adaptive.water": "Water",
+    "adaptive.desired": "Desired",
+    "adaptive.mode": "Mode",
+    "adaptive.fan_speed": "Fan speed",
+    "adaptive.swing": "Swing",
+    "adaptive.preset": "Preset",
+    "adaptive.pct_now": "{p}% now",
+    "adaptive.humidity_right": "Humidity is where you want it",
+    "adaptive.drying_to_go": "Drying, {p}% to go",
+    "adaptive.moist_to_go": "Adding moisture, {p}% to go",
+    "adaptive.now_your_target": "{p}% now, your target is {t}%",
+    "adaptive.turn_on_reach": "Turn it on to reach it",
+    "adaptive.now_target": "{p}% now, target {t}%",
+    "adaptive.no_need": "No need to run it",
+    "adaptive.to_pct": "to {p}%",
+    "adaptive.target_humidity": "Target humidity",
+    "adaptive.replace_the_filter_soon": "Replace the filter soon",
+    "adaptive.pct_left": "{p}% left",
+    "adaptive.cleaning_the_air": "Cleaning the air",
+    "adaptive.the_air_needs_cleaning": "The air needs cleaning",
+    "adaptive.air_quality": "Air quality",
+    "adaptive.the_air_is_clean": "The air is clean",
+    "adaptive.keeping_it_that_way": "Keeping it that way",
+    "adaptive.level": "Level {n}",
+    "adaptive.oscillating": "Oscillating",
+    "adaptive.oscillate": "Oscillate",
+    "adaptive.reverse": "Reverse",
+    "adaptive.forward": "Forward",
+    // Adaptive and Canvas cards: the names of fan speeds, swing, presets and a vacuum's suction, by Home Assistant's name for them. The modes are the Climate card's, mode.
+    "choice.heat_and_cool": "Heat and cool",
+    "choice.auto": "Auto",
+    "choice.silent": "Silent",
+    "choice.quiet": "Quiet",
+    "choice.low": "Low",
+    "choice.medium": "Medium",
+    "choice.high": "High",
+    "choice.turbo": "Turbo",
+    "choice.strong": "Strong",
+    "choice.max": "Max",
+    "choice.focus": "Focus",
+    "choice.diffuse": "Diffuse",
+    "choice.up_down": "Up/down",
+    "choice.left_right": "Left/right",
+    "choice.both": "Both",
+    "choice.none": "None",
+    "choice.eco": "Eco",
+    "choice.away": "Away",
+    "choice.boost": "Boost",
+    "choice.comfort": "Comfort",
+    "choice.home": "Home",
+    "choice.sleep": "Sleep",
+    "choice.activity": "Activity",
+    "choice.favourite": "Favourite",
+    "choice.manual": "Manual",
+    "choice.normal": "Normal",
+    "choice.baby": "Baby",
+    "choice.standard": "Standard",
+    "choice.balanced": "Balanced",
+    "choice.max_plus": "Max+",
+    // Adaptive card: a vacuum, its rooms and its parts
+    "adaptive.part_reset_ask": "Did you replace or clean the {name}? This resets its counter to 100%.",
+    "adaptive.returning_to_dock": "Returning to dock",
+    "adaptive.a_part": "A part",
+    "adaptive.vacuum_is_offline": "Vacuum is offline",
+    "adaptive.it_left_the_wifi_check": "It left the Wi-Fi. Check that it is on and on its dock",
+    "adaptive.vacuum_needs_help": "Vacuum needs help",
+    "adaptive.vacuum_check": "Check it for a stuck brush or a full bin",
+    "adaptive.just_started": "Just started",
+    "adaptive.cleaning_the": "Cleaning the {room}",
+    "adaptive.m2_so_far": "{n} m² so far",
+    "adaptive.needs_attention": "{name} needs attention now",
+    "adaptive.needs_replacing": "{name} needs replacing soon",
+    "adaptive.ready_to_clean": "Ready to clean",
+    "adaptive.parts_good": "All parts are in good shape",
+    "adaptive.clean_all": "Clean all",
+    "adaptive.fully_charged": "Fully charged",
+    "adaptive.charging": "Charging",
+    "adaptive.cleaned": "Cleaned",
+    "adaptive.last_clean": "Last clean",
+    "adaptive.min_so_far": "{n} min so far",
+    "adaptive.min": "{n} min",
+    "adaptive.suction": "Suction",
+    "adaptive.for_the_next_clean": "For the next clean",
+    "adaptive.mop": "Mop",
+    "adaptive.mop_not_attached": "Mop not attached",
+    "adaptive.water_is": "Water {state}",
+    "adaptive.parts": "Parts",
+    "adaptive.lowest_part": "Lowest part",
+    "adaptive.need_care.one": "{n} needs care",
+    "adaptive.need_care.other": "{n} need care",
+    "adaptive.clean_one_room": "Clean one room",
+    "adaptive.rooms_pick": "Rooms · tap to pick, then clean them together",
+    "adaptive.pick_rooms_to_clean": "Pick rooms to clean",
+    "adaptive.clean_rooms.one": "Clean {n} room",
+    "adaptive.clean_rooms.other": "Clean {n} rooms",
+    "adaptive.mop_water": "Mop water",
+    "adaptive.mop_water_off": "Mop water (mop not attached)",
+    "adaptive.parts_reset": "Parts · reset after replacing",
+    "adaptive.part_reset": "Reset {name}",
+    // Adaptive card: a TV or a speaker, with the TV's remote and its keyboard. {option} is the name of the setting, adaptive.enable_ime
+    "adaptive.standby": "Standby",
+    "adaptive.the_tv_is_off": "The TV is off",
+    "adaptive.tap_to_turn_it_on": "Tap to turn it on",
+    "adaptive.paused_small": "paused",
+    "adaptive.home_screen": "Home screen",
+    "adaptive.now_on_tv": "Now on TV",
+    "adaptive.volume_pct": "Volume {p}%",
+    "adaptive.volume_muted": "Volume {p}%, muted",
+    "adaptive.remote_style": "Remote style",
+    "adaptive.arrows": "Arrows",
+    "adaptive.touchpad": "Touchpad",
+    "adaptive.keyboard": "Keyboard",
+    "adaptive.type_on_the_tv": "Type on the TV",
+    "adaptive.tv_typing_step": "Typing needs one more step",
+    "adaptive.tv_typing_help": "Add the TV with Home Assistant's Android TV Remote integration (it shows a code on the TV to pair), then turn on {option} in its options. The keyboard then sends text to the search box on the TV.",
+    "adaptive.enable_ime": "Enable IME",
+    "adaptive.add_android_tv_remote": "Add Android TV Remote",
+    "adaptive.type_here": "Type here",
+    "adaptive.tv_text": "Text to type on the TV",
+    "adaptive.delete_a_letter": "Delete a letter",
+    "adaptive.enter": "Enter",
+    "adaptive.enter_search": "Enter (search)",
+    "adaptive.send": "Send",
+    "adaptive.tv_typing_hint": "Pick a search box on the TV first. Send types it there, Enter searches.",
+    "adaptive.touchpad_help": "Touchpad: swipe to move, tap for OK. Arrow keys move too.",
+    "adaptive.touchpad_hint": "Swipe to move, tap for OK",
+    "adaptive.play_or_pause": "Play or pause",
+    // Network card: the small card, its totals, and the page with the speed test. {n} and {v} are numbers already written out, with their unit
+    "network.d_ago": "{n} d ago",
+    "network.received": "Received",
+    "network.in_all": "{n} in all",
+    "network.sent": "Sent",
+    "network.online": "Online",
+    "network.devices.one": "{n} device",
+    "network.devices.other": "{n} devices",
+    "network.network": "Network",
+    "network.network_details": "Network details",
+    "network.details_text": "Speed test, ping, traffic over time",
+    "network.ping": "Ping",
+    "network.speed_test": "Speed test",
+    "network.download": "Download",
+    "network.upload": "Upload",
+    "network.internet_online": "Internet online",
+    "network.internet_offline": "Internet offline",
+    "network.latency": "Latency",
+    "network.internet_line": "Internet line",
+    "network.run_speed_test": "Run speed test",
+    "network.your_speed_is": "Your internet speed is",
+    "network.not_run_yet": "not run yet",
+    "network.measured": "Measured against {server}, {when}.",
+    "network.a_server": "a server",
+    "network.runs": "Runs {every}.",
+    "network.runs_gb": "Runs {every}, about {gb} GB each time.",
+    "network.peak": "Peak {v}",
+    "network.average": "Average {v}",
+    "network.traffic": "Traffic",
+    "network.range": "Range",
+    "network.receiving": "Receiving",
+    "network.sending": "Sending",
+    "network.no_history": "No history yet. The line fills in as Home Assistant records the speed.",
+    "network.data_used": "Data used",
+    "network.run_test": "Run test",
+    "network.live_speed": "Live speed",
+    "network.devices_online": "Devices online",
+    "network.n_of": "{n} of {all}",
+    "network.nothing_online": "Nothing online",
+    // Page card
+    "page.title": "Page",
+    "page.button": "Button",
   };
   let WORDS = {}, TONGUE = "en", spoken = "", wordsAt = 0, loading = "";
   const books = {}, asked = new Set(), hearing = new Set(); // books: the languages read so far
@@ -760,7 +1235,8 @@
   const ownWords = (o) => {
     const out = {}, wrong = Array.isArray(o?.problems) ? [...o.problems] : [], stray = [];
     for (const [k, v] of Object.entries(o?.texts || {})) {
-      if (/^(wizard|themes)\./.test(k)) continue; // the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js)
+      // not the cards': the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js), and phone alerts are written by the integration (texts.py)
+      if (/^(wizard|themes|alerts)\./.test(k)) continue;
       if (!has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
       else if (typeof v === "string") out[k] = v.replace(/[<>"]/g, (c) => ({ "<": "‹", ">": "›", '"': "”" })[c]);
     }
@@ -1631,7 +2107,7 @@
     _paint() {
       if (!this._h || !this._c) return;
       const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
-        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this);
+        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this) + "|" + numbersOf(this._h);
       if (sig === this._sig) return;
       const fresh = this._sig == null; this._sig = sig;
       this.toggleAttribute("one-color", this._c.colors === false);
@@ -1684,8 +2160,8 @@
       try { return this._html(); } catch (err) {
         const name = cardName(this.localName), msg = String(err?.message || err);
         if (this._oops !== msg) { this._oops = msg; console.error(`Halcyon: ${name} could not be drawn.`, err); }
-        return `<div class="oops" role="alert"><b>${esc(name)} could not be drawn</b><span>${esc(msg)}</span>`
-          + `<small>Check the card's settings. If they look right, run Halcyon.report() in the browser console and add it to an issue.</small></div>`;
+        return `<div class="oops" role="alert"><b>${say("oops.title", { name: esc(name) })}</b><span>${esc(msg)}</span>`
+          + `<small>${say("oops.help")}</small></div>`;
       }
     }
     // The message for an entity the card was given that Home Assistant doesn't have
@@ -1715,7 +2191,7 @@
     _spoken(id) {
       const s = this._s(id); if (!s) return "";
       const a = s.attributes, d = id.split(".")[0], set = a.temperature ?? (a.target_temp_low != null ? `${a.target_temp_low} – ${a.target_temp_high}` : null);
-      return this._state(s) + (d === "climate" && s.state !== "off" && set != null ? `, ${set}°` : "") + (d === "media_player" && a.volume_level != null && this._isOn(s) ? `, ${Math.round(num(a.volume_level) * 100)}%` : "");
+      return this._state(s) + (d === "climate" && s.state !== "off" && set != null ? `, ${set}°` : "") + (d === "media_player" && Number.isFinite(num(a.volume_level)) && this._isOn(s) ? `, ${Math.round(num(a.volume_level) * 100)}%` : "");
     }
     _tell() {
       const out = [], t = Date.now();
@@ -2073,7 +2549,7 @@
       const appIcon = N ? (m.app.logo ? `<img alt="" src="${esc(m.app.logo)}">` : `<ha-icon icon="${esc(m.app.icon || "mdi:television-play")}"></ha-icon>`)
         : `<ha-icon icon="${esc(a.app_id && /youtube/i.test(a.app_id + app) ? "mdi:youtube" : "mdi:play")}"></ha-icon>`;
       const ms = (svc, icon, lbl, cls, data = {}, e = id) => `<button class="tc ${cls}" ${this._svc(svc, data, e)} aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const keys = keyMap(this, this._c.remote, tv.entity_id, this._c.commands), vol = ta.volume_level != null ? Math.round(ta.volume_level * 100) : null;
+      const keys = keyMap(this, this._c.remote, tv.entity_id, this._c.commands), vol = Number.isFinite(num(ta.volume_level)) ? Math.round(num(ta.volume_level) * 100) : null;
       const k = (key, icon, lbl, cls = "") => keys[key] ? `<button class="tk ${cls}" data-act="key" data-k="${key}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
       const jump = (d, icon, lbl) => `<button class="tc" data-act="nvjump" data-sec="${d}" aria-label="${lbl}" title="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
       const seek = (d, icon, lbl) => N ? (this._nowSeek() && dur ? jump(d, icon, lbl) : keys[d < 0 ? "rewind" : "fast_forward"] ? jump(d, d < 0 ? "mdi:rewind" : "mdi:fast-forward", d < 0 ? say("rewind") : say("fast_forward")) : "")
@@ -2083,12 +2559,12 @@
         : ms("media_player.media_play_pause", paused ? "mdi:play" : "mdi:pause", paused ? say("play") : say("pause"), "big");
       const remote = this._c.remote || keys.up ? `<div class="npr"><div class="npt">${power}
           <button class="tk" data-act="more" data-e="${esc(id)}" aria-label="${say("more")}" title="${say("more")}"><ha-icon icon="mdi:dots-grid"></ha-icon></button></div>
-        <div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}<button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>
+        <div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}<button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}">${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>
         <div class="npk">${k("back", "mdi:arrow-u-left-top", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", ta.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", say("mute"), ta.is_volume_muted ? "muted" : "")}</div>
         <div class="npv">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="vb"><i style="width:${vol ?? 0}%"></i><span><ha-icon icon="mdi:volume-high"></ha-icon>${vol == null ? "–" : vol + "%"}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "";
       const phone = `<div class="npq">${remote ? `<button class="tk" data-act="npr" aria-label="${say("remote")}" title="${say("remote")}"><ha-icon icon="mdi:remote-tv"></ha-icon></button>` : ""}${power}</div>`;
       const sharp = N && !!(art.still || art.bg);
-      return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${esc(bgPic)}')"` : ""}></div>
+      return `<div class="wrap np${wide ? " npw" : ""}${remote ? "" : " nor"}${this._npOpen ? " open" : ""}">${phone}<div class="npbg ${bgPic ? "" : "none"}${sharp ? " sharp" : ""}"${bgPic ? ` style="background-image:url('${cssUrl(bgPic)}')"` : ""}></div>
         <button class="npp" data-act="more" data-e="${esc(id)}" aria-label="${esc(this._name(id))}">${pic ? `<img alt="" src="${esc(pic)}">` : `<ha-icon icon="mdi:television-play"></ha-icon>`}</button>
         <div class="npi"><div class="npc"><span>${appIcon}</span>${esc(app)}<i class="${paused ? "pz" : "on"}"></i>${ready ? say("np.choose") : paused ? say("paused") : say("playing")}</div>
           <h2>${esc(N ? m.title : a.media_title)}</h2>${meta ? `<div class="npm">${esc(meta)}</div>` : ""}${sub ? `<div class="nps">${esc(sub)}</div>` : ""}${epBlock}</div>
@@ -2232,7 +2708,7 @@
       const chips = (this._c.entities || []).map(item).filter((x) => x.entity).map((x) => `
         <button class="chip" ${x.path ? `data-act="nav" data-path="${esc(x.path)}"` : `data-act="more" data-e="${esc(x.entity)}"`}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : this._icon(x.entity)}
           <span><b>${esc(x.value != null ? this._text(x.value) : ["states", "unit", "precision", "format", "scale", "attribute"].some((k) => x[k] != null) ? ((r) => { const u = String(r.u || "").trim(); return r.v + (!u || /^[°%]/.test(u) ? u : " " + u); })(this._value(this._s(x.entity), x)) : this._state(this._s(x.entity)))}</b><small>${esc(this._name(x.entity, x.name))}</small></span></button>`).join("");
-      const img = this._image(h), bg = img ? ` style="background-image:url('${esc(img)}'); background-size:cover; background-position:center"` : "";
+      const img = this._image(h), bg = img ? ` style="background-image:url('${cssUrl(img)}'); background-size:cover; background-position:center"` : "";
       const panel = pm ? "" : this._panel();
       return `${pnow}<div class="wrap sky ${partOfDay(h)}${img ? " photo" : ""}${panel ? " has-panel" : ""}"><div class="bg"${bg}></div>
         <div class="row"><div class="top"><div class="date muted">${esc(date)}</div>
@@ -2462,7 +2938,7 @@
         !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
         a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
-      const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}'); background-size:cover; background-position:center"`
+      const bg = this._c.image ? ` style="background-image:url('${cssUrl(this._c.image)}'); background-size:cover; background-position:center"`
         : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${off ? "mdi:cloud-off-outline" : WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
       const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
@@ -2531,7 +3007,7 @@
         : ART.icon(mm >= 0.5 ? "mdi:weather-pouring" : "mdi:umbrella-closed-variant");
       tiles.push(tile("rain", say("rain"), fmt(mm, mm > 0 && mm < 10 ? 1 : 0), ` ${pu}`, rainArt, mm >= 0.5 ? (mm >= 15 ? say("rain.heavy") : mm >= 4 ? say("rain.steady") : say("rain.light")) : say("rain.none")));
       const night = today && darkNow, clip = this._c.video !== false && !this._c.image ? wxClip(st, night) : "", own = this._c.videos?.[clip];
-      const bg = this._c.image ? ` style="background-image:url('${esc(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
+      const bg = this._c.image ? ` style="background-image:url('${cssUrl(this._c.image)}')"` : clip ? ` data-clip="${esc(own || CLIPS + "wx-" + clip + ".mp4")}"${own ? "" : ` style="background-image:url('${CLIPS}wx-${clip}.jpg')"`}` : "";
       // a reading that isn't there is left out or a dash, never NaN°: the day's low on some services, all of them while one is offline
       const range = [today && Number.isFinite(num(d.temperature)) ? `↑ ${deg(d.temperature)}` : "", Number.isFinite(num(d.templow)) ? `↓ ${deg(d.templow)}` : ""].filter(Boolean).join("  ");
       return `<div class="sw-d open"><button class="sw-ban" data-act="wxday" data-i="${i}" aria-expanded="true"><div class="bg"${bg}></div>
@@ -3143,7 +3619,7 @@
         const status = x.live ? `<span class="live ${x.liveState}"><i></i>${x.liveState === "playing" ? say("watch.playing_tv") : say("watch.paused_tv")}</span>`
           : x.watched ? `<span class="chip ok"><ha-icon icon="mdi:check"></ha-icon>${say("watched")}</span>` : x.at ? `<span class="chip">${esc(ago(x.at))}</span>` : "";
         const left = x.len && x.pos ? Math.max(0, x.len - x.pos) : 0;
-        hero = `<div class="hero" style="--pic:url('${esc(x.bg2 || x.poster)}')"><div class="bg">${x.bg ? `<img alt="" src="${esc(x.bg)}" data-alt="${esc(x.bg2)}">` : x.poster ? `<img class="blur" alt="" src="${esc(x.poster)}">` : ""}</div>
+        hero = `<div class="hero" style="--pic:url('${cssUrl(x.bg2 || x.poster)}')"><div class="bg">${x.bg ? `<img alt="" src="${esc(x.bg)}" data-alt="${esc(x.bg2)}">` : x.poster ? `<img class="blur" alt="" src="${esc(x.poster)}">` : ""}</div>
           <div class="hx">${status ? `<div class="top">${status}</div>` : ""}
             <div class="logo">${x.logo ? `<img alt="${esc(x.title)}" src="${esc(x.logo)}">` : ""}<b class="disp">${esc(x.title)}</b></div>
             ${meta ? `<div class="meta">${meta}</div>` : ""}
@@ -3181,13 +3657,13 @@
       const dur = num(a.media_duration), pos = num(a.media_position);
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
       const b = (svc, icon, label, cls = "") => `<button class="ctl ${cls}" data-act="call" data-svc="media_player.${svc}" data-e="${esc(this._c.entity)}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${esc(pic)}')"></div>` : ""}
+      return `<div class="wrap ${pic ? "art" : ""}">${pic ? `<div class="blur" style="background-image:url('${cssUrl(pic)}')"></div>` : ""}
         <button class="cover" data-act="more" data-e="${esc(this._c.entity)}" aria-label="${esc(this._name(this._c.entity, this._c.name))}">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:music-note-outline"></ha-icon>`}</button>
         <div class="info"><button class="who muted" data-act="more" data-e="${esc(this._c.entity)}">${this._icon(this._c.entity)} ${esc(this._name(this._c.entity, this._c.name))}</button>
           <div class="title disp">${esc(title)}</div><div class="sub muted">${esc(sub)}</div>
           ${pct ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
           <div class="row">${off ? b("turn_on", "mdi:power", say("turn_on"), "main") : `${b("media_previous_track", "mdi:skip-previous", say("previous"))}${b("media_play_pause", playing ? "mdi:pause" : "mdi:play", playing ? say("pause") : say("play"), "main")}${b("media_next_track", "mdi:skip-next", say("next"))}
-            ${a.volume_level != null ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
+            ${Number.isFinite(num(a.volume_level)) ? `<input class="vol" type="range" min="0" max="100" value="${Math.round(num(a.volume_level) * 100)}" style="--p:${Math.round(num(a.volume_level) * 100)}%" aria-label="${say("volume")}">` : ""}`}</div></div></div>${this._grouping() ? this._joinBlock(this._c.entity, this._c.speakers) : ""}`;
     }
   }
   MediaCard.css = `
@@ -3312,7 +3788,7 @@
   // How one player plays one favourite: { s: "domain.service", d: data } and maybe a note on what it can't do, or { err }.
   const tvRoute = (h, eid, f) => {
     const st = h.states[eid], plat = h.entities?.[eid]?.platform || "", feat = st?.attributes.supported_features || 0, who = st?.attributes.friendly_name || eid;
-    if (!st) return { err: `${eid} isn't in Home Assistant any more.` };
+    if (!st) return { err: say("fav.gone", { name: eid }) };
     const id = String(f.id || ""), yt = /youtu\.?be/i.test(id) ? { ...ytIds(id), ...(f.ytv && !ytIds(id).v ? { v: f.ytv } : {}) } : null;
     const app = tvApp(f.app || (f.type === "app" ? id : yt ? "youtube" : "")), pm = (type, cid, extra) => ({ s: "media_player.play_media", d: { entity_id: eid, media_content_type: type, media_content_id: cid, ...(extra ? { extra } : {}) } });
     const adb = (cmd) => ({ s: "androidtv.adb_command", d: { entity_id: eid, command: cmd } });
@@ -3327,11 +3803,11 @@
       } else {
         if (plat === "androidtv" && /^https?:\/\//.test(id) && !/^(music|audio)/.test(f.type) && !/\.(mp3|aac|m3u8?|pls|ogg|flac)(\?|$)/i.test(id)) return adb(`am start -a android.intent.action.VIEW -d "${id.replace(/"/g, "")}"`);
         if (feat & 512) return pm(f.type, id);
-        return { err: `${who} can't play links from Home Assistant.` };
+        return { err: say("fav.no_links", { name: who }) };
       }
     }
-    if (!app) return { err: `${who} can't play this.` };
-    const only = yt ? { note: `${who} opens YouTube, but can't start a particular video or playlist from Home Assistant.` } : {};
+    if (!app) return { err: say("fav.cant_play", { name: who }) };
+    const only = yt ? { note: say("fav.only_youtube", { name: who }) } : {};
     // the TV's own app list comes first: it holds the names the TV itself uses
     const n = app.name.toLowerCase(), src = (st.attributes.source_list || []).find((x) => String(x).toLowerCase() === n) || (st.attributes.source_list || []).find((x) => String(x).toLowerCase().startsWith(n));
     if (src && feat & 2048) return { s: "media_player.select_source", d: { entity_id: eid, source: src }, ...only };
@@ -3342,8 +3818,8 @@
     if (plat === "roku" && pick("roku")) return { ...pm("app", pick("roku")), ...only };
     if (plat === "apple_tv" && pick("apple")) return { ...pm("app", pick("apple")), ...only };
     if (plat === "webostv" && pick("webos")) return { s: "webostv.command", d: { entity_id: eid, command: "system.launcher/launch", payload: { id: pick("webos") } }, ...only };
-    if (plat === "cast") return { err: `Google Cast can't open ${app.name}. Use this TV's Android TV Remote or ADB player instead.` };
-    return { err: `${who} can't open ${app.name} from Home Assistant${feat & 2048 ? `: it isn't in the TV's app list` : ""}.` };
+    if (plat === "cast") return { err: say("fav.cast_cant_open", { app: app.name }) };
+    return { err: feat & 2048 ? say("fav.cant_open_listed", { name: who, app: app.name }) : say("fav.cant_open", { name: who, app: app.name }) };
   };
   // players that can open an app: switching source (2048) is enough
   const APP_PICK = { select: { mode: "dropdown", custom_value: true, options: Object.values(TV_APPS).map((a) => ({ value: a.name, label: a.name })) } };
@@ -3365,6 +3841,22 @@
     .fi b { font-size:13.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
     .fi small { margin-top:-4px; padding:0 2px; font-size:12px; color:var(--halcyon-accent, var(--primary-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .fi:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; border-radius:calc(16px * var(--halcyon-round, 1)); }`;
+  // One list for the whole dashboard: a Favourites card with no list of its own shows the dashboard's. That is
+  // halcyon: { favorites: [...] } at the top of the dashboard's configuration, or else the list of the first Favourites card that
+  // has one. Read once for each configuration of the dashboard
+  let FAV_SHARED = { cfg: null, raw: null, list: null, from: "", n: 0 }, FAV_ROOT = null;
+  const favFull = (l) => Array.isArray(l) && l.some(plain);
+  const favShared = () => {
+    if (!FAV_ROOT?.isConnected) FAV_ROOT = glanceRoot() || null; // (the dashboard's own element stays while its page is open)
+    const S = FAV_SHARED, L = FAV_ROOT?.lovelace, cfg = L?.config || null, raw = L?.rawConfig || null;
+    if (S.cfg === cfg && S.raw === raw) return S;
+    let list = [raw?.halcyon?.favorites, cfg?.halcyon?.favorites].find(favFull) || null, from = list ? "settings" : "";
+    const look = (x, view) => { if (list || !x || typeof x !== "object") return;
+      if (x.type === "custom:halcyon-favorites-card" && favFull(x.favorites)) { list = x.favorites; from = `view:${view}`; return; }
+      for (const v of Array.isArray(x) ? x : Object.values(x)) look(v, view); };
+    for (const v of Array.isArray(cfg?.views) ? cfg.views : []) look(v, plain(v) ? String(v.title || v.path || "") : "");
+    return (FAV_SHARED = { cfg, raw, list, from, n: S.n + 1 });
+  };
   class FavoritesCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-favorites-card", favorites: [] }; }
     static getConfigForm() {
@@ -3396,6 +3888,8 @@
     static editorSees = ["favorites"];
     // what the editor tells you before you find out on the sofa: players that need ADB, players that can't do what a favourite asks
     static editorNotes(c, h) {
+      if (!favFull(c.favorites)) { const s = favShared(), n = (s.list || []).filter(plain).length, where = s.from === "settings" ? "It is in the dashboard's configuration, under halcyon: favorites." : s.from.slice(5) ? `It is the list of the Favourites card on ${s.from.slice(5)}: change it there.` : "It is the list of the dashboard's first Favourites card that has one: change it there.";
+        return s.list ? [{ type: "info", title: "Shows the dashboard's list", text: `This card has no favourites of its own, so it shows the dashboard's ${n === 1 ? "one favourite" : `${n} favourites`}. ${where} Add a favourite here to give this card its own list.` }] : []; }
       if (!h || !Array.isArray(c.favorites)) return [];
       const out = new Map(), add = (type, text, title, fav, link) => { const n = out.get(text) || { type, text, title, link, favs: [] }; if (fav && !n.favs.includes(fav)) n.favs.push(fav); out.set(text, n); };
       const favs = c.favorites.filter(plain).map((f) => { const m = plain(f.media) ? f.media : {}; return { ...f, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music" }; });
@@ -3431,10 +3925,12 @@
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
     getCardSize() { return 3; }
-    _favs() { return (Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
+    // its own list, or the dashboard's when it has none (a player's panel only ever has its own)
+    _list() { return favFull(this._c.favorites) ? this._c.favorites : favShared().list || []; }
+    _favs() { return (this._list ? this._list() : Array.isArray(this._c.favorites) ? this._c.favorites : []).filter(plain).map((f, i) => {
       const m = plain(f.media) ? f.media : {}, md = m.metadata || {};
-      return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || "Favourite", thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
-    }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === "Favourite" ? tvApp(f.app).name : f.name }); }
+      return { ...f, i, id: f.media_content_id || m.media_content_id || "", type: f.media_content_type || m.media_content_type || "music", name: f.name || md.title || say("fav.one"), thumb: md.thumbnail || "", brand: favBrand(`${f.app || ""} ${f.media_content_id || m.media_content_id || ""}`, f.media_content_type || m.media_content_type) };
+    }).filter((f) => f.id || f.app).map((f) => f.id || !f.app ? f : { ...f, name: f.name === say("fav.one") ? tvApp(f.app).name : f.name }); }
     // every speaker that can play media (feature 512), unless the card or the favourite lists its own
     _speakers(f) {
       const own = favIds(f?.speakers).length ? favIds(f.speakers) : favIds(this._c.speakers);
@@ -3444,7 +3940,7 @@
       return this._c.last_first === false || !last || !l.includes(last) ? l : [last, ...l.filter((x) => x !== last)];
     }
     _deps() { const f = this._favs(); return [...new Set([...f.flatMap((x) => this._speakers(x)), ...f.flatMap((x) => favIds(x.target))])]; }
-    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}`; }
+    _extra() { return `${this._open ?? ""}|${this._imgs ? Object.values(this._imgs).map((x) => x.url).join(",") : ""}|${favFull(this._c.favorites) ? "" : favShared().n}`; }
     // a picture: a link, or an upload (Home Assistant signs a link for it, asked again before it runs out)
     _img(v) {
       const id = typeof v === "string" ? v : v?.media_content_id; if (!id) return "";
@@ -3844,12 +4340,12 @@
     _more(id) {
       const g = this._co2();
       if (g && g.id === id && this._c.more_info !== "home-assistant" && this._s(id))
-        return popup(id, { name: say("carbon.title"), footer: "Full history", footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(id) || {}), card: "control",
+        return popup(id, { name: say("carbon.title"), footer: say("energy.full_history"), footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(id) || {}), card: "control",
           carbon: { fossil: g.fossil, clean_below: g.L.clean, dirty_above: g.L.dirty }, home: g.energy || this._main() || this._devs().map((x) => x.id) });
       const d = this._devs().find((x) => x.id === id || (x.power && x.power === id));
       if (!d || this._c.more_info === "home-assistant" || !this._s(d.id)) return super._more(id);
       popup(d.id, { card: "control", name: d.name, power: d.power || undefined, chart_color: d.col, tariff: this._c.tariff, price: this._c.price, home: this._main() || this._devs().map((x) => x.id),
-        area: "Energy use · estimated", footer: "Full history", footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(d.id) || {}) });
+        area: say("energy.use_estimated"), footer: say("energy.full_history"), footer_icon: "mdi:chart-line", ...(POPUP_OPTS.get(d.id) || {}) });
     }
     async _load() {
       if (!this._c || !this._h) return;
@@ -3931,7 +4427,7 @@
       const devs = all.filter((d) => d.list !== false && d.v > 0.005).sort((a, b) => b.v - a.v).slice(0, num(this._c.top) || 4);
       const uSum = Math.max(total, devs.reduce((a, d) => a + d.v, 0), 0.0001);
       const users = devs.length ? `<div class="eu">${devs.map((x, i) => `<button class="u" data-act="more" data-e="${esc(x.id)}"><i style="background:${E_COLORS[i % E_COLORS.length]}"></i><span>${esc(x.name)}</span><b>${fmt(x.v, x.v < 10 ? 2 : 1)} kWh</b><em>${fmt(Math.min(100, x.v / uSum * 100), 0)}%</em></button>`).join("")}</div>` : "";
-      return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || "Energy")}</button>
+      return `<div class="wrap"><div class="hd"><button class="t disp" data-act="more" data-e="${esc(main || "")}">${esc(this._c.name || say("energy.energy"))}</button>
           <div class="seg">${[["day", say("energy.day")], ["week", say("energy.week")]].map(([k, l]) => `<button class="${range === k ? "on" : ""}" data-act="range" data-r="${k}">${esc(l)}</button>`).join("")}</div></div>
         <div class="kwh"><b class="disp">${st && !empty ? fmt(total, total < 10 ? 2 : 1) : "–"}</b><span>kWh</span>${chips.map((c, i) => `<em class="${i ? "now" : ""}">${c}</em>`).join("")}</div>
         ${cost}${this._co2Row()}${bars}${users}</div>`;
@@ -3969,14 +4465,14 @@
       const mon = add(d0, -((d0.getDay() + 6) % 7)), m1 = new Date(d0.getFullYear(), d0.getMonth(), 1);
       let bars = [], k = "day", from, prevFrom, prevTo, label, prevLabel;
       if (R === "day") {
-        k = "hour"; from = d0; prevFrom = add(d0, -1); prevTo = new Date(now - DAY); label = "Today"; prevLabel = "yesterday by now";
+        k = "hour"; from = d0; prevFrom = add(d0, -1); prevTo = new Date(now - DAY); label = say("today"); prevLabel = say("energy.yesterday_by_now");
         for (let h = 0; h < 24; h++) { const t = d0.getTime() + h * 36e5; bars.push({ t, e: t + 36e5, lab: h % 6 === 0 ? `${String(h).padStart(2, "0")}:00` : "", tip: `${String(h).padStart(2, "0")}:00`, now: h === now.getHours(), cheap: cheapAt(new Date(t)) }); }
       } else if (R === "week") {
-        from = mon; prevFrom = add(mon, -7); prevTo = add(d0, -6); label = "This week"; prevLabel = "last week by now";
+        from = mon; prevFrom = add(mon, -7); prevTo = add(d0, -6); label = say("energy.this_week"); prevLabel = say("energy.last_week_by_now");
         for (let i = 0; i < 7; i++) { const d = add(mon, i); bars.push({ t: d.getTime(), e: add(d, 1).getTime(), lab: d.toLocaleDateString(lang, { weekday: "short" }), tip: d.toLocaleDateString(lang, { weekday: "long" }), now: d.getTime() === d0.getTime(), cheap: two && sunday && d.getDay() === 0 }); }
       } else {
         const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
-        from = m1; prevFrom = new Date(d0.getFullYear(), d0.getMonth() - 1, 1); prevTo = new Date(d0.getFullYear(), d0.getMonth() - 1, d0.getDate() + 1); label = "This month"; prevLabel = "last month by now";
+        from = m1; prevFrom = new Date(d0.getFullYear(), d0.getMonth() - 1, 1); prevTo = new Date(d0.getFullYear(), d0.getMonth() - 1, d0.getDate() + 1); label = say("energy.this_month"); prevLabel = say("energy.last_month_by_now");
         for (let i = 1; i <= n; i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), i); bars.push({ t: d.getTime(), e: add(d, 1).getTime(), lab: i === 1 || i % 5 === 0 ? String(i) : "", tip: d.toLocaleDateString(lang, { day: "numeric", month: "long" }), now: i === d0.getDate(), cheap: two && sunday && d.getDay() === 0 }); }
       }
       for (const b of bars) { b.fut = b.t > now.getTime(); b.v = st && !b.fut ? this._kwh(k, b.t, b.e) : 0; }
@@ -3992,45 +4488,45 @@
       const W = (w) => (w >= 1000 ? fmt(w / 1000, 2) + " kW" : fmt(w, w < 10 && Math.abs(w - Math.round(w)) >= 0.05 ? 1 : 0) + " W");
       const tile = (cls, art, l, val, unit, foot, e) => `<button class="wb ${cls}" ${e ? `data-act="more" data-e="${esc(e)}"` : 'tabindex="-1"'}><small>${esc(l)}</small>
         <b>${esc(val)}${unit ? `<i>${esc(unit)}</i>` : ""}</b><div class="art">${art}</div><span>${esc(foot || "")}&nbsp;</span></button>`;
-      const tiles = `<div class="bento">${tile("time", ART.ring(Math.min(100, (watts / 2000) * 100)), "Using now", Number.isFinite(watts) ? fmt(watts, 0) : "–", "W", live[0] ? `Most: ${live[0].name}` : "", this._c.power)}
-        ${tile("time", ART.icon("mdi:calendar-today"), "Today", kwh(tToday), "kWh", money(costOf("today", tToday)), C.today)}
-        ${tile("time", ART.icon("mdi:calendar-week"), "This week", kwh(tWeek), "kWh", money(costOf("week", tWeek)), C.week)}
-        ${tile("time", ART.icon("mdi:calendar-month"), "This month", kwh(tMonth), "kWh", Number.isFinite(proj) ? `${money(mCost)} · about ${money(proj, 0)} by month end` : money(mCost), C.month)}</div>`;
+      const tiles = `<div class="bento">${tile("time", ART.ring(Math.min(100, (watts / 2000) * 100)), say("energy.using_now"), Number.isFinite(watts) ? fmt(watts, 0) : "–", "W", live[0] ? say("energy.most", { name: live[0].name }) : "", this._c.power)}
+        ${tile("time", ART.icon("mdi:calendar-today"), say("today"), kwh(tToday), "kWh", money(costOf("today", tToday)), C.today)}
+        ${tile("time", ART.icon("mdi:calendar-week"), say("energy.this_week"), kwh(tWeek), "kWh", money(costOf("week", tWeek)), C.week)}
+        ${tile("time", ART.icon("mdi:calendar-month"), say("energy.this_month"), kwh(tMonth), "kWh", Number.isFinite(proj) ? say("energy.by_month_end", { cost: money(mCost), all: money(proj, 0) }) : money(mCost), C.month)}</div>`;
       const rate = Number.isFinite(pDay) ? money(night ? pNight : pDay, 4) : "";
-      const head = `<header class="eh"><span class="sq"><ha-icon icon="mdi:lightning-bolt"></ha-icon></span><div><small>${this._main() ? esc(this._name(this._main())) : `Estimated from ${devs.length || "your"} devices`}</small>
-        <b class="disp">${esc(this._c.name || "Energy")}</b><span>${Number.isFinite(watts) ? `${fmt(watts, 0)} W right now` : "No live power"}${rate ? ` · ${night ? "cheap rate" : "day rate"} ${esc(rate)}/kWh` : ""}</span></div>
-        <button class="pill" data-act="nav" data-path="/energy" aria-label="Detailed charts" title="Detailed charts"><ha-icon icon="mdi:chart-box-outline"></ha-icon><span>Detailed charts</span></button></header>`;
+      const head = `<header class="eh"><span class="sq"><ha-icon icon="mdi:lightning-bolt"></ha-icon></span><div><small>${this._main() ? esc(this._name(this._main())) : (devs.length ? say("energy.estimated_from", { n: devs.length }) : say("energy.estimated_yours"))}</small>
+        <b class="disp">${esc(this._c.name || say("energy.energy"))}</b><span>${Number.isFinite(watts) ? say("energy.w_right_now", { w: fmt(watts, 0) }) : say("energy.no_live_power")}${rate ? ` · ${say(night ? "energy.cheap_rate_at" : "energy.day_rate_at", { price: esc(rate) })}` : ""}</span></div>
+        <button class="pill" data-act="nav" data-path="/energy" aria-label="${say("energy.detailed_charts")}" title="${say("energy.detailed_charts")}"><ha-icon icon="mdi:chart-box-outline"></ha-icon><span>${say("energy.detailed_charts")}</span></button></header>`;
       const sunNow = sunday && now.getDay() === 0;
       const tip = !Number.isFinite(pDay) ? "" : `<div class="tip" style="--c:${night ? "#7ee2a8" : "#ffb36b"}"><span><ha-icon icon="${sunNow ? "mdi:calendar-star" : night ? "mdi:weather-night" : "mdi:white-balance-sunny"}"></ha-icon></span><div>
-        <b>${!two ? "Price per kWh" : sunNow ? "Cheap all day today" : night ? "Cheap rate now" : "Day rate now"}</b>
-        <small>${esc(!two ? `${money(pDay, 4)} per kWh` : sunNow ? `It is Sunday · ${money(pNight, 4)} per kWh until midnight` : night ? `${money(pNight, 4)} per kWh until ${nE}` : `${money(pDay, 4)} per kWh · the cheap rate starts at ${nS}${sunday ? ", and all of Sunday" : ""}`)}</small></div></div>`;
+        <b>${!two ? say("energy.price_per_kwh") : sunNow ? say("energy.cheap_all_day_today") : night ? say("energy.cheap_rate_now") : say("energy.day_rate_now")}</b>
+        <small>${esc(!two ? say("energy.per_kwh", { price: money(pDay, 4) }) : sunNow ? say("energy.sunday_until_midnight", { price: money(pNight, 4) }) : night ? say("energy.per_kwh_until", { price: money(pNight, 4), time: nE }) : say(sunday ? "energy.cheap_starts_sunday" : "energy.cheap_starts", { price: money(pDay, 4), time: nS }))}</small></div></div>`;
       const maxV = Math.max(0.001, ...bars.map((b) => b.v));
       const chart = `<div class="ec"><div class="et"><div><div class="tot"><b class="disp">${kwh(total)}</b><span>kWh</span></div>
-          <div class="meta">${esc(label)}${Number.isFinite(cost) ? ` · <b>${esc(money(cost))}</b>` : ""}${delta != null ? ` <em class="${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}% vs ${esc(prevLabel)}</em>` : ""}</div></div>
-          <div class="seg">${[["day", "Today"], ["week", "Week"], ["month", "Month"]].map(([r, l]) => `<button class="${R === r ? "on" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("")}</div></div>
+          <div class="meta">${esc(label)}${Number.isFinite(cost) ? ` · <b>${esc(money(cost))}</b>` : ""}${delta != null ? ` <em class="${delta > 0 ? "up" : "down"}">${esc(say("energy.vs", { p: `${delta > 0 ? "+" : ""}${delta}`, then: prevLabel }))}</em>` : ""}</div></div>
+          <div class="seg">${[["day", say("today")], ["week", say("energy.week")], ["month", say("energy.month")]].map(([r, l]) => `<button class="${R === r ? "on" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("")}</div></div>
         <div class="chart"><div class="grid"><span>${kwh(maxV)}</span><span>${kwh(maxV / 2)}</span><span>0</span></div>
-          <div class="cb">${bars.map((b) => `<div class="cbar ${b.now ? "now" : ""} ${b.cheap ? "cheap" : ""}" title="${esc(b.tip)} · ${b.fut ? "not yet" : kwh(b.v) + " kWh"}"><i style="height:${b.fut ? 0 : Math.max(1.5, (b.v / maxV) * 100).toFixed(1)}%"></i></div>`).join("")}</div>
+          <div class="cb">${bars.map((b) => `<div class="cbar ${b.now ? "now" : ""} ${b.cheap ? "cheap" : ""}" title="${esc(b.tip)} · ${b.fut ? say("energy.not_yet") : kwh(b.v) + " kWh"}"><i style="height:${b.fut ? 0 : Math.max(1.5, (b.v / maxV) * 100).toFixed(1)}%"></i></div>`).join("")}</div>
           <div class="cx">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div></div>
-        ${two ? `<div class="lg"><span><i class="d"></i>Day rate</span><span><i class="c"></i>Cheap rate</span><span><i class="n"></i>${R === "day" ? "This hour" : "Today"}</span></div>` : ""}</div>`;
+        ${two ? `<div class="lg"><span><i class="d"></i>${say("energy.day_rate")}</span><span><i class="c"></i>${say("energy.cheap_rate")}</span><span><i class="n"></i>${R === "day" ? say("energy.this_hour") : say("today")}</span></div>` : ""}</div>`;
       const users = devs.map((d) => ({ ...d, v: st ? this._kwh(k, from.getTime(), Infinity, d.id) : 0 })).sort((a, b) => b.v - a.v);
       const uTot = Math.max(total || 0, users.reduce((a, d) => a + d.v, 0), 1e-4), perKwh = cost > 0.004 && total > 0 ? cost / total : NaN;
       const where = users.length ? users.map((d) => `<button class="dv ${d.v < 5e-4 ? "zero" : ""}" data-act="more" data-e="${esc(d.id)}"><i class="dot" style="background:${d.col}"></i>
-          <span class="n"><b>${esc(d.name)}</b><small>${Math.round((d.v / uTot) * 100)}% of ${esc(label.toLowerCase())}${Number.isFinite(perKwh) ? ` · about ${esc(money(d.v * perKwh))}` : ""}</small></span>
+          <span class="n"><b>${esc(d.name)}</b><small>${say("energy.share_of", { p: Math.round((d.v / uTot) * 100), what: esc(label.toLowerCase()) })}${Number.isFinite(perKwh) ? ` · ${say("energy.about", { cost: esc(money(d.v * perKwh)) })}` : ""}</small></span>
           <span class="br"><em style="width:${d.v < 5e-4 ? 0 : Math.max(2, (d.v / Math.max(users[0].v, 1e-4)) * 100).toFixed(1)}%;background:${d.col}"></em></span><b class="k">${kwh(d.v)}<small> kWh</small></b></button>`).join("")
-        : `<div class="none muted">${st ? "Nothing measured yet in this period" : "Loading…"}</div>`;
+        : `<div class="none muted">${st ? say("energy.nothing_measured") : say("loading_now")}</div>`;
       const wMax = Math.max(1, ...live.map((d) => d.w));
       const lives = live.length ? live.map((d) => `<button class="lv" data-act="more" data-e="${esc(d.power)}"><i class="dot" style="background:${d.col}"></i><span>${esc(d.name)}</span>
-          <span class="br"><em style="width:${Math.max(2, (d.w / wMax) * 100).toFixed(1)}%;background:${d.col}"></em></span><b>${W(d.w)}</b></button>`).join("") : `<div class="none muted">No live readings</div>`;
+          <span class="br"><em style="width:${Math.max(2, (d.w / wMax) * 100).toFixed(1)}%;background:${d.col}"></em></span><b>${W(d.w)}</b></button>`).join("") : `<div class="none muted">${say("energy.no_live_readings")}</div>`;
       const rateRow = (on, icon, name, price, when) => `<div class="rt ${on ? "on" : ""}"><span class="sq"><ha-icon icon="${icon}"></ha-icon></span><div><b>${esc(name)}</b><span>${esc(when)}</span></div><b class="p">${esc(money(price, 4))}<small>/kWh</small></b></div>`;
-      const tariff = !Number.isFinite(pDay) ? "" : `<h3><span>Tariff</span>${T.cheap_sunday ? `<button class="pill ok ${sunday ? "on" : ""}" data-act="toggle" data-e="${esc(T.cheap_sunday)}">Cheap Sunday ${sunday ? "on" : "off"}</button>` : ""}</h3>
-        ${two ? rateRow(!night, "mdi:white-balance-sunny", "Day rate", pDay, `${nE} to ${nS}`) + rateRow(night, "mdi:weather-night", "Cheap rate", pNight, `${nS} to ${nE}${sunday ? " and all Sunday" : ""}`) : rateRow(true, "mdi:flash", "Price", pDay, "All day")}`;
+      const tariff = !Number.isFinite(pDay) ? "" : `<h3><span>${say("energy.tariff")}</span>${T.cheap_sunday ? `<button class="pill ok ${sunday ? "on" : ""}" data-act="toggle" data-e="${esc(T.cheap_sunday)}">${say(sunday ? "energy.cheap_sunday_on" : "energy.cheap_sunday_off")}</button>` : ""}</h3>
+        ${two ? rateRow(!night, "mdi:white-balance-sunny", say("energy.day_rate"), pDay, say("energy.from_to", { from: nE, to: nS })) + rateRow(night, "mdi:weather-night", say("energy.cheap_rate"), pNight, say(sunday ? "energy.from_to_sunday" : "energy.from_to", { from: nS, to: nE })) : rateRow(true, "mdi:flash", say("energy.price"), pDay, say("energy.all_day"))}`;
       // more: [{ entity, name, max, foot }], each under its own heading; with max, a bar of how much of max is used
       const more = (this._c.entities || []).map(item).filter((x) => this._s(x.entity)).map((x) => { const st = this._s(x.entity), n = num(st.state), pct = x.max > 0 && Number.isFinite(n) ? Math.min(100, (n / x.max) * 100) : null;
-        return `<h3><span>${esc(this._name(x.entity, x.name))}</span></h3><button class="box" data-act="more" data-e="${esc(x.entity)}"><span class="row"><span>${esc(x.label || "Now")}</span>
+        return `<h3><span>${esc(this._name(x.entity, x.name))}</span></h3><button class="box" data-act="more" data-e="${esc(x.entity)}"><span class="row"><span>${esc(x.label || say("now"))}</span>
           ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "#ffb36b" : "#7ee2a8"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
       // two panels of their own, each an ha-card, so the theme draws them like any other card
-      return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>Where it went<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
-        <ha-card class="side">${this._co2Box()}<h3><span>Right now</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
+      return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>${say("energy.where_it_went")}<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
+        <ha-card class="side">${this._co2Box()}<h3><span>${say("energy.right_now")}</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
     }
   }
   EnergyCard.css = `
@@ -4887,7 +5383,7 @@
     .top { display:flex; align-items:center; gap:12px; } .bubble { width:44px; height:44px; --mdc-icon-size:22px; }
     .on .bubble { background:var(--lc); color:#1a1a1a; box-shadow:0 0 24px color-mix(in srgb, var(--lc) 55%, transparent); }
     .tx { display:flex; flex-direction:column; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
-    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:none;
+    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:pan-y;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .slider:focus { outline:none; } .slider:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; }
     .slider i { position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--lc); }
@@ -4938,6 +5434,258 @@
     .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .tx small { font-size:12px; }
   `;
 
+  // ---------- To-do: a list's open items with a tap to tick one, a field to add one, and the done ones behind a tap.
+  // Home Assistant sends the whole list again whenever it changes. A tap counts at once and the list confirms it a moment
+  // later; an item ticked here stays in its place for a moment, so a wrong tap is undone where it was made.
+  // TODO_STAY: how long that moment is. A tap is believed while Home Assistant works on it (TODO_SLOW at most: a list kept by
+  // a service online can take seconds), and for TODO_TRUST after it, which is how long some lists take to read themselves again
+  const TODO_STAY = 2500, TODO_TRUST = 10000, TODO_SLOW = 60000;
+  // what a list has left, for a line under its name
+  const todoLeft = (s) => { const n = num(s?.state); return n > 0 ? say("todo.left", { n }) : ""; };
+  class TodoCard extends HalcyonCard {
+    static getStubConfig(hass) { return { type: "custom:halcyon-todo-card", entity: stub(hass, ["todo"])[0] }; }
+    static getConfigForm() {
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "todo" } } },
+        { type: "grid", name: "", schema: [{ name: "title", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
+        { name: "sort", selector: { select: { mode: "dropdown", options: [{ value: "name", label: "By name" }, { value: "due", label: "By due date" }] } } },
+        { type: "grid", name: "", schema: [{ name: "add", selector: { boolean: {} }, default: true }, { name: "done", selector: { boolean: {} }, default: true }] }],
+        computeLabel: (s) => ({ entity: "To-do list", title: "Title", icon: "Icon", sort: "Order", add: "Field to add an item", done: "Done items" })[s.name],
+        computeHelper: (s) => ({ title: "Empty: the list's name.", icon: "Empty: the list's own.", sort: "Empty: as in the list.", done: "Behind a tap, under the open ones." })[s.name] };
+    }
+    constructor() {
+      super();
+      const r = this.shadowRoot, field = (ev) => (ev.target.matches?.("input.entry") ? ev.target : null);
+      r.addEventListener("input", (ev) => { const i = field(ev); if (!i) return; this._draft = i.value; const b = r.querySelector(".plus"); if (b) b.disabled = !i.value.trim(); });
+      r.addEventListener("keydown", (ev) => { if (field(ev) && ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); this._add(); } });
+      // a press on the button beside the field leaves the focus in the field, so a phone's keyboard stays up
+      r.addEventListener("mousedown", (ev) => { if (ev.target.closest?.(".plus")) ev.preventDefault(); });
+    }
+    _check(c) { if (!c.entity) throw new Error("Pick a to-do list"); }
+    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 2 }; } // as wide as its section and as tall as its list; with rows of your own the list scrolls
+    setConfig(c) {
+      // another list: what is known of the old one goes
+      if (this._c && this._c.entity !== c?.entity) { this._drop(); this._items = this._json = null; this._err = false; this._coming = []; this._mine?.clear(); this._stay?.clear(); this._open = false; }
+      super.setConfig(c);
+      if (this.isConnected) this._sub();
+    }
+    connectedCallback() { this._sub(); this._bump(); } // (drawn again: what was tapped before it left the page is looked at anew)
+    disconnectedCallback() { this._untext(); this._drop(); for (const t of ["_sureT", "_lostT", "_againT", "_nextT"]) clearTimeout(this[t]); }
+    get hass() { return this._h; }
+    set hass(h) {
+      super.hass = h;
+      if (!this.isConnected) return;
+      // Home Assistant sends the items with every change of the list's count. A count that changes without them means the
+      // subscription was lost, as when Home Assistant restarts under an open dashboard: the card then asks again
+      const s = this._s(this._c?.entity), at = s ? `${s.state}|${s.last_updated}` : "";
+      if (at !== this._at) {
+        this._at = at; this._again = 0; // (a list that changes is there to be asked)
+        if (this._unsub && Date.now() - (this._gotAt || 0) > 5000) { const n = this._msgs || 0; clearTimeout(this._lostT); this._lostT = setTimeout(() => { if ((this._msgs || 0) === n && this.isConnected) { this._drop(); this._sub(); } }, 5000); }
+      }
+      this._sub();
+    }
+    _sub() {
+      const id = this._c?.entity, conn = this._h?.connection;
+      if (!id || !conn?.subscribeMessage || this._unsub || !this._s(id) || Date.now() < (this._again || 0)) return;
+      const mine = (this._asked = {}); // (an answer for a subscription that was dropped since is not for this list)
+      const u = this._unsub = Promise.resolve(conn.subscribeMessage((m) => { if (this._asked === mine) this._got(m?.items); }, { type: "todo/item/subscribe", entity_id: id }));
+      // refused, as while Home Assistant is still starting: asked again in half a minute
+      u.catch(() => {
+        if (this._asked !== mine) return;
+        this._unsub = this._asked = null; this._again = Date.now() + 30000; clearTimeout(this._againT); this._againT = setTimeout(() => { if (this.isConnected) this._sub(); }, 30100);
+        if (!this._items) { this._err = true; this._bump(); }
+      });
+    }
+    _drop() { this._unsub?.then((f) => f()).catch(() => {}); this._unsub = this._asked = null; }
+    _got(items) {
+      const key = (x) => x.uid ?? x.summary, had = new Set((this._items || []).map(key)), list = Array.isArray(items) ? items : [], wait = this._coming || [];
+      // an item added here is in the list now: its stand-in goes. (By its words, or the one that waited longest where the
+      // list wrote them its own way, such as with a capital)
+      for (const x of list) if (wait.length && !had.has(key(x))) { let i = wait.findIndex((g) => g.text === x.summary); if (i < 0 && x.uid != null) i = 0; if (i >= 0) wait.splice(i, 1); }
+      this._gotAt = Date.now(); this._msgs = (this._msgs || 0) + 1;
+      // (a list sends itself with every reading of its service, changed or not)
+      const json = JSON.stringify(list); if (json === this._json && this._items && !this._err) return;
+      this._json = json; this._items = list; this._err = false;
+      // due dates: looked at again as time passes
+      this._dues = list.some((x) => x.due && x.status !== "completed"); if (this._dues) timed(this);
+      this._bump();
+    }
+    _bump() { this._rev = (this._rev || 0) + 1; this._paint(); }
+    _deps() { return [this._c.entity]; }
+    _extra() { return `${this._rev || 0}|${this._dues ? Math.floor(Date.now() / 60000) : ""}`; }
+    // The list as it will be once Home Assistant has done what was tapped here. open: what is left to do, with what was ticked
+    // a moment ago; done: the rest; left: how many are still to do
+    _list() {
+      const t = Date.now(), mine = (this._mine ||= new Map()), stay = (this._stay ||= new Map());
+      // what has run out goes: a tick's moment in its place, and a tap that Home Assistant didn't confirm in time
+      for (const [k, m] of mine) if (t >= m.until) mine.delete(k);
+      for (const [k, until] of stay) if (t >= until) stay.delete(k);
+      this._coming = (this._coming || []).filter((g) => t < g.until);
+      const all = (this._items || []).map((x) => {
+        const key = x.uid ?? x.summary ?? "", was = x.status === "completed";
+        if (mine.get(key)?.done === was) mine.delete(key); // the list says the same by now
+        return { key, text: x.summary || "", note: x.description || "", due: x.due, done: mine.has(key) ? mine.get(key).done : was, here: stay.has(key) };
+      });
+      const open = all.filter((x) => !x.done || x.here), when = (x) => (x.due ? +new Date(String(x.due).includes("T") ? x.due : `${x.due}T00:00:00`) : NaN);
+      if (this._c.sort === "name") { let abc; try { abc = new Intl.Collator(this._h.locale?.language, { sensitivity: "base", numeric: true }); } catch { abc = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }); }
+        open.sort((a, b) => abc.compare(a.text, b.text)); }
+      // by due date: the earliest first, then the ones without a date, as the list has them
+      else if (this._c.sort === "due") open.sort((a, b) => { const x = when(a), y = when(b); return Number.isFinite(x) ? (Number.isFinite(y) ? x - y : -1) : Number.isFinite(y) ? 1 : 0; });
+      // looked at again when the first of these runs out: a tick's moment in its place, or how long a tap is believed
+      const next = Math.min(...stay.values(), ...[...mine.values()].map((m) => m.until), ...this._coming.map((g) => g.until));
+      clearTimeout(this._nextT); if (Number.isFinite(next) && this.isConnected) this._nextT = setTimeout(() => this._bump(), Math.max(0, next - t) + 50);
+      return { open, done: all.filter((x) => x.done && !x.here), left: all.filter((x) => !x.done).length + this._coming.length };
+    }
+    // When an item is due, in words, and whether that has passed. A day is due until it is over, a time until it has passed
+    _due(due) {
+      if (!due) return null;
+      const clock = String(due).includes("T"), d = new Date(clock ? due : `${due}T00:00:00`); if (!Number.isFinite(+d)) return null;
+      const lang = this._h.locale?.language || navigator.language, t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5);
+      const day = n === 0 ? say("today") : n === 1 ? say("tomorrow") : n === -1 ? say("yesterday")
+        : d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== t0.getFullYear() ? { year: "numeric" } : {}) });
+      return { text: clock ? `${day} ${d.toLocaleTimeString(lang, hm(this._h))}` : day, late: clock ? +d < Date.now() : n < 0 };
+    }
+    _add() {
+      const r = this.shadowRoot, i = r.querySelector("input.entry"), text = (i?.value ?? this._draft ?? "").trim(); if (!text) return;
+      const g = { text, until: Date.now() + TODO_SLOW };
+      (this._coming ||= []).push(g); this._draft = "";
+      if (i) { i.value = ""; i.focus({ preventScroll: true }); } // (ready for the next one, also after a tap on the plus)
+      const b = r.querySelector(".plus"); if (b) b.disabled = true;
+      this._fire("haptic", "light");
+      // not added (Home Assistant says why): the words go back into the field, unless something else is in it by now
+      Promise.resolve(this._call("todo.add_item", { entity_id: this._c.entity, item: text })).then(() => { g.until = Date.now() + TODO_TRUST; this._bump(); }, () => {
+        this._coming = (this._coming || []).filter((x) => x !== g);
+        if (!this._draft) { this._draft = text; const j = this.shadowRoot.querySelector("input.entry"); if (j) { j.value = text; const p = this.shadowRoot.querySelector(".plus"); if (p) p.disabled = false; } }
+        this._bump();
+      });
+      this._bump();
+      // the field stays in sight as the list above it grows
+      r.querySelector(".add")?.scrollIntoView?.({ block: "nearest" });
+    }
+    _act(act, el) {
+      const id = this._c.entity;
+      if (act === "tick") {
+        const key = el.dataset.uid, l = this._list(), x = [...l.open, ...l.done].find((y) => y.key === key); if (!x) return;
+        const done = !x.done, t = Date.now(), m = { done, until: t + TODO_SLOW };
+        this._mine.set(key, m);
+        if (done) this._stay.set(key, t + TODO_STAY); else this._stay.delete(key);
+        this._fire("haptic", "light");
+        // not ticked (Home Assistant says why): the item is as it was, unless it was tapped again since
+        Promise.resolve(this._call("todo.update_item", { entity_id: id, item: key, status: done ? "completed" : "needs_action" })).then(() => { m.until = Date.now() + TODO_TRUST; this._bump(); },
+          () => { if (this._mine.get(key) === m) { this._mine.delete(key); this._stay.delete(key); } this._bump(); });
+        this._bump();
+      } else if (act === "add") this._add();
+      else if (act === "done") { this._open = !this._open; this._sure = false; this._bump(); }
+      else if (act === "clear") {
+        // the first tap only asks; a second one within 4 s removes them
+        clearTimeout(this._sureT);
+        if (!this._sure) { this._sure = true; this._sureT = setTimeout(() => { this._sure = false; this._bump(); }, 4000); this._bump(); return; }
+        this._sure = this._open = false; this._fire("haptic", "light");
+        this._call("todo.remove_completed_items", { entity_id: id });
+        this._bump();
+      }
+    }
+    // The card is drawn again from scratch only when it has to be (see _relight). That makes a new list and a new field: the
+    // list is scrolled back to where it was, and a field that had the focus gets it back, with the place in its text
+    _paint() {
+      if (!this._h || !this._c) return;
+      const r = this.shadowRoot, was = r.querySelector(".list"), f = r.activeElement?.matches?.("input.entry") ? r.activeElement : null;
+      // (a list that still waits for its own place, from the drawing before, has none to give)
+      const y = this._y ?? was?.scrollTop ?? 0;
+      if (f) this._caret = [f.selectionStart, f.selectionEnd];
+      super._paint();
+      const now = r.querySelector(".list");
+      if (!now || now === was) { this._caret = this._y = null; return; }
+      this._y = y;
+      // (a new ha-card shows its contents a moment later, and only what shows can scroll or take the focus)
+      const put = (last) => {
+        if (r.querySelector(".list") !== now) return; // drawn again since: that drawing does it
+        if (y) now.scrollTop = y;
+        const g = this._caret && now.querySelector("input.entry");
+        if (g && r.activeElement !== g) { g.focus({ preventScroll: true }); try { g.setSelectionRange(...this._caret); } catch {} }
+        if (last) this._caret = this._y = null;
+      };
+      put(); Promise.resolve(r.querySelector("ha-card")?.updateComplete).then(() => put(true));
+    }
+    // What changes from one moment to the next is the title, the count and the two lists of items, so only those are put in
+    // again. The list keeps its scroll position, and the field its words, its focus and, on a phone, the keyboard.
+    // false: something else changed too (the settings, the look, the language, a field that comes or goes), so the whole card is drawn
+    _relight(html, own, fresh) {
+      const r = this.shadowRoot, words = say("todo.add") + say("todo.add_button"), spoke = this._words; this._words = words;
+      if (fresh || this._ownCss !== own || words !== spoke) return false; // (another language changes the field's words too)
+      const t = document.createElement("template"); t.innerHTML = html;
+      const parts = [".h b", ".n", ".open", ".rest"].map((sel) => [r.querySelector(sel), t.content.querySelector(sel)]);
+      if (parts.some(([x, y]) => !x || !y) || !r.querySelector(".add") !== !t.content.querySelector(".add")) return false;
+      // with a keyboard: the focus stays on the same item or button
+      const focus = this._focused(), at = focus ? [...r.querySelectorAll(".open button.it")].indexOf(r.activeElement) : -1;
+      for (const [x, y] of parts) if (x.outerHTML !== y.outerHTML) x.replaceWith(y);
+      r.querySelector(".list").setAttribute("aria-label", t.content.querySelector(".list").getAttribute("aria-label"));
+      r.querySelectorAll("ha-state-icon").forEach((el) => { el.hass = this._h; el.stateObj = this._s(el.dataset.e); });
+      if (focus) {
+        focus();
+        // what had the focus is gone, as an item that went to the done ones: the item that took its place gets it, or the field
+        if (!r.activeElement) { const rows = [...r.querySelectorAll(".open button.it")]; (at >= 0 && rows.length ? rows[Math.min(at, rows.length - 1)] : r.querySelector("input.entry, .more") || rows.at(-1))?.focus({ preventScroll: true }); }
+      }
+      return true;
+    }
+    _html() {
+      const c = this._c, id = c.entity, s = this._s(id);
+      if (!s) return this._missing(id);
+      const off = s.state === "unavailable", ready = !!this._items && !off, f = s.attributes.supported_features || 0, can = (bit) => ready && !!(f & bit);
+      const { open, done, left } = this._list(), box = `<span class="box"><ha-icon icon="mdi:check-bold"></ha-icon></span>`;
+      const row = (x) => {
+        const due = x.done ? null : this._due(x.due);
+        const tx = `<span class="tx"><b>${esc(x.text)}</b>${due || x.note ? `<small class="muted">${due ? (due.late ? `<span class="late"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span class="sr">${say("todo.overdue")}: </span>${esc(due.text)}</span>` : `<span>${esc(due.text)}</span>`) : ""}${due && x.note ? " · " : ""}${esc(x.note)}</small>` : ""}</span>`;
+        // a list that can't be changed shows its items as they are
+        return can(4) ? `<button class="it${x.done ? " done" : ""}" role="checkbox" aria-checked="${x.done}" data-act="tick" data-uid="${esc(x.key)}">${box}${tx}</button>`
+          : `<div class="it${x.done ? " done" : ""}" role="checkbox" aria-checked="${x.done}" aria-disabled="true">${box}${tx}</div>`;
+      };
+      const soon = ready ? this._coming.map((g) => `<div class="it soon" aria-busy="true">${box}<span class="tx"><b>${esc(g.text)}</b></span></div>`).join("") : "";
+      const none = off ? say("offline") : !this._items ? (this._err ? say("todo.failed") : say("loading")) : open.length || soon ? "" : done.length ? say("todo.all_done") : say("todo.empty");
+      const add = can(1) && c.add !== false ? `<div class="add"><input class="entry" type="text" enterkeyhint="enter" autocomplete="off" placeholder="${say("todo.add")}" aria-label="${say("todo.add")}" value="${esc(this._draft || "")}">
+        <button class="plus" data-act="add" aria-label="${say("todo.add_button")}"${(this._draft || "").trim() ? "" : " disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div>` : "";
+      const rest = ready && c.done !== false && done.length ? `<button class="more" data-act="done" aria-expanded="${!!this._open}"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${say("todo.done", { n: done.length })}</span><ha-icon icon="mdi:chevron-${this._open ? "up" : "down"}"></ha-icon></button>
+        ${this._open ? done.map(row).join("") + (can(2) ? `<button class="clear${this._sure ? " warn" : ""}" data-act="clear"><ha-icon icon="mdi:delete-outline"></ha-icon>${this._sure ? say("tap_again") : say("todo.clear")}</button>` : "") : ""}` : "";
+      const title = c.title ?? this._name(id);
+      return `<div class="wrap"><div class="h"><span class="bubble">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : this._icon(id)}</span><b class="disp">${esc(title)}</b><span class="n muted">${ready && left ? say("todo.left", { n: left }) : ""}</span></div>
+        <div class="list" role="group" aria-label="${esc(title)}"><div class="open">${open.map(row).join("")}${soon}${none ? `<div class="none muted">${none}</div>` : ""}</div>${add}<div class="rest">${rest}</div></div></div>`;
+    }
+  }
+  TodoCard.css = `
+    .wrap { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:8px; }
+    .h { flex:none; display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+    .h b { flex:1; min-width:0; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .h .bubble { width:34px; height:34px; --mdc-icon-size:18px; } .h .n { font-size:13px; white-space:nowrap; } .h .n:empty { display:none; }
+    /* in a card with a height of its own the list scrolls under the title */
+    .list { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:4px; overflow-y:auto; scrollbar-width:thin; }
+    .open, .rest { flex:none; display:flex; flex-direction:column; gap:2px; } .rest:empty { display:none; }
+    .it { display:flex; align-items:flex-start; gap:12px; width:100%; min-height:40px; box-sizing:border-box; padding:9px 4px; border-radius:calc(10px * var(--halcyon-round, 1)); text-align:left; }
+    @media (hover: hover) { button.it:hover, .more:hover { background:color-mix(in srgb, currentColor 6%, transparent); } }
+    .box { width:22px; height:22px; flex:none; box-sizing:border-box; border-radius:calc(7px * var(--halcyon-round, 1)); border:2px solid color-mix(in srgb, currentColor 40%, transparent); display:grid; place-items:center; --mdc-icon-size:15px; }
+    .box ha-icon { visibility:hidden; }
+    .done .box { border-color:transparent; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .done .box ha-icon { visibility:visible; }
+    .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:15px; line-height:22px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); overflow-wrap:anywhere; }
+    .tx small { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .done .tx b { text-decoration:line-through; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    /* overdue: amber, and a clock beside it, so it doesn't rest on the colour alone */
+    .late { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); } .late ha-icon { --mdc-icon-size:13px; margin-right:3px; vertical-align:-2px; }
+    .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    .soon { opacity:.55; }
+    .none { padding:9px 4px; font-size:14px; }
+    .add { flex:none; display:flex; align-items:center; gap:6px; height:44px; margin:2px 0; padding:0 6px 0 14px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
+    .add:focus-within { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:-2px; }
+    /* (16px: a phone zooms in on a field with smaller type) */
+    .entry { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:none; color:inherit; font:inherit; font-size:16px; }
+    .entry::placeholder { color:var(--halcyon-muted, var(--secondary-text-color)); opacity:1; }
+    .plus { width:32px; height:32px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; --mdc-icon-size:20px; background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    .plus:disabled { background:none; color:var(--halcyon-muted, var(--secondary-text-color)); cursor:default; }
+    .more { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; box-sizing:border-box; padding:0 4px; border-radius:calc(10px * var(--halcyon-round, 1)); font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:18px; }
+    .more span { flex:1; }
+    .clear { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:38px; margin:4px 0 2px; padding:0 14px 0 10px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); border:1px solid color-mix(in srgb, currentColor 18%, transparent);
+      font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:17px; }
+    .clear.warn { color:var(--halcyon-warn-text, var(--halcyon-warn, var(--warning-color, #f5a524))); border-color:currentColor; }
+  `;
+
   // ---------- Vacuum: status, battery and the main buttons
   class VacuumCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-vacuum-card", entity: stub(hass, ["vacuum"])[0] }; }
@@ -4985,7 +5733,7 @@
   // ---------- Halcyon pop-up: opens for an entity with the matching Halcyon card inside, and a way to Home Assistant's own pop-up
   // Use it from: Halcyon cards (default), any card's tap action (action: fire-dom-event, halcyon_popup: light.kitchen),
   // Halcyon.popup("light.kitchen") in your own code, or for every card with the integration option "Use Halcyon pop-ups everywhere".
-  const POPUP_CARD = { remote: "control", light: "light", climate: "control", water_heater: "control", humidifier: "control", fan: "control", media_player: "control", vacuum: "control", sensor: "sensor", alarm_control_panel: "security", weather: "weather", calendar: "agenda" };
+  const POPUP_CARD = { remote: "control", light: "light", climate: "control", water_heater: "control", humidifier: "control", fan: "control", media_player: "control", vacuum: "control", sensor: "sensor", alarm_control_panel: "security", weather: "weather", calendar: "agenda", todo: "todo" };
   const POPUP_CSS = `
     .hx-bad { display:none !important; }
     dialog { box-sizing:border-box; width:min(420px, calc(100vw - 32px)); max-height:min(760px, calc(100dvh - 24px)); padding:0; border:0; overflow:hidden;
@@ -5173,11 +5921,11 @@
       const a = s.attributes, d = s.entity_id.split(".")[0], on = this._isOn(s);
       if (d === "climate" && a.current_temperature != null) return [show(fmt(num(a.current_temperature), 1), "°", say("room")), ...(on && a.temperature != null ? [show(fmt(num(a.temperature), 1), "°", say("target"))] : [])];
       if (d === "fan" && on && a.percentage != null) return [show(fmt(num(a.percentage), 0), "%", say("speed"))];
-      if (d === "light" && on && a.brightness != null) return [show(Math.round(num(a.brightness) / 2.55), "%", say("brightness"))];
+      if (d === "light" && on && Number.isFinite(num(a.brightness))) return [show(Math.round(num(a.brightness) / 2.55), "%", say("brightness"))];
       if (d === "vacuum" && a.battery_level != null) return [show(fmt(num(a.battery_level), 0), "%", say("battery"))];
       if (d === "humidifier" && a.humidity != null) return [show(fmt(num(a.humidity), 0), "%", say("target"))];
       if (d === "cover" && a.current_position != null) return [show(fmt(num(a.current_position), 0), "%", say("open_state"))];
-      if (d === "media_player" && on && a.volume_level != null) return [show(Math.round(num(a.volume_level) * 100), "%", say("volume"))];
+      if (d === "media_player" && on && Number.isFinite(num(a.volume_level))) return [show(Math.round(num(a.volume_level) * 100), "%", say("volume"))];
       return [];
     }
     _html() {
@@ -5229,9 +5977,9 @@
         // a busy colour that is just the kind's own (as older setups wrote it) counts as unset, so Style > Each kind can change it
         const bc = x.busy_color && String(x.busy_color).replace(/\s+/g, "") !== BUSY_DEF[d] ? x.busy_color : null;
         const paint = busy && (look?.color || bc) ? ` style="--busy:${esc(look?.color || bc)}${look?.color ? "" : ink}"` : busy ? "" : tilePaint(this, x, isOn);
-        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="button" tabindex="0"${paint}>
+        return `<div class="tog dev k-${esc(d)} ${isOn && !busy ? "on" : ""}${busy} ${gone ? "gone" : ""}${holds}" data-act="more" data-e="${esc(x.entity)}" role="group" aria-label="${esc(this._name(x.entity, x.name))}"${paint}>
           <div class="dt"><span class="bubble">${icon}</span>${SWITCHABLE.includes(d) ? `<button class="sw ${isOn ? "on" : ""}" data-act="toggle" data-e="${esc(x.entity)}" role="switch" aria-checked="${isOn}" aria-label="${esc(this._turn(this._name(x.entity, x.name), isOn))}"${gone ? " disabled" : ""}><i></i></button>` : ""}</div>
-          ${data ? `<div class="dd">${data}</div>` : ""}<b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></div>`; }).join("");
+          ${data ? `<div class="dd">${data}</div>` : ""}<button class="dm" data-act="more" data-e="${esc(x.entity)}"><b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></button></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
         <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
         ${tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
@@ -5239,7 +5987,6 @@
     constructor() {
       super();
       this.shadowRoot.addEventListener("input", (e) => { if (e.target.matches("input.q")) { this._q = e.target.value; this._redraw(); } });
-      this.shadowRoot.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dev")) { e.preventDefault(); this._more(e.target.dataset.e); } });
       onHold(this, (ev) => {
         const tile = ev.composedPath().find((n) => n.classList?.contains("holds")), id = (tile?.dataset.e ? tile : tile?.querySelector("[data-e]"))?.dataset.e;
         const a = id && this._holdOf(this._list().find((x) => x.entity === id));
@@ -5293,7 +6040,10 @@
     .large { padding:calc(22px * var(--halcyon-pad, 1)); gap:18px; }
     .large .grid { flex:1; min-height:0; grid-auto-rows:minmax(0, 1fr); gap:calc(14px * var(--halcyon-gap, 1)); }
     .dev { gap:0; justify-content:flex-start; padding:16px; border-radius:calc(22px * var(--halcyon-round, 1)); cursor:pointer; overflow:hidden; min-height:0; container:tile / inline-size; }
-    .dev:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    /* The tile is a group of two buttons side by side, its switch and its name (which opens the device), never one inside the
+       other: a keyboard and a screen reader reach each. A tap anywhere else on the tile opens the device too */
+    .dm { all:unset; display:flex; flex-direction:column; min-width:0; cursor:pointer; } .dm:focus-visible { outline:none; }
+    .dev:has(.dm:focus-visible) { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     .dev.gone > .dt { opacity:.45; } /* offline: the icon and switch fade; the name and "Offline" stay readable (fading the whole tile left them near 2:1) */
     .dev.gone .dn { color:var(--halcyon-text-2, var(--primary-text-color)); } .dev.gone { box-shadow:inset 0 0 0 var(--halcyon-line-width, 1px) var(--halcyon-line, rgba(127,127,127,.2)); background:transparent; }
     .dt { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:auto; }
@@ -5579,7 +6329,7 @@
     }
     _html() {
       const s = this._s(this._c.entity), m = this._s(this._c.media), a = m?.attributes || {}, keys = this._keys();
-      if (!s) return `<div class="empty muted">${esc(this._c.entity)} is not available</div>`;
+      if (!s) return `<div class="empty muted">${say("not_available", { name: esc(this._c.entity) })}</div>`;
       const on = s.state !== "off" && s.state !== "unavailable" && s.state !== "standby";
       const app = s.attributes.current_activity || a.app_name || a.source || "";
       const sub = [on ? app : this._state(s)].filter(Boolean).join(" · ") || this._state(s);
@@ -5595,7 +6345,7 @@
           <span class="tx"><b>${esc(a.media_title)}</b><small class="muted">${esc(ep)}</small></span>
           ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? say("pause") : say("play"), "pp")}</div>` : ""}
         <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}
-          <button class="ok" data-act="key" data-k="ok" aria-label="OK">OK</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div></div>
+          <button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}">${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div></div>
         <div class="row">${k("back", "mdi:arrow-left", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-mute", say("mute"))}
           <span class="vol">${k("vol_down", "mdi:minus", say("volume_down"))}<ha-icon icon="mdi:volume-high"></ha-icon>${k("vol_up", "mdi:plus", say("volume_up"))}</span></div>
         ${list.length ? `<div class="apps">${list.map((x) => `<button data-act="app" data-app="${esc(x)}" class="${x === app ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
@@ -5643,11 +6393,12 @@
   // Built from blocks: head, hint, target, tiles, rows of option buttons, and for a TV: now playing, apps, remote and volume.
   // Every block fills itself in from what Home Assistant knows about the device and the other entities of the same device,
   // so it works with almost any brand. sections: picks and orders the blocks; tiles: and rows: add your own.
-  const CTL_MODE = { heat: ["Heat", "mdi:fire"], cool: ["Cool", "mdi:snowflake"], heat_cool: ["Heat and cool", "mdi:sun-snowflake-variant"], auto: ["Auto", "mdi:thermostat-auto"], dry: ["Dry", "mdi:water-percent"], fan_only: ["Fan", "mdi:fan"], off: ["Off", "mdi:power"] };
-  const CTL_FAN = { auto: ["Auto", "mdi:fan-auto"], silent: ["Silent", "mdi:volume-low"], quiet: ["Quiet", "mdi:volume-low"], low: ["Low", "mdi:fan-speed-1"], medium: ["Medium", "mdi:fan-speed-2"], middle: ["Medium", "mdi:fan-speed-2"], high: ["High", "mdi:fan-speed-3"], turbo: ["Turbo", "mdi:weather-windy"], strong: ["Strong", "mdi:weather-windy"], max: ["Max", "mdi:weather-windy"], on: ["On", "mdi:fan"], off: ["Off", "mdi:fan-off"], focus: ["Focus", "mdi:target"], diffuse: ["Diffuse", "mdi:weather-windy"] };
-  const CTL_SWING = { off: ["Off", "mdi:arrow-oscillating-off"], on: ["On", "mdi:arrow-oscillating"], vertical: ["Up/down", "mdi:arrow-up-down"], horizontal: ["Left/right", "mdi:arrow-left-right"], both: ["Both", "mdi:arrow-all"] };
-  const CTL_PRESET = { none: ["None", "mdi:circle-off-outline"], eco: ["Eco", "mdi:leaf"], away: ["Away", "mdi:home-export-outline"], boost: ["Boost", "mdi:rocket-launch-outline"], comfort: ["Comfort", "mdi:sofa-outline"], home: ["Home", "mdi:home-outline"], sleep: ["Sleep", "mdi:power-sleep"], activity: ["Activity", "mdi:run"], auto: ["Auto", "mdi:fan-auto"], favorite: ["Favourite", "mdi:heart-outline"], manual: ["Manual", "mdi:hand-back-right-outline"], normal: ["Normal", "mdi:circle-medium"], baby: ["Baby", "mdi:baby-carriage"], quiet: ["Quiet", "mdi:volume-low"], turbo: ["Turbo", "mdi:weather-windy"] };
-  const CTL_SUCTION = { quiet: ["Quiet", "mdi:fan-speed-1"], silent: ["Silent", "mdi:fan-speed-1"], standard: ["Standard", "mdi:fan-speed-2"], normal: ["Normal", "mdi:fan-speed-2"], balanced: ["Balanced", "mdi:fan-speed-2"], strong: ["Strong", "mdi:fan-speed-3"], max: ["Max", "mdi:fan-speed-3"], max_plus: ["Max+", "mdi:weather-windy"], turbo: ["Turbo", "mdi:weather-windy"] };
+  // each name is a function, so it is read from the words table when a panel is drawn, in the language of the person looking
+  const CTL_MODE = { heat: [() => say("mode.heat"), "mdi:fire"], cool: [() => say("mode.cool"), "mdi:snowflake"], heat_cool: [() => say("choice.heat_and_cool"), "mdi:sun-snowflake-variant"], auto: [() => say("mode.auto"), "mdi:thermostat-auto"], dry: [() => say("mode.dry"), "mdi:water-percent"], fan_only: [() => say("mode.fan_only"), "mdi:fan"], off: [() => say("mode.off"), "mdi:power"] };
+  const CTL_FAN = { auto: [() => say("choice.auto"), "mdi:fan-auto"], silent: [() => say("choice.silent"), "mdi:volume-low"], quiet: [() => say("choice.quiet"), "mdi:volume-low"], low: [() => say("choice.low"), "mdi:fan-speed-1"], medium: [() => say("choice.medium"), "mdi:fan-speed-2"], middle: [() => say("choice.medium"), "mdi:fan-speed-2"], high: [() => say("choice.high"), "mdi:fan-speed-3"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"], strong: [() => say("choice.strong"), "mdi:weather-windy"], max: [() => say("choice.max"), "mdi:weather-windy"], on: [() => say("on"), "mdi:fan"], off: [() => say("off"), "mdi:fan-off"], focus: [() => say("choice.focus"), "mdi:target"], diffuse: [() => say("choice.diffuse"), "mdi:weather-windy"] };
+  const CTL_SWING = { off: [() => say("off"), "mdi:arrow-oscillating-off"], on: [() => say("on"), "mdi:arrow-oscillating"], vertical: [() => say("choice.up_down"), "mdi:arrow-up-down"], horizontal: [() => say("choice.left_right"), "mdi:arrow-left-right"], both: [() => say("choice.both"), "mdi:arrow-all"] };
+  const CTL_PRESET = { none: [() => say("choice.none"), "mdi:circle-off-outline"], eco: [() => say("choice.eco"), "mdi:leaf"], away: [() => say("choice.away"), "mdi:home-export-outline"], boost: [() => say("choice.boost"), "mdi:rocket-launch-outline"], comfort: [() => say("choice.comfort"), "mdi:sofa-outline"], home: [() => say("choice.home"), "mdi:home-outline"], sleep: [() => say("choice.sleep"), "mdi:power-sleep"], activity: [() => say("choice.activity"), "mdi:run"], auto: [() => say("choice.auto"), "mdi:fan-auto"], favorite: [() => say("choice.favourite"), "mdi:heart-outline"], manual: [() => say("choice.manual"), "mdi:hand-back-right-outline"], normal: [() => say("choice.normal"), "mdi:circle-medium"], baby: [() => say("choice.baby"), "mdi:baby-carriage"], quiet: [() => say("choice.quiet"), "mdi:volume-low"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"] };
+  const CTL_SUCTION = { quiet: [() => say("choice.quiet"), "mdi:fan-speed-1"], silent: [() => say("choice.silent"), "mdi:fan-speed-1"], standard: [() => say("choice.standard"), "mdi:fan-speed-2"], normal: [() => say("choice.normal"), "mdi:fan-speed-2"], balanced: [() => say("choice.balanced"), "mdi:fan-speed-2"], strong: [() => say("choice.strong"), "mdi:fan-speed-3"], max: [() => say("choice.max"), "mdi:fan-speed-3"], max_plus: [() => say("choice.max_plus"), "mdi:weather-windy"], turbo: [() => say("choice.turbo"), "mdi:weather-windy"] };
   const CTL_COLORS = { red: "temp", orange: "power", green: "air", blue: "sky", violet: "time", teal: "net", pink: "rain", purple: "wind", grey: "idle", gray: "idle" };
   const CTL_SECTIONS = { climate: ["head", "hint", "target", "tiles", "modes", "fan", "swing", "presets", "options"], water_heater: ["head", "hint", "target", "tiles", "modes", "options"],
     humidifier: ["head", "hint", "target", "tiles", "modes", "options"], fan: ["head", "hint", "tiles", "presets", "speed", "options"],
@@ -5732,7 +6483,7 @@
     }
     return { main, device: devId, dev, devName, list, profile, roles };
   };
-  const label = (map, k) => (map[String(k).toLowerCase()] || [word(k)])[0];
+  const label = (map, k) => { const e = map[String(k).toLowerCase()]; return e ? e[0]() : word(k); };
   const icn = (map, k, d) => (map[String(k).toLowerCase()] || [])[1] || d;
   // little pictures for the tiles, drawn in white on the tile's colour
   const ART = {
@@ -5754,14 +6505,13 @@
     PI.cards.add(card);
     if (!PI.busy && Date.now() - PI.at > 60e3 && Date.now() - PI.tried > 30e3) {
       PI.busy = true; PI.tried = Date.now();
-      card._h.callWS({ type: "halcyon/pihole_stats" }).then((r) => { PI.data = r; PI.at = Date.now(); PI.err = null; }, (e) => { PI.err = e?.code === "unknown_command" ? "Restart Home Assistant once to load Pi-hole's detailed numbers" : e?.message || "Pi-hole did not answer"; })
+      card._h.callWS({ type: "halcyon/pihole_stats" }).then((r) => { PI.data = r; PI.at = Date.now(); PI.err = null; }, (e) => { PI.err = e?.code === "unknown_command" ? say("adaptive.pihole_restart") : e?.message || say("adaptive.pihole_no_answer"); })
         .finally(() => { PI.busy = false; for (const c of PI.cards) if (c.isConnected) c._redraw(); });
     }
     return PI.data;
   };
   const short = (x) => (!Number.isFinite(x) ? "–" : x >= 1e6 ? fmt(x / 1e6, 1) + "M" : x >= 1e4 ? Math.round(x / 1e3) + "k" : x >= 1e3 ? fmt(x / 1e3, 1) + "k" : String(Math.round(x)));
   const PI_COLS = ["#8e9dff", "#7ee2a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
-  const PI_TYPES = { A: "Web address (IPv4)", AAAA: "Web address (IPv6)", HTTPS: "Secure web lookup", DS: "Security check (DNSSEC)", DNSKEY: "Security key (DNSSEC)", PTR: "Name of a device", SVCB: "Service lookup", TXT: "Text record", SRV: "Service record", SOA: "Zone info" };
 
   // a smooth line through points (monotone, so it never goes past them), as an SVG path
   const curveOf = (Q) => { const k = Q.length, dx = [], m = [], t = [];
@@ -5801,6 +6551,26 @@
   // the words are tried in turn (the name you gave, Home Assistant's name, the entity id), so a name beats a word in the id
   const optionIcon = (...words) => { for (const w of words) { const t = String(w || "").toLowerCase().replace(/[_.]/g, " "); const hit = t && OPTION_ICONS.find(([re]) => re.test(t)); if (hit) return hit[1]; } };
 
+  // ---------- Power right now: solar, battery, grid and home in one block of the Adaptive card (flow: true, or its own sensors).
+  // The live power sensors come from Home Assistant's Energy settings, asked for once for every card and again after ten minutes.
+  // There the grid is positive while it is bought and a battery while it is in use; a sensor of your own can be turned (grid_invert, battery_invert).
+  const FLOW = { got: null, at: 0, wait: null, n: 0, cards: new Set() };
+  const flowAsk = (card) => {
+    if (!card.isConnected || !card._h?.callWS) return;
+    FLOW.cards.add(card);
+    if (FLOW.by !== card._h.callWS) { FLOW.by = card._h.callWS; FLOW.at = 0; } // another connection is asked anew
+    if (FLOW.wait || (FLOW.got && Date.now() - FLOW.at < 600000)) return;
+    FLOW.wait = card._h.callWS({ type: "energy/get_prefs" }).catch(() => null).then((p) => { // a home without Energy settings answers with an error
+      const src = Array.isArray(p?.energy_sources) ? p.energy_sources.filter(plain) : [], of = (t, k = "stat_rate") => src.filter((x) => x.type === t).map((x) => x[k]).filter((x) => typeof x === "string" && x);
+      const got = { solar: of("solar"), grid: of("grid"), battery: of("battery"), home: of("home"), battery_level: of("battery", "stat_soc") };
+      const changed = JSON.stringify(got) !== JSON.stringify(FLOW.got);
+      FLOW.got = got; FLOW.at = Date.now(); FLOW.wait = null;
+      if (changed) { FLOW.n++; for (const c of [...FLOW.cards]) { if (c.isConnected) c._redraw(); else FLOW.cards.delete(c); } }
+    });
+  };
+  const FLOW_KEYS = ["solar", "grid", "battery", "home", "battery_level"];
+  // a power reading in watts, whatever unit its sensor has
+  const wattsOf = (st) => { const n = num(st?.state); return Number.isFinite(n) ? n * ({ mW: 0.001, kW: 1000, MW: 1e6, GW: 1e9 }[st.attributes.unit_of_measurement] || 1) : null; };
   class AdaptiveCard extends HalcyonCard {
     // the Picture group: the image, its description, and a fold-out for each reading pinned on it, with sliders beside the preview
     static _pics(c, h) {
@@ -5848,7 +6618,7 @@
           { name: "head_name", label: "Name", helper: "Read out by screen readers. Empty: Start, or Pause while on.", selector: { text: {} } },
         ] },
         { type: "expandable", name: "", title: "Blocks", icon: "mdi:view-agenda-outline", schema: [
-          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
+          { name: "sections", selector: { select: { multiple: true, reorder: true, options: ["head", "hint", "alert", "status", "profile", "picture", "target", "tiles", "modes", "fan", "swing", "presets", "speed", "suction", "actions", "options", "now", "apps", "remote", "speakers", "buttons", "bars", "flow", "links", "updates", "lists", "favorites", "rooms", "picks", "water", "parts", "camera", "scale", "chart", "control", "use", "usage", "more"]
             .map((v) => ({ value: v, label: { status: "Status chips", profile: "Built-in picture", picture: "Your picture", speakers: "Speakers to group", options: "Rows", more: "More (the rest, folded)", alert: "Alerts" }[v] || word(v) })) } } },
           { name: "actions_inline", label: "Up, stop and down in the head", helper: "Covers and valves: the buttons sit on the right of the name, in place of the Move row. With only the head, the card is one row.", selector: { boolean: {} } },
         ] },
@@ -5861,6 +6631,7 @@
           ROW("links", "Links", BLOCK.links, "A row each that opens a page, a web address or the device's details."), ROW("links_title", "Links heading", TXT, "Empty: Apps."),
           ROW("lists", "Ranked lists", BLOCK.lists), ROW("groups", "Boxes", BLOCK.groups, "A box each, such as a machine with its load."), ROW("groups_title", "Boxes heading", TXT),
           { type: "grid", name: "", schema: [ROW("updates", "Updates waiting", BOOL), ROW("updates_title", "Updates heading", TXT)] },
+          { type: "grid", name: "", schema: [ROW("flow", "Power right now", BOOL, "Solar, battery, grid and home, from the sensors in Home Assistant's Energy settings."), ROW("flow_title", "Power heading", TXT)] },
         ] },
         { type: "expandable", name: "", title: "Linked devices", icon: "mdi:link-variant", schema: [
           { type: "grid", name: "", schema: [{ name: "weather", selector: { entity: { domain: "weather" } } }, { name: "remote", selector: { entity: { domain: "remote" } } }] },
@@ -6205,15 +6976,16 @@
       this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
         ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
         ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
-      ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : [])]; }
-    _extra() { return `${this._want?.v ?? ""}|${Math.floor(Date.now() / 5000)}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
-    // a playing title's bar and times move each second in place; the card itself redraws every 5 s
+      ...ids(this._c.bars), ...ids(this._c.alerts), ...ids(this._c.links), this._c.watch, ...Object.values(this._c.pihole || {}), ...(this._c.updates ? this._updates().map((x) => x.entity_id) : []), ...Object.values(this._flowIds() || {}).flat()]; }
+    _extra() { return `${this._c.flow ? FLOW.n : ""}|${this._want?.v ?? ""}|${Math.floor(Date.now() / (this._want || this._s(this._media())?.state === "playing" ? 5000 : 60000))}|${this._c.updates ? this._updates().length : ""}|${this._lists ? this._lists.at : ""}|${PI.at}|${PI.err ? 1 : 0}`; }
+    // a playing title's bar and times move each second in place; the card itself redraws every 5 s while something plays or
+    // a tap waits for its answer, and once a minute otherwise (its times are in minutes), plus whenever one of its devices changes
     connectedCallback() { clearInterval(this._t); this._t = setInterval(() => {
       const pg = this.shadowRoot?.querySelector(".tvh-prog[data-run]"); if (!pg) return;
       const d = pg.dataset, p = Math.min(+d.dur, +d.p0 + (Date.now() - +d.t0) / 1000), clk = (x) => tvClock(x);
       pg.firstElementChild.style.width = `${((p / +d.dur) * 100).toFixed(2)}%`;
       const t = pg.nextElementSibling; if (t) { t.firstElementChild.textContent = clk(p); t.lastElementChild.textContent = `-${clk(+d.dur - p)}`; }
-    }, 1000); this._feed?.open(); this._cam(); }
+    }, 1000); this._feed?.open(); this._cam(); if (this._c?.flow) flowAsk(this); } // (a card that got its states before it was placed asks here)
     disconnectedCallback() { this._untext(); clearInterval(this._t); this._feed?.close(); }
     _unit() { return this._h.config?.unit_system?.temperature || "°"; }
     _target() {
@@ -6261,7 +7033,7 @@
       else if (act === "close") this._fire("halcyon-close");
       // another device's pop-up in place of this one (a room's heating from its temperature)
       // a part's counter back to 100%, after asking
-      else if (act === "partreset") { if (window.confirm(`Did you replace or clean the ${String(el.dataset.name).toLowerCase()}? This resets its counter to 100%.`)) this._call("button.press", { entity_id: el.dataset.e }); }
+      else if (act === "partreset") { if (window.confirm(say("adaptive.part_reset_ask", { name: String(el.dataset.name).toLowerCase() }))) this._call("button.press", { entity_id: el.dataset.e }); }
       else if (act === "edrange") { this._edRange = el.dataset.r; this._redraw(); }
       else if (act === "fold") { this._fold = !this._fold; this._redraw(); }
       // the head's own action (head_action_on while the device is on), or a button's tap_action
@@ -6300,18 +7072,18 @@
       const ha = own || (on && plain(this._c.head_action_on) ? this._c.head_action_on : this._c.head_action);
       if (plain(ha) && ha.action && ha.action !== "none") { const lit = on;
         const ic = own?.icon || (on && this._c.head_icon_on) || this._c.head_icon || (on && plain(this._c.head_action_on) ? "mdi:pause" : "mdi:power");
-        const nm = own?.name || this._c.head_name || (on && plain(this._c.head_action_on) ? "Pause" : "Start");
+        const nm = own?.name || this._c.head_name || (on && plain(this._c.head_action_on) ? say("pause") : say("adaptive.start"));
         power = ""; pill = "";
         return `<header class="hd"><span class="ap ${lit ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
         ${extra}<button class="pw ${on ? "on" : ""}" data-act="hact" data-k="head"${at >= 0 ? ` data-i="${at}"` : ""} data-st="${esc(own ? String(this._s(this._c.entity)?.state) : on ? "on" : "")}" aria-label="${esc(nm)}" title="${esc(nm)}"><ha-icon icon="${esc(ic)}"></ha-icon></button>
-        ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
+        ${this._c.close ? `<button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
       }
       return `<header class="hd"><span class="ap ${on ? "on" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></span>
         <div class="tt">${this._areaName() ? `<small>${esc(this._areaName())}</small>` : ""}<b class="disp">${esc(this._title())}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
-        ${power ? `<button class="pw ${on ? "on" : ""}" ${power} aria-label="Power" title="Power"><ha-icon icon="mdi:power"></ha-icon></button>` : ""}
-        ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? "On" : "Off"}</button>` : ""}${extra}
-        ${this._c.close ? `<button class="x" data-act="close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
+        ${power ? `<button class="pw ${on ? "on" : ""}" ${power} aria-label="${say("power")}" title="${say("power")}"><ha-icon icon="mdi:power"></ha-icon></button>` : ""}
+        ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? say("on") : say("off")}</button>` : ""}${extra}
+        ${this._c.close ? `<button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
     }
     _hint(t) { return t ? `<div class="tip" style="--c:${t[3]}"><span><ha-icon icon="${esc(t[2])}"></ha-icon></span><div><b>${esc(t[0])}</b>${t[1] ? `<small>${esc(t[1])}</small>` : ""}</div></div>` : ""; }
     _tiles(list) {
@@ -6335,14 +7107,16 @@
       const isNum = Number.isFinite(v), val = isNum ? (Math.abs(v) < 10 && !Number.isInteger(v) ? fmt(v, 1) : fmt(v, 0)) : this._state(s);
       let cls = "time", art = ART.icon(a.icon || "mdi:information-outline"), foot = "";
       if (dc === "temperature") { cls = "temp"; art = ART.thermo(v, this._unit() === "°F" ? 50 : 10, this._unit() === "°F" ? 86 : 30); }
-      else if (dc === "humidity" || dc === "moisture") { cls = "hum"; art = ART.ring(v); foot = !isNum ? "" : v < 35 ? "Dry air" : v <= 60 ? "Comfortable" : "Humid"; }
+      else if (dc === "humidity" || dc === "moisture") { cls = "hum"; art = ART.ring(v); foot = !isNum ? "" : v < 35 ? say("air.dry") : v <= 60 ? say("air.comfortable") : say("air.humid"); }
       else if (["pm25", "pm10", "pm1", "aqi", "volatile_organic_compounds", "carbon_dioxide"].includes(dc)) { const lim = { pm25: 75, pm10: 100, pm1: 50, aqi: 200, carbon_dioxide: 2000, volatile_organic_compounds: 1000 }[dc] || 100;
-        cls = isNum && v > lim / 2 ? "warn" : "air"; art = ART.ring(isNum ? 100 - Math.min(100, (v / lim) * 100) : NaN); foot = !isNum ? "" : v <= lim / 4 ? "Good" : v <= lim / 2 ? "Fair" : "Poor"; }
+        cls = isNum && v > lim / 2 ? "warn" : "air"; art = ART.ring(isNum ? 100 - Math.min(100, (v / lim) * 100) : NaN); foot = !isNum ? "" : v <= lim / 4 ? say("adaptive.good") : v <= lim / 2 ? say("adaptive.fair") : say("adaptive.poor"); }
       else if (dc === "battery" || /filter|brush|life|remaining/.test(id) && u === "%") { cls = isNum && v < 15 ? "warn" : "air"; art = ART.battery(v); }
-      else if (dc === "power" || dc === "energy" || dc === "current") { cls = isNum && v > 0 ? "power" : "idle"; art = ART.icon("mdi:lightning-bolt"); foot = isNum && v > 0 ? "Using now" : "Not using power"; }
+      else if (dc === "power" || dc === "energy" || dc === "current") { cls = isNum && v > 0 ? "power" : "idle"; art = ART.icon("mdi:lightning-bolt"); foot = isNum && v > 0 ? say("energy.using_now") : say("adaptive.not_using_power"); }
       else if (dc === "illuminance") { cls = "sun"; art = ART.icon("mdi:white-balance-sunny"); }
       else if (dc === "duration" || dc === "area") { cls = "time"; art = ART.icon(dc === "area" ? "mdi:floor-plan" : "mdi:timer-outline"); }
-      const name = it.name || (this._h.entities?.[id]?.name) || word(dc || "") || this._name(id);
+      // what it measures, in Home Assistant's own words: it has them in every language it speaks ("Temperatur"). English when it has none
+      const kind = dc ? this._h.localize?.(`component.${id.split(".")[0]}.entity_component.${dc}.name`) || word(dc) : "";
+      const name = it.name || (this._h.entities?.[id]?.name) || kind || this._name(id);
       // states, format, scale, precision, unit or attribute: the value as the other cards show it (see _value)
       // percent_with: another sensor of the same kind; the tile shows this one's share of both (used next to free space)
       // percent_of: the whole it is part of (cached lookups of all lookups)
@@ -6373,7 +7147,7 @@
     // when: a state or a list of them (of when_entity, else the button's entity, else the card's): the button shows only then, such as Pause only while cleaning
     _buttonsBlock() {
       const l = (this._c.buttons || []).map((b, i) => ({ b, i })).filter(({ b }) => (plain(b?.tap_action) || /^[a-z_]+\.[a-z0-9_]+$/.test(b?.action || "")) && this._when(b));
-      return this._chips(this._c.buttons_title ?? "Actions", l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
+      return this._chips(this._c.buttons_title ?? say("adaptive.actions"), l.map(({ b, i }) => { const lit = b.lit ? this._s(b.lit.entity || b.entity || this._c.entity)?.state === String(b.lit.state ?? "on") : false;
         const what = b.tap_action?.perform_action || b.tap_action?.service || b.action || "";
         return { label: b.name || word(what.split(".")[1] || b.tap_action?.action || ""), icon: b.icon, on: lit, done: this._isDone(b),
           attrs: plain(b.tap_action) ? `data-act="hact" data-k="b${i}"` : this._svc(b.action, b.data || {}, b.entity || this._c.entity) }; }));
@@ -6382,7 +7156,7 @@
     // confirmation: true (or { text }) asks first, as Home Assistant's own cards do
     _hassAction(a) {
       if (!plain(a) || !a.action || a.action === "none") return;
-      if (a.confirmation && !window.confirm(a.confirmation.text || "Are you sure?")) return;
+      if (a.confirmation && !window.confirm(a.confirmation.text || say("adaptive.are_you_sure"))) return;
       const e = a.entity || this._c.entity; this._fire("haptic", "light");
       if (a.action === "perform-action" || a.action === "call-service") {
         const svc = a.perform_action || a.service || "", [d, sv] = svc.split("."); if (!d || !sv) return;
@@ -6405,7 +7179,7 @@
       // bars_sort: asc (lowest first, such as the weakest Wi-Fi) or desc
       if (/^(asc|desc)$/.test(this._c.bars_sort || "")) l.sort((p, q) => (num(this._s(p.entity).state, 0) - num(this._s(q.entity).state, 0)) * (this._c.bars_sort === "asc" ? 1 : -1));
       // bars_style: slim for short rows without a background; steps: [[from, colour], ...] colours a bar by its reading (highest from first)
-      return `<div class="sec"><small>${esc(this._text(this._c.bars_title) || "Readings")}</small><div class="rbars ${this._c.bars_style === "slim" ? "slim" : ""}">${l.map((x) => {
+      return `<div class="sec"><small>${esc(this._text(this._c.bars_title) || say("adaptive.readings"))}</small><div class="rbars ${this._c.bars_style === "slim" ? "slim" : ""}">${l.map((x) => {
         const st = this._s(x.entity), n = num(st.state), lo = num(x.min, 0), hi = num(x.max, 100), r = this._value(st, x);
         const pct = Number.isFinite(n) && hi !== lo ? Math.max(0, Math.min(100, ((n - lo) / (hi - lo)) * 100)) : 0;
         const warn = (x.warn_below != null && n < num(x.warn_below)) || (x.warn_above != null && n > num(x.warn_above));
@@ -6418,7 +7192,7 @@
       const out = this._alerts();
       if (out || !this._c.ok) return out;
       const o = this._c.ok;
-      return this._hint([this._text(o.title) || "All good", this._text(o.text || ""), o.icon || "mdi:check-circle-outline", o.color || "#7ee2a8"]);
+      return this._hint([this._text(o.title) || say("adaptive.all_good"), this._text(o.text || ""), o.icon || "mdi:check-circle-outline", o.color || "#7ee2a8"]);
     }
     // an alert with entities: [...] instead of entity checks each and shows one line for all that hold: {names} is their
     // names joined with "and", {value} the reading of the first, {count} how many
@@ -6430,7 +7204,7 @@
           if (a.sort === "asc" || a.sort === "desc") hit.sort((p, q) => (num(p.st.state, 0) - num(q.st.state, 0)) * (a.sort === "asc" ? 1 : -1));
           if (!hit.length) return "";
           const names = hit.map(({ x }) => this._name(x.entity, x.name)), lower = a.lower ? names.map((n) => n.toLowerCase()) : names;
-          const joined = lower.length > 1 ? `${lower.slice(0, -1).join(", ")} and ${lower.at(-1)}` : lower[0], r = this._value(hit[0].st, a);
+          const joined = lower.length > 1 ? say("adaptive.list_and", { list: lower.slice(0, -1).join(", "), last: lower.at(-1) }) : lower[0], r = this._value(hit[0].st, a);
           const fill = (t) => String(t || "").replace(/\{names\}/g, joined).replace(/\{value\}/g, r.v + r.u).replace(/\{count\}/g, hit.length);
           return this._hint([fill(a.title || "{names}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "#ffb36b"]);
         }
@@ -6446,15 +7220,55 @@
     _linksBlock() {
       const l = (this._c.links || []).filter((x) => x && (x.name || x.entity)); if (!l.length) return "";
       // status: words or a template in place of the value; a device that is off gets a quiet icon; links_title: "" for no heading
-      const lt = this._c.links_title ?? "Apps";
+      const lt = this._c.links_title ?? say("adaptive.apps");
       return `<div class="sec">${lt ? `<small>${esc(lt)}</small>` : ""}<div class="lks">${l.map((x) => {
         const st = this._s(x.entity), d = (x.entity || "").split(".")[0], dev = ["climate", "fan", "media_player", "vacuum", "light", "switch", "humidifier", "cover"].includes(d);
         const sp = d === "climate" && st && !["off", "unavailable"].includes(st.state) && Number.isFinite(num(st.attributes.temperature)) ? ((t) => ` · ${fmt(t, Number.isInteger(t) ? 0 : 1)}°`)(num(st.attributes.temperature)) : "";
         const r = x.status != null ? { v: this._text(x.status), u: "" } : st ? ((q) => ({ v: q.v + q.u + sp, u: "" }))(this._value(st, x)) : null, ok = x.ok ? this._s(x.ok.entity)?.state === String(x.ok.state ?? "on") : null;
         const url = /^https?:\/\//.test(x.url || "") ? x.url : "", tap = url ? `data-act="url" data-url="${esc(url)}"` : x.path ? `data-act="nav" data-path="${esc(x.path)}"` : st ? `data-act="more" data-e="${esc(x.entity)}"` : "";
         return `<button class="lk" ${tap}><span class="ic${dev && st && !this._isOn(st) ? " off" : ""}"><ha-icon icon="${esc(x.icon || (st ? st.attributes.icon : "") || "mdi:application-outline")}"></ha-icon></span>
-          <span class="tx"><b>${esc(x.name || this._name(x.entity))}</b><small class="muted">${esc([r ? r.v + r.u : "", x.foot, ok == null ? "" : ok ? "healthy" : "check it"].filter(Boolean).join(" · "))}</small></span>
+          <span class="tx"><b>${esc(x.name || this._name(x.entity))}</b><small class="muted">${esc([r ? r.v + r.u : "", x.foot, ok == null ? "" : ok ? "healthy" : say("adaptive.check_it")].filter(Boolean).join(" · "))}</small></span>
           ${ok == null ? "" : `<i class="dot ${ok ? "ok" : "bad"}"></i>`}<ha-icon class="chev" icon="${url ? "mdi:open-in-new" : "mdi:chevron-right"}"></ha-icon></button>`; }).join("")}</div></div>`;
+    }
+    // flow: true takes the sensors from Home Assistant's Energy settings; flow: { solar, grid, battery, battery_level, home } names
+    // your own (one or a list each, added up), and what you leave out still comes from the Energy settings unless it is false
+    _flowIds() {
+      const c = this._c.flow; if (!c) return null;
+      const own = plain(c) ? c : {}, got = FLOW.got || {};
+      return Object.fromEntries(FLOW_KEYS.map((k) => [k, own[k] === false ? [] : ids([].concat(own[k] || [])).length ? ids([].concat(own[k])) : got[k] || []]));
+    }
+    _flowBlock() {
+      const I = this._flowIds(); if (!I) return "";
+      flowAsk(this);
+      const own = plain(this._c.flow) ? this._c.flow : {};
+      for (const l of Object.values(I)) for (const id of l) this._seen?.add(id);
+      // what each side does now, in watts: null when none of its sensors answers
+      const sum = (l, turn) => { const v = l.map((id) => wattsOf(this._s(id))).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) * (turn ? -1 : 1) : null; };
+      const quiet = (w) => (w != null && Math.abs(w) < 5 ? 0 : w); // a meter's noise around nothing is nothing
+      const sun = quiet(sum(I.solar)), grid = quiet(sum(I.grid, own.grid_invert)), bat = quiet(sum(I.battery, own.battery_invert)), meter = quiet(sum(I.home));
+      const title = `<small>${esc(this._text(this._c.flow_title) || say("adaptive.flow"))}</small>`;
+      if (sun == null && grid == null && bat == null && meter == null) return FLOW.got || Object.values(I).some((l) => l.length) ? `<div class="sec pf">${title}<p class="muted pfn">${say("adaptive.flow_none")}</p></div>` : "";
+      const S = Math.max(0, sun || 0), gin = Math.max(0, grid || 0), gout = Math.max(0, -(grid || 0)), bout = Math.max(0, bat || 0), bin = Math.max(0, -(bat || 0));
+      const home = meter != null ? Math.max(0, meter) : grid != null || sun != null ? Math.max(0, S + gin + bout - gout - bin) : null;
+      const watt = (w) => (w >= 1000 ? `${fmt(w / 1000, w >= 10000 ? 1 : 2)} kW` : `${fmt(w, 0)} W`);
+      const lv = I.battery_level.map((id) => num(this._s(id)?.state)).filter(Number.isFinite), level = lv.length ? Math.round(lv.reduce((a, b) => a + b, 0) / lv.length) : null;
+      const tile = (k, icon, w, label, id) => (w == null ? "" : `<${id ? `button data-act="more" data-e="${esc(id)}"` : "div"} class="pft ${k}"><span class="ic"><ha-icon icon="${icon}"></ha-icon></span><span class="tx"><b>${watt(Math.abs(w))}</b><small class="muted">${esc(label)}</small></span></${id ? "button" : "div"}>`);
+      const tiles = [tile("s", "mdi:solar-power-variant-outline", sun == null ? null : S, say("adaptive.flow_solar"), I.solar[0]),
+        tile("b", level == null ? "mdi:battery-outline" : `mdi:battery${level >= 95 ? "" : `-${Math.max(10, Math.round(level / 10) * 10)}`}`, bat, ((name) => (bat < 0 ? say("adaptive.flow_charging", { name }) : bat > 0 ? say("adaptive.flow_in_use", { name }) : name))(level == null ? say("adaptive.flow_battery") : say("adaptive.flow_battery_level", { pct: level })), I.battery[0]),
+        tile("g", "mdi:transmission-tower", grid, grid > 0 ? say("adaptive.flow_from_grid") : grid < 0 ? say("adaptive.flow_to_grid") : say("adaptive.flow_grid"), I.grid[0]),
+        tile("h", "mdi:home-lightning-bolt-outline", home, say("adaptive.flow_home"), I.home[0])].join("");
+      // where the home's power comes from now: the sun first, then the battery, the grid for the rest
+      let bar = "";
+      if (home > 0 && (sun != null || bat != null)) {
+        const fromSun = Math.min(home, Math.max(0, S - gout - bin)), fromBat = Math.min(bout, home - fromSun), fromGrid = Math.max(0, home - fromSun - fromBat);
+        const parts = [["s", say("adaptive.flow_solar"), fromSun], ["b", say("adaptive.flow_battery"), fromBat], ["g", say("adaptive.flow_grid"), fromGrid]].filter((x) => x[2] > 0);
+        // whole percents that add up to 100: the largest part takes what rounding leaves
+        const pct = parts.map((x) => Math.round((x[2] / home) * 100)), big = pct.indexOf(Math.max(...pct)); pct[big] += 100 - pct.reduce((a, b) => a + b, 0);
+        const names = parts.map((x, i) => say("adaptive.flow_share", { name: x[1], pct: pct[i] }));
+        bar = `<div class="pfb" role="img" aria-label="${esc(say("adaptive.flow_bar", { list: names.join(", ") }))}">${parts.map((x) => `<i class="${x[0]}" style="flex:${x[2].toFixed(1)} 0 0"></i>`).join("")}</div>
+          <div class="pfl" aria-hidden="true">${parts.map((x, i) => `<span><i class="${x[0]}"></i>${esc(names[i])}</span>`).join("")}</div>`;
+      }
+      return `<div class="sec pf">${title}<div class="pfg">${tiles}</div>${bar}</div>`;
     }
     // updates: true lists every update waiting (or a list of update entities to watch), each opening its details
     _updates() {
@@ -6464,10 +7278,10 @@
     _updatesBlock() {
       if (!this._c.updates) return "";
       const l = this._updates();
-      return `<div class="sec"><small>${esc(this._c.updates_title || "Updates")}</small><div class="lks">${l.length ? l.map((x) => `<button class="lk" data-act="more" data-e="${esc(x.entity_id)}">
+      return `<div class="sec"><small>${esc(this._c.updates_title || say("adaptive.updates"))}</small><div class="lks">${l.length ? l.map((x) => `<button class="lk" data-act="more" data-e="${esc(x.entity_id)}">
           <span class="ic up"><ha-icon icon="mdi:arrow-up-circle-outline"></ha-icon></span><span class="tx"><b>${esc(x.attributes.title || x.attributes.friendly_name || x.entity_id)}</b>
           <small class="muted">${esc([x.attributes.installed_version, x.attributes.latest_version].filter(Boolean).join(" → "))}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`).join("")
-        : `<div class="lk none"><span class="ic ok"><ha-icon icon="mdi:check-circle-outline"></ha-icon></span><span class="tx"><b>Everything is up to date</b></span></div>`}</div></div>`;
+        : `<div class="lk none"><span class="ic ok"><ha-icon icon="mdi:check-circle-outline"></ha-icon></span><span class="tx"><b>${say("adaptive.all_up_to_date")}</b></span></div>`}</div></div>`;
     }
     // lists: [{ title, source: pihole, list: blocked | domains | clients, count }] or [{ title, entity, attribute, count }]:
     // ranked rows with a bar. An attribute can be a list of { name, count } or an object of name: count.
@@ -6476,7 +7290,7 @@
       if (L.some((x) => x.source === "pihole") && !this._listBusy && (!this._lists || Date.now() - this._lists.at > 60e3) && (!this._listTry || Date.now() - this._listTry > 60e3)) {
         this._listBusy = true; this._listTry = Date.now();
         this._h.callWS({ type: "halcyon/pihole_top", count: Math.max(...L.map((x) => num(x.count, 10))) })
-          .then((r) => { this._lists = { ...r, at: Date.now() }; this._listErr = null; }, (e) => { this._listErr = e?.message || "Pi-hole did not answer"; })
+          .then((r) => { this._lists = { ...r, at: Date.now() }; this._listErr = null; }, (e) => { this._listErr = e?.message || say("adaptive.pihole_no_answer"); })
           .finally(() => { this._listBusy = false; this._redraw(); });
       }
       return L.map((x) => {
@@ -6489,8 +7303,8 @@
         const top = Math.max(1, ...rows.map((r) => (Number.isFinite(r.count) ? r.count : 0)));
         const lang = this._h.locale?.language || navigator.language;
         const body = rows.length ? `<ol class="rk">${rows.map((r) => `<li><span>${esc(r.name)}</span>${Number.isFinite(r.count) ? `<span class="br"><em style="width:${Math.max(2, (r.count / top) * 100).toFixed(1)}%"></em></span><b>${esc(r.count.toLocaleString(lang))}</b>` : ""}</li>`).join("")}</ol>`
-          : `<div class="muted rk-none">${esc(x.source === "pihole" ? (this._listErr || (this._lists ? "Nothing yet" : "Loading…")) : "Nothing to show")}</div>`;
-        return `<div class="sec"><small>${esc(x.title || (x.source === "pihole" ? { blocked: "Blocked most", domains: "Asked for most", clients: "Busiest devices" }[x.list || "blocked"] : this._name(x.entity)))}</small>${body}</div>`;
+          : `<div class="muted rk-none">${esc(x.source === "pihole" ? (this._listErr || (this._lists ? say("adaptive.nothing_yet") : say("loading_now"))) : say("adaptive.nothing_to_show"))}</div>`;
+        return `<div class="sec"><small>${esc(x.title || (x.source === "pihole" ? { blocked: say("adaptive.blocked_most"), domains: say("adaptive.asked_for_most"), clients: say("adaptive.busiest_devices") }[x.list || "blocked"] : this._name(x.entity)))}</small>${body}</div>`;
       }).join("");
     }
     // pi_*: the ad blocking page, from Pi-hole's own numbers (the entity is the Pi-hole switch). Until they arrive, or when
@@ -6500,58 +7314,58 @@
       const Q = A?.summary?.queries || {}, G = A?.summary?.gravity || {}, CL = A?.summary?.clients || {};
       const total = Q.total ?? sv("queries"), blocked = Q.blocked ?? sv("ads"), pct = Number.isFinite(Q.percent_blocked) ? Q.percent_blocked : sv("percent");
       const cached = Q.cached ?? sv("cached"), cachePct = total > 0 ? (cached / total) * 100 : NaN;
-      const wait = (t) => `<div class="pi-none">${esc(A ? t : PI.err || "Loading…")}</div>`;
+      const wait = (t) => `<div class="pi-none">${esc(A ? t : PI.err || say("loading_now"))}</div>`;
       const pc = (f) => (f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%");
-      if (k === "head") return this._head(this._c.icon || "mdi:shield-check-outline", on, on ? "Blocking ads and trackers for the whole house" : "Paused: ads are not being blocked", "", this._svc(on ? "switch.turn_off" : "switch.turn_on"));
+      if (k === "head") return this._head(this._c.icon || "mdi:shield-check-outline", on, on ? say("adaptive.blocking_on") : say("adaptive.ads_paused"), "", this._svc(on ? "switch.turn_off" : "switch.turn_on"));
       if (k === "hint") { const one = pct > 0 ? Math.round(100 / pct) : null;
-        return this._hint(!on ? ["Ad blocking is paused", "Every device in the house sees ads until it is turned back on", "mdi:shield-off-outline", "#ffb36b"]
-          : PI.err && !A ? ["Detailed numbers unavailable", "Pi-hole did not answer; showing the basic numbers", "mdi:alert-outline", "#ffb36b"]
-          : [`${short(blocked)} ads and trackers stopped today`, one ? `About 1 in ${one} requests from your devices went to an ad or tracker` : "Watching every request on the network", "mdi:shield-check", "#7ee2a8"]); }
-      if (k === "tiles") { const ago = (t) => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? "under an hour ago" : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
+        return this._hint(!on ? [say("adaptive.ad_blocking_is_paused"), say("adaptive.ads_paused_text"), "mdi:shield-off-outline", "#ffb36b"]
+          : PI.err && !A ? [say("adaptive.detailed_numbers_unavailable"), say("adaptive.pihole_basic"), "mdi:alert-outline", "#ffb36b"]
+          : [say("adaptive.ads_stopped_today", { n: short(blocked) }), one ? say("adaptive.one_in", { n: one }) : say("adaptive.watching"), "mdi:shield-check", "#7ee2a8"]); }
+      if (k === "tiles") { const ago = (t) => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? say("adaptive.under_an_hour_ago") : h < 48 ? say("ago.h", { n: Math.round(h) }) : say("ago.days", { n: Math.round(h / 24) }); };
         return this._tiles([
-          { cls: "sky", e: P.queries, label: "Requests", value: short(total), art: ART.bars(Math.min(5, Math.ceil((Q.frequency || 0) * 2))), foot: Number.isFinite(Q.frequency) ? `${fmt(Q.frequency * 60, 0)} a minute now` : "Last 24 hours" },
-          { cls: "rain", e: P.percent, label: "Blocked", value: Number.isFinite(pct) ? Math.round(pct) : null, unit: "%", art: ART.ring(pct), foot: `${short(blocked)} requests` },
-          { cls: "net", e: P.cached, label: "From cache", value: Number.isFinite(cachePct) ? Math.round(cachePct) : null, unit: "%", art: ART.ring(cachePct), foot: "Answered instantly" },
-          { cls: "wind", e: P.domains, label: "Blocklist", value: short(G.domains_being_blocked ?? sv("domains")), art: ART.icon("mdi:format-list-bulleted"), foot: G.last_update ? `Updated ${ago(G.last_update)}` : "Domains" }]); }
+          { cls: "sky", e: P.queries, label: say("adaptive.requests"), value: short(total), art: ART.bars(Math.min(5, Math.ceil((Q.frequency || 0) * 2))), foot: Number.isFinite(Q.frequency) ? say("adaptive.a_minute_now", { n: fmt(Q.frequency * 60, 0) }) : say("adaptive.last_24_hours") },
+          { cls: "rain", e: P.percent, label: say("adaptive.blocked"), value: Number.isFinite(pct) ? Math.round(pct) : null, unit: "%", art: ART.ring(pct), foot: say("adaptive.n_requests", { n: short(blocked) }) },
+          { cls: "net", e: P.cached, label: say("adaptive.from_cache"), value: Number.isFinite(cachePct) ? Math.round(cachePct) : null, unit: "%", art: ART.ring(cachePct), foot: say("adaptive.answered_instantly") },
+          { cls: "wind", e: P.domains, label: say("adaptive.blocklist"), value: short(G.domains_being_blocked ?? sv("domains")), art: ART.icon("mdi:format-list-bulleted"), foot: G.last_update ? say("adaptive.updated", { ago: ago(G.last_update) }) : say("adaptive.domains") }]); }
       if (k === "chart") {
         const hours = new Map(), now = new Date(); now.setMinutes(0, 0, 0);
         for (const b of A?.history?.history || []) { const d = new Date(b.timestamp * 1000); d.setMinutes(0, 0, 0); const x = hours.get(d.getTime()) || { t: d.getTime(), total: 0, blocked: 0 }; x.total += b.total || 0; x.blocked += b.blocked || 0; hours.set(x.t, x); }
         const bars = []; for (let i = 23; i >= 0; i--) { const t = now.getTime() - i * 36e5; bars.push(hours.get(t) || { t, total: 0, blocked: 0 }); }
         const top = Math.max(...bars.map((b) => b.total), 1), hh = (t) => String(new Date(t).getHours()).padStart(2, "0") + ":00", peak = bars.reduce((a, b) => (b.total > a.total ? b : a), bars[0]);
-        return `<div class="pc"><div class="pc-sum"><div class="pc-big"><b class="disp">${short(total)}</b><span>requests</span></div>
-          <div class="pc-meta"><span>Last 24 hours · <b>${short(blocked)}</b> blocked</span>${peak.total ? `<em>Busiest ${hh(peak.t)}</em>` : ""}</div></div>
+        return `<div class="pc"><div class="pc-sum"><div class="pc-big"><b class="disp">${short(total)}</b><span>${say("adaptive.requests_small")}</span></div>
+          <div class="pc-meta"><span>${say("adaptive.day_blocked", { n: `<b>${short(blocked)}</b>` })}</span>${peak.total ? `<em>${say("adaptive.busiest", { time: hh(peak.t) })}</em>` : ""}</div></div>
           <div class="pc-chart"><div class="pc-grid"><span>${short(top)}</span><span>${short(top / 2)}</span><span>0</span></div>
-          <div class="pc-bars">${bars.map((b, i) => `<div class="pcb ${i === 23 ? "now" : ""}" title="${hh(b.t)} · ${short(b.total)} requests, ${short(b.blocked)} blocked"><i style="height:${Math.max(1.5, (b.total / top) * 100).toFixed(1)}%;--bl:${b.total ? ((b.blocked / b.total) * 100).toFixed(1) : 0}%"></i></div>`).join("")}</div>
+          <div class="pc-bars">${bars.map((b, i) => `<div class="pcb ${i === 23 ? "now" : ""}" title="${say("adaptive.hour_requests", { time: hh(b.t), n: short(b.total), blocked: short(b.blocked) })}"><i style="height:${Math.max(1.5, (b.total / top) * 100).toFixed(1)}%;--bl:${b.total ? ((b.blocked / b.total) * 100).toFixed(1) : 0}%"></i></div>`).join("")}</div>
           <div class="pc-x">${bars.map((b) => `<span>${new Date(b.t).getHours() % 6 === 0 ? hh(b.t) : ""}</span>`).join("")}</div></div>
-          <div class="pc-legend"><span><i class="d"></i>Allowed</span><span><i class="b"></i>Blocked</span></div></div>`; }
+          <div class="pc-legend"><span><i class="d"></i>${say("adaptive.allowed")}</span><span><i class="b"></i>${say("adaptive.blocked")}</span></div></div>`; }
       if (k === "lists") { const list = (L, col, empty) => { L = L || []; const m = Math.max(...L.map((d) => d.count), 1);
           return L.length ? L.map((d, i) => `<div class="pr"><i>${i + 1}</i><span title="${esc(d.domain)}">${esc(d.domain)}</span><span class="br"><em style="width:${Math.max(2, (d.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(d.count)}</b></div>`).join("") : wait(empty); };
-        return `<div class="ptwo"><section><h3 class="sh">Most blocked</h3><div class="pl">${list(A?.blocked?.domains, "#ff7a90", "Nothing blocked yet")}</div></section>
-          <section><h3 class="sh">Most visited</h3><div class="pl">${list(A?.allowed?.domains, "var(--halcyon-accent, var(--primary-color))", "No requests yet")}</div></section></div>`; }
+        return `<div class="ptwo"><section><h3 class="sh">${say("adaptive.most_blocked")}</h3><div class="pl">${list(A?.blocked?.domains, "#ff7a90", say("adaptive.nothing_blocked_yet"))}</div></section>
+          <section><h3 class="sh">${say("adaptive.most_visited")}</h3><div class="pl">${list(A?.allowed?.domains, "var(--halcyon-accent, var(--primary-color))", say("adaptive.no_requests_yet"))}</div></section></div>`; }
       if (k === "devices") { const bl = new Map((A?.clients_blocked?.clients || []).map((c) => [c.ip, c.count])), self = (ip) => ["::", "::1", "127.0.0.1"].includes(ip);
         const nice = (c) => { if (self(c.ip)) return "Pi-hole itself"; const n = (c.name || "").replace(/\.(tailscale|lan|local|home)$/i, "").replace(/-/g, " "); return n && n !== c.ip ? n.charAt(0).toUpperCase() + n.slice(1) : c.ip; };
         const L = A?.clients?.clients || [], m = Math.max(...L.map((c) => c.count), 1);
-        return `<h3 class="sh pi-t"><span>Devices</span><span class="pi-w">${CL.active ?? "–"} active</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
-          return `<div class="pd"><i class="dot" style="background:${col}"></i><span class="n"><b title="${esc(c.name || c.ip)}">${esc(nice(c))}</b><small>${Math.round((b / Math.max(c.count, 1)) * 100)}% blocked${self(c.ip) ? " · its own lookups" : ""}</small></span>
-            <span class="br"><em style="width:${Math.max(2, (c.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(c.count)}</b></div>`; }).join("") : wait("No devices yet")}</div>`; }
+        return `<h3 class="sh pi-t"><span>${say("devices")}</span><span class="pi-w">${say("adaptive.n_active", { n: CL.active ?? "–" })}</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
+          return `<div class="pd"><i class="dot" style="background:${col}"></i><span class="n"><b title="${esc(c.name || c.ip)}">${esc(nice(c))}</b><small>${((p) => (self(c.ip) ? say("adaptive.pct_blocked_own", { p }) : say("adaptive.pct_blocked", { p })))(Math.round((b / Math.max(c.count, 1)) * 100))}</small></span>
+            <span class="br"><em style="width:${Math.max(2, (c.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(c.count)}</b></div>`; }).join("") : wait(say("adaptive.no_devices_yet"))}</div>`; }
       if (k === "answers") { const U = (A?.upstreams?.upstreams || []).filter((u) => u.count > 0), tot = U.reduce((a, u) => a + u.count, 0) || 1; if (!U.length) return "";
         const col = (u, i) => ({ blocklist: "#ff7a90", cache: "#7ee2a8" })[u.ip] || ["#8e9dff", "#6fd3ff", "#c79bff", "#f5d76e"][i % 4];
-        const nm = (u) => (u.ip === "blocklist" ? "Blocked" : u.ip === "cache" ? "From cache" : `Asked ${u.name && u.name !== u.ip ? u.name : u.ip}`);
-        return `<h3 class="sh">How requests were answered</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${u.count};background:${col(u, i)}"></i>`).join("")}</div>
+        const nm = (u) => (u.ip === "blocklist" ? say("adaptive.blocked") : u.ip === "cache" ? say("adaptive.from_cache") : say("adaptive.asked", { name: u.name && u.name !== u.ip ? u.name : u.ip }));
+        return `<h3 class="sh">${say("adaptive.how_requests_were_answered")}</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${u.count};background:${col(u, i)}"></i>`).join("")}</div>
           <div class="pl">${U.map((u, i) => `<div class="pk"><i style="background:${col(u, i)}"></i><span>${esc(nm(u))}</span><b>${pc(u.count / tot)}</b></div>`).join("")}</div>`; }
       if (k === "types") { const T = Object.entries(A?.types?.types || Q.types || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), tot = T.reduce((a, [, n]) => a + n, 0) || 1; if (!T.length) return "";
-        return `<h3 class="sh">What was asked</h3><div class="pl">${T.map(([t, n]) => `<div class="pk"><span>${esc(PI_TYPES[t] || t)}</span><b>${pc(n / tot)}</b></div>`).join("")}</div>`; }
+        return `<h3 class="sh">${say("adaptive.what_was_asked")}</h3><div class="pl">${T.map(([t, n]) => `<div class="pk"><span>${esc(word2("dns", t))}</span><b>${pc(n / tot)}</b></div>`).join("")}</div>`; }
       return "";
     }
     // watch: a sensor whose attributes list devices ({ name, ip, learned, last_lookup, known: [sites] }) and alerts
     // ({ device, base, ack }), such as one that warns when a device reaches a site it never did before
     _watchBlock() {
       const st = this._s(this._c.watch), W = st?.attributes || {}, D = W.devices || []; if (!D.length) return "";
-      const al = (W.alerts || []).filter((a) => !a.ack), ago = (t) => { const m = Math.max(0, (Date.now() - t) / 60000); return m < 1 ? "just now" : m < 90 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-      return `<h3 class="sh pi-t"><span>${esc(this._c.watch_title || "Device watch")}</span><span class="pi-w ${al.length ? "bad" : ""}">${al.length ? `${al.length} new` : "All normal"}</span></h3>
-        <div class="pl">${D.map((d) => `<div class="pw-d"><div class="pw-h"><b>${esc(d.name)}</b><small>${esc(d.ip || "no address yet")} · ${!d.learned ? "learning" : d.last_lookup ? "last lookup " + ago(d.last_lookup * 1000) : "no lookups yet"}</small></div>
-          <div class="pw-k">${(d.known || []).length ? d.known.map((x) => `<i class="${al.some((a) => a.device === d.name && a.base === x) ? "new" : ""}">${esc(x)}</i>`).join("") : "<span>Nothing seen yet</span>"}</div></div>`).join("")}
-        ${this._c.watch_note ? `<span class="pi-note">${esc(this._text(this._c.watch_note))}${W.last_check ? ` Last check ${ago(Date.parse(W.last_check))}.` : ""}</span>` : ""}</div>`;
+      const al = (W.alerts || []).filter((a) => !a.ack), ago = (t) => { const m = Math.max(0, (Date.now() - t) / 60000); return m < 1 ? say("ago.now") : m < 90 ? say("ago.min", { n: Math.round(m) }) : m < 2880 ? say("ago.h", { n: Math.round(m / 60) }) : say("ago.days", { n: Math.round(m / 1440) }); };
+      return `<h3 class="sh pi-t"><span>${esc(this._c.watch_title || say("adaptive.device_watch"))}</span><span class="pi-w ${al.length ? "bad" : ""}">${al.length ? say("adaptive.n_new", { n: al.length }) : say("adaptive.all_normal")}</span></h3>
+        <div class="pl">${D.map((d) => `<div class="pw-d"><div class="pw-h"><b>${esc(d.name)}</b><small>${esc(d.ip || say("adaptive.no_address_yet"))} · ${!d.learned ? say("adaptive.learning") : d.last_lookup ? say("adaptive.last_lookup", { ago: ago(d.last_lookup * 1000) }) : say("adaptive.no_lookups_yet")}</small></div>
+          <div class="pw-k">${(d.known || []).length ? d.known.map((x) => `<i class="${al.some((a) => a.device === d.name && a.base === x) ? "new" : ""}">${esc(x)}</i>`).join("") : `<span>${say("adaptive.nothing_seen_yet")}</span>`}</div></div>`).join("")}
+        ${this._c.watch_note ? `<span class="pi-note">${esc(this._text(this._c.watch_note))}${W.last_check ? ` ${say("adaptive.last_check", { ago: ago(Date.parse(W.last_check)) })}` : ""}</span>` : ""}</div>`;
     }
     // groups: [{ name, icon, entity (on/off: the dot), text, text_entity, text_format, off_text, bars: [...] }]: a box each, like a machine
     // with its load; text is a line under the name with {value} from text_entity (formatted with text_format).
@@ -6573,7 +7387,7 @@
           return `<button class="rb ${warn ? "warn" : ""}" data-act="more" data-e="${esc(x.entity)}"><span>${esc(this._name(x.entity, x.name))}</span>
             <span class="br"><em style="width:${Number.isFinite(n) ? Math.max(2, pct).toFixed(1) : 0}%${x.color && !warn ? `;background:${esc(x.color)}` : ""}"></em></span><b>${esc(r.v + r.u)}</b></button>`; }).join("");
         const gc = down ? g.color_down : on ? g.color_on : g.color_off, cs = gc ? ` style="--gc:${esc(gc)}"` : "", cc = gc ? " c" : "";
-        const line = on ? text : down ? (g.off_text || "Not responding") : g.off_text != null ? String(this._text(g.off_text)) : this._state(st);
+        const line = on ? text : down ? (g.off_text || say("adaptive.not_responding")) : g.off_text != null ? String(this._text(g.off_text)) : this._state(st);
         return `<div class="grp ${down ? "down" : on ? "" : "off"}"><button class="gh" ${st ? `data-act="more" data-e="${esc(g.entity)}"` : ""}><span class="ic${cc}"${cs}><ha-icon icon="${esc(g.icon || "mdi:server")}"></ha-icon></span>
           <span class="tx"><b>${esc(g.name || (st ? this._name(g.entity) : ""))}</b><small class="muted">${esc(line)}</small></span>${st ? `<i class="dot ${down ? "bad" : on ? "ok" : "idle"}${cc}"${cs}></i>` : ""}</button>
           ${bars ? `<div class="rbars slim">${bars}</div>` : ""}</div>`; }).join("")}</div>`;
@@ -6591,7 +7405,7 @@
       const nm = (x) => x.name || this._h.entities?.[x.entity]?.name || this._name(x.entity);
       const out = []; let sw = [];
       // a lock is lit while locked and has no toggle, so a tap locks or unlocks it; a valve is lit while open; a light keeps its bulb
-      const flush = () => { if (sw.length) out.push(this._chips(this._c.rows_title ?? "Options", sw.map((x) => { const id = x.entity, s = this._s(id), d = id.split(".")[0];
+      const flush = () => { if (sw.length) out.push(this._chips(this._c.rows_title ?? say("adaptive.options"), sw.map((x) => { const id = x.entity, s = this._s(id), d = id.split(".")[0];
           const on = d === "lock" ? s?.state === "locked" : d === "valve" ? s?.state === "open" : s?.state === "on";
           if (s) this._seen?.add(id);
           const own = /button$/.test(d) ? "mdi:gesture-tap-button" : d === "lock" ? (on ? "mdi:lock" : "mdi:lock-open-variant-outline") : Array.isArray(DOM_ICON[d]) || d === "fan" || d === "valve" || d === "siren" ? domIcon(s, on) : on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline";
@@ -6608,8 +7422,8 @@
           const a = s.attributes, v = num(s.state), st = num(a.step, 1), lo = num(a.min, -Infinity), hi = num(a.max, Infinity), d = id.split(".")[0];
           this._seen?.add(id);
           const to = (n) => this._svc(`${d}.set_value`, { value: Math.min(hi, Math.max(lo, Math.round(n / st) * st)) }, id);
-          out.push(`<div class="sec"><small>${esc(nm(x))}</small><div class="stp"><button class="tk" ${to(v - st)} aria-label="Less" ${v <= lo ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
-            <b>${Number.isFinite(v) ? esc(fmt(v, st < 1 ? 1 : 0)) : "–"}<small>${esc(x.unit ?? a.unit_of_measurement ?? "")}</small></b><button class="tk" ${to(v + st)} aria-label="More" ${v >= hi ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`);
+          out.push(`<div class="sec"><small>${esc(nm(x))}</small><div class="stp"><button class="tk" ${to(v - st)} aria-label="${say("adaptive.less")}" ${v <= lo ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
+            <b>${Number.isFinite(v) ? esc(fmt(v, st < 1 ? 1 : 0)) : "–"}<small>${esc(x.unit ?? a.unit_of_measurement ?? "")}</small></b><button class="tk" ${to(v + st)} aria-label="${say("more")}" ${v >= hi ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`);
         }
       }
       flush();
@@ -6619,9 +7433,9 @@
 
     // in the "Add card" list: what this card is, not one device's card (it showed the first thermostat, and read as an air conditioner card)
     _intro() {
-      const kinds = [["mdi:thermostat", "Heating"], ["mdi:lightbulb-on-outline", "Lights"], ["mdi:television", "TV"], ["mdi:robot-vacuum", "Vacuum"], ["mdi:fan", "Fan"], ["mdi:lock-outline", "Lock"]];
-      return `<div class="intro"><div class="intro-h"><span class="intro-ic"><ha-icon icon="mdi:auto-fix"></ha-icon></span><span><small>One card, any device</small><b>Adaptive</b></span></div>
-        <p>Pick a device and the card builds itself from what it can do: its controls, readings and settings. Change any part after.</p>
+      const kinds = [["mdi:thermostat", say("adaptive.heating")], ["mdi:lightbulb-on-outline", say("adaptive.lights")], ["mdi:television", say("adaptive.tv")], ["mdi:robot-vacuum", say("adaptive.vacuum")], ["mdi:fan", say("adaptive.fan")], ["mdi:lock-outline", say("lock")]];
+      return `<div class="intro"><div class="intro-h"><span class="intro-ic"><ha-icon icon="mdi:auto-fix"></ha-icon></span><span><small>${say("adaptive.empty_title")}</small><b>${say("adaptive.empty_name")}</b></span></div>
+        <p>${say("adaptive.empty_text")}</p>
         <div class="intro-k">${kinds.map(([i, l]) => `<span><ha-icon icon="${i}"></ha-icon>${l}</span>`).join("")}</div></div>`;
     }
     _html() {
@@ -6630,22 +7444,22 @@
       this._seen = new Set(this._c.entity ? [this._c.entity] : []); this._land = new Map(); this._tileIds = new Set(); this._order = null;
       // a device with nothing to control (a weather station, a meter): its readings and settings, under the device's name
       const bare = !s && !!P && !P.main && P.list.some((x) => x.place !== "hidden");
-      if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? `${esc(this._c.entity)} is not available` : "This device has nothing to show yet"}</div></div>`;
+      if (!s && !bare) return `<div class="ctl"><div class="muted">${this._c.entity ? say("not_available", { name: esc(this._c.entity) }) : say("adaptive.nothing_to_show_yet")}</div></div>`;
       // sections given (a block can be { part, visibility }, and is left out while its conditions fail), or the usual ones
       const given = !!(this._given?.sections ?? this._c.sections)?.length;
       let want = given ? partNames(this._c.sections) : CTL_SECTIONS[bare ? "device" : d === "sensor" && this._c.carbon ? "carbon" : d === "sensor" && this._isTemp(s) ? "temperature" : d === "sensor" && s.attributes.device_class === "energy" ? "energy" : d] || ["head", "tiles", "options"];
       // when the order isn't given: alerts, states and the device's picture under the head, your own buttons and bars, then More at the end
       if (!given) want = [...want.slice(0, 1), "alert", "status", "profile", ...(this._c.picture ? ["picture"] : []), ...want.slice(1),
-        ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
+        ...(this._c.buttons?.length ? ["buttons"] : []), ...(this._c.flow ? ["flow"] : []), ...(this._c.bars?.length ? ["bars"] : []), ...(this._c.lists?.length ? ["lists"] : []),
         ...(this._c.links?.length ? ["links"] : []), ...(this._c.updates ? ["updates"] : []), "more"];
       // favourites go under what plays, or first among your own blocks on a device without a player
       if (!given && this._c.favorites?.length) { const i = want.indexOf("now"); want.splice(i < 0 ? want.length - 1 : i + 1, 0, "favorites"); }
       // title: the name as a heading, with an On / Off pill that switches it
       const title = () => { const sw = !!s && (SWITCHABLE.includes(d) || d === "switch"), on = this._isOnState(s);
-        return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? "On" : "Off"}</button>` : ""}</div>`; };
+        return `<div class="ttl"><b class="disp">${esc(this._title())}</b>${sw ? `<button class="pill ${on ? "on" : ""}" ${this._svc(`homeassistant.${on ? "turn_off" : "turn_on"}`)}>${on ? say("on") : say("off")}</button>` : ""}</div>`; };
       const pi = (k) => () => this._piBlock(k, s);
       const own = { pi_head: pi("head"), pi_hint: pi("hint"), pi_tiles: pi("tiles"), pi_chart: pi("chart"), pi_lists: pi("lists"), pi_devices: pi("devices"), pi_answers: pi("answers"), pi_types: pi("types"),
-        watch: () => this._watchBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="${esc(say("camera.name"))}"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
+        watch: () => this._watchBlock(), flow: () => this._flowBlock(), title, camera: () => (this._s(this._c.camera) ? `<button class="pcam" data-act="more" data-e="${esc(this._c.camera)}" aria-label="${esc(say("camera.name"))}"></button>` : ""), groups: () => this._groupsBlock(), alert: () => this._autoAlerts() + this._alertBlock(), status: () => this._statusBlock(), profile: () => this._profileBlock(), picture: () => this._pictureBlock(), buttons: () => this._buttonsBlock(), bars: () => this._barsBlock(), links: () => this._linksBlock(), updates: () => this._updatesBlock(), lists: () => this._listsBlock(), favorites: () => this._favBlock() };
       const seen0 = new Set(this._seen);
       const parts = bare ? this._deviceBlocks() : this[`_${d === "remote" ? "media_player" : d}Blocks`]?.(s) || this._genericBlocks(s);
       // the kind's own blocks are all drawn up front: a tile only counts as shown when Tiles is one of the blocks
@@ -6727,15 +7541,15 @@
       let bars = [], prev = NaN, prevLabel = "", n = 1;
       if (R === "day") {
         for (let i = 23; i >= 0; i--) { const t = hourT - i * H, d = new Date(t);
-          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(C.locale || lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: i === 0 ? `${hh(d)}, so far` : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
-        if (D) { prev = 0; for (let i = 24; i < 48; i++) prev += hv(hourT - i * H); } prevLabel = "the day before";
+          bars.push({ v: hv(t), c: hv(t) * priceAt(t), lab: d.getHours() % 6 === 0 ? hourLab(d, C.locale || lang, this._h) : "", tip: i === 0 ? say("carbon.so_far", { time: hh(d) }) : hh(d), cheap: T.cheapAt(new Date(t + 18e5)), now: i === 0 }); }
+        if (D) { prev = 0; for (let i = 24; i < 48; i++) prev += hv(hourT - i * H); } prevLabel = say("adaptive.the_day_before");
       } else {
         n = R === "week" ? 7 : 30;
         for (let i = n - 1; i >= 0; i--) { const t = back(i), d = new Date(t);
           bars.push({ v: dK.get(t) || 0, c: dC.get(t) || 0, lab: R === "week" ? d.toLocaleDateString(C.locale || lang, { weekday: "short" }) : i % 7 === 0 ? d.toLocaleDateString(C.locale || lang, { day: "numeric", month: "short" }) : "",
-            tip: i === 0 ? "Today, so far" : d.toLocaleDateString(C.locale || lang, { weekday: "short", day: "numeric", month: "short" }), cheap: T.sunday && d.getDay() === 0, now: i === 0 }); }
+            tip: i === 0 ? say("adaptive.today_so_far") : d.toLocaleDateString(C.locale || lang, { weekday: "short", day: "numeric", month: "short" }), cheap: T.sunday && d.getDay() === 0, now: i === 0 }); }
         if (D) prev = R === "week" ? sumDays(back(13), back(7), dK) : sumDays(back(59), back(30), D.days);
-        prevLabel = R === "week" ? "the week before" : "the month before";
+        prevLabel = R === "week" ? say("adaptive.the_week_before") : say("adaptive.the_month_before");
       }
       const tot = bars.reduce((a, b) => a + b.v, 0), cost = bars.reduce((a, b) => a + b.c, 0);
       const delta = D && prev > 0.01 ? Math.round(((tot - prev) / prev) * 100) : null, max = Math.max(...bars.map((b) => b.v), 0.0005), unitWh = max < 1;
@@ -6747,25 +7561,25 @@
       const avgK = full.length ? full.reduce((a, k) => a + dK.get(k), 0) / full.length : NaN, avgC = full.length ? full.reduce((a, k) => a + dC.get(k), 0) / full.length : NaN;
       const peak = Math.max(D?.peak || 0, Number.isFinite(w) ? w : 0);
       const tiles = this._userTiles() || [
-        { cls: "time", label: "This week", value: D ? kwh(wkK) : null, unit: "kWh", art: ART.icon("mdi:calendar-week"), foot: D && T.priced ? eur(wkC) : "" },
-        { cls: "sky", label: "This month", value: D ? kwh(moK) : null, unit: "kWh", art: ART.icon("mdi:calendar-month"), foot: D && T.priced ? eur(moC) : "" },
-        { cls: "air", label: "Typical day", value: Number.isFinite(avgK) ? kwh(avgK) : null, unit: "kWh", art: ART.icon("mdi:chart-bell-curve-cumulative"),
-          foot: Number.isFinite(avgC) && T.priced ? `${eur(avgC)} · ${eur(avgC * 30, avgC * 30 < 10 ? 2 : 0)} a month` : D && !Number.isFinite(avgK) ? "Needs a full day" : "" },
-        C.power ? { e: C.power, cls: "power", label: "Peak, 24 h", value: peak > 0 ? (peak >= 1000 ? fmt(peak / 1000, 2) : Math.round(peak)) : null, unit: peak >= 1000 ? "kW" : "W", art: ART.ring(Math.min(100, (peak / 2000) * 100)), foot: "Highest draw" } : null,
+        { cls: "time", label: say("energy.this_week"), value: D ? kwh(wkK) : null, unit: "kWh", art: ART.icon("mdi:calendar-week"), foot: D && T.priced ? eur(wkC) : "" },
+        { cls: "sky", label: say("energy.this_month"), value: D ? kwh(moK) : null, unit: "kWh", art: ART.icon("mdi:calendar-month"), foot: D && T.priced ? eur(moC) : "" },
+        { cls: "air", label: say("adaptive.typical_day"), value: Number.isFinite(avgK) ? kwh(avgK) : null, unit: "kWh", art: ART.icon("mdi:chart-bell-curve-cumulative"),
+          foot: Number.isFinite(avgC) && T.priced ? `${eur(avgC)} · ${say("adaptive.a_month", { cost: eur(avgC * 30, avgC * 30 < 10 ? 2 : 0) })}` : D && !Number.isFinite(avgK) ? say("adaptive.needs_a_full_day") : "" },
+        C.power ? { e: C.power, cls: "power", label: say("adaptive.peak_24h"), value: peak > 0 ? (peak >= 1000 ? fmt(peak / 1000, 2) : Math.round(peak)) : null, unit: peak >= 1000 ? "kW" : "W", art: ART.ring(Math.min(100, (peak / 2000) * 100)), foot: say("adaptive.highest_draw") } : null,
       ];
       // what matters now: the cost of running it, what it uses waiting, or when it last ran
       const pNow = T.price(now), cheap = T.cheapAt(now);
       let lastUsed = "";
       if (D && !on) { const t = [hourT, ...[...D.hours.keys()].sort((a, b) => b - a)].find((k) => hv(k) > 0.002);
-        if (t) { const d = new Date(t + H); lastUsed = t >= today.getTime() ? `today around ${hh(d)}` : t >= today.getTime() - 864e5 ? `yesterday around ${hh(d)}` : d.toLocaleDateString(C.locale || lang, { day: "numeric", month: "short" }); } }
-      const year = Number.isFinite(avgC) && T.priced ? ` · about ${eur(avgC * 365, avgC * 365 < 10 ? 2 : 0)} a year at its usual use` : "";
-      const tip = on && T.priced ? [`About ${eur((w / 1000) * pNow)} an hour right now`, `${T.two ? (cheap ? "Cheap" : "Day") + " rate" : "Price"} ${money(pNow, 4)}/kWh${T.two && !cheap ? `, cheap from ${T.nS}` : ""}${year}`, "mdi:cash-clock", cheap ? "#7ee2a8" : "#ffb36b"]
-        : on ? [`Using ${watt(w)} now`, "", "mdi:flash", "#ffb36b"]
-        : Number.isFinite(w) && w > 0.2 ? [`On standby, ${watt(w)}`, T.priced ? `About ${eur((w / 1000) * 24 * 365 * T.pDay, (w / 1000) * 24 * 365 * T.pDay < 10 ? 2 : 0)} a year just waiting` : "", "mdi:power-sleep", "#8e9dff"]
-        : ["Off right now", lastUsed ? `Last used ${lastUsed}` : "Not used recently", "mdi:power-off", "#8e9dff"];
-      const use = `<div class="edh" style="--c:${esc(col)}"><div class="edh-top"><div class="edh-t"><small>Today</small><b>${D ? kwh(tK) : "–"}<i>kWh</i></b><span>${D ? (T.priced ? `${eur(tC)} so far` : "so far") : "Loading…"}</span></div>
-          ${C.power ? `<div class="edh-l ${on ? "on" : ""}"><b><i></i>${Number.isFinite(w) ? watt(w) : "–"}</b><small>${on ? "using now" : Number.isFinite(w) && w > 0.2 ? "standby" : "off"}</small></div>` : ""}</div>
-          ${Number.isFinite(share) ? `<div class="edh-s"><div><i style="width:${Math.max(1.5, share)}%"></i></div><span><b>${Math.round(share)}%</b> of everything the home used today</span></div>` : ""}</div>`;
+        if (t) { const d = new Date(t + H); lastUsed = t >= today.getTime() ? say("adaptive.today_around", { time: hh(d) }) : t >= today.getTime() - 864e5 ? say("adaptive.yesterday_around", { time: hh(d) }) : d.toLocaleDateString(C.locale || lang, { day: "numeric", month: "short" }); } }
+      const year = Number.isFinite(avgC) && T.priced ? ` · ${say("adaptive.a_year_usual", { cost: eur(avgC * 365, avgC * 365 < 10 ? 2 : 0) })}` : "";
+      const tip = on && T.priced ? [say("adaptive.an_hour_now", { cost: eur((w / 1000) * pNow) }), `${(!T.two ? say("adaptive.price_at", { price: money(pNow, 4) }) : cheap ? say("adaptive.cheap_rate_at", { price: money(pNow, 4) }) : say("adaptive.day_rate_at", { price: money(pNow, 4), time: T.nS }))}${year}`, "mdi:cash-clock", cheap ? "#7ee2a8" : "#ffb36b"]
+        : on ? [say("adaptive.using_w_now", { w: watt(w) }), "", "mdi:flash", "#ffb36b"]
+        : Number.isFinite(w) && w > 0.2 ? [say("adaptive.standby_w", { w: watt(w) }), T.priced ? say("adaptive.a_year_waiting", { cost: eur((w / 1000) * 24 * 365 * T.pDay, (w / 1000) * 24 * 365 * T.pDay < 10 ? 2 : 0) }) : "", "mdi:power-sleep", "#8e9dff"]
+        : [say("adaptive.off_right_now"), lastUsed ? say("adaptive.last_used", { when: lastUsed }) : say("adaptive.not_used_recently"), "mdi:power-off", "#8e9dff"];
+      const use = `<div class="edh" style="--c:${esc(col)}"><div class="edh-top"><div class="edh-t"><small>${say("today")}</small><b>${D ? kwh(tK) : "–"}<i>kWh</i></b><span>${D ? (T.priced ? say("adaptive.cost_so_far", { cost: eur(tC) }) : say("adaptive.so_far")) : say("loading_now")}</span></div>
+          ${C.power ? `<div class="edh-l ${on ? "on" : ""}"><b><i></i>${Number.isFinite(w) ? watt(w) : "–"}</b><small>${on ? say("adaptive.using_now_small") : Number.isFinite(w) && w > 0.2 ? say("adaptive.standby_now") : say("adaptive.off_now")}</small></div>` : ""}</div>
+          ${Number.isFinite(share) ? `<div class="edh-s"><div><i style="width:${Math.max(1.5, share)}%"></i></div><span>${say("adaptive.share_of_home", { p: `<b>${Math.round(share)}%</b>` })}</span></div>` : ""}</div>`;
       // a curve through the middle of each hour or day (monotone, so it never dips below zero), with a column under each for its numbers
       const N = bars.length, X = (i) => ((i + 0.5) / N) * 1000, Y = (v) => 100 - (v / max) * 100;
       const P = [[0, Y(bars[0].v)], ...bars.map((b, i) => [X(i), Y(b.v)]), [1000, Y(bars[N - 1].v)]];
@@ -6776,16 +7590,16 @@
             <path class="a" fill="url(#${gid})" d="${line}L1000,100L0,100Z"/><path class="l" d="${line}"/></svg>
           <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now ? "now" : ""}" data-tip="${esc(b.tip)} · ${wh(b.v)}${T.priced ? ` · ${eur(b.c)}` : ""}"><i style="bottom:calc(8px + (100% - 8px) * ${((b.v / max) || 0).toFixed(3)})"></i><u class="${b.cheap ? "cheap" : ""}"></u></div>`).join("")}</div></div></div>
           <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>`
-        : `<div class="edc-w">${raw?.err ? "History is not available right now" : "Loading history…"}</div>`;
+        : `<div class="edc-w">${raw?.err ? say("adaptive.history_error") : say("adaptive.loading_history")}</div>`;
       const usage = `<div class="edc" style="--c:${esc(col)}"><div class="edc-top"><div class="edc-s"><b>${D ? kwh(tot) : "–"}<i>kWh</i>${delta != null ? `<em class="${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}%</em>` : ""}</b>
-          <span>${D ? [T.priced ? eur(cost) : "", R !== "day" ? `${kwh(tot / n)} kWh a day` : "", delta != null ? `vs ${prevLabel}` : ""].filter(Boolean).join(" · ") || "&nbsp;" : "&nbsp;"}</span></div>
-          <div class="edc-seg">${[["day", "24 h"], ["week", "7 days"], ["month", "30 days"]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" data-act="edrange" data-r="${k}">${l}</button>`).join("")}</div></div>${plot}
-          <div class="edc-lg"><span><i style="background:var(--c)"></i>${R === "day" ? "Each hour" : "Each day"}</span>${T.two && (R === "day" || T.sunday) ? `<span><i class="ch"></i>Cheap rate</span>` : ""}</div></div>`;
+          <span>${D ? [T.priced ? eur(cost) : "", R !== "day" ? say("adaptive.kwh_a_day", { n: kwh(tot / n) }) : "", delta != null ? say("adaptive.vs", { then: prevLabel }) : ""].filter(Boolean).join(" · ") || "&nbsp;" : "&nbsp;"}</span></div>
+          <div class="edc-seg">${[["day", say("range.24h")], ["week", say("range.7d")], ["month", say("range.30d")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" data-act="edrange" data-r="${k}">${l}</button>`).join("")}</div></div>${plot}
+          <div class="edc-lg"><span><i style="background:var(--c)"></i>${R === "day" ? say("adaptive.each_hour") : say("adaptive.each_day")}</span>${T.two && (R === "day" || T.sunday) ? `<span><i class="ch"></i>${say("energy.cheap_rate")}</span>` : ""}</div></div>`;
       const ctl = C.control && this._s(C.control) ? `data-act="swap" data-e="${esc(C.control)}"` : C.control_path ? `data-act="go" data-path="${esc(C.control_path)}"` : "";
       const ctlIcon = C.control_icon || this._s(C.control)?.attributes.icon || "mdi:tune-variant";
-      return { head: this._head(C.icon || deviceIcon(`${name} ${id}`), on, on ? `Using ${watt(w)} now` : Number.isFinite(w) && w > 0.2 ? "On standby" : C.power ? "Off" : "", ""),
+      return { head: this._head(C.icon || deviceIcon(`${name} ${id}`), on, on ? say("adaptive.using_w_now", { w: watt(w) }) : Number.isFinite(w) && w > 0.2 ? say("adaptive.on_standby") : C.power ? say("off") : "", ""),
         use, hint: this._hint(tip), usage, tiles: this._tiles(tiles),
-        control: ctl ? `<div class="acts one"><button class="pri" ${ctl}><ha-icon icon="${esc(ctlIcon)}"></ha-icon>${esc(C.control_name || (C.control ? `${this._name(C.control)} controls` : "Open"))}</button></div>` : "" };
+        control: ctl ? `<div class="acts one"><button class="pri" ${ctl}><ha-icon icon="${esc(ctlIcon)}"></ha-icon>${esc(C.control_name || (C.control ? say("adaptive.name_controls", { name: this._name(C.control) }) : say("open")))}</button></div>` : "" };
     }
     // the grid's carbon and the home's use, each hour for 30 days; asked again after a minute
     _carbonData() {
@@ -6816,7 +7630,7 @@
       const first = means.size ? Math.min(...means.keys()) : NaN, used = (a, b) => [...(D?.kwh || [])].filter(([t]) => t >= a && t < b), kg = (a, b) => { const u = used(a, b); return u.length && means.size ? carbonOf(u, means, g) : NaN; };
       // each hour, or each day's average; an hour or day without a reading is left out of the line
       const bars = R === "day" ? Array.from({ length: 24 }, (_, i) => { const t = hourT - (23 - i) * H, d = new Date(t), cur = t === hourT;
-          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? d.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric", minute: undefined }) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
+          return { v: means.get(t), c: kg(t, t + H), lab: d.getHours() % 6 === 0 ? hourLab(d, lang, this._h) : "", tip: cur ? say("carbon.so_far", { time: hh(d) }) : hh(d), now: cur }; })
         : Array.from({ length: R === "week" ? 7 : 30 }, (_, i, n = R === "week" ? 7 : 30) => { const k = n - 1 - i, t = back(k), e = back(k - 1), d = new Date(t), v = avg(between(t, e));
           return { v: Number.isFinite(v) ? v : undefined, c: t >= new Date(first).setHours(0, 0, 0, 0) ? kg(t, e) : NaN, lab: R === "week" ? d.toLocaleDateString(lang, { weekday: "short" }) : k % 7 === 0 ? d.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "",
             tip: d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }), now: k === 0 }; });
@@ -6829,7 +7643,7 @@
           <div class="edc-c" style="--n:${N}">${bars.map((b) => `<div class="b ${b.now && b.v != null ? "now" : ""}" style="--c:${carbonLevel(b.v, L).col}" data-tip="${esc(b.tip)} · ${b.v == null ? "–" : `${fmt(b.v, 0)} g/kWh${Number.isFinite(b.c) ? ` · ${esc(say("carbon.home_range", { v: grams(b.c) }))}` : ""}`}">${b.v == null ? "" : `<i style="bottom:calc(8px + (100% - 8px) * ${(b.v / max).toFixed(3)})"></i>`}</div>`).join("")}</div></div></div>
           <div class="edc-x" style="--n:${N}">${bars.map((b) => `<span>${esc(b.lab)}</span>`).join("")}</div>` : `<div class="edc-w">${esc(raw?.err ? say("carbon.history_error") : D ? say("carbon.no_history") : say("loading"))}</div>`;
       const usage = `<div class="edc" style="--c:${V.col}"><div class="edc-top"><div class="edc-s"><b>${Number.isFinite(mean) ? fmt(mean, 0) : "–"}<i>g/kWh</i></b><span>${total > 0 ? esc(say("carbon.home_range", { v: grams(total) })) : "&nbsp;"}</span></div>
-          <div class="edc-seg">${[["day", "24h"], ["week", "7d"], ["month", "30d"]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
+          <div class="edc-seg">${[["day", say("range.24h_short")], ["week", say("range.7d_short")], ["month", say("range.30d_short")]].map(([k, l]) => `<button class="${R === k ? "on" : ""}" aria-pressed="${R === k}" data-act="edrange" data-r="${k}">${esc(say(`carbon.${l}`))}</button>`).join("")}</div></div>${plot}
           <div class="edc-lg"><span>${esc(say(R === "day" ? "carbon.each_hour" : "carbon.each_day"))}</span></div></div>`;
       // usual: the average of what is known, up to 30 days, once there is a day of it; the cleanest time once there are three
       const all = [...(D?.means || [])], usual = all.length >= 24 ? avg(all.map(([, v]) => v)) : NaN, r = g / usual, u = { v: fmt(usual, 0) };
@@ -6880,7 +7694,7 @@
       const [S0, S1] = Array.isArray(C.scale) ? C.scale.map(Number) : F ? [57, 90] : [14, 32];
       const band = (t) => (t < c0 - 2 * k ? 0 : t < c0 ? 1 : t <= c1 ? 2 : t <= c1 + 2 * k ? 3 : t <= c1 + 4 * k ? 4 : 5);
       const tc = (t) => ["#6fd3ff", "#8ec9ff", "#7ee2a8", "#f5d76e", "#ffb36b", "#ff7a90"][band(t)];
-      const feel = (t) => (Number.isFinite(t) ? ["Cold", "A bit cool", "Comfortable", "A bit warm", "Warm", "Hot"][band(t)] : "");
+      const feel = (t) => (Number.isFinite(t) ? [say("adaptive.cold"), say("adaptive.a_bit_cool"), say("air.comfortable"), say("adaptive.a_bit_warm"), say("adaptive.warm"), say("adaptive.hot")][band(t)] : "");
       const ac = this._s(C.climate), acOn = !!ac && !["off", "unavailable", "unknown"].includes(ac.state), want = num(ac?.attributes?.temperature, NaN);
       const acName = C.climate_name || (ac ? this._name(C.climate) : ""), acShort = C.climate_short || acName;
       const doing = ac?.state === "heat" ? "heating" : ac?.state === "cool" ? "cooling" : "on";
@@ -6894,19 +7708,19 @@
       const pos = (t) => Math.max(0, Math.min(100, ((t - S0) / (S1 - S0)) * 100));
       const scale = `<div class="ins" style="--c:${tc(temp)}"><div class="ins-now"><b>${Number.isFinite(temp) ? fmt(temp, 1) : "–"}<i>${U}</i></b><span>${esc(feel(temp))}</span></div>
         <div class="ins-bar">${Number.isFinite(lo) && Number.isFinite(hi) ? `<i class="rng" style="left:${pos(lo)}%;width:${Math.max(1.5, pos(hi) - pos(lo))}%"></i>` : ""}${Number.isFinite(want) ? `<i class="want" style="left:${pos(want)}%"></i>` : ""}${Number.isFinite(temp) ? `<i class="now" style="left:clamp(9px, ${pos(temp)}%, calc(100% - 9px))"></i>` : ""}</div>
-        <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">Comfortable ${f1(c0)}–${f1(c1)}°</span><span>${f1(S1)}°</span></div></div>`;
-      const gap = Number.isFinite(want) && Number.isFinite(temp) ? temp - want : NaN, outTxt = Number.isFinite(out) ? `, ${fmt(out, 0)}° outside` : "";
+        <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">${say("adaptive.comfortable_range", { from: f1(c0), to: f1(c1) })}</span><span>${f1(S1)}°</span></div></div>`;
+      const gap = Number.isFinite(want) && Number.isFinite(temp) ? temp - want : NaN, outTxt = Number.isFinite(out) ? say("adaptive.and_outside", { t: fmt(out, 0) }) : "";
       const tip = !Number.isFinite(temp) ? null : acOn && Number.isFinite(gap)
-        ? (Math.abs(gap) <= k ? [`Right at your ${fmt(want, 0)}°`, `The ${acShort} is ${doing} and holding it`, "mdi:check-circle-outline", "#7ee2a8"]
-          : [`${fmt(Math.abs(gap), 1)}° ${gap < 0 ? "below" : "above"} your ${fmt(want, 0)}°`, `The ${acShort} is ${doing}${outTxt}`, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "#8e9dff"])
-        : temp < c0 - k ? ["Cold inside", ac ? `Turn the ${acShort} on to heat up${outTxt}` : `It is ${fmt(temp, 1)}° in here${outTxt}`, "mdi:snowflake-thermometer", "#6fd3ff"]
-        : temp > c1 + 2 * k ? ["Warm inside", Number.isFinite(out) && out < temp - 3 * k ? `It is ${fmt(out, 0)}° outside: opening a window cools it for free` : ac ? `Turn the ${acShort} on to cool down${outTxt}` : `It is ${fmt(temp, 1)}° in here${outTxt}`, "mdi:sun-thermometer-outline", "#ffb36b"]
-        : ["Comfortable", `No heating or cooling needed${outTxt}`, "mdi:sofa-outline", "#7ee2a8"];
+        ? (Math.abs(gap) <= k ? [say("adaptive.right_at", { t: fmt(want, 0) }), say(`adaptive.holding.${doing}`, { name: acShort }), "mdi:check-circle-outline", "#7ee2a8"]
+          : [say(gap < 0 ? "adaptive.below_your" : "adaptive.above_your", { gap: fmt(Math.abs(gap), 1), t: fmt(want, 0) }), say(`adaptive.is.${doing}`, { name: acShort }) + outTxt, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "#8e9dff"])
+        : temp < c0 - k ? [say("adaptive.cold_inside"), ac ? say("adaptive.turn_on_heat", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:snowflake-thermometer", "#6fd3ff"]
+        : temp > c1 + 2 * k ? [say("adaptive.warm_inside"), Number.isFinite(out) && out < temp - 3 * k ? say("adaptive.open_window", { t: fmt(out, 0) }) : ac ? say("adaptive.turn_on_cool", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:sun-thermometer-outline", "#ffb36b"]
+        : [say("air.comfortable"), say("adaptive.nothing_needed") + outTxt, "mdi:sofa-outline", "#7ee2a8"];
       const tiles = this._userTiles() || [
-        C.humidity ? { e: C.humidity, cls: "hum", label: "Humidity", value: Number.isFinite(hum) ? Math.round(hum) : null, unit: "%", art: ART.ring(hum), foot: !Number.isFinite(hum) ? this._text(C.humidity_off) || "" : hum < 35 ? "Dry air" : hum > 60 ? "Humid" : "Comfortable" } : null,
-        Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: "Outside", value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? `${fmt(Math.abs(temp - out), 0)}° ${temp >= out ? "warmer" : "cooler"} inside` : "" } : null,
-        { cls: "temp", label: "Today", value: Number.isFinite(lo) ? `${Math.round(lo)}–${Math.round(hi)}` : null, unit: "°", art: ART.icon("mdi:arrow-up-down"), foot: "Low and high" },
-        ac ? { e: C.climate, cls: acOn ? "time" : "idle", label: acName, value: acOn ? word(doing === "on" ? "On" : doing) : "Off", unit: "", art: ART.icon(ac.attributes.icon || "mdi:air-conditioner"), foot: Number.isFinite(want) ? `Set to ${fmt(want, 0)}°` : "" } : null,
+        C.humidity ? { e: C.humidity, cls: "hum", label: say("humidity"), value: Number.isFinite(hum) ? Math.round(hum) : null, unit: "%", art: ART.ring(hum), foot: !Number.isFinite(hum) ? this._text(C.humidity_off) || "" : hum < 35 ? say("air.dry") : hum > 60 ? say("air.humid") : say("air.comfortable") } : null,
+        Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? say(temp >= out ? "adaptive.warmer_inside" : "adaptive.cooler_inside", { t: fmt(Math.abs(temp - out), 0) }) : "" } : null,
+        { cls: "temp", label: say("today"), value: Number.isFinite(lo) ? `${Math.round(lo)}–${Math.round(hi)}` : null, unit: "°", art: ART.icon("mdi:arrow-up-down"), foot: say("adaptive.low_and_high") },
+        ac ? { e: C.climate, cls: acOn ? "time" : "idle", label: acName, value: acOn ? (doing === "on" ? say("on") : say(`hvac.${doing}`)) : say("off"), unit: "", art: ART.icon(ac.attributes.icon || "mdi:air-conditioner"), foot: Number.isFinite(want) ? say("climate.set_to", { t: fmt(want, 0) }) : "" } : null,
       ];
       // the last 24 hours: a bar for each hour (its mean), coloured like the scale, with the hours the climate device ran underneath
       let chart = "";
@@ -6918,15 +7732,15 @@
         const vals = hrs.map((x) => x.v).filter(Number.isFinite), y0 = Math.floor(Math.min(...vals) - 1), y1 = Math.ceil(Math.max(...vals) + 0.5);
         const hh = (t) => new Date(t).toLocaleTimeString(this._c.locale || this._h.locale?.language, this._c.locale ? { hour: "2-digit", minute: "2-digit" } : hm(this._h));
         // no hour with a reading (the sensor has been away for a day): the words below, not a scale from Infinity° to -Infinity°
-        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b>${C.climate ? `<span><i></i>${esc(acShort)} on</span>` : ""}</div>
-          <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : "no reading"}${x.ac ? ` · ${esc(acShort)} on` : ""}">
+        if (vals.length) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b>${C.climate ? `<span><i></i>${say("adaptive.name_on", { name: esc(acShort) })}</span>` : ""}</div>
+          <div class="inc-p"><div class="inc-y"><span>${y1}°</span><span>${y0}°</span></div><div class="inc-b">${hrs.map((x, i) => `<div class="b ${i === 23 ? "now" : ""}" data-tip="${esc(hh(x.t))} · ${Number.isFinite(x.v) ? fmt(x.v, 1) + "°" : say("adaptive.no_reading")}${x.ac ? ` · ${say("adaptive.name_on", { name: esc(acShort) })}` : ""}">
             <i style="height:${Number.isFinite(x.v) ? Math.max(3, ((x.v - y0) / Math.max(1, y1 - y0)) * 100) : 0}%;background:${Number.isFinite(x.v) ? tc(x.v) : "transparent"}"></i><u class="${x.ac ? "on" : ""}"></u></div>`).join("")}</div></div>
-          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(new Date(x.t).toLocaleTimeString(this._c.locale || this._h.locale?.language, { ...hm(this._h), hour: "numeric", minute: undefined })) : ""}</span>`).join("")}</div></div>`;
+          <div class="inc-x">${hrs.map((x) => `<span>${new Date(x.t).getHours() % 6 === 0 ? esc(hourLab(new Date(x.t), this._c.locale || this._h.locale?.language, this._h)) : ""}</span>`).join("")}</div></div>`;
       }
-      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>Last 24 hours</b></div><div class="inc-w">${!I ? "Loading…" : I.rows.length ? "No readings" : "No history yet"}</div></div>`;
-      const ago = ((m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
-      return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, `Updated ${ago}`, ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
-        control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(acName)} controls</button></div>` : "" };
+      if (!chart) chart = `<div class="inc"><div class="inc-h"><b>${say("adaptive.last_24_hours")}</b></div><div class="inc-w">${!I ? say("loading_now") : I.rows.length ? say("adaptive.no_readings") : say("adaptive.no_history_yet")}</div></div>`;
+      const ago = ((m) => (m < 1 ? say("ago.now") : m < 60 ? say("ago.min", { n: m }) : say("ago.h", { n: Math.round(m / 60) })))(Math.round((now - new Date(s.last_updated).getTime()) / 60e3));
+      return { head: this._head(s.attributes.icon || "mdi:home-thermometer-outline", true, say("adaptive.updated", { ago }), ""), scale, hint: this._hint(tip), tiles: this._tiles(tiles), chart,
+        control: ac ? `<div class="acts one"><button class="pri" data-act="swap" data-e="${esc(C.climate)}"><ha-icon icon="${esc(ac.attributes.icon || "mdi:air-conditioner")}"></ha-icon>${esc(say("adaptive.name_controls", { name: acName }))}</button></div>` : "" };
     }
     _genericBlocks(s) { const on = this._isOnState(s), can = SWITCHABLE.includes(this._dom()); // a sensor gets no power button
       return { head: this._head(this._c.icon || s.attributes.icon || domIcon(s, on), on, this._c.status != null ? this._text(this._c.status) : this._state(s), can ? this._svc(`homeassistant.toggle`) : ""), tiles: this._tiles(this._userTiles() || this._autoTiles()) }; }
@@ -6940,13 +7754,13 @@
       if (this._c.actions_inline === true) return { head: this._head(icon, on, moveText(this, s), "", "", `<div class="cbs">${moveButtons(this, s.entity_id)}</div>`), tiles: this._tiles(this._userTiles() || this._autoTiles()), actions: "" };
       return { head: this._head(icon, on, moveText(this, s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
         // (only what it can do: open 1, close 2, stop 8 in its supported features)
-        actions: this._chips(d === "valve" ? "Valve" : "Move", [["open", "Open", "mdi:arrow-up", 1], ["stop", "Stop", "mdi:stop", 8], ["close", "Close", "mdi:arrow-down", 2]]
+        actions: this._chips(d === "valve" ? say("adaptive.valve") : say("adaptive.move"), [["open", say("open"), "mdi:arrow-up", 1], ["stop", say("stop"), "mdi:stop", 8], ["close", say("close"), "mdi:arrow-down", 2]]
           .filter(([, , , bit]) => (num(a.supported_features, 0) ? num(a.supported_features, 0) & bit : bit !== 8))
           .map(([k, label, icon]) => ({ label, icon, attrs: this._svc(`${d}.${k}_${v}`) }))) }; }
     _valveBlocks(s) { return this._coverBlocks(s); }
     _lockBlocks(s) { const locked = s.state === "locked", a = s.attributes;
       return { head: this._head(a.icon || (locked ? "mdi:lock" : "mdi:lock-open-variant"), !locked, this._state(s), ""), tiles: this._tiles(this._userTiles() || this._autoTiles()),
-        actions: this._chips("Lock", [{ label: "Lock", icon: "mdi:lock", on: locked, attrs: this._svc("lock.lock") }, { label: "Unlock", icon: "mdi:lock-open-variant", on: !locked, attrs: this._svc("lock.unlock") }]) }; }
+        actions: this._chips(say("lock"), [{ label: say("lock"), icon: "mdi:lock", on: locked, attrs: this._svc("lock.lock") }, { label: say("unlock"), icon: "mdi:lock-open-variant", on: !locked, attrs: this._svc("lock.unlock") }]) }; }
     // tiles for the entities placed as tiles, after the ones a block already shows (used), at most room of them
     _autoTiles(used = [], room = 6) {
       const skip = new Set(used.filter(Boolean)), first = this._plan?.roles?.filter; // a profile's filter comes first: it needs looking after
@@ -6955,7 +7769,7 @@
     // states as chips: "Door · Open", "Defrosting · On"; a tap opens the entity
     _statusBlock() {
       const l = this._placed("status"); if (!l.length) return "";
-      return this._chips(this._c.status_title || "Status", l.map((x) => { const st = this._s(x.id); this._seen.add(x.id);
+      return this._chips(this._c.status_title || say("adaptive.status"), l.map((x) => { const st = this._s(x.id); this._seen.add(x.id);
         return { label: `${x.name} · ${this._state(st)}`, icon: x.o.icon, on: st.state === "on", attrs: `data-act="more" data-e="${esc(x.id)}"` }; }));
     }
     // a line for each alert entity that holds now: a problem, leak, smoke or tamper sensor that is on, a battery under 15%,
@@ -6981,7 +7795,7 @@
       for (const x of l) this._land?.set(x.id, "more");
       if (!l.length) return "";
       const open = !!this._fold;
-      return `<div class="sec mo"><button class="fold" data-act="fold" aria-expanded="${open}"><span>More</span><small>${l.length}</small><ha-icon icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></button>
+      return `<div class="sec mo"><button class="fold" data-act="fold" aria-expanded="${open}"><span>${say("more")}</span><small>${l.length}</small><ha-icon icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></button>
         ${open ? `<div class="lks">${l.map((x) => { const st = this._s(x.id), r = this._value(st, x.o), icon = x.o.icon || this._h.entities?.[x.id]?.icon || st.attributes.icon;
           return `<button class="lk" data-act="more" data-e="${esc(x.id)}"><span class="ic off">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : `<ha-state-icon data-e="${esc(x.id)}"></ha-state-icon>`}</span>
             <span class="tx"><b>${esc(x.name)}</b><small>${esc(r.v + r.u)}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`; }).join("")}</div>` : ""}</div>`;
@@ -7026,7 +7840,7 @@
     // a device's own picture, from its profile. Ventilation: the four airs around the unit, and how much heat it keeps
     _profileBlock() {
       const P = this._plan; if (P?.profile !== "ventilation") return "";
-      const R = P.roles, val = (k) => num(this._s(R[k])?.state), NAMES = { outdoor: "Outdoor", supply: "Supply", extract: "Extract", exhaust: "Exhaust" };
+      const R = P.roles, val = (k) => num(this._s(R[k])?.state), NAMES = { outdoor: say("adaptive.outdoor"), supply: say("adaptive.supply"), extract: say("adaptive.extract"), exhaust: say("adaptive.exhaust") };
       const cell = (k, warm) => { const id = R[k], st = this._s(id); if (!st) return `<div class="vp none ${k}"></div>`;
         this._seen.add(id); const x = P.list.find((y) => y.id === id), r = this._value(st, x?.o || {});
         return `<button class="vp ${k} ${warm ? "warm" : "cold"}" data-act="more" data-e="${esc(id)}"><small>${esc(x?.o.name || NAMES[k])}</small><b>${esc(r.v)}<i>${esc(r.u)}</i></b></button>`; };
@@ -7034,10 +7848,10 @@
       // heat recovery: how far the supply air was warmed (or the extract air cooled) towards the inside, of all it could be
       const eff = Number.isFinite(gap) && Math.abs(gap) >= 3 ? (Number.isFinite(su) ? (su - o) / gap : Number.isFinite(eh) ? (ex - eh) / gap : NaN) : NaN;
       const bp = this._s(R.bypass), open = !!bp && (/^(on|open|opened|opening|active|true)$/i.test(bp.state) || num(bp.state) > 0);
-      const mid = open ? ["mdi:debug-step-over", "Bypass", "Fresh air skips the heat exchanger"] : Number.isFinite(eff) ? ["mdi:sync", `${Math.round(Math.max(0, Math.min(1, eff)) * 100)}%`, "Heat recovered"]
-        : ["mdi:sync", "–", Number.isFinite(gap) ? "Needs 3° between inside and out" : "Heat recovery"];
+      const mid = open ? ["mdi:debug-step-over", say("adaptive.bypass"), say("adaptive.bypass_text")] : Number.isFinite(eff) ? ["mdi:sync", `${Math.round(Math.max(0, Math.min(1, eff)) * 100)}%`, say("adaptive.heat_recovered")]
+        : ["mdi:sync", "–", Number.isFinite(gap) ? say("adaptive.needs_3") : say("adaptive.heat_recovery")];
       const ar = (dir, k) => `<span class="ar ${k}" aria-hidden="true"><ha-icon icon="mdi:arrow-${dir}"></ha-icon></span>`;
-      return `<div class="ventw"><div class="vent" role="group" aria-label="Air flow">${cell("outdoor")}${ar("right", "a1")}<div class="vu"><ha-icon icon="${mid[0]}"></ha-icon><b>${esc(mid[1])}</b><small>${esc(mid[2])}</small></div>${ar("right", "a2")}${cell("supply", true)}${cell("exhaust")}${ar("left", "a3")}${ar("left", "a4")}${cell("extract", true)}</div></div>`;
+      return `<div class="ventw"><div class="vent" role="group" aria-label="${say("adaptive.air_flow")}">${cell("outdoor")}${ar("right", "a1")}<div class="vu"><ha-icon icon="${mid[0]}"></ha-icon><b>${esc(mid[1])}</b><small>${esc(mid[2])}</small></div>${ar("right", "a2")}${cell("supply", true)}${cell("exhaust")}${ar("left", "a3")}${ar("left", "a4")}${cell("extract", true)}</div></div>`;
     }
 
     _climateBlocks(s, kind = "climate") {
@@ -7047,42 +7861,42 @@
       const hum = num(a.current_humidity, num(this._s(this._c.humidity || this._sensorOf("humidity"))?.state));
       const pwId = this._sensorOf("power"), pw = num(this._s(pwId)?.state);
       const mode = d === "water_heater" ? a.operation_mode || s.state : s.state;
-      const sub = on ? `${label(CTL_MODE, a.hvac_action && a.hvac_action !== "idle" && d === "climate" ? mode : mode)}${Number.isFinite(target) ? ` to ${fmt(target, a.target_temp_step >= 1 || Math.abs(target - Math.round(target)) < 0.05 ? 0 : 1)}°` : ""}` : this._state(s);
+      const sub = on ? (Number.isFinite(target) ? say("adaptive.mode_to", { mode: label(CTL_MODE, mode), t: fmt(target, a.target_temp_step >= 1 || Math.abs(target - Math.round(target)) < 0.05 ? 0 : 1) }) : label(CTL_MODE, mode)) : this._state(s);
       const f1 = (x) => fmt(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
       let tip = null;
-      if (!Number.isFinite(room)) tip = on ? ["Running", sub, "mdi:thermostat", "#8e9dff"] : null;
+      if (!Number.isFinite(room)) tip = on ? [say("adaptive.running"), sub, "mdi:thermostat", "#8e9dff"] : null;
       else if (on && Number.isFinite(target)) { const gap = target - room;
-        tip = Math.abs(gap) < 0.5 ? [`Room is at ${f1(room)}°`, `Holding ${f1(target)}°`, "mdi:check-circle-outline", "#7ee2a8"]
+        tip = Math.abs(gap) < 0.5 ? [say("adaptive.room_at", { t: f1(room) }), say("adaptive.holding_t", { t: f1(target) }), "mdi:check-circle-outline", "#7ee2a8"]
           // the mode decides what can happen: a heater with the room already warmer waits, it doesn't cool
-          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [`Room is ${f1(gap)}° under ${f1(target)}°`, "Cooling waits until it is warmer", "mdi:pause-circle-outline", "#7ee2a8"]
-            : [`Heating, ${f1(gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:fire", "#ff9f7a"])
-          : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [`Room is ${f1(-gap)}° over ${f1(target)}°`, `${d === "climate" && mode !== "heat" ? "It" : "Heating"} waits until it is cooler`, "mdi:pause-circle-outline", "#7ee2a8"]
-            : [`Cooling, ${f1(-gap)}° to go`, `Room ${f1(room)}° → ${f1(target)}°`, "mdi:snowflake", "#6fd3ff"]; }
-      else if (Number.isFinite(target)) { const gap = room - target, o = Number.isFinite(out) ? `, ${Math.round(out)}° outside` : "";
-        tip = gap < -1 ? [`${f1(-gap)}° below your ${f1(target)}°`, `${f1(room)}° inside${o}. Turn it on to reach it`, "mdi:snowflake-alert", "#6fd3ff"]
-          : gap > 1 ? [`${f1(gap)}° above your ${f1(target)}°`, `${f1(room)}° inside${o}. Turn it on to cool down`, "mdi:sun-thermometer-outline", "#ffb36b"]
-          : [`Right at your ${f1(target)}°`, `${f1(room)}° inside${o}. No need to run it`, "mdi:sofa-outline", "#7ee2a8"]; }
+          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [say("adaptive.room_under", { gap: f1(gap), t: f1(target) }), say("adaptive.cooling_waits_warmer"), "mdi:pause-circle-outline", "#7ee2a8"]
+            : [say("adaptive.heating_to_go", { gap: f1(gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:fire", "#ff9f7a"])
+          : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [say("adaptive.room_over", { gap: f1(-gap), t: f1(target) }), (d === "climate" && mode !== "heat" ? say("adaptive.it_waits_cooler") : say("adaptive.heating_waits_cooler")), "mdi:pause-circle-outline", "#7ee2a8"]
+            : [say("adaptive.cooling_to_go", { gap: f1(-gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:snowflake", "#6fd3ff"]; }
+      else if (Number.isFinite(target)) { const gap = room - target, o = Number.isFinite(out) ? say("adaptive.and_outside", { t: Math.round(out) }) : "";
+        tip = gap < -1 ? [say("adaptive.below_your", { gap: f1(-gap), t: f1(target) }), say("adaptive.inside_reach", { t: f1(room), out: o }), "mdi:snowflake-alert", "#6fd3ff"]
+          : gap > 1 ? [say("adaptive.above_your", { gap: f1(gap), t: f1(target) }), say("adaptive.inside_cool", { t: f1(room), out: o }), "mdi:sun-thermometer-outline", "#ffb36b"]
+          : [say("adaptive.right_at", { t: f1(target) }), say("adaptive.inside_no_need", { t: f1(room), out: o }), "mdi:sofa-outline", "#7ee2a8"]; }
       const range = !Number.isFinite(target) && Number.isFinite(num(a.target_temp_low)) ? `${f1(num(a.target_temp_low))}–${f1(num(a.target_temp_high))}` : null;
       const power = (on ? (a.hvac_modes || []).includes("off") || d === "water_heater" : true) ? this._svc(on ? `${d}.turn_off` : `${d}.turn_on`) : "";
       return {
         head: this._head(d === "water_heater" ? "mdi:water-boiler" : a.hvac_modes?.includes("cool") ? "mdi:air-conditioner" : "mdi:thermostat", on, sub, power),
         hint: this._hint(tip),
-        target: `<div class="big ${on ? "" : "dim"}">${range ? "" : `<button class="tk" data-act="step" data-d="-1" aria-label="Lower"><ha-icon icon="mdi:minus"></ha-icon></button>`}
-          <div><b>${range || (Number.isFinite(target) ? f1(target) : "–")}<small>${esc(U)}</small></b><span>${on ? "Target" : "Your desired temperature"}</span></div>
-          ${range ? "" : `<button class="tk" data-act="step" data-d="1" aria-label="Raise"><ha-icon icon="mdi:plus"></ha-icon></button>`}</div>`,
+        target: `<div class="big ${on ? "" : "dim"}">${range ? "" : `<button class="tk" data-act="step" data-d="-1" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>`}
+          <div><b>${range || (Number.isFinite(target) ? f1(target) : "–")}<small>${esc(U)}</small></b><span>${on ? say("target") : say("adaptive.your_desired_temperature")}</span></div>
+          ${range ? "" : `<button class="tk" data-act="step" data-d="1" aria-label="${say("raise")}"><ha-icon icon="mdi:plus"></ha-icon></button>`}</div>`,
         tiles: this._tiles(this._userTiles() || [
-          Number.isFinite(room) ? { cls: "temp", label: d === "water_heater" ? "Water" : "Room", value: f1(room), unit: "°", art: ART.thermo(room, U === "°F" ? 50 : 10, U === "°F" ? 86 : 30), foot: Number.isFinite(target) ? `${on ? "Target" : "Desired"} ${f1(target)}°` : "" } : null,
-          Number.isFinite(hum) ? { cls: "hum", label: "Humidity", value: Math.round(hum), unit: "%", art: ART.ring(hum), foot: hum < 35 ? "Dry air" : hum <= 60 ? "Comfortable" : "Humid" }
-            : this._c.humidity ? { e: this._c.humidity, cls: "hum", label: "Humidity", value: null, art: ART.ring(NaN), foot: "" } : null,
-          w ? { e: w.entity_id, cls: "sky", label: "Outside", value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon(WX_ICON[w.state] || "mdi:weather-partly-cloudy"), foot: WX_TEXT[w.state] || word(w.state) } : null,
-          pwId ? { e: pwId, cls: on && pw > 0 ? "power" : "idle", label: "Power", value: Number.isFinite(pw) && pw > 0 ? Math.round(pw) : "Off", unit: Number.isFinite(pw) && pw > 0 ? " W" : "", art: ART.icon("mdi:lightning-bolt"), foot: pw > 0 ? "Using now" : "Not using power" }
-            : { cls: on ? "time" : "idle", label: "Mode", value: label(CTL_MODE, mode), unit: "", art: ART.icon(icn(CTL_MODE, mode, "mdi:thermostat")), foot: a.hvac_action ? word(a.hvac_action) : "" },
+          Number.isFinite(room) ? { cls: "temp", label: d === "water_heater" ? say("adaptive.water") : say("room"), value: f1(room), unit: "°", art: ART.thermo(room, U === "°F" ? 50 : 10, U === "°F" ? 86 : 30), foot: Number.isFinite(target) ? `${on ? say("target") : say("adaptive.desired")} ${f1(target)}°` : "" } : null,
+          Number.isFinite(hum) ? { cls: "hum", label: say("humidity"), value: Math.round(hum), unit: "%", art: ART.ring(hum), foot: hum < 35 ? say("air.dry") : hum <= 60 ? say("air.comfortable") : say("air.humid") }
+            : this._c.humidity ? { e: this._c.humidity, cls: "hum", label: say("humidity"), value: null, art: ART.ring(NaN), foot: "" } : null,
+          w ? { e: w.entity_id, cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon(WX_ICON[w.state] || "mdi:weather-partly-cloudy"), foot: has(`wx.${w.state}`) ? say(`wx.${w.state}`) : word(w.state) } : null,
+          pwId ? { e: pwId, cls: on && pw > 0 ? "power" : "idle", label: say("power"), value: Number.isFinite(pw) && pw > 0 ? Math.round(pw) : say("off"), unit: Number.isFinite(pw) && pw > 0 ? " W" : "", art: ART.icon("mdi:lightning-bolt"), foot: pw > 0 ? say("energy.using_now") : say("adaptive.not_using_power") }
+            : { cls: on ? "time" : "idle", label: say("adaptive.mode"), value: s.state === "unavailable" ? say("offline") : label(CTL_MODE, mode), unit: "", art: ART.icon(icn(CTL_MODE, mode, "mdi:thermostat")), foot: a.hvac_action ? (has(`hvac.${a.hvac_action}`) ? say(`hvac.${a.hvac_action}`) : word(a.hvac_action)) : "" },
         ].filter(Boolean).concat(this._autoTiles([this._sensorOf("temperature"), this._sensorOf("humidity"), this._c.humidity, pwId], 1))),
-        modes: d === "water_heater" ? this._chips("Mode", (a.operation_list || []).map((m) => ({ label: word(m), on: a.operation_mode === m, attrs: this._svc("water_heater.set_operation_mode", { operation_mode: m }) })))
-          : this._chips("Mode", (a.hvac_modes || []).filter((m) => m !== "off").map((m) => ({ label: label(CTL_MODE, m), icon: icn(CTL_MODE, m, "mdi:thermostat"), on: s.state === m, attrs: this._svc("climate.set_hvac_mode", { hvac_mode: m }) }))),
-        fan: this._chips("Fan speed", [...(a.fan_modes || [])].sort((x, y) => (/^(silent|quiet)$/.test(y) ? 1 : 0) - (/^(silent|quiet)$/.test(x) ? 1 : 0)).map((m) => ({ label: label(CTL_FAN, m), icon: icn(CTL_FAN, m, "mdi:fan"), on: a.fan_mode === m, attrs: this._svc("climate.set_fan_mode", { fan_mode: m }) }))),
-        swing: this._chips("Swing", (a.swing_modes || []).map((m) => ({ label: label(CTL_SWING, m), icon: icn(CTL_SWING, m, "mdi:arrow-oscillating"), on: a.swing_mode === m, attrs: this._svc("climate.set_swing_mode", { swing_mode: m }) }))),
-        presets: this._chips("Preset", (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: a.preset_mode === m, attrs: this._svc("climate.set_preset_mode", { preset_mode: m }) }))),
+        modes: d === "water_heater" ? this._chips(say("adaptive.mode"), (a.operation_list || []).map((m) => ({ label: word(m), on: a.operation_mode === m, attrs: this._svc("water_heater.set_operation_mode", { operation_mode: m }) })))
+          : this._chips(say("adaptive.mode"), (a.hvac_modes || []).filter((m) => m !== "off").map((m) => ({ label: label(CTL_MODE, m), icon: icn(CTL_MODE, m, "mdi:thermostat"), on: s.state === m, attrs: this._svc("climate.set_hvac_mode", { hvac_mode: m }) }))),
+        fan: this._chips(say("adaptive.fan_speed"), [...(a.fan_modes || [])].sort((x, y) => (/^(silent|quiet)$/.test(y) ? 1 : 0) - (/^(silent|quiet)$/.test(x) ? 1 : 0)).map((m) => ({ label: label(CTL_FAN, m), icon: icn(CTL_FAN, m, "mdi:fan"), on: a.fan_mode === m, attrs: this._svc("climate.set_fan_mode", { fan_mode: m }) }))),
+        swing: this._chips(say("adaptive.swing"), (a.swing_modes || []).map((m) => ({ label: label(CTL_SWING, m), icon: icn(CTL_SWING, m, "mdi:arrow-oscillating"), on: a.swing_mode === m, attrs: this._svc("climate.set_swing_mode", { swing_mode: m }) }))),
+        presets: this._chips(say("adaptive.preset"), (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: a.preset_mode === m, attrs: this._svc("climate.set_preset_mode", { preset_mode: m }) }))),
       };
     }
     _water_heaterBlocks(s) { return this._climateBlocks(s); }
@@ -7090,17 +7904,17 @@
     _humidifierBlocks(s) {
       const a = s.attributes, on = s.state === "on", now = num(a.current_humidity, num(this._s(this._sensorOf("humidity"))?.state)), target = this._target();
       const dry = a.device_class === "dehumidifier";
-      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? ["Humidity is where you want it", `${Math.round(now)}% now`, "mdi:check-circle-outline", "#7ee2a8"]
-        : (now > target) === dry ? [on ? `${dry ? "Drying" : "Adding moisture"}, ${Math.abs(Math.round(now - target))}% to go` : `${Math.round(now)}% now, your target is ${Math.round(target)}%`, on ? `${Math.round(now)}% → ${Math.round(target)}%` : "Turn it on to reach it", "mdi:water-percent", "#6fb6ff"]
-        : ["No need to run it", `${Math.round(now)}% now, target ${Math.round(target)}%`, "mdi:sofa-outline", "#7ee2a8"];
+      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? [say("adaptive.humidity_right"), say("adaptive.pct_now", { p: Math.round(now) }), "mdi:check-circle-outline", "#7ee2a8"]
+        : (now > target) === dry ? [on ? say(dry ? "adaptive.drying_to_go" : "adaptive.moist_to_go", { p: Math.abs(Math.round(now - target)) }) : say("adaptive.now_your_target", { p: Math.round(now), t: Math.round(target) }), on ? `${Math.round(now)}% → ${Math.round(target)}%` : say("adaptive.turn_on_reach"), "mdi:water-percent", "#6fb6ff"]
+        : [say("adaptive.no_need"), say("adaptive.now_target", { p: Math.round(now), t: Math.round(target) }), "mdi:sofa-outline", "#7ee2a8"];
       return {
-        head: this._head(dry ? "mdi:air-humidifier-off" : "mdi:air-humidifier", on, on ? `${a.mode ? word(a.mode) + " · " : ""}${Number.isFinite(target) ? `to ${Math.round(target)}%` : "On"}` : this._state(s), this._svc("humidifier.toggle")),
+        head: this._head(dry ? "mdi:air-humidifier-off" : "mdi:air-humidifier", on, on ? `${a.mode ? label(CTL_PRESET, a.mode) + " · " : ""}${Number.isFinite(target) ? say("adaptive.to_pct", { p: Math.round(target) }) : say("on")}` : this._state(s), this._svc("humidifier.toggle")),
         hint: this._hint(tip),
-        target: `<div class="big ${on ? "" : "dim"}"><button class="tk" data-act="step" data-d="-1" aria-label="Lower"><ha-icon icon="mdi:minus"></ha-icon></button>
-          <div><b>${Number.isFinite(target) ? Math.round(target) : "–"}<small>%</small></b><span>Target humidity</span></div><button class="tk" data-act="step" data-d="1" aria-label="Raise"><ha-icon icon="mdi:plus"></ha-icon></button></div>`,
-        tiles: this._tiles(this._userTiles() || [Number.isFinite(now) ? { cls: "hum", label: "Humidity", value: Math.round(now), unit: "%", art: ART.ring(now), foot: now < 35 ? "Dry air" : now <= 60 ? "Comfortable" : "Humid" } : null,
+        target: `<div class="big ${on ? "" : "dim"}"><button class="tk" data-act="step" data-d="-1" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>
+          <div><b>${Number.isFinite(target) ? Math.round(target) : "–"}<small>%</small></b><span>${say("adaptive.target_humidity")}</span></div><button class="tk" data-act="step" data-d="1" aria-label="${say("raise")}"><ha-icon icon="mdi:plus"></ha-icon></button></div>`,
+        tiles: this._tiles(this._userTiles() || [Number.isFinite(now) ? { cls: "hum", label: say("humidity"), value: Math.round(now), unit: "%", art: ART.ring(now), foot: now < 35 ? say("air.dry") : now <= 60 ? say("air.comfortable") : say("air.humid") } : null,
           ...this._autoTiles(this._kinBy((x) => x.attributes.device_class === "humidity"), 3)]),
-        modes: this._chips("Mode", (a.available_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: a.mode === m, attrs: this._svc("humidifier.set_mode", { mode: m }) }))),
+        modes: this._chips(say("adaptive.mode"), (a.available_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: a.mode === m, attrs: this._svc("humidifier.set_mode", { mode: m }) }))),
       };
     }
 
@@ -7110,30 +7924,30 @@
       const aq = sensors.find((id) => ["pm25", "aqi", "pm10"].includes(this._s(id).attributes.device_class));
       const aqv = num(this._s(aq)?.state), bad = Number.isFinite(aqv) && aqv > 35;
       const filt = sensors.find((id) => /filter/.test(id) && this._s(id).attributes.unit_of_measurement === "%"), fv = num(this._s(filt)?.state);
-      const tip = Number.isFinite(fv) && fv < 15 ? ["Replace the filter soon", `${Math.round(fv)}% left`, "mdi:air-filter", "#ffb36b"]
-        : aq ? (bad ? [on ? "Cleaning the air" : "The air needs cleaning", `${this._h.entities?.[aq]?.name || "Air quality"} ${Math.round(aqv)}`, on ? "mdi:air-purifier" : "mdi:alert-outline", "#ffb36b"]
-          : ["The air is clean", on ? "Keeping it that way" : "No need to run it", "mdi:leaf", "#7ee2a8"]) : null;
+      const tip = Number.isFinite(fv) && fv < 15 ? [say("adaptive.replace_the_filter_soon"), say("adaptive.pct_left", { p: Math.round(fv) }), "mdi:air-filter", "#ffb36b"]
+        : aq ? (bad ? [on ? say("adaptive.cleaning_the_air") : say("adaptive.the_air_needs_cleaning"), `${this._h.entities?.[aq]?.name || say("adaptive.air_quality")} ${Math.round(aqv)}`, on ? "mdi:air-purifier" : "mdi:alert-outline", "#ffb36b"]
+          : [say("adaptive.the_air_is_clean"), on ? say("adaptive.keeping_it_that_way") : say("adaptive.no_need"), "mdi:leaf", "#7ee2a8"]) : null;
       const steps = num(a.percentage_step, 0) >= 10 ? Math.round(100 / a.percentage_step) : 4;
       const manual = (a.preset_modes || []).find((m) => /^manual$/i.test(m)), speedNow = !manual || (on && a.preset_mode === manual);
       return {
-        head: this._head(PROFILES[this._plan?.profile]?.icon || (aq ? "mdi:air-purifier" : "mdi:fan"), on, on ? [a.preset_mode && word(a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || "On" : this._state(s), this._svc("fan.toggle")),
+        head: this._head(PROFILES[this._plan?.profile]?.icon || (aq ? "mdi:air-purifier" : "mdi:fan"), on, on ? [a.preset_mode && label(CTL_PRESET, a.preset_mode), Number.isFinite(pct) && `${Math.round(pct)}%`].filter(Boolean).join(" · ") || say("on") : this._state(s), this._svc("fan.toggle")),
         hint: this._hint(tip),
         tiles: this._tiles(this._userTiles() || [
-          f & 1 ? { cls: on ? "net" : "idle", label: "Speed", value: on && Number.isFinite(pct) ? Math.round(pct) : "Off", unit: on && Number.isFinite(pct) ? "%" : "", art: ART.bars(on ? Math.max(1, Math.ceil((pct || 0) / 20)) : 0), foot: a.preset_mode ? word(a.preset_mode) : "" } : null,
+          f & 1 ? { cls: on ? "net" : "idle", label: say("speed"), value: on && Number.isFinite(pct) ? Math.round(pct) : say("off"), unit: on && Number.isFinite(pct) ? "%" : "", art: ART.bars(on ? Math.max(1, Math.ceil((pct || 0) / 20)) : 0), foot: a.preset_mode ? label(CTL_PRESET, a.preset_mode) : "" } : null,
           ...this._autoTiles([], 3)]),
-        presets: this._chips("Mode", (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: on && a.preset_mode === m, attrs: this._svc("fan.set_preset_mode", { preset_mode: m }) }))),
-        speed: (f & 1 && speedNow ? this._chips("Speed", Array.from({ length: Math.min(steps, 6) }, (_, i) => { const p = Math.round(((i + 1) * 100) / Math.min(steps, 6));
-            return { label: steps <= 6 ? `Level ${i + 1}` : `${p}%`, icon: `mdi:fan-speed-${Math.min(3, i + 1)}`, on: on && Math.abs((pct || 0) - p) < 100 / Math.min(steps, 6) / 2, attrs: this._svc("fan.set_percentage", { percentage: p }) }; })) : "")
-          + this._chips("Air flow", [f & 2 ? { label: a.oscillating ? "Oscillating" : "Oscillate", icon: "mdi:arrow-oscillating", on: !!a.oscillating, attrs: this._svc("fan.oscillate", { oscillating: !a.oscillating }) } : null,
-            f & 4 ? { label: a.direction === "reverse" ? "Reverse" : "Forward", icon: "mdi:swap-horizontal", on: false, attrs: this._svc("fan.set_direction", { direction: a.direction === "reverse" ? "forward" : "reverse" }) } : null].filter(Boolean)),
+        presets: this._chips(say("adaptive.mode"), (a.preset_modes || []).map((m) => ({ label: label(CTL_PRESET, m), icon: icn(CTL_PRESET, m, "mdi:tune-variant"), on: on && a.preset_mode === m, attrs: this._svc("fan.set_preset_mode", { preset_mode: m }) }))),
+        speed: (f & 1 && speedNow ? this._chips(say("speed"), Array.from({ length: Math.min(steps, 6) }, (_, i) => { const p = Math.round(((i + 1) * 100) / Math.min(steps, 6));
+            return { label: steps <= 6 ? say("adaptive.level", { n: i + 1 }) : `${p}%`, icon: `mdi:fan-speed-${Math.min(3, i + 1)}`, on: on && Math.abs((pct || 0) - p) < 100 / Math.min(steps, 6) / 2, attrs: this._svc("fan.set_percentage", { percentage: p }) }; })) : "")
+          + this._chips(say("adaptive.air_flow"), [f & 2 ? { label: a.oscillating ? say("adaptive.oscillating") : say("adaptive.oscillate"), icon: "mdi:arrow-oscillating", on: !!a.oscillating, attrs: this._svc("fan.oscillate", { oscillating: !a.oscillating }) } : null,
+            f & 4 ? { label: a.direction === "reverse" ? say("adaptive.reverse") : say("adaptive.forward"), icon: "mdi:swap-horizontal", on: false, attrs: this._svc("fan.set_direction", { direction: a.direction === "reverse" ? "forward" : "reverse" }) } : null].filter(Boolean)),
       };
     }
 
     _vacuumBlocks(s) {
       const a = s.attributes, st = s.state, off = st === "unavailable" || st === "unknown";
-      const STATUS = { docked: "Docked", cleaning: "Cleaning", returning: "Returning to dock", paused: "Paused", idle: "Idle", error: "Needs help" };
+      const STATUS = { docked: say("vacuum.docked"), cleaning: say("vacuum.cleaning"), returning: say("adaptive.returning_to_dock"), paused: say("paused"), idle: say("vacuum.idle"), error: say("vacuum.error") };
       const batId = this._sensorOf("battery"), bat = num(a.battery_level, num(this._s(batId)?.state));
-      const sub = [off ? "Offline" : STATUS[st] || word(st), Number.isFinite(bat) && `${Math.round(bat)}%`].filter(Boolean).join(" · ");
+      const sub = [off ? say("offline") : STATUS[st] || word(st), Number.isFinite(bat) && `${Math.round(bat)}%`].filter(Boolean).join(" · ");
       // parts: [{ entity, name, reset }] (else the % sensors of the device); water: its mop water select; mop: a sensor that is on while the mop is attached;
       // area, duration: the last clean; room: the room it is in now; picks: [{ entity, name, icon }] helpers to pick rooms, with picks_run to clean them;
       // rooms: [{ script, name, icon }] one tap cleans that room; suction_names: your words for its suction levels, such as { max: "Strong" }
@@ -7142,43 +7956,43 @@
       const resets = this._kinBy((x, id) => id.startsWith("button.") && id.includes("reset")), resetOf = (id) => resets.find((b) => b.slice(7).replace("reset_", "") === id.slice(7));
       const parts = (own.length ? own.map((x) => ({ id: x.entity, name: x.name, reset: x.reset ?? resetOf(x.entity), v: num(this._s(x.entity)?.state, NaN) }))
         : this._kinBy((x, id) => id.startsWith("sensor.") && /brush|filter|mop|sensor_dirt|life/.test(id) && x.attributes.unit_of_measurement === "%").map((id) => ({ id, reset: resetOf(id), v: num(this._s(id).state) }))).filter((p) => Number.isFinite(p.v));
-      const pn = (p) => p.name || this._h.entities?.[p.id]?.name || "A part";
+      const pn = (p) => p.name || this._h.entities?.[p.id]?.name || say("adaptive.a_part");
       const worn = parts.filter((p) => p.v < 15).sort((x, y) => x.v - y.v);
       const area = num(this._s(C.area)?.state, NaN), dur = num(this._s(C.duration)?.state, NaN), room = this._s(C.room)?.state;
       const water = this._s(C.water), mop = C.mop ? this._s(C.mop)?.state === "on" : !!water;
       const SN = (f) => C.suction_names?.[f] || label(CTL_SUCTION, f);
-      const tip = off ? ["Vacuum is offline", "It left the Wi-Fi. Check that it is on and on its dock", "mdi:wifi-off", "#ff7a90"]
-        : st === "error" ? ["Vacuum needs help", a.status || "Check it for a stuck brush or a full bin", "mdi:alert-circle-outline", "#ff7a90"]
-        : st === "cleaning" ? [`Cleaning${room && room !== "None" ? ` the ${room.toLowerCase()}` : ""}`, Number.isFinite(area) && area > 0 ? `${Math.round(area)} m² so far` : "Just started", "mdi:robot-vacuum", "#8e9dff"]
-        : worn.length ? [`${pn(worn[0])} needs ${worn[0].v <= 1 ? "attention now" : "replacing soon"}`, worn.map((p) => `${pn(p)} ${Math.round(p.v)}%`).join(" · "), "mdi:wrench-outline", "#ffb36b"]
-        : ["Ready to clean", parts.length ? "All parts are in good shape" : "", "mdi:check-circle-outline", "#7ee2a8"];
+      const tip = off ? [say("adaptive.vacuum_is_offline"), say("adaptive.it_left_the_wifi_check"), "mdi:wifi-off", "#ff7a90"]
+        : st === "error" ? [say("adaptive.vacuum_needs_help"), a.status || say("adaptive.vacuum_check"), "mdi:alert-circle-outline", "#ff7a90"]
+        : st === "cleaning" ? [room && room !== "None" ? say("adaptive.cleaning_the", { room: room.toLowerCase() }) : say("vacuum.cleaning"), Number.isFinite(area) && area > 0 ? say("adaptive.m2_so_far", { n: Math.round(area) }) : say("adaptive.just_started"), "mdi:robot-vacuum", "#8e9dff"]
+        : worn.length ? [(worn[0].v <= 1 ? say("adaptive.needs_attention", { name: pn(worn[0]) }) : say("adaptive.needs_replacing", { name: pn(worn[0]) })), worn.map((p) => `${pn(p)} ${Math.round(p.v)}%`).join(" · "), "mdi:wrench-outline", "#ffb36b"]
+        : [say("adaptive.ready_to_clean"), parts.length ? say("adaptive.parts_good") : "", "mdi:check-circle-outline", "#7ee2a8"];
       const busy = ["cleaning", "paused", "returning"].includes(st);
       const btn = (icon, text, svc, cls = "", dis = false) => `<button class="${cls}" ${this._svc(svc)} ${dis ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${text}</button>`;
       return {
         head: this._head("mdi:robot-vacuum", st === "cleaning" || st === "returning", sub, ""),
         hint: this._hint(tip),
-        actions: `<div class="acts ${busy ? "four" : ""}" ${off ? 'aria-disabled="true"' : ""}>${st === "cleaning" ? btn("mdi:pause", "Pause", "vacuum.pause", "pri") : btn("mdi:play", st === "paused" ? "Resume" : "Clean all", "vacuum.start", "pri")}
-          ${busy ? btn("mdi:stop", "Stop", "vacuum.stop") : ""}${btn("mdi:home-import-outline", "Dock", "vacuum.return_to_base", "", st === "docked")}${btn("mdi:map-marker-radius-outline", "Find", "vacuum.locate")}</div>`,
+        actions: `<div class="acts ${busy ? "four" : ""}" ${off ? 'aria-disabled="true"' : ""}>${st === "cleaning" ? btn("mdi:pause", say("pause"), "vacuum.pause", "pri") : btn("mdi:play", st === "paused" ? say("resume") : say("adaptive.clean_all"), "vacuum.start", "pri")}
+          ${busy ? btn("mdi:stop", say("stop"), "vacuum.stop") : ""}${btn("mdi:home-import-outline", say("vacuum.dock"), "vacuum.return_to_base", "", st === "docked")}${btn("mdi:map-marker-radius-outline", say("vacuum.find"), "vacuum.locate")}</div>`,
         tiles: this._tiles(this._userTiles() || [
-          { e: batId, cls: Number.isFinite(bat) && bat < 20 ? "warn" : "air", label: "Battery", value: Number.isFinite(bat) ? Math.round(bat) : null, unit: "%", art: ART.battery(bat), foot: st === "docked" ? (bat >= 100 ? "Fully charged" : "Charging") : STATUS[st] || st },
-          area > 0 ? { e: C.area, cls: "time", label: st === "cleaning" ? "Cleaned" : "Last clean", value: Math.round(area), unit: " m²", art: ART.icon("mdi:floor-plan"), foot: dur > 0 ? `${Math.round(dur)} min${st === "cleaning" ? " so far" : ""}` : "" }
-            : { cls: "time", label: "Suction", value: a.fan_speed ? SN(a.fan_speed) : null, unit: "", art: ART.bars(Math.max(1, (a.fan_speed_list || []).indexOf(a.fan_speed) + 1) + ((a.fan_speed_list || []).length <= 4 ? 1 : 0)), foot: "For the next clean" },
-          water ? { e: C.water, cls: mop ? "hum" : "idle", label: "Mop", value: mop ? "On" : "Off", unit: "", art: ART.icon(mop ? "mdi:water" : "mdi:water-off-outline"), foot: mop ? `Water ${water.state}` : "Mop not attached" } : null,
-          { cls: worn.length ? "warn" : "net", label: "Parts", value: parts.length ? Math.round(Math.min(...parts.map((p) => p.v))) : null, unit: "%", art: ART.bars(parts.length ? Math.max(1, Math.ceil(Math.min(...parts.map((p) => p.v)) / 20)) : 0), foot: worn.length ? `${worn.length} need${worn.length === 1 ? "s" : ""} care` : "Lowest part" }]),
-        suction: this._chips("Suction", (a.fan_speed_list || []).map((f) => ({ label: SN(f), icon: icn(CTL_SUCTION, f, "mdi:fan"), on: a.fan_speed === f, attrs: this._svc("vacuum.set_fan_speed", { fan_speed: f }) }))),
+          { e: batId, cls: Number.isFinite(bat) && bat < 20 ? "warn" : "air", label: say("battery"), value: Number.isFinite(bat) ? Math.round(bat) : null, unit: "%", art: ART.battery(bat), foot: st === "docked" ? (bat >= 100 ? say("adaptive.fully_charged") : say("adaptive.charging")) : off ? say("offline") : STATUS[st] || st },
+          area > 0 ? { e: C.area, cls: "time", label: st === "cleaning" ? say("adaptive.cleaned") : say("adaptive.last_clean"), value: Math.round(area), unit: " m²", art: ART.icon("mdi:floor-plan"), foot: dur > 0 ? (st === "cleaning" ? say("adaptive.min_so_far", { n: Math.round(dur) }) : say("adaptive.min", { n: Math.round(dur) })) : "" }
+            : { cls: "time", label: say("adaptive.suction"), value: a.fan_speed ? SN(a.fan_speed) : null, unit: "", art: ART.bars(Math.max(1, (a.fan_speed_list || []).indexOf(a.fan_speed) + 1) + ((a.fan_speed_list || []).length <= 4 ? 1 : 0)), foot: say("adaptive.for_the_next_clean") },
+          water ? { e: C.water, cls: mop ? "hum" : "idle", label: say("adaptive.mop"), value: mop ? say("on") : say("off"), unit: "", art: ART.icon(mop ? "mdi:water" : "mdi:water-off-outline"), foot: mop ? say("adaptive.water_is", { state: water.state }) : say("adaptive.mop_not_attached") } : null,
+          { cls: worn.length ? "warn" : "net", label: say("adaptive.parts"), value: parts.length ? Math.round(Math.min(...parts.map((p) => p.v))) : null, unit: "%", art: ART.bars(parts.length ? Math.max(1, Math.ceil(Math.min(...parts.map((p) => p.v)) / 20)) : 0), foot: worn.length ? say("adaptive.need_care", { n: worn.length }) : say("adaptive.lowest_part") }]),
+        suction: this._chips(say("adaptive.suction"), (a.fan_speed_list || []).map((f) => ({ label: SN(f), icon: icn(CTL_SUCTION, f, "mdi:fan"), on: a.fan_speed === f, attrs: this._svc("vacuum.set_fan_speed", { fan_speed: f }) }))),
         // rooms: one tap runs that room's script (or any entity that turns on)
-        rooms: (() => { const l = (C.rooms || []).map((x) => (typeof x === "string" ? { script: x } : x)).filter((x) => this._s(x.script || x.entity)); return this._chips(C.rooms_title || "Clean one room",
+        rooms: (() => { const l = (C.rooms || []).map((x) => (typeof x === "string" ? { script: x } : x)).filter((x) => this._s(x.script || x.entity)); return this._chips(C.rooms_title || say("adaptive.clean_one_room"),
           l.map((x) => { const id = x.script || x.entity; return { label: x.name || this._name(id), icon: x.icon, on: this._s(id).state === "on", done: this._isDone(x), attrs: this._svc(`${id.split(".")[0] === "script" ? "script" : "homeassistant"}.turn_on`, {}, id) }; }), true); })(),
         // pick rooms with helpers, then clean them in one run
         picks: (() => { const l = (C.picks || []).map(item).filter((x) => this._s(x.entity)); if (!l.length) return "";
           const on = l.filter((x) => this._s(x.entity).state === "on"), run = C.picks_run;
-          return this._chips(C.picks_title || "Rooms · tap to pick, then clean them together", l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", done: this._isDone(x), attrs: this._svc("input_boolean.toggle", {}, x.entity) })), true)
-            + (run ? `<div class="acts one"><button class="pri" ${on.length ? this._svc("script.turn_on", {}, run) : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${on.length ? `Clean ${on.length} room${on.length > 1 ? "s" : ""}` : "Pick rooms to clean"}</button></div>` : ""); })(),
-        water: water ? this._chips(mop ? "Mop water" : "Mop water (mop not attached)", (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
+          return this._chips(C.picks_title || say("adaptive.rooms_pick"), l.map((x) => ({ label: x.name || this._name(x.entity), icon: x.icon, on: this._s(x.entity).state === "on", done: this._isDone(x), attrs: this._svc("input_boolean.toggle", {}, x.entity) })), true)
+            + (run ? `<div class="acts one"><button class="pri" ${on.length ? this._svc("script.turn_on", {}, run) : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${on.length ? say("adaptive.clean_rooms", { n: on.length }) : say("adaptive.pick_rooms_to_clean")}</button></div>` : ""); })(),
+        water: water ? this._chips(mop ? say("adaptive.mop_water") : say("adaptive.mop_water_off"), (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
           icon: { low: "mdi:water-outline", medium: "mdi:water", high: "mdi:water-plus", ultrahigh: "mdi:waves" }[o] || "mdi:water", attrs: this._svc("select.select_option", { option: o }, C.water) }))) : "",
-        parts: parts.length ? `<div class="sec"><small>Parts${parts.some((p) => p.reset && this._s(p.reset)) ? " · reset after replacing" : ""}</small><div class="rbars slim">${parts.map((p) => `<div class="rb ${p.v < 15 ? "warn" : ""}"><span>${esc(pn(p))}</span>
-          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "#ffb36b" : p.v < 40 ? "#f5d76e" : "#7ee2a8"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="Reset ${esc(pn(p))}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
-        more: `<button class="more" data-act="more" data-e="${esc(C.entity)}"><ha-icon icon="mdi:tune-variant"></ha-icon>All settings</button>`,
+        parts: parts.length ? `<div class="sec"><small>${(parts.some((p) => p.reset && this._s(p.reset)) ? say("adaptive.parts_reset") : say("adaptive.parts"))}</small><div class="rbars slim">${parts.map((p) => `<div class="rb ${p.v < 15 ? "warn" : ""}"><span>${esc(pn(p))}</span>
+          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "#ffb36b" : p.v < 40 ? "#f5d76e" : "#7ee2a8"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="${say("adaptive.part_reset", { name: esc(pn(p)) })}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
+        more: `<button class="more" data-act="more" data-e="${esc(C.entity)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${say("popup.all_settings")}</button>`,
       };
     }
 
@@ -7197,7 +8011,7 @@
       const logo = (x, big) => (x?.logo ? `<span class="lg ${big ? "big" : ""} img"><img alt="" src="${esc(x.logo)}"></span>` : x?.icon === "mdi:youtube" ? `<span class="lg ${big ? "big" : ""}">${TV_YT}</span>` : "");
       const k = (key, icon, lbl, cls = "") => keys[key] ? `<button class="tk ${cls}" data-act="key" data-k="${key}" aria-label="${lbl}" title="${lbl}" ${on ? "" : "disabled"}><ha-icon icon="${icon}"></ha-icon></button>` : "";
       const tc = (icon, lbl, attrs, cls = "") => `<button class="tc ${cls}" ${attrs} aria-label="${lbl}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null, f = a.supported_features || 0;
+      const vol = Number.isFinite(num(a.volume_level)) ? Math.round(num(a.volume_level) * 100) : null, f = a.supported_features || 0;
       const pwr = rId ? this._svc("remote.toggle", {}, rId) : mId ? this._svc("media_player.toggle", {}, mId) : "";
       // what is on: the title an app plays (now), else the player's own
       const n = on && this._c.now ? this._nowItem() : null, playing = on && m && ["playing", "paused", "buffering"].includes(m.state) && a.media_title;
@@ -7206,58 +8020,58 @@
         : playing ? { app: cur, title: a.media_title, sub: a.media_season && a.media_episode ? `S${a.media_season}:E${a.media_episode}${a.media_series_title ? "" : ""}` : a.media_artist || a.media_series_title || "",
           paused: m.state !== "playing", pic: a.entity_picture || "", pos: mpos, dur: num(a.media_duration, 0), now: false } : null;
       let now;
-      if (!on) now = `<button class="tvh off" ${pwr}><span class="tvh-ic"><ha-icon icon="mdi:power"></ha-icon></span><div class="tvh-t"><small>Standby</small><b>The TV is off</b><span>Tap to turn it on</span></div></button>`;
+      if (!on) now = `<button class="tvh off" ${pwr}><span class="tvh-ic"><ha-icon icon="mdi:power"></ha-icon></span><div class="tvh-t"><small>${say("adaptive.standby")}</small><b>${say("adaptive.the_tv_is_off")}</b><span>${say("adaptive.tap_to_turn_it_on")}</span></div></button>`;
       else if (it) {
         const hc = it.app.icon || it.app.color ? col(it.app) : TV_BRAND["mdi:cast"], seek10 = it.now ? this._nowSeek() && it.dur : f & 2;
         const jump = (sec) => (it.now ? `data-act="nvjump" data-sec="${sec}"` : f & 2 ? `data-act="seek" data-sec="${sec}"` : `data-act="key" data-k="${sec < 0 ? "rewind" : "fast_forward"}"`);
         const pp = it.now || !(f & 1 || f & 16384) ? `data-act="key" data-k="play_pause"` : this._svc("media_player.media_play_pause", {}, mId);
-        now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${esc(it.pic)}')"></div>` : ""}
+        now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${cssUrl(it.pic)}')"></div>` : ""}
           <div class="tvh-row">${it.pic ? `<img alt="" src="${esc(it.pic)}">` : logo(it.app, true) || `<span class="tvh-ic"><ha-icon icon="${esc(it.app.icon || "mdi:television-play")}"></ha-icon></span>`}
-            <div class="tvh-t"><small>${esc(it.app.name || "Playing")}${it.paused ? " · paused" : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
+            <div class="tvh-t"><small>${esc(it.app.name || say("playing"))}${it.paused ? ` · ${say("adaptive.paused_small")}` : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
           ${it.dur > 0 ? `<div class="tvh-prog" data-p0="${it.pos.toFixed(1)}" data-t0="${Date.now()}" data-dur="${it.dur}" ${it.paused ? "" : "data-run"}><i style="width:${Math.min(100, (it.pos / it.dur) * 100).toFixed(2)}%"></i></div>
             <div class="tvh-times"><span>${tvClock(it.pos)}</span><span>-${tvClock(it.dur - it.pos)}</span></div>` : ""}
-          <div class="tvh-ctl">${!it.now && f & 16 ? tc("mdi:skip-previous", "Previous", this._svc("media_player.media_previous_track", {}, mId), "sm") : ""}
-            ${tc(seek10 ? "mdi:rewind-10" : "mdi:rewind", "Back", jump(-10))}${tc(it.paused ? "mdi:play" : "mdi:pause", it.paused ? "Play" : "Pause", pp, "big")}${tc(seek10 ? "mdi:fast-forward-10" : "mdi:fast-forward", "Forward", jump(10))}
-            ${!it.now && f & 32 ? tc("mdi:skip-next", "Next", this._svc("media_player.media_next_track", {}, mId), "sm") : ""}</div></div>`;
+          <div class="tvh-ctl">${!it.now && f & 16 ? tc("mdi:skip-previous", say("previous"), this._svc("media_player.media_previous_track", {}, mId), "sm") : ""}
+            ${tc(seek10 ? "mdi:rewind-10" : "mdi:rewind", say("back"), jump(-10))}${tc(it.paused ? "mdi:play" : "mdi:pause", it.paused ? say("play") : say("pause"), pp, "big")}${tc(seek10 ? "mdi:fast-forward-10" : "mdi:fast-forward", say("adaptive.forward"), jump(10))}
+            ${!it.now && f & 32 ? tc("mdi:skip-next", say("next"), this._svc("media_player.media_next_track", {}, mId), "sm") : ""}</div></div>`;
       } else {
         const hc = cur.icon || cur.color ? col(cur) : DEF, icon = cur.icon || (this._c.app_icons || {})[appName] || "mdi:television";
         now = `<div class="tvh" style="--c1:${hc[0]};--c2:${hc[1]}">${logo(cur, true) || `<span class="tvh-ic"><ha-icon icon="${esc(icon)}"></ha-icon></span>`}
-          <div class="tvh-t"><small>Now on TV</small><b>${esc(cur.name || appName || "Home screen")}</b><span>${vol != null ? `Volume ${vol}%${a.is_volume_muted ? ", muted" : ""}` : ""}</span></div></div>`;
+          <div class="tvh-t"><small>${say("adaptive.now_on_tv")}</small><b>${esc(cur.name || appName || say("adaptive.home_screen"))}</b><span>${vol != null ? say(a.is_volume_muted ? "adaptive.volume_muted" : "adaptive.volume_pct", { p: vol }) : ""}</span></div></div>`;
       }
       const isCur = (x) => on && ((a.app_id != null && x.id === a.app_id) || (appName && (x.name === appName || x.id === appName)));
       const apps = !APPS.length ? "" : this._c.apps_style === "chips"
         ? `<div class="chips apps">${APPS.map((x) => `<button data-act="app" data-app="${esc(x.id)}" class="${isCur(x) ? "cur" : ""}" ${on ? "" : "disabled"}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>`
         : `<div class="tva">${APPS.map((x) => { const cc = col(x); return `<button style="--c1:${cc[0]};--c2:${cc[1]}" class="${isCur(x) ? "cur" : ""}" data-act="app" data-app="${esc(x.id)}" ${on ? "" : "disabled"}>
-            ${logo(x) || `<ha-icon icon="${esc(x.icon || "mdi:application-outline")}"></ha-icon>`}<b>${esc(x.name)}</b>${isCur(x) ? `<em>Open</em>` : ""}</button>`; }).join("")}
-            <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>More</b></button></div>`;
+            ${logo(x) || `<ha-icon icon="${esc(x.icon || "mdi:application-outline")}"></ha-icon>`}<b>${esc(x.name)}</b>${isCur(x) ? `<em>${say("open")}</em>` : ""}</button>`; }).join("")}
+            <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>${say("more")}</b></button></div>`;
       // the remote as arrows or as a touchpad (swipe to move, tap for OK), remembered on this device; a keyboard that types
       // into the TV's search box, with an Android TV Remote (its own or keyboard: remote.x)
       const kb = keys.up ? this._kbRemote(rId, mId) : null, padOk = keys.up && this._c.touchpad !== false, pad = padOk && tvPad() === "touch";
       // an Android or Google TV without the Android TV Remote integration: the keyboard button says what typing needs
       const tvPlat = this._h.entities?.[rId]?.platform || this._h.entities?.[mId]?.platform || "";
       const kbNeed = !kb && keys.up && this._c.keyboard !== false && ["braviatv", "androidtv", "philips_js", "cast"].includes(tvPlat);
-      const tvBar = padOk || kb || kbNeed ? `<div class="tvm">${padOk ? `<div class="seg" role="group" aria-label="Remote style">
-          <button class="${pad ? "" : "on"}" data-act="tvpad" data-m="keys" aria-pressed="${!pad}"><ha-icon icon="mdi:gamepad-round-outline"></ha-icon>Arrows</button>
-          <button class="${pad ? "on" : ""}" data-act="tvpad" data-m="touch" aria-pressed="${pad}"><ha-icon icon="mdi:gesture-tap"></ha-icon>Touchpad</button></div>` : "<span></span>"}
-        ${kb || kbNeed ? `<button class="kbb ${this._kbOpen ? "on" : ""} ${kb ? "" : "need"}" data-act="tvkb" aria-label="Keyboard" aria-pressed="${!!this._kbOpen}" title="Type on the TV" ${on || !kb ? "" : "disabled"}><ha-icon icon="mdi:keyboard-outline"></ha-icon></button>` : ""}</div>` : "";
-      const kbRow = kbNeed && this._kbOpen ? `<div class="tvk-need"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>Typing needs one more step</b>
-          <span>Add the TV with Home Assistant's Android TV Remote integration (it shows a code on the TV to pair), then turn on <i>Enable IME</i> in its options. The keyboard then sends text to the search box on the TV.</span>
-          ${this._h.user?.is_admin ? `<button data-act="tvkset"><ha-icon icon="mdi:plus"></ha-icon>Add Android TV Remote</button>` : ""}</div></div>`
-        : kb && this._kbOpen && on ? `<div class="tvk"><label><input class="tvk-in" type="text" enterkeyhint="send" placeholder="Type here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Text to type on the TV"></label>
-          <button class="tk" data-act="tvkdel" aria-label="Delete a letter" title="Delete a letter"><ha-icon icon="mdi:backspace-outline"></ha-icon></button>
-          <button class="tk" data-act="tvkenter" aria-label="Enter" title="Enter (search)"><ha-icon icon="mdi:keyboard-return"></ha-icon></button>
-          <button class="tk go" data-act="tvksend" aria-label="Send" title="Send"><ha-icon icon="mdi:send"></ha-icon></button></div>
-        <small class="tvk-h">Pick a search box on the TV first. Send types it there, Enter searches.</small>` : "";
+      const tvBar = padOk || kb || kbNeed ? `<div class="tvm">${padOk ? `<div class="seg" role="group" aria-label="${say("adaptive.remote_style")}">
+          <button class="${pad ? "" : "on"}" data-act="tvpad" data-m="keys" aria-pressed="${!pad}"><ha-icon icon="mdi:gamepad-round-outline"></ha-icon>${say("adaptive.arrows")}</button>
+          <button class="${pad ? "on" : ""}" data-act="tvpad" data-m="touch" aria-pressed="${pad}"><ha-icon icon="mdi:gesture-tap"></ha-icon>${say("adaptive.touchpad")}</button></div>` : "<span></span>"}
+        ${kb || kbNeed ? `<button class="kbb ${this._kbOpen ? "on" : ""} ${kb ? "" : "need"}" data-act="tvkb" aria-label="${say("adaptive.keyboard")}" aria-pressed="${!!this._kbOpen}" title="${say("adaptive.type_on_the_tv")}" ${on || !kb ? "" : "disabled"}><ha-icon icon="mdi:keyboard-outline"></ha-icon></button>` : ""}</div>` : "";
+      const kbRow = kbNeed && this._kbOpen ? `<div class="tvk-need"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>${say("adaptive.tv_typing_step")}</b>
+          <span>${say("adaptive.tv_typing_help", { option: `<i>${say("adaptive.enable_ime")}</i>` })}</span>
+          ${this._h.user?.is_admin ? `<button data-act="tvkset"><ha-icon icon="mdi:plus"></ha-icon>${say("adaptive.add_android_tv_remote")}</button>` : ""}</div></div>`
+        : kb && this._kbOpen && on ? `<div class="tvk"><label><input class="tvk-in" type="text" enterkeyhint="send" placeholder="${say("adaptive.type_here")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${say("adaptive.tv_text")}"></label>
+          <button class="tk" data-act="tvkdel" aria-label="${say("adaptive.delete_a_letter")}" title="${say("adaptive.delete_a_letter")}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button>
+          <button class="tk" data-act="tvkenter" aria-label="${say("adaptive.enter")}" title="${say("adaptive.enter_search")}"><ha-icon icon="mdi:keyboard-return"></ha-icon></button>
+          <button class="tk go" data-act="tvksend" aria-label="${say("adaptive.send")}" title="${say("adaptive.send")}"><ha-icon icon="mdi:send"></ha-icon></button></div>
+        <small class="tvk-h">${say("adaptive.tv_typing_hint")}</small>` : "";
       return {
         head: this._head("mdi:television", on, "", pwr),
         now, apps,
         // speakers: the ones to offer, or false for none
         speakers: this._c.speakers === false ? "" : this._joinBlock(mId, this._c.speakers),
-        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="Touchpad: swipe to move, tap for OK. Arrow keys move too."><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>Swipe to move, tap for OK</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
-            : `<div class="dpad">${k("up", "mdi:chevron-up", "Up", "u")}${k("left", "mdi:chevron-left", "Left", "l")}
-            <button class="ok" data-act="key" data-k="ok" aria-label="OK" ${on ? "" : "disabled"}>OK</button>${k("right", "mdi:chevron-right", "Right", "r")}${k("down", "mdi:chevron-down", "Down", "d")}</div>`}${kbRow}
-            <div class="keys">${k("back", "mdi:arrow-u-left-top", "Back")}${k("home", "mdi:home-outline", "Home")}${k("play_pause", "mdi:play-pause", "Play or pause")}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", "Mute", a.is_volume_muted ? "muted" : "")}</div>
-            <div class="vol">${k("vol_down", "mdi:minus", "Volume down")}<div class="bar ${vol == null || !on ? "off" : ""}" style="--p:${vol ?? 0}%"><i></i><span><ha-icon icon="${a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-medium"}"></ha-icon>${vol == null || !on ? "Volume" : `${vol}%`}</span></div>${k("vol_up", "mdi:plus", "Volume up")}</div></div>` : "",
+        remote: rId || keys.up ? `<div class="tvr ${on ? "" : "off"}">${tvBar}${pad ? `<div class="tpad ${on ? "" : "off"}" role="application" tabindex="${on ? 0 : -1}" aria-label="${say("adaptive.touchpad_help")}"><span class="tph"><ha-icon icon="mdi:gesture-swipe"></ha-icon>${say("adaptive.touchpad_hint")}</span>${[["up", "u"], ["down", "d"], ["left", "l"], ["right", "r"]].map(([d, c]) => `<ha-icon class="tpa ${c}" data-d="${d}" icon="mdi:chevron-${d}"></ha-icon>`).join("")}<i class="tpd"></i></div>`
+            : `<div class="dpad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}
+            <button class="ok" data-act="key" data-k="ok" aria-label="${say("ok")}" ${on ? "" : "disabled"}>${say("ok")}</button>${k("right", "mdi:chevron-right", say("right"), "r")}${k("down", "mdi:chevron-down", say("down"), "d")}</div>`}${kbRow}
+            <div class="keys">${k("back", "mdi:arrow-u-left-top", say("back"))}${k("home", "mdi:home-outline", say("home_key"))}${k("play_pause", "mdi:play-pause", say("adaptive.play_or_pause"))}${k("mute", a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-high", say("mute"), a.is_volume_muted ? "muted" : "")}</div>
+            <div class="vol">${k("vol_down", "mdi:minus", say("volume_down"))}<div class="bar ${vol == null || !on ? "off" : ""}" style="--p:${vol ?? 0}%"><i></i><span><ha-icon icon="${a.is_volume_muted ? "mdi:volume-off" : "mdi:volume-medium"}"></ha-icon>${vol == null || !on ? say("volume") : `${vol}%`}</span></div>${k("vol_up", "mdi:plus", say("volume_up"))}</div></div>` : "",
       };
     }
   }
@@ -7381,6 +8195,19 @@
     .pw, .x { width:42px; height:42px; flex:none; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); --mdc-icon-size:20px; }
     .pw.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .x { background:transparent; color:var(--halcyon-muted); }
     .rbars { display:flex; flex-direction:column; gap:8px; }
+    .pf { --pf-s:var(--halcyon-yellow, #e0a800); --pf-b:var(--halcyon-green, #22a36b); --pf-g:var(--halcyon-blue, #2f7be0); }
+    .pfg { display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:8px; }
+    .pft { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 12px; box-sizing:border-box; text-align:left; color:inherit; border-radius:calc(14px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); }
+    button.pft { cursor:pointer; } button.pft:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
+    .pft .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); --mdc-icon-size:20px; background:color-mix(in srgb, currentColor 8%, transparent); }
+    .pft.s .ic { background:color-mix(in srgb, var(--pf-s) 22%, transparent); } .pft.b .ic { background:color-mix(in srgb, var(--pf-b) 22%, transparent); } .pft.g .ic { background:color-mix(in srgb, var(--pf-g) 22%, transparent); }
+    .pft .tx { min-width:0; display:flex; flex-direction:column; } .pft .tx b { font-size:16px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .pft .tx small { font-size:12.5px; line-height:1.25; overflow-wrap:anywhere; }
+    .pfb { display:flex; gap:3px; height:10px; margin-top:12px; } .pfb i { min-width:4px; border-radius:5px; }
+    .pfb .s, .pfl .s { background:var(--pf-s); } .pfb .b, .pfl .b { background:var(--pf-b); } .pfb .g, .pfl .g { background:var(--pf-g); }
+    .pfl { display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 2px 0; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
+    .pfl span { display:inline-flex; align-items:center; gap:6px; } .pfl i { width:8px; height:8px; border-radius:50%; }
+    .pfn { margin:0 2px; font-size:13px; }
     .lks { display:flex; flex-direction:column; gap:8px; }
     .grps { display:flex; flex-direction:column; gap:12px; }
     .grp { padding:14px; border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); display:flex; flex-direction:column; gap:10px; }
@@ -7675,6 +8502,12 @@
     d.addEventListener("touchmove", () => {}, { passive: false });  // Safari only lets a move be stopped if one like this was there before the touch
   };
 
+  // Pop-ups that drew release notes as plain text wait here for Home Assistant's Markdown element, and redraw when it comes.
+  // The list holds them weakly and the wait is asked for out here, where it can't hold on to a pop-up: where the element never
+  // comes, a pop-up that was closed is let go, and not kept in memory with the home as it last saw it
+  const MD_WAIT = cardList();
+  const waitForMarkdown = (popup) => { MD_WAIT.add(popup); MD_WAIT.asked ||= customElements.whenDefined("ha-markdown").then(() => { for (const p of MD_WAIT) p._tick?.(); }); };
+
   class HalcyonPopup extends HTMLElement {
     open(entityId, opts, still) {
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
@@ -7696,6 +8529,8 @@
         const conf = { type: `custom:halcyon-${kind}-card`, more_info: "home-assistant", css: "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .name, .tx b.disp, .top .tx, .who, .h b { display:none; } .slider { min-height:170px; } .dial { min-height:260px; }" };
         if (kind === "security") conf.alarm = entityId; else if (kind === "agenda") conf.entities = [entityId]; else conf.entity = entityId;
         if (kind === "sensor") conf.hours = 24;
+        // a to-do list: the pop-up's own header has its name and what is left
+        if (kind === "todo") conf.css += " .h { display:none; } .wrap { padding-top:4px; }";
         if (kind === "weather") { conf.detail = true; conf.close = true; conf.css += " .sw { padding:6px 10px 4px; }"; this.shadowRoot.querySelector("dialog").classList.add("own"); }
         // the pop-up's own options for this entity (any option of the card it shows); its css comes after the pop-up's
         const { type: _t, entity: _e, css: ownCss, footer: _f, footer_icon: _fi, card: _k, title: _ti, title_icon: _tic, subtitle: _su, also, ...more } = opts; Object.assign(conf, more);
@@ -7735,6 +8570,7 @@
         const h = ha.hass, st = h.states[entityId];
         const hi = this.shadowRoot.querySelector("ha-state-icon.hi"); if (hi) { hi.hass = h; hi.stateObj = st; }
         let txt = st ? st.state : ""; try { txt = h.formatEntityState(st); } catch {}
+        if (domain === "todo" && st && st.state !== "unavailable") txt = todoLeft(st); // "3 left", not a bare 3
         const line = this.shadowRoot.querySelector(".st"), say = typeof opts.subtitle === "string" ? opts.subtitle : txt;
         if (!this._card) line.setAttribute("aria-live", "polite"); // a pop-up with a card in it: the card says what you changed
         if (line.textContent !== say) line.textContent = say;
@@ -7824,7 +8660,7 @@
       if (body.querySelector(".md.txt") && !this._mdWait) {
         this._mdWait = true;
         window.loadCardHelpers?.().then((x) => x.createCardElement({ type: "markdown", content: "" })).catch(() => {});
-        customElements.whenDefined("ha-markdown").then(() => this._tick?.());
+        waitForMarkdown(this);
       }
     }
     _updateAct(act, hass, entityId) {
@@ -8213,6 +9049,55 @@
   `;
   if (!customElements.get("halcyon-right-now-list")) customElements.define("halcyon-right-now-list", RightNowList);
 
+  // ---------- Backups and repairs, for the Health card: Home Assistant's own automatic backup, and its repair notices
+  // The backup sensors, found by what they are and not by their name. null when this Home Assistant has none
+  let BACKUP = null;
+  const backupOf = (h) => {
+    if (BACKUP?.reg !== h.entities) { const by = {};
+      for (const [id, e] of Object.entries(h.entities || {})) if (e.platform === "backup" && !e.hidden) by[e.translation_key || id.replace(/^sensor\.backup_/, "")] = id;
+      BACKUP = { reg: h.entities, ok: by.last_successful_automatic_backup, tried: by.last_attempted_automatic_backup, state: by.backup_manager_state }; }
+    return BACKUP.ok && BACKUP.tried ? BACKUP : null;
+  };
+  // The automatic backup failed, or the last good one is older than o.days. Nothing when none was ever tried: someone who backs up
+  // another way isn't told off. since: the last good one, so a second failed night is still the same problem
+  const backupProblem = (h, o) => {
+    const b = backupOf(h); if (!b || !(o.days > 0) || o.hide.has(b.ok)) return null;
+    const S = h.states, ok = Date.parse(S[b.ok]?.state), tried = Date.parse(S[b.tried]?.state), busy = S[b.state]?.state === "create_backup";
+    const failed = tried > 0 && !busy && !(ok >= tried), old = ok > 0 && Date.now() - ok > o.days * 864e5;
+    return failed || old ? { key: "backup:auto", kind: "backup", rank: 3, failed, since: ok > 0 ? ok : 0, entities: [b.ok], known: KNOWN.map.has("backup:auto") } : null;
+  };
+  // Repairs: asked for once for all cards, again when Home Assistant says its list changed, and every 10 minutes in case it couldn't
+  const REPAIRS = { list: [], conn: null, h: null, at: 0, n: 0, busy: false, timer: 0, asked: new Set(), cards: cardList() };
+  const repairKey = (i) => `repair:${i.domain}:${i.issue_id}`;
+  const loadFixes = () => {
+    const h = REPAIRS.h, conn = REPAIRS.conn; if (!h?.callWS || REPAIRS.busy) return;
+    REPAIRS.busy = true; REPAIRS.at = Date.now();
+    const paint = () => { REPAIRS.n++; for (const x of REPAIRS.cards) if (x.isConnected) x._paint(); };
+    Promise.resolve(h.callWS({ type: "repairs/list_issues" })).then((m) => {
+      if (REPAIRS.conn !== conn) return;
+      REPAIRS.list = Array.isArray(m?.issues) ? m.issues.filter((i) => plain(i) && typeof i.domain === "string" && typeof i.issue_id === "string") : [];
+      // their titles are Home Assistant's own, in the person's language
+      for (const d of new Set(REPAIRS.list.map((i) => i.domain))) if (!REPAIRS.asked.has(d)) { REPAIRS.asked.add(d); h.loadBackendTranslation?.("issues", d)?.then?.(paint, () => {}); }
+      paint();
+    }, () => {}).then(() => { REPAIRS.busy = false; });
+  };
+  const askFixes = (card) => {
+    if (!card.isConnected) return; // a card that is off the page doesn't ask
+    REPAIRS.cards.add(card);
+    const h = card._h, conn = h.connection; if (!conn || !h.config?.components?.includes("repairs")) return;
+    REPAIRS.h = h;
+    if (REPAIRS.conn !== conn) { Object.assign(REPAIRS, { conn, list: [], at: 0, busy: false, asked: new Set() });
+      const changed = () => { if (REPAIRS.conn !== conn) return; clearTimeout(REPAIRS.timer); REPAIRS.timer = setTimeout(loadFixes, 400); }; // (they often change several at a time)
+      try { Promise.resolve(conn.subscribeEvents?.(changed, "repairs_issue_registry_updated")).catch(() => {}); } catch { /* an older connection */ } }
+    if (Date.now() - REPAIRS.at > 600000) loadFixes();
+  };
+  // what Home Assistant asks to be looked at, without what was ignored there
+  const repairsOf = (h) => REPAIRS.conn === h.connection ? REPAIRS.list.filter((i) => !i.ignored).map((i) => ({ key: repairKey(i), kind: "repair", rank: i.severity === "critical" ? 1 : i.severity === "warning" ? 5 : 3, issue: i, entities: [], known: false })) : [];
+  const repairName = (h, i) => {
+    const own = h.localize?.(`component.${i.domain}.issues.${i.translation_key || i.issue_id}.title`, i.translation_placeholders || {}); if (own) return own;
+    const d = i.issue_domain || i.domain; return h.localize?.(`component.${d}.title`) || d.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  };
+
   // ---------- Health: one line that says whether everything is working, and behind it what isn't and what to try
   class HealthCard extends HalcyonCard {
     static getStubConfig() { return { type: "custom:halcyon-health-card", grid_options: { columns: "full" } }; }
@@ -8225,9 +9110,11 @@
         { type: "grid", name: "", schema: [{ name: "offline_after", selector: { number: { min: 0, max: 1440, mode: "box", unit_of_measurement: "min" } } }, { name: "battery_below", selector: { number: { min: 0, max: 50, mode: "box", unit_of_measurement: "%" } } }] },
         { name: "include", selector: { select: { multiple: true, mode: "list", options: [{ value: "lights", label: "Lights that are offline" }, { value: "media", label: "TVs and speakers that are offline" }] } } },
         { name: "safety", default: true, selector: { boolean: {} } },
-      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline" })[s.name],
+        { type: "grid", name: "", schema: [{ name: "backup_after", selector: { number: { min: 0, max: 90, mode: "box", unit_of_measurement: "days" } } }, { name: "repairs", default: true, selector: { boolean: {} } }] },
+      ], computeLabel: (s) => ({ title: "Title", areas: "Rooms", hide_devices: "Leave out devices", hide: "Leave out entities", offline_after: "Offline counts after", battery_below: "A battery is low at", include: "Also show", safety: "Count smoke, gas and leak sensors that are offline",
+        backup_after: "A backup is old after", repairs: "Home Assistant's repairs" })[s.name],
       computeHelper: (s) => ({ title: "Empty: no title.", areas: "Empty: the whole home.", hide_devices: "Or give a device or a whole area the label halcyon-hide.", hide: "Only these parts of a device.",
-        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
+        offline_after: "Minutes. Empty: 15. Smoke, gas and leak sensors never wait longer than 5.", backup_after: "Days. Empty: 8. 0: no backups. Not with Rooms.", repairs: "What Home Assistant asks you to fix. Not with Rooms.", battery_below: "Empty: 15. 0: no batteries.", include: "They are often just switched off at the wall, so they are left out unless you tick them.", safety: "Turn off beside a Right now card, which shows them already. The list still has them." })[s.name] };
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 1 }; }
     getCardSize() { return 1; }
@@ -8238,14 +9125,23 @@
     // line. Never without a word: it then says that everything else is working
     _counted(rows) { return this._c.safety === false ? rows.filter((r) => r.rank !== 0) : rows; }
     _items() {
-      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now; askKnown(this);
-      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n) return was;
-      const all = healthOf(h, { hide: new Set(ids(c.hide)), devices: new Set([].concat(c.hide_devices || [])), rooms: roomSet(h, c.areas), below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      const h = this._h, c = this._c, min = Math.floor(Date.now() / 60000), words = speak(this), was = this._now, rooms = roomSet(h, c.areas), hide = new Set(ids(c.hide)); askKnown(this);
+      // the backup and the repairs are the whole home's: a card for some rooms leaves them out
+      const fix = !rooms && c.repairs !== false; if (fix) askFixes(this);
+      if (was && was.S === h.states && was.c === c && was.reg === h.entities && was.devs === h.devices && was.areas === h.areas && was.min === min && was.words === words && was.n === KNOWN.n && was.fix === REPAIRS.n && was.loc === h.localize) return was; // (localize: a repair's title arrives with it)
+      const all = healthOf(h, { hide, devices: new Set([].concat(c.hide_devices || [])), rooms, below: num(c.battery_below, 15), wait: num(c.offline_after, 15), include: new Set([].concat(c.include || [])) });
+      if (!rooms) { const b = backupProblem(h, { days: num(c.backup_after, 8), hide }); if (b) all.push(b); }
+      if (fix) all.push(...repairsOf(h));
       const up = healthIndex(h).up, rows = all.map((p) => this._line(p, up)).sort((a, b) => a.rank - b.rank || a.level - b.level || a.label.localeCompare(b.label));
-      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
+      return (this._now = { S: h.states, c, reg: h.entities, devs: h.devices, areas: h.areas, min, words, n: KNOWN.n, fix: REPAIRS.n, loc: h.localize, rows: rows.filter((r) => !r.known), known: rows.filter((r) => r.known), entities: new Map(all.map((p) => [p.key, p.entities])) });
     }
     // a problem in words: what it is, where, what is wrong and what to try
     _line(p, up) {
+      if (p.kind === "backup") { const time = p.since ? this._value({ state: new Date(p.since).toISOString(), attributes: {} }, { format: "since" }).v.replace(/ /g, "\u00a0") : "";
+        return { key: p.key, id: "", icon: "mdi:backup-restore", label: say("health.backup"), room: "", what: !p.failed ? say("health.backup_old", { time }) : time ? say("health.backup_failed_since", { time }) : say("health.backup_failed"),
+          help: say("health.try_backup"), rank: p.rank, level: 0, known: p.known, path: "/config/backup", to: say("health.backups"), names: "" }; }
+      if (p.kind === "repair") return { key: p.key, id: "", icon: "mdi:wrench-outline", label: repairName(this._h, p.issue), room: "", what: p.issue.severity === "critical" ? say("health.repair_now") : say("health.repair"),
+        help: say("health.try_repair"), rank: p.rank, level: 0, known: false, path: "/config/repairs", to: say("health.repairs"), names: "", own: true };
       const h = this._h, x = p.x, hub = p.kind === "hub", label = healthName(this, p), room = hub ? "" : h.areas?.[x.area]?.name || "";
       const what = hub ? say("health.hub_for", { n: p.of.length, time: lasted(this, p.since, up) }) : p.kind === "battery" ? (p.level == null ? say("health.battery_low") : say("health.battery", { n: Math.round(p.level) }))
         : Date.now() - p.since < 60000 ? say("health.offline") : say("health.offline_for", { time: lasted(this, p.since, up) });
@@ -8282,8 +9178,8 @@
       const act = r.known ? "forget" : "know";
       return `<li class="pr ${r.known ? "known" : ""}">${r.id ? `<button class="it warn" data-act="more" data-e="${esc(r.id)}">${b}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>` : `<div class="it warn">${b}</div>`}
         ${r.names ? `<p class="names">${esc(r.names)}</p>` : ""}<p>${esc(r.help)}</p>
-        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
-          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration")}</button>` : ""}</div>` : ""}
+        ${admin && (r.path || KNOWN.can) ? `<div class="do">${KNOWN.can || r.own ? `<button data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(say(r.known ? "health.unknow_name" : "health.know_name", { name: r.label }))}"><ha-icon icon="${r.known ? "mdi:undo-variant" : "mdi:check"}"></ha-icon>${r.known ? say("health.unknow") : say("health.know")}</button>` : ""}
+          ${r.path ? `<button data-act="go" data-path="${esc(r.path)}"><ha-icon icon="mdi:open-in-app"></ha-icon>${r.to || (r.path.startsWith("/config/devices") ? say("health.device") : say("health.integration"))}</button>` : ""}</div>` : ""}
         ${this._bad === r.key ? `<p class="bad" role="alert">${say("health.failed")}</p>` : ""}</li>`;
     }
     _html() {
@@ -8299,6 +9195,9 @@
       if (act !== "know" && act !== "forget") return;
       const now = this._items(), name = [...now.rows, ...now.known].find((r) => r.key === key)?.label || "", entities = now.entities.get(key); if (!entities) return;
       this._hear([]); this._bad = "";
+      // a repair is Home Assistant's own: knowing about it is its Ignore, which is undone on its Repairs page
+      const issue = REPAIRS.list.find((i) => repairKey(i) === key);
+      if (issue) { this._h.callWS({ type: "repairs/ignore_issue", domain: issue.domain, issue_id: issue.issue_id, ignore: true }).then(() => { this._say(say("health.known_said", { name })); loadFixes(); }, () => { this._bad = key; this._redraw(); }); return; }
       const below = num(this._c.battery_below, 15);
       this._h.callWS({ type: `halcyon/health/${act}`, key, ...(act === "know" ? { entities, limit: Math.min(100, Math.max(1, below)) } : {}) }).then(() => {
         this._say(act === "know" ? say("health.known_said", { name }) : say("health.unknown_said", { name }));
@@ -8921,7 +9820,7 @@
     return [fmt(Math.sign(v) * n, n < 10 && i ? 1 : 0), u[i]];
   };
   const size = (b) => { let i = 0, n = b; const u = ["B", "kB", "MB", "GB", "TB"]; while (n >= 1000 && i < 4) { n /= 1000; i++; } return [fmt(n, n < 10 && i ? 1 : 0), u[i]]; };
-  const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? say("ago.now") : m < 60 ? say("ago.min", { n: m }) : m < 1440 ? say("ago.h", { n: Math.round(m / 60) }) : say("network.d_ago", { n: Math.round(m / 1440) }); };
 
   class NetworkCard extends HalcyonCard {
     static options = ["hours", "lead", "style", "test_every", "traffic_title", "traffic_note", "entities_title", "entities_path"]; // options it reads that its editor doesn't show
@@ -9001,8 +9900,8 @@
       const gb = (v) => { const k = ["B", "kB", "MB", "GB", "TB", "PB"]; let i = 0, y = Math.abs(v); while (y >= 1000 && i < k.length - 1) { y /= 1000; i++; } return `${fmt(y, dec(v))} ${k[i]}`; };
       const key = `${x.entity} ${x.upload || ""} ${name}`.toLowerCase(), hours = /month/.test(key) ? 24 * 31 : /week/.test(key) ? 168 : 24;
       const one = (id, v) => { const u = this._s(id)?.attributes.unit_of_measurement; return SIZE[u] ? { format: "bytes", scale: SIZE[u], unit: "", precision: Number.isFinite(v) ? dec(v) : 1 } : {}; };
-      popup(x.entity, { card: "sensor", title: name, title_icon: "mdi:swap-vertical", subtitle: Number.isFinite(d) || Number.isFinite(u) ? `${gb(t)} in all` : "", name: "Received", icon: "mdi:arrow-down", hours, ...one(x.entity, d),
-        also: x.upload ? [{ entity: x.upload, name: "Sent", icon: "mdi:arrow-up", ...one(x.upload, u) }] : [], footer: false });
+      popup(x.entity, { card: "sensor", title: name, title_icon: "mdi:swap-vertical", subtitle: Number.isFinite(d) || Number.isFinite(u) ? say("network.in_all", { n: gb(t) }) : "", name: say("network.received"), icon: "mdi:arrow-down", hours, ...one(x.entity, d),
+        also: x.upload ? [{ entity: x.upload, name: say("network.sent"), icon: "mdi:arrow-up", ...one(x.upload, u) }] : [], footer: false });
     }
     // download and upload as two lines on one scale
     _chart(tall) {
@@ -9029,7 +9928,7 @@
       const c = this._c, on = c.online ? this._s(c.online) : null, tr = this._trackers();
       const dev = ids(this._c.devices).length === 1 && tr[0]?.startsWith("sensor.") ? num(this._s(tr[0])?.state) : tr.filter((id) => this._s(id)?.state === "home").length;
       const off = on && on.state === "off";
-      return { off, text: [on ? (off ? "Offline" : "Online") : "", tr.length ? `${fmt(dev)} device${dev === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") };
+      return { off, text: [on ? (off ? say("offline") : say("network.online")) : "", tr.length ? say("network.devices", { n: dev }) : ""].filter(Boolean).join(" · ") };
     }
     _html() {
       const c = this._c;
@@ -9047,26 +9946,26 @@
           <div class="split ${!has || t <= 0 ? "none" : ""}"><i style="flex:${Number.isFinite(d) ? d : 0} 1 0"></i>${x.upload ? `<i style="flex:${Number.isFinite(u) ? u : 0} 1 0"></i>` : ""}</div>
           <div class="tdl"><span class="d"><ha-icon icon="mdi:arrow-down"></ha-icon>${sz(d).join(" ")}</span>${x.upload ? `<span class="u"><ha-icon icon="mdi:arrow-up"></ha-icon>${sz(u).join(" ")}</span>` : ""}</div></button>`; }).join("");
       const sd = this._bps(c.download), su = c.upload ? this._bps(c.upload) : NaN;
-      return `<div class="wrap totals"><div class="th"><b class="disp">${esc(c.name || "Network")}</b>
+      return `<div class="wrap totals"><div class="th"><b class="disp">${esc(c.name || say("network.network"))}</b>
           <span class="nowc"><i></i><span><ha-icon icon="mdi:arrow-down"></ha-icon><b>${mb(sd)}</b></span>${c.upload ? `<span><ha-icon icon="mdi:arrow-up"></ha-icon><b>${mb(su)}</b></span>` : ""}<span>Mbit/s</span></span></div>
         <div class="tg">${rows}</div>
-        ${c.navigation_path ? `<button class="lkr" data-act="nav" data-path="${esc(c.navigation_path)}"><span class="ic"><ha-icon icon="mdi:speedometer"></ha-icon></span><span class="tx"><b>Network details</b><small class="muted">Speed test, ping, traffic over time</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>`;
+        ${c.navigation_path ? `<button class="lkr" data-act="nav" data-path="${esc(c.navigation_path)}"><span class="ic"><ha-icon icon="mdi:speedometer"></ha-icon></span><span class="tx"><b>${say("network.network_details")}</b><small class="muted">${say("network.details_text")}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>`;
     }
     _small() {
       const c = this._c, st = this._status(), ch = this._chart(false);
       const chips = [
-        c.latency && this._s(c.latency) ? ["mdi:pulse", "Ping", this._val(c.latency), c.latency] : null,
-        c.speedtest_download && this._s(c.speedtest_download) ? ["mdi:speedometer", "Speed test", this._val(c.speedtest_download), c.speedtest_download] : null,
+        c.latency && this._s(c.latency) ? ["mdi:pulse", say("network.ping"), this._val(c.latency), c.latency] : null,
+        c.speedtest_download && this._s(c.speedtest_download) ? ["mdi:speedometer", say("network.speed_test"), this._val(c.speedtest_download), c.speedtest_download] : null,
         ...(c.data || []).map(item).filter((x) => x.entity).slice(0, 1).map((x) => ["mdi:swap-vertical", this._name(x.entity, x.name), this._val(x.entity), x.entity]),
       ].filter(Boolean).slice(0, 2);
       const tap = c.navigation_path ? `data-act="nav" data-path="${esc(c.navigation_path)}"` : `data-act="more" data-e="${esc(c.download)}"`;
       return `<div class="wrap small">
         <button class="head" ${tap}><span class="bubble ${st.off ? "bad" : "on"}"><ha-icon icon="${st.off ? "mdi:wifi-off" : "mdi:router-wireless"}"></ha-icon></span>
-          <span class="tx"><b class="disp">${esc(c.name || "Network")}</b><small class="muted">${esc(st.text || "Now")}</small></span>
+          <span class="tx"><b class="disp">${esc(c.name || say("network.network"))}</b><small class="muted">${esc(st.text || say("now"))}</small></span>
           ${c.navigation_path ? `<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>` : ""}</button>
         <div class="now">
-          <button class="rate" data-act="more" data-e="${esc(c.download)}"><span class="k"><i class="dl"></i>Download</span><b class="disp">${this._speed(this._bps(c.download))}</b></button>
-          ${c.upload ? `<button class="rate" data-act="more" data-e="${esc(c.upload)}"><span class="k"><i class="ul"></i>Upload</span><b class="disp">${this._speed(this._bps(c.upload))}</b></button>` : ""}
+          <button class="rate" data-act="more" data-e="${esc(c.download)}"><span class="k"><i class="dl"></i>${say("network.download")}</span><b class="disp">${this._speed(this._bps(c.download))}</b></button>
+          ${c.upload ? `<button class="rate" data-act="more" data-e="${esc(c.upload)}"><span class="k"><i class="ul"></i>${say("network.upload")}</span><b class="disp">${this._speed(this._bps(c.upload))}</b></button>` : ""}
         </div>
         <div class="chart">${ch.svg}</div>
         ${chips.length ? `<div class="chips">${chips.map(([icon, label, v, id]) => `<button class="chip" data-act="more" data-e="${esc(id)}"><ha-icon icon="${icon}"></ha-icon><span class="muted">${esc(label)}</span><b>${v}</b></button>`).join("")}</div>` : ""}
@@ -9078,32 +9977,32 @@
       const c = this._c, ch = this._chart(true), hours = this._hours(), lang = this._h.locale?.language || navigator.language;
       const mb = (id) => { const s = this._s(id), v = (num(s?.state) * (RATE[s?.attributes.unit_of_measurement] ?? 1e6)) / 1e6; return Number.isFinite(v) ? fmt(v, v < 10 ? 1 : 0) : "–"; };
       const on = this._s(c.online), lat = this._s(c.latency), lv = num(lat?.state);
-      const status = on ? `<span class="n-pill"><i class="n-dot ${on.state === "on" ? "" : "off"}"></i>${on.state === "on" ? "Internet online" : "Internet offline"}${Number.isFinite(lv) ? ` · <b>${fmt(lv, 0)} ms</b>` : ""}</span>` : "";
+      const status = on ? `<span class="n-pill"><i class="n-dot ${on.state === "on" ? "" : "off"}"></i>${on.state === "on" ? say("network.internet_online") : say("network.internet_offline")}${Number.isFinite(lv) ? ` · <b>${fmt(lv, 0)} ms</b>` : ""}</span>` : "";
       const sd = this._s(c.speedtest_download), last = sd?.last_updated;
       let line = "";
       if (sd) { const up = this._s(c.speedtest_upload), pg = this._s(c.speedtest_ping), pv = num(pg?.state), gb = num(sd.state, 0) + num(up?.state, 0);
-        const chips = [up ? `<button class="n-fs" data-act="more" data-e="${esc(c.speedtest_upload)}"><span>Upload</span><b>${mb(c.speedtest_upload)}</b><em>Mbps</em></button>` : "",
-          pg ? `<button class="n-fs" data-act="more" data-e="${esc(c.speedtest_ping)}"><span>Latency</span><b>${Number.isFinite(pv) ? fmt(pv, 0) : "–"}</b><em>ms</em></button>` : ""].join("");
-        line = `<div class="n-card"><div class="n-head"><h2 class="disp">Internet line</h2>${status}
-            <button class="n-run" data-act="call" data-svc="homeassistant.update_entity" data-e="${esc(c.speedtest_download)}"><ha-icon icon="mdi:speedometer"></ha-icon><span>Run speed test</span></button></div>
-          <button class="n-fast" data-act="more" data-e="${esc(c.speedtest_download)}"><span class="n-fl">Your internet speed is</span><span class="n-fv"><b>${mb(c.speedtest_download)}</b><em>Mbps</em></span></button>
+        const chips = [up ? `<button class="n-fs" data-act="more" data-e="${esc(c.speedtest_upload)}"><span>${say("network.upload")}</span><b>${mb(c.speedtest_upload)}</b><em>Mbps</em></button>` : "",
+          pg ? `<button class="n-fs" data-act="more" data-e="${esc(c.speedtest_ping)}"><span>${say("network.latency")}</span><b>${Number.isFinite(pv) ? fmt(pv, 0) : "–"}</b><em>ms</em></button>` : ""].join("");
+        line = `<div class="n-card"><div class="n-head"><h2 class="disp">${say("network.internet_line")}</h2>${status}
+            <button class="n-run" data-act="call" data-svc="homeassistant.update_entity" data-e="${esc(c.speedtest_download)}"><ha-icon icon="mdi:speedometer"></ha-icon><span>${say("network.run_speed_test")}</span></button></div>
+          <button class="n-fast" data-act="more" data-e="${esc(c.speedtest_download)}"><span class="n-fl">${say("network.your_speed_is")}</span><span class="n-fv"><b>${mb(c.speedtest_download)}</b><em>Mbps</em></span></button>
           ${chips ? `<div class="n-fsm">${chips}</div>` : ""}
-          <p class="n-note">Measured against ${esc(sd.attributes.server || "a server")}, ${last ? esc(ago(last)) : "not run yet"}. ${c.test_every ? `Runs ${esc(c.test_every)}${gb ? `, about ${fmt(gb / 1000, 1)} GB each time` : ""}.` : ""}</p></div>`; }
+          <p class="n-note">${say("network.measured", { server: esc(sd.attributes.server || say("network.a_server")), when: last ? esc(ago(last)) : say("network.not_run_yet") })} ${c.test_every ? (gb ? say("network.runs_gb", { every: esc(c.test_every), gb: fmt(gb / 1000, 1) }) : say("network.runs", { every: esc(c.test_every) })) : ""}</p></div>`; }
       const stat = (pts) => { const v = pts.slice(0, -1); return v.length ? { peak: Math.max(...v.map((p) => p.m)), avg: v.reduce((a, p) => a + p.v, 0) / v.length } : null; };
       const sp = (b) => speed(b, c.bytes).join(" ");
       const big = (id, cls, label, st) => { const [a, b] = speed(this._bps(id), c.bytes); return `<button class="n-t" data-act="more" data-e="${esc(id)}"><span><i class="${cls}"></i>${label}</span>
-        <div class="n-v"><b>${a}</b><em>${b}</em></div>${st ? `<div class="n-pa"><span>Peak ${sp(st.peak)}</span><span>Average ${sp(st.avg)}</span></div>` : ""}</button>`; };
+        <div class="n-v"><b>${a}</b><em>${b}</em></div>${st ? `<div class="n-pa"><span>${say("network.peak", { v: sp(st.peak) })}</span><span>${say("network.average", { v: sp(st.avg) })}</span></div>` : ""}</button>`; };
       const t0 = new Date(Date.now() - hours * 3600e3), tm = new Date(Date.now() - hours * 1800e3);
       const when = (t) => hours > 48 ? t.toLocaleDateString(lang, { weekday: "short" }) : t.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" });
-      const ranges = [[1, "1 h"], [24, "24 h"], [168, "7 days"]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
-      const traffic = `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.traffic_title || "Traffic")}</h2>${sd ? "" : status}<div class="seg" role="group" aria-label="Range">${ranges}</div></div>
-        <div class="n-grid">${big(c.download, "dl", "Receiving", stat(ch.d))}${c.upload ? big(c.upload, "ul", "Sending", stat(ch.u)) : ""}</div>
-        <div class="plot n-plot">${ch.svg ? `<span class="max muted">${sp(ch.top / 1.12)}</span>${ch.svg}<div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>Now</span></div>`
-          : this._pts ? `<div class="muted nohist">No history yet. The line fills in as Home Assistant records the speed.</div>` : ""}</div>
+      const ranges = [[1, say("range.1h")], [24, say("range.24h")], [168, say("range.7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
+      const traffic = `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.traffic_title || say("network.traffic"))}</h2>${sd ? "" : status}<div class="seg" role="group" aria-label="${say("network.range")}">${ranges}</div></div>
+        <div class="n-grid">${big(c.download, "dl", say("network.receiving"), stat(ch.d))}${c.upload ? big(c.upload, "ul", say("network.sending"), stat(ch.u)) : ""}</div>
+        <div class="plot n-plot">${ch.svg ? `<span class="max muted">${sp(ch.top / 1.12)}</span>${ch.svg}<div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>`
+          : this._pts ? `<div class="muted nohist">${say("network.no_history")}</div>` : ""}</div>
         ${c.traffic_note ? `<p class="n-note">${esc(c.traffic_note)}</p>` : ""}</div>`;
-      const used = ids(c.data).length ? `<div class="n-card">${this._totals().replace('<b class="disp">' + esc(c.name || "Network") + "</b>", '<b class="disp">Data used</b>')}</div>` : "";
+      const used = ids(c.data).length ? `<div class="n-card">${this._totals().replace('<b class="disp">' + esc(c.name || say("network.network")) + "</b>", '<b class="disp">${say("network.data_used")}</b>')}</div>` : "";
       const ex = (c.entities || []).map(item).filter((x) => this._s(x.entity));
-      const more = ex.length ? `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.entities_title || "More")}</h2>${c.entities_path ? `<button class="n-pill" data-act="nav" data-path="${esc(c.entities_path)}">Open<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>
+      const more = ex.length ? `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.entities_title || say("more"))}</h2>${c.entities_path ? `<button class="n-pill" data-act="nav" data-path="${esc(c.entities_path)}">${say("open")}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>
         <div class="n-grid">${ex.map((x) => { const s = this._s(x.entity), v = num(s.state), u = s.attributes.unit_of_measurement || "";
           return `<button class="n-t" data-act="more" data-e="${esc(x.entity)}"><span>${esc(this._name(x.entity, x.name))}</span><div class="n-v"><b>${Number.isFinite(v) ? fmt(v, Math.abs(v) < 10 && v % 1 ? 1 : 0) : esc(this._state(s))}</b><em>${esc(u)}</em></div></button>`; }).join("")}</div></div>` : "";
       return `<div class="n-page">${line}${traffic}${used}${more}</div>`;
@@ -9113,38 +10012,38 @@
       const stat = (pts) => { const v = pts.slice(0, -1).map((p) => p.v); return v.length ? { peak: Math.max(...pts.slice(0, -1).map((p) => p.m)), avg: v.reduce((a, b) => a + b, 0) / v.length } : null; };
       const sd = stat(ch.d), su = stat(ch.u);
       const big = (id, cls, label, s) => `<button class="big" data-act="more" data-e="${esc(id)}"><span class="k"><i class="${cls}"></i>${label}</span>
-        <b class="disp">${this._speed(this._bps(id))}</b>${s ? `<small class="muted pa"><span>Peak ${this._speed(s.peak)}</span><span>Average ${this._speed(s.avg)}</span></small>` : ""}</button>`;
+        <b class="disp">${this._speed(this._bps(id))}</b>${s ? `<small class="muted pa"><span>${say("network.peak", { v: this._speed(s.peak) })}</span><span>${say("network.average", { v: this._speed(s.avg) })}</span></small>` : ""}</button>`;
       const t0 = new Date(Date.now() - hours * 3600e3), tm = new Date(Date.now() - hours * 1800e3);
       const when = (t) => hours > 48 ? t.toLocaleDateString(lang, { weekday: "short" }) : t.toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric" });
-      const ranges = [[1, "1 h"], [24, "24 h"], [168, "7 days"]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
-      const tests = [[c.speedtest_download, "Download", "mdi:download"], [c.speedtest_upload, "Upload", "mdi:upload"], [c.speedtest_ping, "Ping", "mdi:pulse"]].filter(([id]) => id && this._s(id));
+      const ranges = [[1, say("range.1h")], [24, say("range.24h")], [168, say("range.7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
+      const tests = [[c.speedtest_download, say("network.download"), "mdi:download"], [c.speedtest_upload, say("network.upload"), "mdi:upload"], [c.speedtest_ping, say("network.ping"), "mdi:pulse"]].filter(([id]) => id && this._s(id));
       const last = tests.length ? this._s(tests[0][0]).last_updated : null;
       const tile = (id, label, icon) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble"><ha-icon icon="${icon}"></ha-icon></span>
         <span class="muted">${esc(label)}</span><b class="disp">${this._val(id)}</b></button>`;
       const tr = this._trackers().filter((id) => id.startsWith("device_tracker."));
       const online = tr.filter((id) => this._s(id)?.state === "home").sort((a, b) => this._name(a).localeCompare(this._name(b)));
       const extra = ids(c.entities).filter((id) => this._s(id));
-      const lead = tests.length ? `<section><div class="sh"><b>Speed test</b><span class="muted">${last ? esc(ago(last)) : ""}</span>
-            <button class="run" data-act="call" data-svc="homeassistant.update_entity" data-e="${esc(tests[0][0])}"><ha-icon icon="mdi:play"></ha-icon>Run test</button></div>
+      const lead = tests.length ? `<section><div class="sh"><b>${say("network.speed_test")}</b><span class="muted">${last ? esc(ago(last)) : ""}</span>
+            <button class="run" data-act="call" data-svc="homeassistant.update_entity" data-e="${esc(tests[0][0])}"><ha-icon icon="mdi:play"></ha-icon>${say("network.run_test")}</button></div>
           <div class="tiles">${tests.map(([id, l, i]) => tile(id, l, i)).join("")}</div></section>` : "";
       return `<div class="wrap page">
         <div class="top">
           <div class="head"><span class="bubble ${st.off ? "bad" : "on"}"><ha-icon icon="${st.off ? "mdi:wifi-off" : "mdi:router-wireless"}"></ha-icon></span>
-            <span class="tx"><b class="disp">${esc(c.name || "Network")}</b><small class="muted">${esc(st.text || "Live speed")}</small></span></div>
-          <div class="seg" role="group" aria-label="Range">${ranges}</div>
+            <span class="tx"><b class="disp">${esc(c.name || say("network.network"))}</b><small class="muted">${esc(st.text || say("network.live_speed"))}</small></span></div>
+          <div class="seg" role="group" aria-label="${say("network.range")}">${ranges}</div>
         </div>
         ${c.lead === "speedtest" ? lead : ""}
-        <div class="bigs">${big(c.download, "dl", "Download", sd)}${c.upload ? big(c.upload, "ul", "Upload", su) : ""}
-          ${c.latency && this._s(c.latency) ? `<button class="big" data-act="more" data-e="${esc(c.latency)}"><span class="k"><ha-icon icon="mdi:pulse"></ha-icon>Ping</span><b class="disp">${this._val(c.latency)}</b></button>` : ""}</div>
+        <div class="bigs">${big(c.download, "dl", say("network.download"), sd)}${c.upload ? big(c.upload, "ul", say("network.upload"), su) : ""}
+          ${c.latency && this._s(c.latency) ? `<button class="big" data-act="more" data-e="${esc(c.latency)}"><span class="k"><ha-icon icon="mdi:pulse"></ha-icon>${say("network.ping")}</span><b class="disp">${this._val(c.latency)}</b></button>` : ""}</div>
         <div class="plot">${ch.svg ? `<span class="max muted">${this._speed(ch.top / 1.12)}</span>${ch.svg}
-          <div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>Now</span></div>` : this._pts ? `<div class="muted nohist">No history yet. The line fills in as Home Assistant records the speed.</div>` : ""}</div>
+          <div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>` : this._pts ? `<div class="muted nohist">${say("network.no_history")}</div>` : ""}</div>
         ${c.lead === "speedtest" ? "" : lead}
-        ${ids(c.data).length ? `<section><div class="sh"><b>Data used</b></div><div class="tiles">${(c.data || []).map(item).filter((x) => this._s(x.entity)).map((x) => tile(x.entity, this._name(x.entity, x.name), x.icon || "mdi:swap-vertical")).join("")}</div></section>` : ""}
-        ${extra.length ? `<section><div class="sh"><b>More</b></div><div class="tiles">${extra.map((id) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble">${this._icon(id)}</span>
+        ${ids(c.data).length ? `<section><div class="sh"><b>${say("network.data_used")}</b></div><div class="tiles">${(c.data || []).map(item).filter((x) => this._s(x.entity)).map((x) => tile(x.entity, this._name(x.entity, x.name), x.icon || "mdi:swap-vertical")).join("")}</div></section>` : ""}
+        ${extra.length ? `<section><div class="sh"><b>${say("more")}</b></div><div class="tiles">${extra.map((id) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble">${this._icon(id)}</span>
           <span class="muted">${esc(this._name(id))}</span><b class="disp">${this._val(id)}</b></button>`).join("")}</div></section>` : ""}
-        ${tr.length ? `<section><div class="sh"><b>Devices online</b><span class="muted">${online.length} of ${tr.length}</span></div>
+        ${tr.length ? `<section><div class="sh"><b>${say("network.devices_online")}</b><span class="muted">${say("network.n_of", { n: online.length, all: tr.length })}</span></div>
           <div class="devs">${online.map((id) => { const a = this._s(id).attributes; return `<button class="dev" data-act="more" data-e="${esc(id)}"><ha-icon icon="${esc(a.icon || "mdi:lan-connect")}"></ha-icon>
-            <span><b>${esc(this._name(id))}</b><small class="muted">${esc(a.ip || a.host_name || "")}</small></span></button>`; }).join("") || `<span class="muted">Nothing online</span>`}</div></section>` : ""}
+            <span><b>${esc(this._name(id))}</b><small class="muted">${esc(a.ip || a.host_name || "")}</small></span></button>`; }).join("") || `<span class="muted">${say("network.nothing_online")}</span>`}</div></section>` : ""}
       </div>`;
     }
   }
@@ -9312,9 +10211,9 @@
       const c = this._c, st = this._s(c.entity), b = c.button, bs = b?.entity ? this._s(b.entity) : null, lit = b?.method ? !!this._main?.on : bs ? this._isOn(bs) : false;
       const status = /\{[{%]/.test(String(c.status || "")) ? this._tplOut : c.status || (st ? this._state(st) : "");
       return `<span class="sq">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : st ? this._icon(c.entity) : `<ha-icon icon="mdi:view-dashboard-outline"></ha-icon>`}</span>
-        <div>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}<b class="disp">${esc(c.title || (st ? this._name(c.entity) : "Page"))}</b>${status ? `<span>${esc(status)}</span>` : ""}</div>
-        ${b?.style === "pill" ? `<button class="pb pill ${lit ? "on" : ""}" data-act="btn">${esc(lit ? b.name_on || "On" : b.name || "Off")}</button>`
-        : b ? ((nm) => `<button class="pb ${lit ? "on" : ""} ${nm ? "" : "round"}" data-act="btn" aria-label="${esc(nm || b.label || ((b.icon || "mdi:power") === "mdi:power" ? "Power" : "Button"))}"><ha-icon icon="${esc(b.icon || "mdi:power")}"></ha-icon>${nm ? esc(nm) : ""}</button>`)(lit && b.name_on ? b.name_on : b.name) : ""}`;
+        <div>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}<b class="disp">${esc(c.title || (st ? this._name(c.entity) : say("page.title")))}</b>${status ? `<span>${esc(status)}</span>` : ""}</div>
+        ${b?.style === "pill" ? `<button class="pb pill ${lit ? "on" : ""}" data-act="btn">${esc(lit ? b.name_on || say("on") : b.name || say("off"))}</button>`
+        : b ? ((nm) => `<button class="pb ${lit ? "on" : ""} ${nm ? "" : "round"}" data-act="btn" aria-label="${esc(nm || b.label || ((b.icon || "mdi:power") === "mdi:power" ? say("power") : say("page.button")))}"><ha-icon icon="${esc(b.icon || "mdi:power")}"></ha-icon>${nm ? esc(nm) : ""}</button>`)(lit && b.name_on ? b.name_on : b.name) : ""}`;
     }
     // cards: a row of cards with widths of your own, such as 2, 1, 1. The next cards go on the next line in the same widths
     _widths() { const w = (Array.isArray(this._c.widths) ? this._c.widths : String(this._c.widths ?? "").split(/[,\s:/]+/)).map(Number).filter((x) => x > 0 && x <= 12).slice(0, 6); return w.length ? w : Array((this._c.cards || []).length < 4 ? Math.max(1, (this._c.cards || []).length) : 3).fill(1); }
@@ -10177,7 +11076,7 @@
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
       const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
-      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${name || esc(t)}"` : ""}>${body}</div>`;
+      return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${[name || esc(t), t !== "switch" && s && !["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]) ? esc(this._state(s)) : ""].filter(Boolean).join(", ")}"` : ""}>${body}</div>`;
     }
     // what a reading says now, as { v, u }. value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
     _readNow(p, s) {
@@ -11156,7 +12055,7 @@
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
-    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline and the batteries that run low, with what to try."],
+    ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline, the batteries that run low, a backup that failed and Home Assistant's repairs, with what to try."],
     ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
@@ -11172,6 +12071,7 @@
     ["halcyon-security-card", SecurityCard, "Halcyon Security", "The alarm with arm buttons, and your locks, doors and windows."],
     ["halcyon-light-card", LightCard, "Halcyon Light", "A big brightness slider and a few colours for one light."],
     ["halcyon-agenda-card", AgendaCard, "Halcyon Agenda", "The next events from your calendars."],
+    ["halcyon-todo-card", TodoCard, "Halcyon To-do", "A to-do or shopping list: tap an item to tick it off, type to add one, and find the done ones behind a tap."],
     ["halcyon-devices-card", DevicesCard, "Halcyon Devices", "Every device in one panel, with a tab for each room and a search field."],
     ["halcyon-camera-card", CameraCard, "Halcyon Camera", "A camera still that refreshes while it is on screen; tap for the live view."],
     ["halcyon-adaptive-card", AdaptiveCard, "Halcyon Adaptive", "Everything for one device, worked out from what it has: its controls, readings as colour tiles, settings as buttons and alerts while they hold. Change any of it."],
@@ -11183,6 +12083,8 @@
   ];
   // Style options a card has nothing to show with: left out of its editor
   WelcomeCard.editParts = [["ha-card h1", "name"], [".top > p", "message"], [".date", "clock"]];
+  // (an item too: in the preview a click opens a setting, and never ticks anything off the real list)
+  TodoCard.editParts = [[".h b", "title"], [".h .bubble", "icon"], [".it", "entity"], [".add", "add"], [".more", "done"]];
   // a part of the form that changes with what devices do: the preview outlines its area and can show it in each state (pretend only)
   WelcomeCard.previewParts = { "Now playing": { sel: ".panel, .pcw", states: (c) => [["", "As now"], ["off:media_player", "Nothing playing"], ["on:media_player", "Playing"],
     ...(c?.player ? [] : [["on:media_player+player", "As the player"]])] } };

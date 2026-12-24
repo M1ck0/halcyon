@@ -113,6 +113,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Today | 12 × auto | 6 wide |
 | Light | 6 × 3 | 6 × 2 |
 | Agenda | 6 × 4 | 6 × 3 |
+| To-do | 6 × auto | 6 × 2 |
 | Vacuum | 6 × 3 | 6 × 2 |
 | Devices | full × auto | 6 wide |
 | Camera | 12 × 4 | 2 rows |

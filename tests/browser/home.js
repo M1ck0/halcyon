@@ -50,12 +50,15 @@ const states = () => Object.fromEntries([
   entity("weather.home", "rainy", { temperature: 12, humidity: 70, wind_speed: 20, temperature_unit: "°C", supported_features: 3 }),
   entity("update.app", "on", { title: "App", installed_version: "1.0", latest_version: "1.1", supported_features: 1 | 4 | 8 | 16, in_progress: false }),
   entity("update.skipped", "off", { installed_version: "1.0", latest_version: "1.1", skipped_version: "1.1", supported_features: 1 }),
+  entity("todo.shopping", "2", { supported_features: 15 }),
 ]);
+// what is on each to-do list, as Home Assistant sends it to a card that subscribes
+const lists = () => ({ "todo.shopping": [{ uid: "milk", summary: "Milk", status: "needs_action" }, { uid: "bread", summary: "Bread", status: "needs_action" }, { uid: "eggs", summary: "Eggs", status: "completed" }] });
 // the integration behind an entity, where a card looks at it
 const PLATFORM = { "remote.tv": "androidtv_remote", "remote.tv_adb": "androidtv", "remote.roku": "roku", "media_player.lg": "webostv" };
 
 export function home() {
-  const all = states(), calls = [];
+  const all = states(), calls = [], todo = lists(), heard = [];
   return {
     states: all, calls, language: "en", locale: { language: "en", number_format: "language", time_format: "24" }, themes: { darkMode: false },
     user: { id: "ana", name: "Ana", is_admin: true }, config: { unit_system: { temperature: "°C", length: "km" }, components: [], time_zone: "UTC" },
@@ -65,7 +68,9 @@ export function home() {
     localize: () => "", hassUrl: (u) => u,
     callService: (domain, service, data, target) => { calls.push({ service: `${domain}.${service}`, data: { ...data, ...target } }); return Promise.resolve(); },
     callWS: () => Promise.resolve([]), callApi: () => Promise.resolve([]),
-    connection: { subscribeMessage: () => Promise.resolve(() => {}), subscribeEvents: () => Promise.resolve(() => {}), addEventListener() {}, removeEventListener() {} },
+    // a to-do list goes to whoever subscribes to it, and again with every todo.tell(entity, items)
+    todo: { lists: todo, tell: (id, items) => { todo[id] = items; for (const x of heard) if (x.id === id) x.cb({ items }); } },
+    connection: { subscribeMessage: (cb, q) => { if (q?.type === "todo/item/subscribe") { heard.push({ id: q.entity_id, cb }); cb({ items: todo[q.entity_id] || [] }); } return Promise.resolve(() => {}); }, subscribeEvents: () => Promise.resolve(() => {}), addEventListener() {}, removeEventListener() {} },
   };
 }
 
@@ -88,4 +93,5 @@ export const SERVICES = {
   scene: ["turn_on"], button: ["press"], input_number: ["set_value"], input_text: ["set_value"], input_select: ["select_option"], select: ["select_option"], number: ["set_value"],
   alarm_control_panel: ["alarm_disarm", "alarm_arm_home", "alarm_arm_away", "alarm_arm_night", "alarm_arm_vacation", "alarm_arm_custom_bypass", "alarm_trigger"],
   update: ["install", "skip", "clear_skipped"],
+  todo: ["add_item", "update_item", "remove_item", "remove_completed_items", "get_items"],
 };

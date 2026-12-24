@@ -27,10 +27,11 @@
   // Another dashboard keeps Home Assistant's own header. Option "Style every dashboard" (scope=all in this address) turns that off.
   // Home Assistant's own Energy page, kiosk mode and Halcyon's other pages are not affected.
   let scopeAll = false;
+  let bars = "scrollbars-off"; // option "Show scrollbars" (bars=on in this address): which of the style sheet's two blocks about them is used
   let yes = [], no = []; // dashboards the person named: always Halcyon's, never Halcyon's (options "yes" and "no" in this address)
   try {
     const q = new URL(import.meta.url).searchParams;
-    scopeAll = q.get("scope") === "all"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
+    scopeAll = q.get("scope") === "all"; if (q.get("bars") === "on") bars = "scrollbars-on"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
   } catch {}
   const OWN = "halcyon-own:", ownSeen = new WeakMap();
   // true / false once the dashboard's configuration is there, undefined before; the answer is kept in this browser per dashboard
@@ -194,7 +195,8 @@
     for (const part of text.split("/*@").slice(1)) {
       const end = part.indexOf("*/");
       const body = part.slice(end + 2);
-      for (const tag of part.slice(0, end).split(",").map((s) => s.trim()).filter(Boolean)) map.set(tag, (map.get(tag) || "") + body);
+      const tags = part.slice(0, end).split(",").map((s) => s.trim()).filter(Boolean);
+      for (const tag of tags.flatMap((t) => (t === bars ? [":root", "*"] : t.startsWith("scrollbars-") ? [] : t))) map.set(tag, (map.get(tag) || "") + body);
     }
     return map;
   };
@@ -254,7 +256,9 @@
   }
   gate();
   const early = setInterval(() => gate() && clearInterval(early), 250);
-  setInterval(gate, 4000);
+  // (a page in a tab nobody looks at waits, and looks again as soon as it shows)
+  setInterval(() => document.hidden || gate(), 4000);
+  document.addEventListener("visibilitychange", () => document.hidden || gate());
   window.addEventListener("location-changed", () => setTimeout(gate));
   window.addEventListener("popstate", () => setTimeout(gate));
 
@@ -330,7 +334,8 @@
   // every frame until the dashboard is on screen (so the top bar never shows first), then every 2 s
   const navEarly = () => { if (!phoneNav() || !document.querySelector("home-assistant")?.hass) requestAnimationFrame(navEarly); };
   navEarly();
-  setInterval(phoneNav, 2000);
+  setInterval(() => document.hidden || phoneNav(), 2000);
+  document.addEventListener("visibilitychange", () => document.hidden || phoneNav());
   // a theme picked in any menu: Home Assistant stores it a moment later, then a page that follows it ("match") repaints
   window.addEventListener("settheme", () => { setTimeout(gate, 100); setTimeout(gate, 700); }, true);
 

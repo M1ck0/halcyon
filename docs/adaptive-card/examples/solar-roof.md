@@ -389,5 +389,6 @@ css: |
 ## Related
 
 - Next example: [Heat pump](heat-pump.md)
+- [Power right now](../blocks.md#power-right-now): the same four numbers in one block, from your Energy settings, with no templates
 - [All thirteen examples](README.md)
 - [All Adaptive card options](../options.md)

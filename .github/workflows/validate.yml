@@ -48,11 +48,16 @@ jobs:
       - name: Theme files that people import and export
         run: python3 tests/test_theme_file.py
       - name: The smaller copies browsers get
+        # with the brotli module the brotli copies are checked for real, without it with a stand-in
         run: |
+          python3 -c "import brotli" 2>/dev/null || sudo apt-get install -y -q python3-brotli || echo "no brotli module here"
           python3 tests/test_slim.py "${RUNNER_TEMP}/slim"
           for f in "${RUNNER_TEMP}"/slim/*.js; do
             cp "$f" "${f%.js}.mjs" && node --check "${f%.js}.mjs" && echo "ok $f"
           done
+      - name: What a page downloads
+        # fails when a page would download more than the limit in tests/check_size.py
+        run: python3 tests/check_size.py
       - name: Words and languages
         run: |
           python3 tests/check_languages.py

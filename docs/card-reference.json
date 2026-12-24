@@ -227,6 +227,7 @@
       "speakers",
       "buttons",
       "bars",
+      "flow",
       "links",
       "updates",
       "lists",
@@ -355,6 +356,17 @@
     },
     "updates_title": {
      "label": "Updates heading",
+     "group": "Your own blocks",
+     "kind": "text"
+    },
+    "flow": {
+     "label": "Power right now",
+     "help": "Solar, battery, grid and home, from the sensors in Home Assistant's Energy settings.",
+     "group": "Your own blocks",
+     "kind": "boolean"
+    },
+    "flow_title": {
+     "label": "Power heading",
      "group": "Your own blocks",
      "kind": "text"
     },
@@ -1027,6 +1039,19 @@
     "safety": {
      "label": "Count smoke, gas and leak sensors that are offline",
      "help": "Turn off beside a Right now card, which shows them already. The list still has them.",
+     "kind": "boolean"
+    },
+    "backup_after": {
+     "label": "A backup is old after",
+     "help": "Days. Empty: 8. 0: no backups. Not with Rooms.",
+     "kind": "number",
+     "min": 0,
+     "max": 90,
+     "unit_of_measurement": "days"
+    },
+    "repairs": {
+     "label": "Home Assistant's repairs",
+     "help": "What Home Assistant asks you to fix. Not with Rooms.",
      "kind": "boolean"
     }
    },
@@ -1739,6 +1764,49 @@
    },
    "example": {
     "type": "custom:halcyon-today-card"
+   }
+  },
+  "custom:halcyon-todo-card": {
+   "options": {
+    "entity": {
+     "label": "To-do list",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "todo"
+     ]
+    },
+    "title": {
+     "label": "Title",
+     "help": "Empty: the list's name.",
+     "kind": "text"
+    },
+    "icon": {
+     "label": "Icon",
+     "help": "Empty: the list's own.",
+     "kind": "icon"
+    },
+    "sort": {
+     "label": "Order",
+     "help": "Empty: as in the list.",
+     "kind": "select",
+     "choices": [
+      "name",
+      "due"
+     ]
+    },
+    "add": {
+     "label": "Field to add an item",
+     "kind": "boolean"
+    },
+    "done": {
+     "label": "Done items",
+     "help": "Behind a tap, under the open ones.",
+     "kind": "boolean"
+    }
+   },
+   "example": {
+    "type": "custom:halcyon-todo-card"
    }
   },
   "custom:halcyon-vacuum-card": {

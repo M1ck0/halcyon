@@ -131,4 +131,5 @@ It also takes the [options every card shares](shared-options.md).
 - [Energy tips card](energy-tips.md): tips to use less or pay less, worked out from the same history
 - [Sensor card](sensor.md): the power you use now, as a line
 - [Energy, security and cameras](../dashboards/example-layouts.md#energy-security-and-cameras)
+- [Power right now](../adaptive-card/blocks.md#power-right-now): solar, battery, grid and home at this moment, on an Adaptive card
 - [Solar roof](../adaptive-card/examples/solar-roof.md): solar panels on an Adaptive card

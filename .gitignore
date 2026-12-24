@@ -4,7 +4,13 @@ __pycache__/
 ._*
 *.gz
 *.gz.tmp
+*.br
+*.br.tmp
+*.br.kept
 
 # Internal notes, kept locally and never committed
 docs/improvements.md
 docs/low-power.md
+
+# The picture tests/looks.mjs makes
+/looks*.png

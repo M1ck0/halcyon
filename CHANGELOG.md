@@ -2,6 +2,37 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## 1.13.0 (2026-12-24)
+
+### Added
+
+- **To-do card.** A to-do list or a shopping list from Home Assistant on your dashboard: tap an item to tick it off, type to add one, and find the done ones behind a tap, with **Remove done items** to clear them out. An item ticked by mistake stays in its place for a moment, so the same tap undoes it. Due dates show under an item, and an overdue one turns amber; `sort: name` or `sort: due` changes the order. It works with every list Home Assistant has, and a to-do list tapped on another card opens the same way in the pop-up. See [To-do card](docs/cards/todo.md).
+- **Scrollbars, if you want them.** Halcyon hides every scrollbar. A new option, **Show scrollbars**, brings them back as slim bars in the theme's colours on pages, lists and pop-ups. Find it under **Configure** on the Halcyon integration. It is off unless you turn it on, so nothing changes by itself. See [Show or hide scrollbars](docs/reference/integration-options.md#show-or-hide-scrollbars).
+
+### Changed
+
+- **A smaller download over HTTPS.** Halcyon now keeps a second, smaller copy of each script and of the style sheet, packed with brotli, for the browsers that ask for it. They do over HTTPS, so through Home Assistant Cloud or your own `https://` address a page downloads about 260 KB the first time instead of 340 KB. That is what 1.9.0 weighed, before the cards that came since. Over plain `http://` at home nothing changes. See [Performance](docs/reference/performance.md#what-gets-downloaded).
+- **More of the cards can be in your language.** More than 400 English phrases were written into the Energy page, the Network card and the Adaptive card's device panels (thermostats, fans, covers, the vacuum, the TV remote, ad blocking, a device's energy), with a few on the Favourites and Remote cards. They are in the language file now, so your own file in `halcyon/translations` can change them. The names of modes, such as "Quiet" and "Turbo", are among them. In English nothing reads differently, and a file you already have keeps working: the new texts show in English until you add them. See [Languages](docs/reference/languages.md#what-you-can-translate).
+- **Phone alerts in your own words.** The message about an offline smoke, gas or leak sensor or lock was English only. A file in `halcyon/translations` changes it now, and with it the setup wizard's place in the menu and its notice. They follow the language of Home Assistant itself, since there is no profile to ask when no page is open. See [Languages](docs/reference/languages.md#phone-alerts-and-the-setup-wizards-notice).
+- **Three more themes, as files to import.** Volt (lime on near-black), Breeze (sky blue) and Meadow (soft greens with orange) are in the docs, each with a light and a dark mode. Download one and import it in the theme editor. See [More themes to import](docs/themes/gallery.md).
+- **Favourites card: one list for the whole dashboard.** A Favourites card with no favourites of its own now shows the dashboard's list: the list of the first Favourites card that has one, or `halcyon: { favorites: ... }` in the dashboard's configuration. A second card needs only its speakers, and the editor says where its list comes from. See [One list for the whole dashboard](docs/cards/favorites.md#one-list-for-the-whole-dashboard).
+- **Adaptive card: power right now.** A new block, `flow: true`, shows what your solar panels make, what the battery does, what you buy or sell and what the home uses at this moment, with a bar of where the home's power comes from. It takes the sensors from Home Assistant's Energy settings by itself, or you name your own. See [Power right now](docs/adaptive-card/blocks.md#power-right-now).
+- **Sensor tiles on a device panel are named by Home Assistant.** A tile says what it measures, such as "Temperature" or "Humidity", in Home Assistant's own words, so it follows the language of your profile with no file of your own. A few names read better in English too, such as "PM2.5", which was "Pm25".
+- **Less work in the background.** The Adaptive card drew itself again every 5 seconds, changed or not. Now it draws when one of its devices changes, once a minute for its times, and every 5 seconds only while something plays. The page styling's own checks wait while the tab is hidden.
+- **The Health card also watches the backup and Home Assistant's repairs.** It says so when Home Assistant's automatic backup failed, or when the last good one is older than 8 days (`backup_after`), and it lists what Home Assistant asks you to repair, each with its own title. "I know about this" works on both: on the backup until the next good one, and on a repair as Home Assistant's own Ignore. Nothing shows if you never set up automatic backups. `repairs: false` and `backup_after: 0` turn them off, and a card for some rooms leaves both out. See [Backups and repairs](docs/cards/health.md#backups-and-repairs).
+
+### Fixed
+
+- **Light card on a touch screen.** Swiping up or down from the brightness slider scrolls the dashboard without changing the light. Tap the slider or drag sideways to set the brightness.
+- **Numbers follow your profile.** Readings were written the way the browser's language does, so the same person could see 21,5 on one device and 21.5 on another. They now follow **Number format** in your Home Assistant profile, as Home Assistant's own cards do. See [the FAQ](docs/help/faq.md#how-are-numbers-dates-and-times-written).
+- **Devices card with a keyboard or a screen reader:** a large tile was one button with its switch inside it, which a screen reader can't tell apart. The tile is now a group with two buttons side by side: the switch, and the name, which opens the device. It looks the same, and a tap anywhere on the tile still opens the device.
+- **Canvas card:** a piece you can tap said only its name to a screen reader. It now says its name and its value.
+- **"NaN%"** for a brightness or a volume that a device reports as something other than a number, on the Devices, Media and Adaptive cards. It is left out.
+- **Hour labels where the clock is half an hour off.** In India, Nepal, central Australia and similar places an hour's bar starts at half past, and the label under it now says so ("6:30", not "6").
+- **A picture's address with a quote or a bracket** broke the styling of the card it was on. It can't any more.
+- **Adaptive card:** a thermostat or a vacuum that is offline said "Unavailable" on its Mode or Battery tile. It says "Offline", as the rest of the panel does.
+- **Energy page:** "Estimated from 1 devices" is "Estimated from 1 device".
+
 ## 1.12.0 (2026-12-23)
 
 ### Added

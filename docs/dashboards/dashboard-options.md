@@ -108,6 +108,7 @@ These work on any dashboard, not only the ready-made ones:
 | Setting | Where it goes | What it does |
 | --- | --- | --- |
 | `halcyon: { phone_nav: ... }` | At the top of the dashboard's configuration, next to `views` | A floating bar of views on phones. See [Phones](phones.md#an-app-like-layout) |
+| `halcyon: { favorites: ... }` | At the top of the dashboard's configuration, next to `views` | One list of favourites for every Favourites card that has none of its own. See [One list for the whole dashboard](../cards/favorites.md#one-list-for-the-whole-dashboard) |
 | `?kiosk` | At the end of the dashboard's address | Hides the sidebar and the header's buttons. See [Wall tablets](wall-tablets.md) |
 | **Hide the header buttons** | In the theme menu, in the dashboard's header, under **More settings** | Hides only the header's buttons, on this device. See [Wall tablets](wall-tablets.md#only-the-buttons) |
 | **Simple mode** | In the theme menu, under **More settings** | Hides editing, search and settings, on this device or for your account. See [Simple mode](simple-mode.md) |
