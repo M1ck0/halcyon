@@ -8502,6 +8502,12 @@
     d.addEventListener("touchmove", () => {}, { passive: false });  // Safari only lets a move be stopped if one like this was there before the touch
   };
 
+  // Pop-ups that drew release notes as plain text wait here for Home Assistant's Markdown element, and redraw when it comes.
+  // The list holds them weakly and the wait is asked for out here, where it can't hold on to a pop-up: where the element never
+  // comes, a pop-up that was closed is let go, and not kept in memory with the home as it last saw it
+  const MD_WAIT = cardList();
+  const waitForMarkdown = (popup) => { MD_WAIT.add(popup); MD_WAIT.asked ||= customElements.whenDefined("ha-markdown").then(() => { for (const p of MD_WAIT) p._tick?.(); }); };
+
   class HalcyonPopup extends HTMLElement {
     open(entityId, opts, still) {
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
@@ -8654,7 +8660,7 @@
       if (body.querySelector(".md.txt") && !this._mdWait) {
         this._mdWait = true;
         window.loadCardHelpers?.().then((x) => x.createCardElement({ type: "markdown", content: "" })).catch(() => {});
-        customElements.whenDefined("ha-markdown").then(() => this._tick?.());
+        waitForMarkdown(this);
       }
     }
     _updateAct(act, hass, entityId) {

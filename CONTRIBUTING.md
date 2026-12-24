@@ -71,6 +71,7 @@ Outside it:
 - `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
+- `tests/browser/sweeps.js` holds the last of those tests. They draw every card and every pop-up at once, in homes that try to break them: names, states and answers that carry HTML, devices that are offline, unknown or gone, numbers that aren't, and a Home Assistant that answers with errors. They also check that every button has a name for screen readers, and that a card that left the page is not kept in memory.
 - `tests/looks.mjs` is a tool, not a test: it draws [a card in every theme](#a-card-in-every-theme-as-one-picture) as one picture. `tests/chrome.mjs` finds the browser for it and for the tap tests.
 - `.github/workflows/validate.yml` runs all the tests, plus hassfest and the HACS check.
 - `docs/` holds the guides. [docs/README.md](docs/README.md) lists them, and [How the docs are organised](#how-the-docs-are-organised) says where a new page goes.
@@ -172,6 +173,14 @@ What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to instal
 node tests/test_cards.mjs
 ```
 
+The last tests there draw every card and every pop-up at once, in homes that try to break them, and take a few seconds together. This runs only those:
+
+```bash
+node tests/test_cards.mjs "every card"
+```
+
+One that fails names the card with its settings, or the pop-up with its device, and what it found there: a name that came out as HTML, "NaN" or "undefined" on the card, a button without a name, or a card that is still in memory.
+
 Charts by the hour once more where the clock is half an hour off, as CI does (on macOS and Linux):
 
 ```bash
@@ -231,7 +240,7 @@ All in `frontend/halcyon-cards.js`:
 5. If a tap on a kind of device should open it in the pop-up, an entry in `POPUP_CARD`.
 6. A page in `docs/cards`, named after the tag (`weather.md` for `halcyon-weather-card`), from the [card page template](#how-the-docs-are-organised), and a picture of it in `docs/screenshots/card-<name>.webp`. The card's **documentation** link in Home Assistant goes to that page by itself.
 7. A row in the table in [Cards](docs/cards/README.md), a row in [Card sizes](docs/cards/shared-options.md#card-sizes), and a link in the README. The card count is in the README, `docs/cards/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
-8. Its taps in `tests/browser/taps.js`: a test for each thing a tap should do, and a line in `SWEEP`, which taps every button on the card.
+8. Its taps in `tests/browser/taps.js`: a test for each thing a tap should do, and a line in `SWEEP`, which taps every button on the card. With the same line the card is drawn in the homes that try to break it. A way of using the card that draws more of it, with no buttons worth tapping one by one, goes in `MORE` in `tests/browser/sweeps.js`.
 9. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen. [One picture of it in every theme](#a-card-in-every-theme-as-one-picture) shows the others.
 
 ### An Adaptive card block, or a new kind of device
