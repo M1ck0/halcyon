@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Modes card: icons that follow a state.** A button can show a small icon that says whether something else is on, such as the automation a script turns on and off: `indicator: automation.night_lights`. It is a tick while on and an empty circle while off, or your own with `indicator_icon` and `indicator_icon_off`. `icon_on` changes the button's own icon while it is on. All of them, and the plain `icon`, can now be picked in the visual editor under **Icons**, for each button and for each option of a dropdown. See [Icons](docs/cards/modes.md#icons-and-a-small-icon-that-shows-whether-something-is-on).
+
 ## 1.13.0 (2026-12-24)
 
 ### Added

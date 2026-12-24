@@ -573,6 +573,33 @@ test("Modes card: slim buttons, and back to a panel", () => {
   el.setConfig({ type: "custom:halcyon-modes-card", style: "chips", entities: ["scene.movie"] }); el._paint();
   if (el.hasAttribute("slim") || q(".row.slim")) fail("the buttons stayed slim");
 });
+test("Modes card: a small icon shows whether another device is on, and the button's own icon can change with it", () => {
+  const config = { style: "chips", entities: [{ entity: "script.good_night", icon: "mdi:bed", icon_on: "mdi:sleep", indicator: "input_boolean.guests" }] };
+  const icons = (state) => { const el = card("modes", config, { "input_boolean.guests": state }), q = (s) => el.shadowRoot.querySelector(s); return [q(".bubble ha-icon").getAttribute("icon"), q(".ind").getAttribute("icon"), q(".ind").classList.contains("lit"), q(".m").classList.contains("on"), /: /.test(q(".ind").getAttribute("aria-label"))]; };
+  if (!same(icons("on"), ["mdi:sleep", "mdi:check-circle", true, false, true])) fail(`while on: ${show(icons("on"))}`);
+  if (!same(icons("off"), ["mdi:bed", "mdi:circle-outline", false, false, true])) fail(`while off: ${show(icons("off"))}`);
+  const el = card("modes", config); tap(el, ".ind"); called(["script.turn_on", on("script.good_night")]);
+});
+test("Modes card: the small icon follows its device, also on an option of a dropdown", async () => {
+  const el = card("modes", { entity: "input_select.mode", options: { Night: { indicator: "input_boolean.guests", indicator_icon: "mdi:robot", indicator_icon_off: "mdi:robot-off" } } }, { "input_boolean.guests": "off" });
+  const icon = () => [...el.shadowRoot.querySelectorAll(".ind")].map((x) => x.getAttribute("icon"));
+  if (!same(icon(), ["mdi:robot-off"])) fail(`off: ${show(icon())}`);
+  const h = ha.hass; el.hass = { ...h, states: { ...h.states, "input_boolean.guests": { ...h.states["input_boolean.guests"], state: "on" } } }; await wait(30);
+  if (!same(icon(), ["mdi:robot"])) fail(`on: ${show(icon())}`);
+});
+test("Modes card editor: Icons saves into the button or the option, and clearing takes it off", () => {
+  const C = customElements.get("halcyon-modes-card"), h = home(), type = "custom:halcyon-modes-card";
+  const save = (old, i, v) => { const c = { ...old, ...(old.entities ? { entities: old.entities.map((x) => x.entity || x) } : {}), ...C.editorData(old, h) }; c[`ed_icons_${i}`] = v; C.editorSave(c, old, h); return c; };
+  const list = { type, entities: ["scene.movie", { entity: "script.good_night", name: "Night" }] };
+  const one = save(list, 1, { icon: "mdi:bed", indicator: "input_boolean.guests" });
+  if (!same(one, { type, entities: ["scene.movie", { entity: "script.good_night", name: "Night", icon: "mdi:bed", indicator: "input_boolean.guests" }] })) fail(`saved ${show(one)}`);
+  const two = save({ type, entities: [{ entity: "scene.movie", icon: "mdi:tv" }] }, 0, {}); if (!same(two.entities, ["scene.movie"])) fail(`cleared ${show(two)}`);
+  const drop = { type, entity: "input_select.mode", options: { Night: "Sleep" } }, three = save(drop, 1, { icon: "mdi:bed" });
+  if (!same(three.options, { Night: { name: "Sleep", icon: "mdi:bed" } })) fail(`option ${show(three)}`);
+  if (!same(save(three, 1, {}).options, { Night: "Sleep" })) fail("the name was lost with the icon");
+  const moved = { ...list, entities: ["script.good_night", "scene.movie"], ...C.editorData(list, h) }; C.editorSave(moved, list, h);
+  if (!same(moved, { type, entities: ["script.good_night", "scene.movie"] })) fail(`dragged ${show(moved)}`);
+});
 test("Page card: a scene in a card inside it runs once", async () => { tap(await inside("modes", ["scene.movie"]), "[data-act=toggle]"); called(["scene.turn_on", on("scene.movie")]); });
 test("Page card: a switch in a card inside it toggles once", async () => { tap(await inside("devices", ["switch.kettle"]), "[data-act=toggle]"); called(["switch.toggle", on("switch.kettle")]); });
 
@@ -1058,7 +1085,7 @@ const SWEEP = {
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],
-  modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }],
+  modes: [{ entities: ["scene.movie", "script.good_night", "input_boolean.guests"] }, { entity: "input_select.mode" }, { style: "chips", entities: [{ entity: "script.good_night", indicator: "input_boolean.guests" }] }],
   security: [{ alarm: "alarm_control_panel.home", entities: ["lock.front_door", "binary_sensor.window"], action: "lock.back_door" }],
   light: [{ entity: "light.desk" }, { entity: "light.hall" }], vacuum: [{ entity: "vacuum.robot" }, { entity: "vacuum.upstairs" }],
   todo: [{ entity: "todo.shopping" }],

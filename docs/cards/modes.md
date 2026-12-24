@@ -66,6 +66,34 @@ entities:
 - **With every button hidden,** the whole card is gone until one is due. It shows while you edit the dashboard.
 - **For anything else,** such as a reading above a number, a weekday or who is signed in, give the button `visibility:` with Home Assistant's own conditions. See [Show an item only sometimes](shared-options.md#show-an-item-only-sometimes), which also has a Group and an Ungroup button for speakers.
 
+### Icons, and a small icon that shows whether something is on
+
+Each button takes an `icon`, and `icon_on` for while it is on. A script has no "on" of its own, so a button that runs one can watch something else with `indicator`, such as the automation the script turns on and off. A small icon on the button then shows whether that is on:
+
+<img src="../screenshots/modes-indicator.webp" width="480" alt="A row of pills: Night lights with a tick, Vacation with an empty circle, and Movie without a small icon">
+
+```yaml
+type: custom:halcyon-modes-card
+style: chips
+entities:
+  - entity: script.toggle_night_lights
+    name: Night lights
+    icon: mdi:lightbulb-off-outline
+    icon_on: mdi:lightbulb-night            # while the automation is on
+    indicator: automation.night_lights      # a tick while on, an empty circle while off
+  - entity: script.toggle_vacation
+    name: Vacation
+    indicator: automation.vacation
+    indicator_icon: mdi:robot               # your own small icons
+    indicator_icon_off: mdi:robot-off-outline
+  - { entity: scene.movie_night, name: Movie }
+```
+
+- **In the visual editor** they are under **All settings > Icons**, with a part for each button.
+- **It works in every style,** and on the options of a dropdown: `options: { Night: { icon: mdi:bed, indicator: automation.night_lights } }`.
+- **A tap still does what the button does.** The small icon only shows a state.
+- **You may not need the script.** With the automation itself as the button (`entity: automation.night_lights`), a tap turns it on or off and the whole button is lit while it is on.
+
 ### A row of pills for a phone
 
 `style: chips` makes one sideways row of pills without a panel:
@@ -113,12 +141,12 @@ entities:
 | Option | Takes | What it does |
 | --- | --- | --- |
 | `title` | text | The heading |
-| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes). [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
+| `entities` | list of entities (scene, script, input_boolean, switch, automation, button, input_button) | Scenes, scripts or switches, a button for each. An item takes `name`, `icon` and `secondary`, its own line under the button, `icon_on`, `indicator`, `indicator_icon` and `indicator_icon_off` for [its icons](#icons-and-a-small-icon-that-shows-whether-something-is-on), and `when`, `when_entity`, `after` and `before`, which [show it only at some times or in some states](#a-button-only-at-some-times-or-in-some-states), and `visibility`, Home Assistant's own [conditions](shared-options.md#show-an-item-only-sometimes). [Drag them](../dashboards/visual-editor.md#drag-to-change-the-order) in the editor to change their order |
 | `entity` | entity (input_select, select) | A dropdown: one button for each of its options, the current one lit |
 | `style` | one of `panel`, `compact`, `chips` | `compact`: slim buttons in a panel. `chips`: one row of pills without a panel, whose [shape](#a-row-of-pills-for-a-phone) `look.corners` and `look.roundness` set. Empty: buttons in a panel |
 | `columns` | number | Buttons per row. Empty: all in one row, or as many as fit with `compact` |
 | `subtitles` | text, one line per button | A line under each button: one line per button, in order. An item's `secondary` wins over its line here |
-| `options` | words by option | Your own words for a dropdown's options, such as `{ All Record: 24/7 }` |
+| `options` | words by option | Your own words for a dropdown's options, such as `{ All Record: 24/7 }`. An option can also take `{ name, icon }` and the other [icon settings](#icons-and-a-small-icon-that-shows-whether-something-is-on) |
 
 It also takes the [options every card shares](shared-options.md).
 
