@@ -2,7 +2,7 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.13.0 (2026-12-24)
 
 ### Added
 
@@ -24,7 +24,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Fixed
 
 - **Light card on a touch screen.** Swiping up or down from the brightness slider scrolls the dashboard without changing the light. Tap the slider or drag sideways to set the brightness.
-
 - **Numbers follow your profile.** Readings were written the way the browser's language does, so the same person could see 21,5 on one device and 21.5 on another. They now follow **Number format** in your Home Assistant profile, as Home Assistant's own cards do. See [the FAQ](docs/help/faq.md#how-are-numbers-dates-and-times-written).
 - **Devices card with a keyboard or a screen reader:** a large tile was one button with its switch inside it, which a screen reader can't tell apart. The tile is now a group with two buttons side by side: the switch, and the name, which opens the device. It looks the same, and a tap anywhere on the tile still opens the device.
 - **Canvas card:** a piece you can tap said only its name to a screen reader. It now says its name and its value.
