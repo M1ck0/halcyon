@@ -1649,6 +1649,23 @@ test("Canvas card: a Choice can make its pills from a template, each with its ow
   const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim()); if (show(pills) !== show(["Oats", "Soup"])) fail(`the pills are ${show(pills)}`);
   tap(el, '[data-c="1"]'); called(["light.turn_on", { entity_id: "light.desk", brightness: 10, food: "Soup", amount: 200 }]);
 });
+test("Canvas card: a timeline carries a fast over midnight into the next row", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const sec = (n, h) => (d0.getTime() - n * 864e5 + h * 36e5) / 1000;
+  const list = JSON.stringify([{ start: sec(3, 18), end: sec(2, 12) }, { start: sec(1, 20), end: null }]);
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "timeline", template: list, goal: 16, stage_colors: [{ from: 0, color: "green" }, { from: 12, color: "red" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const rows = [...el.shadowRoot.querySelectorAll(".tlr")]; if (rows.length !== 7) fail(`there are ${rows.length} rows, not 7`);
+  const segs = rows.map((r) => [...r.querySelectorAll(".tlt .sg")]);
+  const w = (i) => parseFloat(i.style.width), l = (i) => parseFloat(i.style.left);
+  // the fast from 18:00 three days ago to 12:00 two days ago: the end of one row and the start of the next
+  if (segs[3].length !== 1 || Math.abs(l(segs[3][0]) - 75) > 0.1 || Math.abs(l(segs[3][0]) + w(segs[3][0]) - 100) > 0.1) fail("the first part is not the last quarter of its day");
+  if (segs[4].length !== 1 || l(segs[4][0]) !== 0 || Math.abs(w(segs[4][0]) - 50) > 0.1) fail("the second part is not the first half of the next day");
+  if (!(segs[4][0].getAttribute("style") || "").includes("--halcyon-red")) fail("an 18 h fast did not take the red of the last stage");
+  if (!segs[5][0]?.classList.contains("live") || !rows[6].querySelector("u") && !rows[5].querySelector("u") && !el.shadowRoot.querySelector(".tlt u")) fail("the fast that is running is not striped with a mark for now");
+  if (!el.shadowRoot.querySelector(".dst")) fail("the average and the longest are missing");
+});
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
 // ---------- Ready-made dashboards: the Security card shows six devices, and garage doors and gates are always among them

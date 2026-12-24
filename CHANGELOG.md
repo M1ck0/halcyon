@@ -7,8 +7,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Documentation
 
 - **What Halcyon reads, stores and sends.** A new page in Reference says how the ad blocking cards get Pi-hole's top lists (they reuse the address and app password the Pi-hole integration already has, read only, to your own Pi-hole), what Halcyon keeps in Home Assistant's storage, what it can send to your phone, the few sites a card can ask, and that any custom integration can read the logins Home Assistant has saved. SECURITY.md and the ad blocking setups link to it.
+
 ### Added
 
+- **Canvas card: a Timeline piece.** A row for each day with a 24 hour track and every fast drawn from its start to its end, so a fast that crosses midnight carries on in the next row. It reads a device's history (with `since` for when the running one really began) or a template, colours each fast by the stage it reached, and shows the average and the longest. See [A timeline of your fasts](docs/cards/canvas.md#a-timeline-of-your-fasts).
 - **The card editor tells you what a card reads or asks.** Under **What this card needs**, a **Good to know** line appears when an Adaptive or Page card uses Pi-hole's top lists (read from your Pi-hole with the login the Pi-hole integration saved) and when a Media, Welcome or Adaptive card has poster lookup on (titles go to TVmaze, Wikipedia, Wikidata and MetaHub). Each links to what it reads.
 
 ### Fixed

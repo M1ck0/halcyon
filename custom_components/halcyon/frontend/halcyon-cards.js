@@ -735,6 +735,7 @@
     "canvas.days_count.other": "{n} days",
     "canvas.days_none": "None",
     "canvas.days_nothing": "Nothing that day",
+    "canvas.timeline_now": "now",
     "canvas.days_highest": "Highest",
     "canvas.field": "Field",
     "canvas.field_send": "Set",
@@ -10846,7 +10847,7 @@
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _extra() {
-      const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days") ? new Date().toTimeString().slice(0, 5) : "";
+      const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline") ? new Date().toTimeString().slice(0, 5) : "";
       return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
     }
     set hass(h) {
@@ -10859,7 +10860,7 @@
       const bk = [...new Set((this._c?.pieces || []).filter((p) => p?.type === "graph" && p.style === "bars").map((p) => this._statKey(p)).filter(Boolean))];
       if ([...sk, ...bk].join() !== this._sk || !this._sat || t - this._sat > 300000) { this._sk = [...sk, ...bk].join(); this._sat = t; for (const k of sk) this._loadT(k); for (const k of bk) this._loadStats(k); }
       // days load their history again when their entity changes, and every five minutes
-      const dp = (this._c?.pieces || []).filter((p) => p?.type === "days" && p.entity), dk = dp.map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
+      const dp = (this._c?.pieces || []).filter((p) => (p?.type === "days" || p?.type === "timeline") && p.entity), dk = dp.map((p) => `${p.entity}|${Math.min(31, Math.max(3, Math.round(num(p.days, 7))))}`);
       // (a number's today is its state now, so it needs no new history each time it changes)
       const dsig = dk.join() + "|" + dp.map((p) => (cvDayNum(p, this._s(p.entity)) ? "" : this._s(p.entity)?.last_changed)).join();
       if (dsig !== this._dk || t - (this._dat || 0) > 300000) { this._dk = dsig; this._dat = t; for (const k of new Set(dk)) this._loadDays(k); }
@@ -10868,7 +10869,7 @@
       this._wxSubs();
       // a ring or stages counting time moves every second: only its numbers change, unless it reaches a goal or a new stage
       if (!this._tk && (this._timed().length || (this._c?.pieces || []).some((p) => p?.type === "player"))) this._tk = setInterval(() => { if (!this.isConnected || !this._h) return; const was = this._ck; if (this._coarse() !== was) this._paint(); else this._live(); }, 1000);
-      if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock" || p?.type === "days")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
+      if (!this._tick && (this._c?.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline")) this._tick = setInterval(() => this.isConnected && this._paint(), 20000);
     }
     async _load(k) {
       const [id, hours] = k.split("|"); if (!this._h?.callWS) return;
@@ -11022,6 +11023,34 @@
       return `<div class="dy" style="--n:${n}${hasGoal ? `; --gl:${((goal / top) * 100).toFixed(1)}%` : ""}"><div class="dc${hasGoal ? " gl" : ""}">${bars.map((b, k) => { const lab = b.h ? cvDur(b.h * 36e5) : say("canvas.days_nothing");
         return `<div class="dd${k === n - 1 ? " today" : ""}" title="${esc(lab)}"><div class="db" role="img" aria-label="${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: "long" }))}: ${esc(lab)}"><i class="${b.live ? "live" : b.hit ? "hit" : ""}${bc(b.h) ? " bc" : ""}" style="height:${((b.h / top) * 100).toFixed(1)}%${bc(b.h) ? `; --bc:${esc(bc(b.h))}` : ""}"></i></div><small>${esc(new Date(b.d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small></div>`; }).join("")}</div>
         ${p.stats === false ? "" : `<div class="dst">${hasGoal ? stat(say("canvas.days_count", { n: streak }), say("canvas.days_streak")) : ""}${stat(done.length ? hrs(done.reduce((a, b) => a + b.h, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done.map((b) => b.h))) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
+    }
+    // a timeline: a row for each day with a 24 hour track, and each stretch of time something was on (a fast) drawn from its
+    // start to its end, carrying on in the next row when it crosses midnight. From a template that answers a JSON list of
+    // { start, end }, or from the history of an entity, with `since` giving when the one running now began
+    _tlRuns(p, n) {
+      const ts = (v) => { if (v == null || v === "") return null; const x = typeof v === "number" || /^\s*\d+(\.\d+)?\s*$/.test(String(v)) ? Number(v) : Date.parse(v); return Number.isFinite(x) ? (x < 1e11 ? x * 1000 : x) : null; };
+      if (p.template != null) { const t = this._text(String(p.template)); let j = null; try { j = /^\s*\[/.test(t) ? JSON.parse(t) : null; } catch { j = null; }
+        return (Array.isArray(j) ? j : []).map((x) => (isObj(x) ? [ts(x.start), ts(x.end)] : null)).filter((x) => x && x[0] != null); }
+      const runs = cvRuns(this._hist?.[`${p.entity}|${n}`] || []);
+      if (p.since && runs.length && runs.at(-1)[1] == null) { const a = cvSince(this._s(p.since)); if (a) runs.at(-1)[0] = a; }
+      return runs;
+    }
+    _timeline(p) {
+      const n = Math.min(31, Math.max(3, Math.round(num(p.days, 7)))), now = Date.now(), goal = this._n(p.goal), lang = this._h?.locale?.language || undefined;
+      if (p.template == null && !p.entity) return `<span class="muted gw">${say("canvas.no_history")}</span>`;
+      const runs = this._tlRuns(p, n).filter(([a, b]) => (b ?? now) > a).sort((x, y) => x[0] - y[0]), days = [];
+      for (let k = n - 1; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); days.push(d.getTime()); }
+      const sl = p.stage_colors ? this._steps(p, goal) : [], bc = (h) => { let c = ""; sl.forEach((x) => { if (h >= num(x.from) && x.color) c = cvColor(x.color); }); return c; };
+      const when = (t) => new Date(t).toLocaleString(lang, { weekday: "short", hour: "numeric", minute: "2-digit" });
+      const rows = days.map((d0, k) => { const d1 = d0 + 864e5; let live = false;
+        const segs = runs.filter(([a, b]) => a < d1 && (b ?? now) > d0).map(([a, b]) => { const e = b ?? now, c = bc((e - a) / 36e5); if (b == null) live = true;
+          return `<span class="sg${b == null ? " live" : ""}" style="left:${(((Math.max(a, d0) - d0) / 864e5) * 100).toFixed(2)}%; width:${(((Math.min(e, d1) - Math.max(a, d0)) / 864e5) * 100).toFixed(2)}%${c ? `; --tc:${esc(c)}` : ""}" title="${esc(`${when(a)} → ${b == null ? say("canvas.timeline_now") : when(b)}, ${cvDur(e - a)}`)}"></span>`; }).join("");
+        return `<div class="tlr${k === n - 1 ? " today" : ""}"><small>${esc(new Date(d0).toLocaleDateString(lang, { weekday: n > 7 ? "narrow" : "short" }))}</small><div class="tlt" role="img" aria-label="${esc(new Date(d0).toLocaleDateString(lang, { weekday: "long" }))}">${segs}${live && k === n - 1 ? `<u style="left:${(((now - d0) / 864e5) * 100).toFixed(2)}%"></u>` : ""}</div></div>`; }).join("");
+      const hrs = (v) => `${fmt(v, v % 1 && v < 100 ? 1 : 0)} h`, from = days[0], done = runs.filter(([a, b]) => b != null && b > from).map(([a, b]) => (b - a) / 36e5);
+      const stat = (v, l) => `<div><b>${esc(v)}</b><span class="muted">${l}</span></div>`;
+      const tick = (h) => `<span>${esc(new Date(2000, 0, 1, h).toLocaleTimeString(lang, { hour: "numeric" }))}</span>`;
+      return `<div class="tlw"><div class="tla"><span></span><div class="tax">${[0, 6, 12, 18].map(tick).join("")}</div></div><div class="tls">${rows}</div>
+        ${p.stats === false ? "" : `<div class="dst">${stat(done.length ? hrs(done.reduce((a, b) => a + b, 0) / done.length) : say("canvas.days_none"), say("canvas.days_average"))}${stat(done.length ? hrs(Math.max(...done)) : say("canvas.days_none"), say("canvas.days_longest"))}</div>`}</div>`;
     }
     // days of a number: each day's last, highest or lowest value, such as the calories eaten or a weight. Today's bar is its
     // value now. A goal line, and a streak of days at the goal (or under it, with under_goal), the average and the highest
@@ -11199,7 +11228,7 @@
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip", "chip_light"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
-      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars", "days", "switch", "player"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
+      const st = [`--k:${k}`, col && !["room", "spot", "line"].includes(t) ? (["button", "slider", "ring", "stages", "choice", "bars", "days", "timeline", "switch", "player"].includes(t) ? `--halcyon-on:${col}; --halcyon-accent:${col}${cvInk(p.color) ? `; --halcyon-on-ink:${cvInk(p.color)}` : ""}` : `color:${col}`) : "",
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
@@ -11261,6 +11290,7 @@
       else if (t === "ring") body = this._ring(p, i, name);
       else if (t === "stages") body = this._stageBox(p, i);
       else if (t === "days") body = this._days(p);
+      else if (t === "timeline") body = this._timeline(p);
       else if (t === "field") body = this._fieldBox(p, i, s, name);
       else if (t === "list") body = this._listBox(p);
       else if (t === "choice") body = this._choiceBox(p, i, s, name);
@@ -11760,6 +11790,16 @@
       background:var(--halcyon-red, var(--error-color, #e5484d)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .k-days { align-items:stretch; }
     .dy { display:flex; flex-direction:column; gap:16px; width:100%; height:100%; min-height:0; }
+    .tlw { display:flex; flex-direction:column; gap:10px; width:100%; height:100%; min-height:0; }
+    .tla, .tlr { display:grid; grid-template-columns:2.6em 1fr; gap:8px; align-items:center; }
+    .tla { color:var(--halcyon-muted, var(--secondary-text-color)); font-size:.75em; }
+    .tax { display:grid; grid-template-columns:repeat(4, 1fr); } .tax span { text-align:left; }
+    .tls { flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; }
+    .tlr { flex:1 1 0; min-height:16px; max-height:30px; } .tlr small { color:var(--halcyon-muted, var(--secondary-text-color)); } .tlr.today small { color:var(--primary-text-color); font-weight:700; }
+    .tlt { position:relative; height:100%; min-height:16px; border-radius:8px; overflow:hidden; background:linear-gradient(90deg, transparent calc(25% - 1px), rgba(127,127,127,.28) 25%, transparent calc(25% + 1px), transparent calc(50% - 1px), rgba(127,127,127,.28) 50%, transparent calc(50% + 1px), transparent calc(75% - 1px), rgba(127,127,127,.28) 75%, transparent calc(75% + 1px)), var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .tlt .sg { position:absolute; top:3px; bottom:3px; border-radius:6px; min-width:4px; background:var(--tc, var(--halcyon-accent, var(--primary-color))); }
+    .tlt .sg.live { background:repeating-linear-gradient(135deg, var(--tc, var(--halcyon-accent, var(--primary-color))) 0 5px, color-mix(in srgb, var(--tc, var(--halcyon-accent, var(--primary-color))) 60%, var(--halcyon-surface-2, rgba(127,127,127,.2))) 5px 10px); }
+    .tlt u { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--primary-text-color); text-decoration:none; opacity:.85; }
     .dc { flex:1; min-height:60px; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:clamp(3px, 1.6cqw, 10px); }
     .dd { display:grid; grid-template-rows:1fr auto; gap:8px; justify-items:center; min-height:0; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .dd.today { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .dd small { font-size:13px; white-space:nowrap; }
