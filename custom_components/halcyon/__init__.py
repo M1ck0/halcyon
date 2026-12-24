@@ -16,9 +16,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-import gzip
 import hashlib
-import io
 import logging
 from pathlib import Path
 from typing import Any
@@ -29,7 +27,7 @@ import voluptuous as vol
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_THEMES_UPDATED, MAJOR_VERSION, MINOR_VERSION
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_THEMES_UPDATED, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util.yaml import load_yaml_dict
@@ -37,7 +35,7 @@ from homeassistant.util.yaml import load_yaml_dict
 from . import alerts, health, own_themes, wizard
 from .pihole import async_register as _pihole_ws
 from .const import CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN, MODULES, THEME_EDITOR, URL_BASE, VERSION, WIZARD
-from .slim import SLIM, slim_css, slim_js
+from .slim import brotli_copies, gzip_copies, set_aside
 from .start_page import SNIPPET, MARK
 from .texts import FOLDER, read_texts
 from .themes import EXTENDS, extend as _extend
@@ -113,6 +111,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(async_at_started(hass, _again))
 
+    # Brotli copies, a quarter smaller, for the browsers that ask for them (they do over HTTPS). Packing them takes a
+    # few seconds, so it waits until Home Assistant has started. Until a copy is there, those browsers get the gzip one.
+    async def _more(_hass: HomeAssistant) -> None:
+        await _hass.async_add_executor_job(brotli_copies, HERE / "frontend")
+
+    entry.async_on_unload(async_at_started(hass, _more))
+
+    # They are set aside while Halcyon isn't running, so that an older Halcyon someone goes back to never sends them
+    async def _aside(*_: Any) -> None:
+        await hass.async_add_executor_job(set_aside, HERE / "frontend")
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _aside))
+    entry.async_on_unload(_aside)
+
     @callback
     def _unload() -> None:
         unsub()
@@ -155,35 +167,8 @@ def _dashboard_themes(text: str) -> dict[str, str]:
 
 
 def _compress(folder: Path) -> dict[str, str]:
-    """Keep a small gzip copy next to each script and the style sheet, and return a short hash of each file by name.
-
-    Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comment lines and
-    indentation (slim.py), so the cards file is about a quarter of its size on its way to the browser.
-    Each copy carries a mark with the hash of the file it was made from, and is made again only when that differs:
-    contents are compared, not dates, as an update can unpack files with old dates. If the folder cannot be written,
-    the files are sent as they are.
-    """
-    hashes: dict[str, str] = {}
-    for src in sorted([*folder.glob("*.js"), *folder.glob("*.css")]):
-        if src.name.startswith("."):  # hidden files, such as the ._ copies macOS leaves next to files
-            continue
-        dst = src.with_name(src.name + ".gz")
-        try:
-            raw = src.read_bytes()
-            full = hashlib.sha256(raw).hexdigest()
-            hashes[src.name] = full[:8]
-            mark = f"halcyon-{SLIM}-{full}"
-            if dst.exists() and _mark(dst) == mark:
-                continue
-            slim = (slim_css if src.suffix == ".css" else slim_js)(raw.decode("utf-8")).encode("utf-8")
-            data = io.BytesIO()
-            with gzip.GzipFile(filename=mark, mode="wb", compresslevel=9, fileobj=data, mtime=0) as file:
-                file.write(slim)
-            tmp = dst.with_name(dst.name + ".tmp")
-            tmp.write_bytes(data.getvalue())
-            tmp.replace(dst)
-        except OSError:
-            _LOGGER.debug("Halcyon: could not write %s, sending the file uncompressed", dst.name)
+    """Keep a small gzip copy next to each script and the style sheet (slim.py), and return a short hash of each file by name."""
+    hashes = gzip_copies(folder)
     # a file that loads another one does so at its own ?v=, so a change to either gives both a new address
     for first, second in (("halcyon-cards.js", "halcyon-editor.js"), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
                           ("halcyon-theme-menu.js", "halcyon-wizard-after.js"), ("halcyon-theme-menu.js", "halcyon-wizard-build.js"),
@@ -191,13 +176,6 @@ def _compress(folder: Path) -> dict[str, str]:
         if first in hashes and second in hashes:
             hashes[first] = hashlib.sha256((hashes[first] + hashes[second]).encode()).hexdigest()[:8]
     return hashes
-
-
-def _mark(path: Path) -> str:
-    """The mark in a gzip copy: the name field of its header."""
-    with path.open("rb") as file:
-        head = file.read(200)
-    return head[10:].split(b"\0", 1)[0].decode("latin-1") if head[:2] == b"\x1f\x8b" and len(head) > 10 and head[3] & 8 else ""
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
