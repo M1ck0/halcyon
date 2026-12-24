@@ -820,7 +820,7 @@
     .r:hover { background:var(--s2); } .r[aria-current="true"] { background:color-mix(in srgb, var(--ac) 20%, transparent); font-weight:600; } .r[aria-current="true"] ha-icon { color:inherit; }
     /* the middle: the card as it will look; lines and outlines only show when they help */
     .stage { position:relative; overflow:auto; padding:72px 24px 96px; display:flex; justify-content:safe center; align-items:flex-start; background-image:radial-gradient(circle, color-mix(in srgb, var(--tx) 11%, transparent) 1px, transparent 1.5px); background-size:20px 20px; }
-    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; transform-origin:0 0; scale:var(--z, 1); }
+    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; transform-origin:0 0; }
     .ph { display:none; } .frame.pop { border-radius:28px; box-shadow:0 16px 50px rgb(0 0 0 / .22); background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff)))); }
     .pop .host { padding:4px 8px; } .pop .ph { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; min-height:40px; font-size:18px; } .ph b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .px { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--s2); --mdc-icon-size:20px; opacity:.6; }
@@ -831,10 +831,10 @@
     .ov.grid::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:4px; opacity:0; transition:opacity .15s;
       background-image:linear-gradient(to right, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--cw), transparent var(--cw)), linear-gradient(to bottom, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--rh), transparent var(--rh)); background-size:var(--sx) var(--sy); }
     .ov.lines::before { opacity:1; }
-    .box { --sp:.28s cubic-bezier(.3, 1.2, .4, 1); position:absolute; border-radius:12px; cursor:grab; transition:left var(--sp), top var(--sp), width var(--sp), height var(--sp), scale .15s ease-out; will-change:left, top; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
+    .box { --sp:.28s cubic-bezier(.3, 1.2, .4, 1); position:absolute; left:0; top:0; border-radius:12px; cursor:grab; transition:translate var(--sp), width var(--sp), height var(--sp), scale .15s ease-out; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
     .box:hover, .box.hint { outline-color:color-mix(in srgb, var(--ac) 65%, transparent); } .lines .box { outline:1px dashed color-mix(in srgb, var(--ac) 40%, transparent); }
     .box.sel, .lines .box.sel { outline:2px solid var(--ac); } .box .h { z-index:6; } .box.locked { cursor:default; }
-    .ov.still .box { transition:none; } .box.lift.up { scale:1.03; } .box.lift { transition:scale .15s ease-out; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
+    .ov.still .box { transition:none; } .box.lift.up { scale:1.03; } .box.lift { transition:scale .15s ease-out; will-change:translate; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
     .box .h { position:absolute; width:28px; height:28px; display:none; touch-action:none; } .box.sel:not(.locked) .h { display:block; }
     .box .h::after { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--cd); border:2px solid var(--ac); box-sizing:border-box; transition:inset .12s; } .box .h:hover::after { inset:5px; }
     .h.hnw { left:-14px; top:-14px; cursor:nwse-resize; } .h.hne { right:-14px; top:-14px; cursor:nesw-resize; } .h.hsw { left:-14px; bottom:-14px; cursor:nesw-resize; } .h.hse { right:-14px; bottom:-14px; cursor:nwse-resize; }
@@ -844,7 +844,7 @@
     .box.sel.multi .h { display:none !important; } .box.all { pointer-events:none; border-radius:4px; outline:calc(1.5px / var(--z, 1)) solid var(--ac); outline-offset:calc(5px / var(--z, 1)); z-index:6; transition:none; } .box.all .h { pointer-events:auto; display:none; } .ov.free .box.all .h:not(.hrot) { display:block; }
     .box .h, .tag, .gap b { scale:calc(1 / var(--z, 1)); } .bar { scale:calc(1 / var(--z, 1)); transform-origin:0 100%; }
     .sweep { position:fixed; z-index:9; pointer-events:none; border:1px solid var(--ac); background:color-mix(in srgb, var(--ac) 14%, transparent); border-radius:3px; }
-    .flow { position:absolute; border-radius:14px; border:1.5px dashed var(--ac); background:color-mix(in srgb, var(--ac) 7%, transparent); }
+    .flow { position:absolute; left:0; top:0; transition:translate .2s ease-out, width .2s ease-out, height .2s ease-out; border-radius:14px; border:1.5px dashed var(--ac); background:color-mix(in srgb, var(--ac) 7%, transparent); }
     .gap { position:absolute; display:grid; place-items:center; background:rgb(229 72 155 / .2); } .gap b { font-size:11px; font-weight:650; line-height:1; padding:2px 5px; border-radius:5px; background:#c2307a; color:#fff; font-variant-numeric:tabular-nums; }
     .zoom { position:absolute; left:272px; bottom:16px; z-index:6; display:flex; align-items:center; padding:3px; border-radius:999px; background:var(--cd); border:1px solid var(--ln); box-shadow:0 4px 14px rgb(0 0 0 / .14); --mdc-icon-size:18px; }
     .zoom button { border:0; background:none; min-width:34px; height:34px; border-radius:999px; cursor:pointer; display:grid; place-items:center; } .zoom button:hover { background:var(--s2); } .zoom .pct { min-width:54px; font-size:13px; font-variant-numeric:tabular-nums; }
@@ -852,15 +852,15 @@
     .tl { display:flex; flex-wrap:wrap; gap:4px; } .tl button { width:38px; height:38px; border:1px solid var(--ln); border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; --mdc-icon-size:19px; transition:background .15s; } .tl button:hover { background:var(--s2); }
     .xy { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .xy label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--mu); } .xy input { color:var(--tx); }
     .r.to { box-shadow:0 -2px 0 var(--ac); } .r.under { box-shadow:0 2px 0 var(--ac); } .r.held { opacity:.5; }
-    .tag { position:absolute; translate:-50% 0; font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); font-variant-numeric:tabular-nums; }
-    .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
-    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; transition:left .1s, top .1s, width .1s, height .1s; }
+    .tag { position:absolute; left:0; top:0; transform:translateX(-50%); font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); font-variant-numeric:tabular-nums; }
+    .guide, .gap { left:0; top:0; } .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
+    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; left:0; top:0; transition:translate .14s ease-out, width .14s ease-out, height .14s ease-out; }
     .drop b { align-self:end; margin-bottom:6px; font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); }
     /* what can be done with the picked piece, right above it */
     .bar { position:absolute; z-index:7; display:flex; align-items:center; gap:2px; padding:4px; border-radius:14px; background:color-mix(in srgb, var(--tx) 7%, var(--cd)); box-shadow:0 6px 22px rgb(0 0 0 / .28); --mdc-icon-size:19px; max-width:100%; box-sizing:border-box; }
     .bar b { font-size:13px; font-weight:600; padding:0 8px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bar button { width:36px; height:36px; border:0; border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; flex:none; transition:background .15s; }
     .bar button:hover { background:var(--s2); } .bar button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 22%, transparent); } .bar .red { color:var(--rd); } .bar .ed { display:none; }
-    .ghost { position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
+    .ghost { left:0; top:0; will-change:translate; position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
     /* the right side: the settings, in tabs */
     .hd { position:sticky; top:0; z-index:3; background:var(--cd); padding:12px 16px 0; border-bottom:1px solid var(--ln); } .who { display:flex; align-items:center; gap:12px; min-height:44px; --mdc-icon-size:22px; } .who > ha-icon { color:var(--mu); flex:none; }
     .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -908,7 +908,7 @@
       .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
       .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
       .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
-      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; } .props:not(.open) { display:none; }
+      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; transform:translateY(105%); visibility:hidden; transition:transform .24s cubic-bezier(.2, .8, .2, 1), visibility .24s; } .props.open { transform:none; visibility:visible; }
       .add { display:inline-flex; position:absolute; right:16px; bottom:20px; z-index:6; box-shadow:0 8px 20px rgb(0 0 0 / .25); min-height:48px; padding:0 20px; font-size:15px; } .add.whole { right:auto; left:16px; background:var(--cd); } .sheet .add { display:none; }
       .main::after { content:""; position:absolute; left:0; right:0; bottom:0; height:96px; z-index:5; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--bg) 35%); }
       .shut { display:inline-flex; } .pal .shut { position:absolute; right:8px; top:6px; } .pal h2 { margin-bottom:12px; } .kinds { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); } .t { min-height:48px; }
@@ -923,7 +923,7 @@
   class CanvasStudio extends HTMLElement {
     set hass(h) {
       this._h = h; for (const el of this._live || []) el.hass = h;
-      if (!this._card) return; const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
+      if (!this._card) return; if (this._card._drag) { this._card.hass = h; return; } const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
       // drawn again with new readings: the same room below the last piece, and a piece being dragged stays under the pointer
       if (this._g && this._card.shadowRoot?.querySelector(".cv") !== cv) { this._boxes(); this._follow(); }
     }
@@ -968,7 +968,8 @@
       // a tap beside the card lets go of the picked piece, as one on an empty spot of it does
       const st = this._stage; st.addEventListener("pointerdown", (e) => { if (e.button === 1 || (this._space && e.button === 0)) { e.preventDefault(); e.stopPropagation(); this._pan(e); } }, true);
       st.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".box, .bar, .hello, .lbl") && e.button === 0) this._sweep(e); });
-      st.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this._zoomTo(this._z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 120), e.clientX, e.clientY); }, { passive: false });
+      st.addEventListener("scroll", () => { this._at = [st.scrollLeft, st.scrollTop]; }, { passive: true });
+      st.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this._zoomGo((this._zGo?.to || this._z) * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 120), e.clientX, e.clientY); }, { passive: false });
       this._dlg.addEventListener("keyup", (e) => { if (e.key === " ") { this._space = false; st.classList.remove("pan"); } });
       r.querySelector(".rows").addEventListener("pointerdown", (e) => this._rowDown(e));
       for (const t of r.querySelectorAll(".t")) t.addEventListener("pointerdown", (e) => this._palDown(e, t.dataset.kind));
@@ -993,7 +994,7 @@
     _step(s = this._snap()) { return { path: this._path, s }; }
     _back(from, to) { if (!from.length) return; const e = from.pop(), here = e.path.join() === this._path.join(); if (!here) this._sel = null; to.push(this._step()); this._path = e.path;
       const go = () => { const many = this._many, n = this._c.pieces.length; this._c = JSON.parse(e.s); this._group = null; if (many && this._c.pieces.length !== n) this._many = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }; if (here) this._morph(go); else go(); }
-    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
+    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(true, true); }
     _edit(fn, { panel = true, group } = {}) {
       const before = this._snap();
       // typing in one field is one step to undo, not one per letter
@@ -1010,7 +1011,7 @@
     }
     _undoIt() { this._back(this._undo, this._redo); }
     _redoIt() { this._back(this._redo, this._undo); }
-    _sync(panel = true) {
+    _sync(panel = true, soon) {
       const r = this.shadowRoot, phone = this._mode === "phone";
       this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
       this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
@@ -1025,17 +1026,38 @@
         r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
       for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
       r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
-      this._inks(); this._hold(); this._card.setConfig(this._c); if (this._h) this._card.hass = this._h;
+      const kept = this._patch(); if (!kept) { this._inks(); this._hold(); this._card.setConfig(this._c); this._card._late = false; if (this._h) this._card.hass = this._h; }
       requestAnimationFrame(() => this._boxes());
-      if (panel) this._panel(); else this._rows();
+      // the settings are built again only when there is something new in them
+      // (after a drag, a moment later: the piece starts to settle first)
+      if (panel && !(kept && this._sameFor())) { if (soon && kept) { this._rows(); clearTimeout(this._panT); requestAnimationFrame(() => { this._panT = setTimeout(() => { if (this.isConnected && !this._drag) this._panel(); }); }); } else this._panel(); } else { this._numbers(); this._rows(); }
     }
+    // Moving, resizing or turning pieces changes nothing in them, so the card isn't drawn again for that: the pieces it has go
+    // to their new places, and pictures, graphs and panels stay as they are. True when that was enough
+    _patch() {
+      const c = this._c, card = this._card, cv = card.shadowRoot?.querySelector(".cv"), key = JSON.stringify([this._path, this._mode, { ...c, groups: undefined, pieces: c.pieces.map((p) => ({ ...p, at: undefined, phone: undefined, group: undefined, locked: undefined, rotate: undefined })) }]), same = key === this._drawn && !!cv; this._drawn = key;
+      if (!same) return false; const at = this._placesOf(c), free = cvFree(c), els = c.pieces.map((p, i) => this._pc(i));
+      if (c.pieces.some((p, i) => !cvBack(p) && !els[i])) return false;
+      const on = c.pieces.map((_, i) => { const k = cvOn(c.pieces, at, i), q = c.pieces[k]; return k >= 0 && (!free || k < i) && q.type === "picture" && q.shape !== "cutout" && !Array.isArray(q.shape); }); if (String(on) !== String(card._on)) return false; // (text on a picture has a look of its own)
+      const cols = cvCols(c), G = "var(--cvg)", rows = cvRows(c, at); cv.style.gridTemplateRows = free ? `calc(${rows} * (var(--row) + ${G}) - ${G})` : `repeat(${rows}, var(--row))`;
+      els.forEach((el, i) => { if (!el) return; const [x, y, w, h] = at[i], p = c.pieces[i], turn = p.rotate ? `${Math.max(-180, Math.min(180, num(p.rotate, 0)))}deg` : "";
+        Object.assign(el.style, { translate: "", scale: "", transition: "", zIndex: "", willChange: "", rotate: turn, ...(free ? { left: `calc(${x / cols} * (100% + ${G}))`, top: `calc(${y} * (var(--row) + ${G}))`, width: `calc(${w / cols} * (100% + ${G}) - ${G})`, height: `calc(${h} * (var(--row) + ${G}) - ${G})` } : { width: "", height: "", gridArea: `${y + 1} / ${x + 1} / span ${h} / span ${w}` }) }); });
+      card._c = { ...c }; card._given = c;
+      // readings that came in meanwhile are drawn once the pieces have settled
+      if (card._late) { clearTimeout(this._lateT); const go = () => { if (!this.isConnected || !card._late) return; if (card._drag) { this._lateT = setTimeout(go, 400); return; } card._late = false; this._hold(); card._paint(); this._boxes(); }; this._lateT = setTimeout(go, 400); }
+      return true;
+    }
+    // whether the settings on the right are about the same thing as before, apart from places
+    _about() { const c = this._c; return JSON.stringify([this._path, this._mode, this._one, this._many, this._whole, c.groups, c.pieces.map((p) => [p.group, p.locked, p.rotate])]); }
+    _sameFor() { return (this._sel != null || !!this._many) && this._aboutWas === this._about(); }
+    _numbers() { const i = this._sel, box = this.shadowRoot.querySelector(".props .xy"); if (!box || i == null || !this._c.pieces[i]) return; const q = this._unitsOf(this._c).of(this._places()[i]); for (const n of box.querySelectorAll("input")) n.value = Math.round(q[n.dataset.k]); }
     // what a piece is called in the list and above it
     _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : "") || (p.type === "room" ? cvRoom(this._h, p).name : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
     // ----- everything on the card, top to bottom, with the pieces on a picture under it
     _rows() {
       const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
       const order = (l) => l.sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0]), on = all.map((_, i) => cvOn(all, at, i)), out = [];
-      const row = (key, icon, name, cur, deep, lock) => `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="${cur}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`;
+      const cur1 = [], row = (key, icon, name, cur, deep, lock) => (cur1.push(cur), `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="false"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`);
       const put = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel, deep, p.locked)); order(all.map((_, k) => k).filter((k) => on[k] === i)).forEach((k) => put(k, true)); };
       out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !this._many && !(this._tabC === "pic" && all.some(cvBack)), false));
       if (all.some(cvBack)) out.push(row("bg", "mdi:image-area", "Background picture", this._sel == null && this._tabC === "pic", false));
@@ -1046,7 +1068,7 @@
       if (cvFree(this._c)) heads(all.map((_, i) => i).filter((i) => !cvBack(all[i])).reverse());
       else if (all.some((p) => p.group)) heads(order(all.map((_, i) => i).filter((i) => !cvBack(all[i]))));
       else order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
-      box.innerHTML = out.join(""); if (kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
+      const html = out.join(""), fresh = html !== this._rowsWas; if (fresh) box.innerHTML = this._rowsWas = html; [...box.children].forEach((b, n) => { const v = String(!!cur1[n]); if (b.getAttribute("aria-current") !== v) b.setAttribute("aria-current", v); }); if (fresh && kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
     }
     _hint(i) { (this._els || []).forEach((el, k) => el.classList.toggle("hint", String(k) === i)); }
     // add a device with everything it has at once: its name, reading and controls
@@ -1110,7 +1132,7 @@
     }
     // ----- the little bar above the picked piece
     _tools(g, at) {
-      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (this._many) { this._toolsMany(bar, g, at); return; } if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = true; return; }
+      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (this._many) { this._toolsMany(bar, g, at); return; } if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = this._barOff = true; return; }
       const all = this._c.pieces, a = at[i], hit = (b) => b[2] && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       // "to the front" and "to the back" only where pieces really overlap; a picture and what lies on it keep their order
       const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && (g.free || cvLayer(all[k]) === cvLayer(p)));
@@ -1121,9 +1143,9 @@
       const q = this._rect(g, a), turn = g.free ? (num(p.rotate, 0) * Math.PI) / 180 : 0; // above a turned piece, clear of its highest corner
       q.t -= (Math.abs(q.w * Math.sin(turn)) + Math.abs(q.h * Math.cos(turn)) - q.h) / 2; this._barAt(bar, g, q);
     }
-    _barAt(bar, g, q) { const max = this._frame.clientWidth - bar.offsetWidth / this._z; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 / this._z + "px" }); }
+    _barAt(bar, g, q) { if (this._barOff) { this._barOff = false; if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" }); } const max = this._frame.clientWidth - bar.offsetWidth / this._z; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 / this._z + "px" }); }
     _toolsMany(bar, g, at) {
-      if (this._drag?.moved || this._pull) { bar.hidden = true; return; }
+      if (this._drag?.moved || this._pull) { bar.hidden = this._barOff = true; return; }
       const all = this._c.pieces, id = this._groupOf(this._many), lock = this._many.every((k) => all[k].locked), t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
       const html = `<b>${esc(id ? this._groupName(id) : `${this._many.length} pieces`)}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${id ? t("ungroup", "mdi:ungroup", "Take the group apart") : t("group", "mdi:group", "Make a group")}${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", lock ? "mdi:lock" : "mdi:lock-open-variant-outline", lock ? "Unlock" : "Lock in place", "", `aria-pressed="${lock}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
       if (this._barWas !== html) bar.innerHTML = this._barWas = html; bar.hidden = false; const q = this._around(this._many.map((k) => this._rect(g, at[k]))); this._barAt(bar, g, { ...q, t: q.t - 5 });
@@ -1136,7 +1158,7 @@
     _geo() {
       const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
       const z = this._z, by = (q) => ({ left: q.left / z, top: q.top / z, width: q.width / z }), fr = by(this._frame.getBoundingClientRect()), b = by(cv.getBoundingClientRect()), cs = getComputedStyle(cv);
-      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), free = cvFree(this._c), u = free ? (b.width ? b.width / CV_FULL : this._g?.u || 1) : 1, row = cvRow(this._c) * u, gap = CV.gap * u; // (placed freely, everything grows with the card)
+      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), free = cvFree(this._c), u = free ? (b.width ? b.width / CV_FULL : this._g?.u || 1) : 1, row = cvRow(this._c) * u, gap = free ? CV.gap * u : parseFloat(cs.columnGap) || CV.gap; // (a theme with tighter spacing has a smaller gap on the grid; placed freely, everything grows with the card)
       // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
       // were still holds then, and it is measured again on the next frame
       if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); if (!this._g) return null; const cw = (this._g.w - (cols - 1) * gap) / cols; return { ...this._g, cols, row, gap, free, u, cw, sx: cw + gap, sy: row + gap }; }
@@ -1158,7 +1180,7 @@
     _boxes() {
       const g = this._geo(); if (!g) return; this._g = g;
       const ov = this._ov, at = this._places(), d = this._drag, own = cvRows(this._c, at), empty = this._c.pieces.every(cvBack), rows = (empty ? Math.max(3, own) : own) + (d?.moved || this._dropAt ? 2 : 0);
-      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: rows * g.sy - g.gap + "px" });
+      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: (this._ovH = rows * g.sy - g.gap) + "px" });
       ov.style.setProperty("--cw", g.cw + "px"); ov.style.setProperty("--rh", g.row + "px"); ov.style.setProperty("--sx", g.sx + "px"); ov.style.setProperty("--sy", g.sy + "px");
       // an empty card is three rows tall here, so there is something to drop on
       const cv = this._card.shadowRoot.querySelector(".cv"); if (cv && empty && own < 3) { cv.style.gridTemplateRows = "repeat(3, var(--row))"; const no = cv.querySelector(".none"); if (no) no.style.gridRow = "1 / span 3"; }
@@ -1172,20 +1194,25 @@
         el.setAttribute("aria-label", k.n + who + (p.locked ? ", locked in place" : ""));
         // the dragged box follows the pointer itself (see _move); every other box goes to its cells
         if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
-        const r = this._rect(g, at[i]); Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+        const r = this._rect(g, at[i]); Object.assign(el.style, { translate: `${r.l}px ${r.t}px`, width: r.w + "px", height: r.h + "px" });
       });
       { let el = this._allEl; const on = this._many && !d?.moved; if (!el) { el = this._allEl = document.createElement("div"); el.className = "box all"; el.innerHTML = ["nw", "ne", "sw", "se"].map((c) => `<span class="h h${c}" data-h="${c}"></span>`).join(""); } if (el.parentNode !== ov) ov.append(el); el.hidden = !on;
-        if (on) { const q = this._around(this._many.map((k) => this._rect(g, at[k]))); Object.assign(el.style, { left: q.l + "px", top: q.t + "px", width: q.w + "px", height: q.h + "px" }); } }
+        if (on) { const q = this._around(this._many.map((k) => this._rect(g, at[k]))); Object.assign(el.style, { translate: `${q.l}px ${q.t}px`, width: q.w + "px", height: q.h + "px" }); } }
       ov.classList.toggle("lines", !!(d?.moved || this._dropAt || empty)); this._tools(g, at);
-      let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
+      this._marks(g, at);
+    }
+    // the lines, spaces and outlines shown during a drag. Each keeps its element from one step to the next, so an outline slides
+    // to its next place, and a step that changes nothing costs nothing
+    _marks(g = this._g, at = this._places()) {
+      const ov = this._ov, d = this._drag; let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
       if (fx.parentNode !== ov || ov.lastChild !== fx) ov.append(fx);
-      const land = d?.moved && d.now && !g.free ? d.now : d?.moved && d.join && !d.h ? at[d.i] : this._dropAt, tag = d?.moved && d.tag;
-      const flow = d?.moved && d.join ? this._around(at.filter((_, k) => (d.flow || this._c).pieces[k]?.group === d.join).map((a) => this._rect(g, a))) : null;
-      fx.replaceChildren(...(flow ? [Object.assign(document.createElement("div"), { className: "flow", style: `left:${flow.l - 8}px; top:${flow.t - 8}px; width:${flow.w + 16}px; height:${flow.h + 16}px` })] : []), ...(this._lines || []).map(([dir, v, t, w, h, gap]) => { const el = document.createElement("div"); if (dir === "gap") { el.className = "gap"; el.innerHTML = `<b>${gap}</b>`; Object.assign(el.style, { left: v + "px", top: t + "px", width: w + "px", height: h + "px" }); return el; } el.className = "guide " + dir;
-        Object.assign(el.style, dir === "v" ? { left: v + "px", top: "-12px", bottom: "-12px" } : { top: v + "px", left: "-12px", right: "-12px" }); return el; }),
-        ...(land ? [(() => { const r = this._rect(g, land), el = document.createElement("div"); el.className = "drop"; Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
-          if (d?.h) el.innerHTML = `<b>${land[2]} wide × ${land[3]} tall</b>`; return el; })()] : []),
-        ...(tag ? [(() => { const el = document.createElement("div"); el.className = "tag"; el.textContent = tag; Object.assign(el.style, { left: d.px.l + d.px.w / 2 + "px", top: d.px.t + d.px.h + 48 + "px" }); return el; })()] : []));
+      const land = d?.moved && d.now && !g.free ? d.now : d?.moved && d.join && !d.h ? at[d.i] : this._dropAt, had = this._fxEls || new Map(), now = this._fxEls = new Map();
+      const put = (key, cls, l, t, w, h, text) => { let el = had.get(key); const sig = [l, t, w, h, text].join(), n = !el; if (n) { el = document.createElement("div"); el.className = cls; } if (el._sig !== sig) { el._sig = sig; Object.assign(el.style, { translate: `${l}px ${t}px`, width: w == null ? "" : w + "px", height: h == null ? "" : h + "px" }); if (el._text !== text) { el._text = text; if (cls === "tag") el.textContent = text; else el.innerHTML = text ? `<b>${esc(text)}</b>` : ""; } } if (n) fx.append(el); now.set(key, el); had.delete(key); };
+      if (d?.moved && d.join) { const q = this._around(at.filter((_, k) => (d.flow || this._c).pieces[k]?.group === d.join).map((a) => this._rect(g, a))); put("flow" + d.join, "flow", q.l - 8, q.t - 8, q.w + 16, q.h + 16); }
+      (this._lines || []).forEach(([dir, v, t, w, h, gap], n) => { if (dir === "gap") put("gap" + n, "gap", v, t, w, h, String(gap)); else if (dir === "v") put("v" + n, "guide v", v, -12, null, this._ovH + 24); else put("hz" + n, "guide hz", -12, v, g.w + 24, null); });
+      if (land) { const q = this._rect(g, land); put("drop", "drop", q.l, q.t, q.w, q.h, d?.h && !g.free ? `${land[2]} wide × ${land[3]} tall` : ""); }
+      if (d?.moved && d.tag) put("tag", "tag", d.px.l + d.px.w / 2, d.px.t + d.px.h + 48, null, null, d.tag);
+      for (const el of had.values()) el.remove();
     }
     // ----- the card's own pieces, moved without drawing the card again, so a drag stays smooth however much is on the card
     _pc(i) { return this._card.shadowRoot?.querySelector(`.cv > .pc[data-i="${i}"]`); }
@@ -1317,7 +1344,7 @@
       if (to) p.group = to; else if (lays(own)) delete p.group;
       this._place(c, d.i, d.now.map((n) => Math.round(n * 100) / 100), []); this._reflow(c, d.spots, d.h ? d.i : undefined);
       if (d.join !== (to || null)) this._tick(); d.join = to || null; if (to) { this._lines = null; } d.flow = to || lays(own) ? c : null;
-      const now = this._placesOf(c); this._draft = now; if (String(had || this._placesOf(base)) !== String(now)) { this._lay(now); this._glide(seen); }
+      const now = this._placesOf(c); this._draft = now; if (String(had || this._placesOf(base)) !== String(now)) { this._lay(now); this._glide(seen); return true; }
     }
     // Alt: what is dragged is a copy, and the piece itself stays
     _twin(d) {
@@ -1348,20 +1375,30 @@
     // ----- beside the pieces: a tap lets go, and a drag with a mouse or pen picks what it goes around (a finger scrolls)
     _sweep(e) {
       const keep = e.shiftKey ? this._many || (this._sel != null ? [this._sel] : []) : []; if (e.pointerType === "touch") { if (this._sel != null || this._many || this._sheet) this._pick(null); return; }
-      e.preventDefault(); this._stage.focus({ preventScroll: true }); let el = null, now = keep;
-      const move = (ev) => { if (!el && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; if (!el) { el = document.createElement("div"); el.className = "sweep"; this.shadowRoot.querySelector(".app").append(el); }
+      e.preventDefault(); this._stage.focus({ preventScroll: true }); let el = null, now = keep, rs = null, was = "";
+      const move = (ev) => { if (!el && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; if (!el) { el = document.createElement("div"); el.className = "sweep"; this.shadowRoot.querySelector(".app").append(el); const st = this._stage; rs = { x: st.scrollLeft, y: st.scrollTop, q: (this._els || []).map((x, k) => (x.hidden || this._c.pieces[k].locked ? null : x.getBoundingClientRect())) }; }
         const l = Math.min(ev.clientX, e.clientX), t = Math.min(ev.clientY, e.clientY), r = Math.max(ev.clientX, e.clientX), b = Math.max(ev.clientY, e.clientY); Object.assign(el.style, { left: l + "px", top: t + "px", width: r - l + "px", height: b - t + "px" });
-        this._inside = null; now = [...new Set([...keep, ...(this._els || []).flatMap((x, k) => { if (x.hidden || this._c.pieces[k].locked) return []; const q = x.getBoundingClientRect(); return q.left < r && l < q.right && q.top < b && t < q.bottom ? this._unit(k) : []; })])];
-        (this._els || []).forEach((x, k) => x.classList.toggle("hint", now.includes(k))); };
+        this._inside = null; now = [...new Set([...keep, ...rs.q.flatMap((q, k) => { const mx = rs.x - this._stage.scrollLeft, my = rs.y - this._stage.scrollTop; return q && q.left + mx < r && l < q.right + mx && q.top + my < b && t < q.bottom + my ? this._unit(k) : []; })])];
+        if (String(now) === was) return; was = String(now); (this._els || []).forEach((x, k) => x.classList.toggle("hint", now.includes(k))); };
       const up = () => { for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.removeEventListener(t, fn); if (!el) { if (!e.shiftKey && (this._sel != null || this._many || this._sheet)) this._pick(null); return; } el.remove(); this._hint(); this._pickMany(now); };
       for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.addEventListener(t, fn);
     }
     // ----- closer and further away, and moving around
-    _zoomTo(z, x, y) {
-      const st = this._stage, b = st.getBoundingClientRect(), f = this._frame; if (this._small) z = 1; z = Math.min(4, Math.max(0.25, z)); if (Math.abs(z - 1) < 0.03) z = 1; x ??= b.left + b.width / 2; y ??= b.top + b.height / 2;
-      const o = f.getBoundingClientRect(), px = (x - o.left) / this._z, py = (y - o.top) / this._z; this._zoom = z; this._zoomed(); const n = f.getBoundingClientRect(); st.scrollLeft += n.left + px * z - x; st.scrollTop += n.top + py * z - y; this._boxes();
+    _zoomTo(z, x, y, on) {
+      if (!on && this._zGo) { this._zGo = null; this._frame.style.willChange = ""; }
+      const st = this._stage, b = st.getBoundingClientRect(), f = this._frame; if (this._small) z = 1; z = Math.min(4, Math.max(0.25, z)); if (!on && Math.abs(z - 1) < 0.03) z = 1; x ??= b.left + b.width / 2; y ??= b.top + b.height / 2;
+      const o = f.getBoundingClientRect(), px = (x - o.left) / this._z, py = (y - o.top) / this._z; this._zoom = z; this._zoomed(); const n = f.getBoundingClientRect(); st.scrollLeft += n.left + px * z - x; st.scrollTop += n.top + py * z - y; if (this._zGo) this._tools(this._g, this._places()); else this._boxes();
     }
-    _zoomed() { const z = this._small ? (this._zoom = 1) : this._z, f = this._frame; f.style.setProperty("--z", z); f.style.marginRight = z === 1 ? "" : f.offsetWidth * (z - 1) + "px"; f.style.marginBottom = z === 1 ? "" : f.offsetHeight * (z - 1) + "px"; this.shadowRoot.querySelector(".pct").textContent = Math.round(z * 100) + "%"; }
+    // on its way to a zoom step by step, around the pointer; another turn of the wheel only moves the goal
+    _zoomGo(to, x, y) {
+      to = this._small ? 1 : Math.min(4, Math.max(0.25, to)); if (Math.abs(to - 1) < 0.03) to = 1;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !this._g) { this._zoomTo(to, x, y); return; }
+      if (this._zGo) { Object.assign(this._zGo, { to, x, y }); return; } const go = (this._zGo = { to, x, y, t: performance.now() }); this._frame.style.willChange = "scale";
+      const step = (t) => { if (this._zGo !== go) return; const dt = Math.min(64, Math.max(1, t - go.t)); go.t = t; const left = Math.log(go.to / this._z), done = Math.abs(left) < 0.004 || !this.isConnected;
+        if (done) { this._zGo = null; this._frame.style.willChange = ""; this._zoomTo(go.to, go.x, go.y); return; } this._zoomTo(this._z * Math.exp(left * (1 - Math.exp(-dt / 55))), go.x, go.y, true); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    _zoomed() { const z = this._small ? (this._zoom = 1) : this._z, f = this._frame; f.style.scale = z === 1 ? "" : String(z); this._ov.style.setProperty("--z", z); this.shadowRoot.querySelector(".bar").style.setProperty("--z", z); f.style.marginRight = z === 1 ? "" : f.offsetWidth * (z - 1) + "px"; f.style.marginBottom = z === 1 ? "" : f.offsetHeight * (z - 1) + "px"; this.shadowRoot.querySelector(".pct").textContent = Math.round(z * 100) + "%"; }
     _pan(e) { const st = this._stage, l = st.scrollLeft, t = st.scrollTop, move = (ev) => { st.scrollLeft = l - ev.clientX + e.clientX; st.scrollTop = t - ev.clientY + e.clientY; }, up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
       window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); }
     // ----- the list, placed freely: dragging a row up or down changes what lies on top of what
@@ -1426,8 +1463,8 @@
     // where a piece is and how big, in pixels on a card of its normal width
     _xy(i) {
       const c = this._c, px = this._unitsOf(c), q = px.of(this._places()[i]), d = document.createElement("div"); d.className = "xy";
-      for (const [k, short, name] of [["l", "X", "From the left"], ["t", "Y", "From the top"], ["w", "W", "Width"], ["h", "H", "Height"]]) { const l = document.createElement("label"), n = document.createElement("input"); n.type = "number"; n.value = Math.round(q[k]); n.title = name; n.setAttribute("aria-label", name); l.append(short, n); d.append(l);
-        n.onchange = () => { if (n.value === "" || !Number.isFinite(+n.value)) { n.value = Math.round(q[k]); return; } this._edit((x) => { const now = { ...px.of(this._places()[i]), [k]: Math.max(k === "w" || k === "h" ? 8 : -CV.pad, +n.value) }; this._setAt(x, i, px.to(now)); }); }; }
+      for (const [k, short, name] of [["l", "X", "From the left"], ["t", "Y", "From the top"], ["w", "W", "Width"], ["h", "H", "Height"]]) { const l = document.createElement("label"), n = document.createElement("input"); n.type = "number"; n.dataset.k = k; n.value = Math.round(q[k]); n.title = name; n.setAttribute("aria-label", name); l.append(short, n); d.append(l);
+        n.onchange = () => { if (n.value === "" || !Number.isFinite(+n.value)) { this._numbers(); return; } this._edit((x) => { const now = { ...px.of(this._places()[i]), [k]: Math.max(k === "w" || k === "h" ? 8 : -CV.pad, +n.value) }; this._setAt(x, i, px.to(now)); }); }; }
       return d;
     }
     // ----- keys for all that. True when the key was one of them
@@ -1485,19 +1522,19 @@
       const again = set ? inSet : this._sel === i; if (!set) { this._sel = i; if (p.group !== this._inside) this._inside = null; } else if (!inSet) { this._sel = null; this._many = set; this._inside = null; }
       this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
       const ride = h ? [] : [...new Set((set || [i]).flatMap((k) => [k, ...this._riders(this._c, k)]))].filter((k) => k !== i && !(set && all[k].locked)), at = this._places()[i], before = this._snap();
-      const d = this._drag = { i, h, set, id: e.pointerId, x: e.clientX, y: e.clientY, sc: this._stage.scrollTop, sl: this._stage.scrollLeft, at, before, base: before, moved: false, again, under, ride, turn: this._g?.free ? num(p.rotate, 0) : 0 }; this._ov.classList.add("busy");
+      const d = this._drag = { i, h, set, id: e.pointerId, x: e.clientX, y: e.clientY, sc: (this._at = [this._stage.scrollLeft, this._stage.scrollTop])[1], sl: this._at[0], at, before, base: before, moved: false, again, under, ride, turn: this._g?.free ? num(p.rotate, 0) : 0 }; this._ov.classList.add("busy");
       if (touch && !h) d.hold = setTimeout(() => { if (this._drag !== d || d.moved) return; d.cancel = true; this._tick(); this._choose = true; this._up(); this._pickMany(set || [i]); this._toast("Tap more pieces to pick them too."); }, 500);
       d.rects = this._rects();
       try { this._ov.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
-      const move = (ev) => { if (ev.pointerId === d.id) this._move(ev); }, up = (ev) => { if (ev.pointerId !== d.id) return; this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
+      const move = (ev) => { if (ev.pointerId !== d.id) return; if (d.moved) d.next = ev; else this._move(ev); }, up = (ev) => { if (ev.pointerId !== d.id) return; if (d.next && ev.type === "pointerup") this._move(d.next); d.next = null; this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
       this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
     }
     _move(e) {
       const d = this._drag, g = this._g; if (!d || !g) return;
       d.ev = { clientX: e.clientX, clientY: e.clientY, altKey: e.altKey, shiftKey: e.shiftKey, loose: e.ctrlKey || e.metaKey };
-      const z = this._z, dx = (e.clientX - d.x + this._stage.scrollLeft - d.sl) / z, dy = (e.clientY - d.y + this._stage.scrollTop - d.sc) / z;
+      const z = this._z, [sl, st] = this._at || [d.sl, d.sc], dx = (e.clientX - d.x + sl - d.sl) / z, dy = (e.clientY - d.y + st - d.sc) / z;
       if (!d.moved && Math.hypot(dx, dy) * z < 4) return;
-      if (!d.moved) { clearTimeout(d.hold); if (d.ev.altKey && !d.h) this._twin(d); d.spots = this._spots(); d.u = this._around([d.i, ...d.ride].map((k) => d.rects[k]).filter((q) => q.w > 0)); d.moved = true; d.px = { ...d.rects[d.i] }; this._sheet = false; this._quiet(true); this._open1(); this._boxes(); this._edge(d); }
+      if (!d.moved) { clearTimeout(d.hold); if (d.ev.altKey && !d.h) this._twin(d); d.spots = this._spots(); d.u = this._around([d.i, ...d.ride].map((k) => d.rects[k]).filter((q) => q.w > 0)); d.moved = true; d.px = { ...d.rects[d.i] }; this._sheet = false; this._quiet(true); this._calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; this._open1(); this._boxes(); this._edge(d); }
       if (g.free) this._moveFree(d, g, dx, dy); else this._moveGrid(d, g, dx, dy);
       this._follow();
     }
@@ -1534,8 +1571,9 @@
         deg = Math.round(deg); deg = ((((deg + 180) % 360) + 360) % 360) - 180; if (deg !== d.deg && deg % 45 === 0 && d.deg != null) this._tick(); d.deg = deg; d.tag = `${deg}°`;
       } else if (!d.h) {
         // everything that moves lines up as one
-        const u = d.u; let ul = u.l + dx, ut = u.t + dy;
-        if (snap && !d.join) { const s = this._near(d, g, [ul, ul + u.w / 2, ul + u.w], [ut, ut + u.h / 2, ut + u.h], { l: ul, t: ut, w: u.w, h: u.h }); ul += s.x; ut += s.y; lines = s.lines; }
+        const u = d.u; let ul = u.l + dx, ut = u.t + dy, sx = 0, sy = 0; const raw = [ul, ut];
+        if (snap && !d.join) { const s = this._near(d, g, [ul, ul + u.w / 2, ul + u.w], [ut, ut + u.h / 2, ut + u.h], { l: ul, t: ut, w: u.w, h: u.h }); ul += sx = s.x; ut += sy = s.y; lines = s.lines; }
+        { const off = [sx, sy], to = off.map((v, n) => (v ? Math.round(raw[n] + v) : null)), was = d.snap; d.snap = { off, to }; if (was && !this._calm) off.forEach((v, n) => { if (to[n] !== was.to[n]) { d.slip ||= [0, 0]; d.slip[n] += was.off[n] - v; } }); }
         ul = Math.max(-g.pl, Math.min(ul, g.w + g.pl - u.w)); ut = Math.max(-g.pt, ut); l += ul - u.l; t += ut - u.t;
       } else {
         // a corner: along the piece's own sides, also when it is turned, with the corner across from it staying where it is
@@ -1548,8 +1586,10 @@
         l = mid[0] - nw / 2; t = mid[1] - nh / 2; w = nw; h = nh; d.tag = `${Math.round(w)} × ${Math.round(h)}`;
       }
       d.px = { l, t, w, h }; d.now = [l / g.sx, t / g.sy, (w + g.gap) / g.sx, (h + g.gap) / g.sy];
-      const key = lines.join("|"); if (key && key !== d.lk) this._tick(); d.lk = key; this._lines = lines; if (d.h !== "rot") this._flowAlong(d, g); this._boxes();
+      this._stretchTo(g, this._places().map((q, k) => (k === d.i ? d.now : d.ride.includes(k) ? [q[0], q[1] + (t - r0.t) / g.sy, q[2], q[3]] : q)));
+      const key = lines.join("|"); if (key && key !== d.lk) this._tick(); d.lk = key; this._lines = lines; if (d.h === "rot" || !this._flowAlong(d, g)) this._marks(g); else this._boxes();
     }
+    _stretchTo(g, at) { const rows = Math.round(cvRows(this._c, at) * 100) / 100, cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv || rows === this._drag.rows) return; this._drag.rows = rows; cv.style.gridTemplateRows = `calc(${rows} * (var(--row) + var(--cvg)) - var(--cvg))`; }
     // the closest line to line up with, across and down: how far it is, and the lines to show
     _near(d, g, xs, ys, me) {
       const at = this._places(), H = cvRows(this._c, at) * g.sy - g.gap, X = [-g.pl, 0, g.w / 2, g.w, g.w + g.pl], Y = [-g.pt, 0, H / 2, H], rest = [], tol = 6 / this._z;
@@ -1572,21 +1612,25 @@
     }
     // a small tap under the finger as a piece falls into line (phones with Home Assistant's app)
     _tick() { this.dispatchEvent(new CustomEvent("haptic", { detail: "selection", bubbles: true, composed: true })); }
-    // held near the top or the bottom, the page scrolls along
+    // one step a frame, however often the pointer reports. Held near an edge, the page scrolls along
     _edge(d) {
-      const go = () => { if (this._drag !== d || !this.isConnected) return; const st = this._stage, b = st.getBoundingClientRect(), y = d.ev.clientY, by = y < b.top + 44 ? y - b.top - 44 : y > b.bottom - 44 ? y - b.bottom + 44 : 0;
-        if (by && d.h !== "rot") { const was = st.scrollTop; st.scrollTop += Math.sign(by) * Math.min(14, Math.max(1, Math.abs(by) / 4)); if (st.scrollTop !== was) this._move(d.ev); }
+      let last = performance.now(); const near = (v, lo, hi) => { const by = v < lo + 44 ? v - lo - 44 : v > hi - 44 ? v - hi + 44 : 0; return Math.sign(by) * Math.min(14, Math.abs(by) / 4); };
+      const go = (t) => { if (this._drag !== d || !this.isConnected) return; const st = this._stage, dt = Math.min(64, Math.max(0, t - last)), ev = d.next; last = t; d.next = null;
+        if (d.slip) { const k = Math.exp(-dt / 45); d.slip = d.slip.map((v) => v * k); if (Math.abs(d.slip[0]) + Math.abs(d.slip[1]) < 0.3) d.slip = null; if (!ev) this._follow(); }
+        if (ev) this._move(ev);
+        if (d.h !== "rot") { const b = (d.stage ||= st.getBoundingClientRect()), y = near(d.ev.clientY, b.top, b.bottom), x = this._z > 1 ? near(d.ev.clientX, b.left, b.right) : 0;
+          if (x || y) { const l = st.scrollLeft, n = st.scrollTop, f = dt / 16.7; st.scrollLeft += x * f; st.scrollTop += y * f; this._at = [st.scrollLeft, st.scrollTop]; if (this._at[0] !== l || this._at[1] !== n) this._move(d.ev); } }
         requestAnimationFrame(go); };
       requestAnimationFrame(go);
     }
     // the dragged piece itself goes with its box, and grows, shrinks or turns with it
     _follow() {
       const d = this._drag; if (!d?.moved || !d.px) return;
-      const r = d.rects[d.i], x = d.px.l - r.l, y = d.px.t - r.t, by = `${x}px ${y}px`, el = this._pc(d.i), box = this._els?.[d.i], turn = d.deg != null ? { rotate: `${d.deg}deg` } : {};
-      if (el) Object.assign(el.style, { translate: by, zIndex: this._g.free ? "" : 3, transition: "scale .15s ease-out", scale: d.h ? "" : "1.03", ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}), ...turn });
-      if (box) Object.assign(box.style, { left: d.px.l + "px", top: d.px.t + "px", width: d.px.w + "px", height: d.px.h + "px", ...turn });
+      const r = d.rects[d.i], [ox, oy] = d.slip || [0, 0], x = d.px.l - r.l + ox, y = d.px.t - r.t + oy, by = `${x}px ${y}px`, el = this._pc(d.i), box = this._els?.[d.i], turn = d.deg != null ? { rotate: `${d.deg}deg` } : {};
+      if (el) Object.assign(el.style, { translate: by, willChange: "translate", zIndex: this._g.free ? "" : 3, transition: "scale .15s ease-out", scale: d.h ? "" : "1.03", ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}), ...turn });
+      if (box) Object.assign(box.style, { translate: `${d.px.l + ox}px ${d.px.t + oy}px`, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}), ...turn });
       // the pieces on a picture go with it
-      for (const k of d.ride) { const q = this._pc(k), b = this._els?.[k], o = d.rects[k]; if (q) Object.assign(q.style, { transition: "none", translate: by, zIndex: this._g.free ? "" : 4 }); if (b) Object.assign(b.style, { transition: "none", left: o.l + x + "px", top: o.t + y + "px" }); }
+      for (const k of d.ride) { const q = this._pc(k), b = this._els?.[k], o = d.rects[k]; if (q) Object.assign(q.style, { transition: "none", translate: by, zIndex: this._g.free ? "" : 4 }); if (b) Object.assign(b.style, { transition: "none", translate: `${o.l + x}px ${o.t + y}px` }); }
     }
     // where every piece is, and where it shows right now if it is still on its way there
     _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
@@ -1617,7 +1661,7 @@
         if (d.set) { const id = this._c.pieces[d.i].group; if (d.again && id && this._groupOf(d.set) === id) { this._inside = id; this._pick(d.i); } else if (d.again) this._pickUnit(d.i); else { this._sheet = false; this._panel(); this._boxes(); } return; } this._sheet = !!d.again && !d.h; this._boxes(); this._panel(); this._reveal(); return; }
       let was = this._seen(); this._drag = null; this._lines = null; this._draft = null; this._ov.classList.remove("busy"); this._quiet(false);
       for (const k of d.ride) { const o = d.rects[k]; was[k] = { ...o, l: o.l + d.px.l - d.rects[d.i].l, t: o.t + d.px.t - d.rects[d.i].t }; if (this._els[k]) this._els[k].style.transition = ""; }
-      was[d.i] = { ...d.px, up: !d.h };
+      was[d.i] = { ...d.px, l: d.px.l + (d.slip?.[0] || 0), t: d.px.t + (d.slip?.[1] || 0), up: !d.h };
       if (e?.type === "pointercancel") this._c = JSON.parse(d.before); // taken away by the system: as it was
       else if (g.free) { this._c = JSON.parse(d.base); if (d.deg != null) { const p = this._c.pieces[d.i]; if (d.deg) p.rotate = d.deg; else delete p.rotate; } else if (d.flow) this._c = d.flow; else { this._place(this._c, d.i, d.now.map((n) => Math.round(n * 100) / 100), d.ride); this._reflow(this._c, d.spots); } }
       else if (!d.set) {
@@ -1669,7 +1713,7 @@
       const move = (ev) => {
         if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
         if (!ghost) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = `<ha-icon icon="${CV_KIND[kind].i}"></ha-icon>${esc(CV_KIND[kind].n)}`; this.shadowRoot.querySelector(".app").append(ghost); this._quiet(true); this.shadowRoot.querySelector(".pal").classList.remove("open"); }
-        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        ghost.style.translate = `${ev.clientX}px ${ev.clientY}px`;
         const at = cell(ev); if (String(at) !== String(this._dropAt)) { if (at && this._dropAt && !cvFree(this._c)) this._tick(); this._dropAt = at; room(at); }
       };
       const up = (ev) => {
@@ -1769,7 +1813,7 @@
       this._do(b.dataset.do);
     }
     _do(d) {
-      if (d === "in" || d === "out" || d === "fit") { this._zoomTo(d === "fit" ? 1 : this._z * (d === "in" ? 1.25 : 0.8)); return; }
+      if (d === "in" || d === "out" || d === "fit") { const z = this._zGo?.to || this._z; this._zoomGo(d === "fit" ? 1 : z * (d === "in" ? 1.25 : 0.8)); return; }
       if (this._many && this._doMany(d)) return;
       if (d === "undo") this._undoIt(); else if (d === "redo") this._redoIt();
       else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
@@ -1845,6 +1889,7 @@
     }
     // ----- the settings, in plain words
     _panel() {
+      clearTimeout(this._panT);
       // drawn again after each change: the control in use keeps the focus, and a new piece starts at the top
       const box = this.shadowRoot.querySelector(".props"), act = this.shadowRoot.activeElement, CTL = "button, input, select, textarea, summary", lab = (f) => f?.querySelector(".lab")?.textContent;
       const f0 = act && box.contains(act) ? act.closest(".f, .tabs, .grp") : null, kept = f0 && { tabs: f0.classList.contains("tabs"), grp: f0.classList.contains("grp"), lab: lab(f0), n: [...f0.querySelectorAll(CTL)].indexOf(act) };
@@ -1853,7 +1898,7 @@
       if (cvBack(this._c.pieces[this._sel])) { this._sel = null; this._whole = true; }
       const p = this._c.pieces[this._sel], i = this._sel, many = this._many;
       if (p || many) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
-      this._open1(); this._rows(); const key = `${this._path}|${this._sel}|${many || ""}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
+      this._open1(); this._rows(); this._aboutWas = this._about(); const key = `${this._path}|${this._sel}|${many || ""}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
       // a heading that stays in view, with the settings in tabs under it
       const tabs = (icon, name, sub, list, key) => {
         const now = list.some(([k]) => k === this[key]) ? this[key] : list[0][0], hd = document.createElement("div"), out = {}; hd.className = "hd";

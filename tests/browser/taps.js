@@ -1479,6 +1479,25 @@ test("Canvas editor: closer up, a dragged piece still stays under the pointer", 
     const one = st._g.sx; st._zoomTo(2); await wait(40); if (st._small) return; await drags(st._els[0], 100, 0, { ctrlKey: true }); near("how far it moved, in cells", st._c.pieces[0].at[0] - 1, 50 / one, 0.05);
   } finally { st.remove(); }
 });
+test("Canvas editor: moving a piece keeps the card's pieces instead of drawing them again, and they end up in the same place", async () => {
+  for (const layout of [undefined, "free"]) {
+    const st = studio({ ...(layout ? { layout } : {}), pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2], [8, 6, 4, 2]) }); await wait(80);
+    try {
+      const pcs = () => [...st._card.shadowRoot.querySelectorAll(".cv > .pc")], spots = () => pcs().map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(" | "), was = pcs();
+      await drags(st._els[0], 60, 96, { ctrlKey: true }); await wait(400); if (pcs().some((x, i) => x !== was[i])) fail(`${layout || "grid"}: the card was drawn again`);
+      const now = spots(); st._drawn = ""; st._sync(); await wait(80); if (pcs()[0] === was[0]) fail("this should have drawn it again"); if (spots() !== now) fail(`${layout || "grid"}: moved to ${now}, but drawn at ${spots()}`);
+      st._edit((c) => { c.pieces[0].name = "Other"; }); await wait(60); if (!pcs()[0].textContent.includes("Other")) fail("a new name isn't drawn");
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: a reading that changes during a drag is drawn after it", async () => {
+  const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2]) }); await wait(80); const h = st._h, id = st._c.pieces[1].entity, s = h.states[id];
+  try {
+    const name = () => st._card.shadowRoot.querySelector('.cv > .pc[data-i="1"] .bt').classList.contains("on"), was = name(); st._quiet(true);
+    st.hass = { ...h, states: { ...h.states, [id]: { ...s, state: s.state === "on" ? "off" : "on" } } }; await wait(30); if (name() !== was) fail("the card was drawn during the drag");
+    st._quiet(false); st._edit((c) => st._setAt(c, 0, [0, 4, 4, 2])); await wait(550); if (name() === was) fail("the new state is never drawn");
+  } finally { st.remove(); }
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
