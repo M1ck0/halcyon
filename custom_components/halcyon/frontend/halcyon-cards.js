@@ -753,6 +753,13 @@
     "diagram.all_up": "All {n} up",
     "diagram.up_for": "Up {time}",
     "diagram.seen": "Seen {time} ago",
+    "diagram.status": "Status",
+    "diagram.address": "Address",
+    "diagram.mac": "MAC address",
+    "diagram.ip": "IP address",
+    "diagram.host": "Host name",
+    "diagram.vendor": "Maker",
+    "diagram.more": "More about it",
     "diagram.down": "{n} of {all} down",
     "diagram.empty": "Add boxes under nodes in the card's YAML",
     "diagram.canvas": "Canvas",
@@ -11939,7 +11946,7 @@
     let name = String(pick([o.name_key, "name", "friendly_name", "hostname", "host", "title", "ip", "mac"].filter(Boolean)) ?? "");
     if (!/\s/.test(name) && !/^[\d.:]+$/.test(name)) name = name.replace(/-s-/g, "'s ").replace(/[-_]+/g, " ");
     const up = pick([o.state_key, "online", "on", "up", "connected", "state", "status"].filter(Boolean));
-    return { name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), seen: pick([o.seen_key, "seen", "last_seen", "last_online"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
+    return { raw: x, name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), seen: pick([o.seen_key, "seen", "last_seen", "last_online"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
       st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : o.offline === "down" ? "down" : "off" };
   };
   // how long a device has been up: a number of seconds (or minutes, hours or days, from the unit) or the time it started, as seconds, else null
@@ -11967,7 +11974,7 @@
   // a part laid out around its own tile at 0,0: tiles { o, key, x, y, hub }, lines { a: [x, y], b: [x, y], st } and its bounds
   const dgShift = (p, dx, dy) => ({ tiles: p.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), lines: p.lines.map((l) => ({ ...l, a: [l.a[0] + dx, l.a[1] + dy], b: [l.b[0] + dx, l.b[1] + dy] })), bb: dgMove(p.bb, dx, dy) });
   class DiagramCard extends HalcyonCard {
-    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses", "uptime"];
+    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses", "uptime", "details"];
     // an item's or box's link, shown under its name when nothing else is
     _addr(o) { return this._c.addresses === false || !/^https?:\/\//.test(o.url || "") ? "" : dgHost(o.url); }
     static getStubConfig(hass) {
@@ -11978,8 +11985,8 @@
     static getConfigForm() {
       return { schema: [{ type: "grid", name: "", schema: [{ name: "title", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] }, { name: "subtitle", selector: { text: {} } },
         { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "list", label: "List: boxes in rows" }, { value: "canvas", label: "Canvas: tiles on a board to drag and zoom" }] } } },
-        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "uptime", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
-        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", uptime: "Show how long each device has been up (default off)", nodes: "Boxes (YAML)" })[s.name],
+        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "uptime", selector: { boolean: {} } }, { name: "details", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
+        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", uptime: "Show how long each device has been up (default off)", details: "A tap on a box or item shows what is known about it first (default off)", nodes: "Boxes (YAML)" })[s.name],
         computeHelper: (s) => (s.name === "nodes" ? "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples." : undefined) };
     }
     _check(c) { if (c.nodes != null && !Array.isArray(c.nodes)) throw new Error("nodes: a list of boxes"); if (c.view != null && !["list", "canvas"].includes(c.view)) throw new Error("view: list or canvas"); }
@@ -11993,7 +12000,7 @@
     // the look, and while any box or item shows an uptime, the minute, so "Up 5 min" counts on
     _extra() {
       if (this._upC !== this._c) { this._upC = this._c; this._upOn = JSON.stringify(this._c || {}).includes('"uptime'); }
-      return this._kind + (this._upOn ? "|" + Math.floor(Date.now() / 60000) : "");
+      return this._kind + "|" + (this._sheet || "") + (this._upOn ? "|" + Math.floor(Date.now() / 60000) : "");
     }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
     getCardSize() { return 8; }
@@ -12033,6 +12040,8 @@
       const s = this._s(f.entity), raw = f.attribute ? s?.attributes?.[f.attribute] : s?.state;
       let list = Array.isArray(raw) ? raw : isObj(raw) ? Object.entries(raw).map(([k, v]) => (isObj(v) ? { name: k, ...v } : { name: k, state: v })) : [];
       list = list.map((x) => dgRow(x, f)).filter((x) => x.name);
+      // url: "http://{ip}" gives each device the address of its own page, from the entry's keys
+      if (typeof f.url === "string") for (const x of list) { const u = f.url.replace(/\{(\w+)\}/g, (m, k) => String(x.raw?.[k] ?? x[k] ?? "")); if (/^https?:\/\/[^/{}\s]+/.test(u) && !/\/\/[:/]|\{|\/\/$/.test(u)) x.url = u; }
       const on = n.uptime !== false && (f.uptime_key || n.uptime === true || this._c.uptime === true);
       for (const x of list) {
         if (!on) { x.upt = ""; continue; }
@@ -12053,7 +12062,7 @@
       out.push(this._uptime(n, n.entity));
       return out.filter(Boolean).join(" · ");
     }
-    _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
+    _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity || o.raw ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
     // the line under an item's name: its text or address, then how long it has been up
     _sub(x) { return [x.text || this._addr(x), x.upt].filter(Boolean).join(" · "); }
     _item(x, key) {
@@ -12088,10 +12097,36 @@
         + (c.toggle === false ? "" : `<div class="sw" role="group">${vb("canvas", "mdi:graph-outline", say("diagram.canvas"))}${vb("list", "mdi:format-list-bulleted", say("diagram.list"))}</div>`);
       const head = c.title || c.icon || sub || tools ? `<div class="hd">${c.icon ? `<span class="hi"><ha-icon icon="${esc(c.icon)}"></ha-icon></span>` : ""}<div class="ht">${c.title ? `<b class="disp">${esc(c.title)}</b>` : ""}${sub ? `<p class="muted">${sub}</p>` : ""}</div>${tools ? `<div class="tl">${tools}</div>` : ""}</div>` : "";
       const lc = cssVal(c.line_color), st = lc ? ` style="--lc:${esc(lc)}"` : "";
-      if (cv) return `${head}${board ? `<div class="cvs"${st}>${board}</div>` : `<p class="muted">${say("diagram.empty")}</p>`}`;
-      return `${head}<div class="dg"${st}><svg class="ln" aria-hidden="true"></svg><div class="tree">${tree || `<p class="muted">${say("diagram.empty")}</p>`}</div></div>`;
+      const sheet = this._sheetHtml();
+      if (cv) return `${head}${board ? `<div class="cvs"${st}>${board}</div>` : `<p class="muted">${say("diagram.empty")}</p>`}${sheet}`;
+      return `${head}<div class="dg"${st}><svg class="ln" aria-hidden="true"></svg><div class="tree">${tree || `<p class="muted">${say("diagram.empty")}</p>`}</div></div>${sheet}`;
     }
-    _paint() { super._paint(); if (this._kind === "canvas") this._place(); else this._lines(); }
+    // what is known about the box or item that was tapped: its status, how long it has been up, its address and every
+    // other key a list entry has, with buttons to open its address and to see more about its entity
+    _sheetHtml() {
+      const o = this._sheet ? this._keys?.get(this._sheet) : null; if (!o) { this._sheet = null; return ""; }
+      const name = o.name ?? (o.entity ? this._name(o.entity) : ""), st = o.raw ? o.st : this._st(o.entity), s = o.entity ? this._s(o.entity) : null, rows = [];
+      const row = (k, v) => { if (v != null && String(v).trim() !== "") rows.push(`<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`); };
+      row(say("diagram.status"), st ? say(st === "down" ? "offline" : st === "up" ? "on" : "off") : s ? this._state(s) : "");
+      const up = o.raw ? o.upt : this._uptime(o, o.entity); if (up) rows.push(`<div><dt>${esc(up.split(" ")[0])}</dt><dd>${esc(up.replace(/^\S+ /, "").replace(/ ago$/, ""))}</dd></div>`);
+      if (!o.raw) { const info = this._info(o); if (info) rows.push(`<div><dd class="wide">${esc(info)}</dd></div>`); }
+      if (o.raw) {
+        const label = { mac: say("diagram.mac"), ip: say("diagram.ip"), host: say("diagram.host"), vendor: say("diagram.vendor") };
+        const skip = new Set(["name", "on", "online", "up", "state", "status", "connected", "seen", "last_seen", "last_online", "uptime", "uptime_seconds", "up_since", "online_since"]);
+        for (const [k, v] of Object.entries(o.raw)) if (!skip.has(k) && (typeof v === "string" || typeof v === "number")) row(label[k] || k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), v);
+      } else if (o.url) row(say("diagram.address"), dgHost(o.url));
+      const web = o.url && /^https?:\/\//.test(o.url);
+      const go = web ? `<button type="button" class="pri" data-act="do"><ha-icon icon="mdi:open-in-new"></ha-icon>${esc(say("open"))} ${esc(dgHost(o.url))}</button>` : "";
+      const more = o.entity ? `<button type="button" data-act="dm"><ha-icon icon="mdi:information-outline"></ha-icon>${esc(say("diagram.more"))}</button>` : "";
+      const icon = o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : o.entity ? this._icon(o.entity) : `<ha-icon icon="mdi:devices"></ha-icon>`;
+      return `<dialog class="sheet" aria-label="${esc(name)}"><div class="sb"><div class="sh"><span class="ic">${icon}</span><b>${esc(name)}</b><button type="button" class="x" data-act="dx" aria-label="${esc(say("close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>${rows.length ? `<dl>${rows.join("")}</dl>` : ""}${go || more ? `<div class="sa">${go}${more}</div>` : ""}</div></dialog>`;
+    }
+    _paint() {
+      super._paint(); if (this._kind === "canvas") this._place(); else this._lines();
+      // the sheet is a modal dialog: it opens above the page, closes with Escape and gives the focus back when it does
+      const d = this.shadowRoot?.querySelector("dialog.sheet");
+      if (d && !d.open) { d.addEventListener("click", (e) => { if (e.target === d) this._act("dx"); }); d.addEventListener("cancel", (e) => { e.preventDefault(); this._act("dx"); }); try { d.showModal(); } catch { d.setAttribute("open", ""); } }
+    }
     connectedCallback() {
       super.connectedCallback?.();
       if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => (this._kind === "canvas" ? this._place() : this._lines())); this._ro.observe(this); }
@@ -12252,7 +12287,12 @@
     _act(act, el) {
       if (act === "dv") { const v = el.dataset.v === "canvas" ? "canvas" : "list"; this._view = v; try { localStorage.setItem(this._vk(), v); } catch { /* private mode */ } this._sig = null; this._paint(); return; }
       if (act === "dz") { if (el.dataset.z === "fit") { this._cam = null; this._place(); } else this._zoomBy(el.dataset.z === "in" ? 1.25 : 0.8); return; }
+      if (act === "dx") { this._sheet = null; this.shadowRoot.querySelector("dialog.sheet")?.close?.(); this._sig = null; this._paint(); return; }
+      if (act === "do") { const o = this._keys?.get(this._sheet); if (o?.url && /^https?:\/\//.test(o.url)) window.open(o.url, "_blank", "noopener"); return; }
+      if (act === "dm") { const o = this._keys?.get(this._sheet); if (o?.entity) this._more(o.entity); return; }
       if (act !== "dg") return; if (this._moved) { this._moved = false; return; } const o = this._keys?.get(el.dataset.k); if (!o) return;
+      // a device from a list, or any box or item when the card has details: true, opens what is known about it first
+      if (!o.tap_action && (o.raw || (this._c.details === true && (o.entity || o.url || o.upt || o.info)))) { this._sheet = el.dataset.k; this._sig = null; this._paint(); return; }
       if (o.tap_action) this._hassAction({ ...o.tap_action, entity: o.tap_action.entity || o.entity });
       else if (o.url && /^https?:\/\//.test(o.url)) window.open(o.url, "_blank", "noopener");
       else if (o.navigation_path) this._nav(o.navigation_path);
@@ -12260,6 +12300,16 @@
     }
   }
   DiagramCard.css = `
+    dialog.sheet { border:0; padding:0; border-radius:calc(22px * var(--halcyon-round, 1)); width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 48px); overflow:auto; color:var(--halcyon-text, var(--primary-text-color)); background:var(--halcyon-surface, var(--card-background-color)); box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1px var(--halcyon-line, var(--divider-color, rgba(127,127,127,.3))); }
+    dialog.sheet::backdrop { background:rgba(0,0,0,.45); }
+    .sb { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
+    .sh { display:flex; align-items:center; gap:12px; } .sh b { flex:1; min-width:0; font-size:18px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); overflow-wrap:anywhere; }
+    .sh .x { width:40px; height:40px; flex:none; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; display:grid; place-items:center; } .sh .x:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.15)); }
+    dialog.sheet dl { margin:0; display:flex; flex-direction:column; } dialog.sheet dl > div { display:flex; justify-content:space-between; gap:16px; padding:9px 0; border-top:1px solid var(--halcyon-line, var(--divider-color, rgba(127,127,127,.25))); font-size:14px; }
+    dialog.sheet dt { opacity:.7; flex:none; } dialog.sheet dd { margin:0; text-align:right; overflow-wrap:anywhere; } dialog.sheet dd.wide { text-align:left; opacity:.8; }
+    .sa { display:flex; flex-wrap:wrap; gap:10px; } .sa button { flex:1 1 auto; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 16px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.15)); color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+    .sa button.pri { background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    dialog.sheet button:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     ha-card { padding:calc(20px * var(--halcyon-pad, 1)); box-sizing:border-box; container:dg / inline-size; overflow:hidden; }
     .hd { display:flex; align-items:center; gap:14px; margin-bottom:calc(18px * var(--halcyon-pad, 1)); }
     .hd .hi { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, var(--secondary-background-color)); --mdc-icon-size:22px; }

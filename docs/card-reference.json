@@ -664,6 +664,10 @@
      "label": "Show how long each device has been up (default off)",
      "kind": "boolean"
     },
+    "details": {
+     "label": "A tap on a box or item shows what is known about it first (default off)",
+     "kind": "boolean"
+    },
     "nodes": {
      "label": "Boxes (YAML)",
      "help": "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples.",

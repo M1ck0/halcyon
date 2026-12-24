@@ -78,6 +78,19 @@ nodes:
 
 A box or an item with an `entity` has a dot: green while it is up, grey while it is off, and red while it is down. Down means unavailable, a connectivity sensor that is off, or a problem sensor that is on. A box that is down gets a red outline, and the line to it turns red and dashed. The line under the title counts them, such as "All 12 up" or "2 of 12 down".
 
+### What a tap shows
+
+A tap on a device from a list opens a small window with what is known about it: its status, how long it has been up or when it was last seen, and every other key its entry has, such as the IP address, MAC address, host name and maker. If the device has a page, an **Open** button goes to it. Give `items_from` a `url` with the entry's keys in braces and every device gets one:
+
+```yaml
+items_from:
+  entity: sensor.home_map
+  attribute: devices
+  url: "http://{ip}"      # a phone has no page; a router, printer or Pi-hole does
+```
+
+`details: true` on the card does the same for every box and item that has an entity, an address or readings: services such as Pi-hole show their status and address, an **Open** button for their `url` and **More about it** for the entity. Without it a box or item keeps its own tap: its `url`, its page, or more about its entity. A `tap_action` always wins.
+
 ### How long it has been up
 
 `uptime: true` on the card puts "Up 3 d 4 h" under every box and item that says whether its device is up. A box or an item can also take its own `uptime`:
@@ -197,6 +210,7 @@ On a narrow card the tree becomes a list: each level sits under the one before, 
 | `toggle` | true/false | `false` hides the Canvas and List switch. Empty: shown |
 | `height` | number | The canvas's height in pixels. Empty: as tall as the map needs, up to 680 |
 | `addresses` | true/false | `false` hides the address from a `url` under items and boxes that have no other text. Empty: shown |
+| `details` | true/false | `true` makes a tap on any box or item with an entity, address or readings open a window with what is known about it. See [What a tap shows](#what-a-tap-shows). Empty: off |
 | `uptime` | true/false | `true` shows how long each box and item has been up. See [How long it has been up](#how-long-it-has-been-up). Empty: off |
 
 It also takes the [options every card shares](shared-options.md).
@@ -214,7 +228,7 @@ It also takes the [options every card shares](shared-options.md).
 | `inside` | list of boxes | Boxes in it, such as the machines on a server |
 | `columns` | 1 to 6 | How many boxes inside go side by side. Empty: as many as fit |
 | `items` | list of entities or `{ name, icon, entity, text, show_state, url, navigation_path, tap_action }` | Small tiles in it, such as services. `show_state: true` puts the entity's state under the name |
-| `items_from` | `{ entity, attribute, name_key, text_key, state_key, uptime_key, seen_key, icon, only, sort, max, exclude, offline }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
+| `items_from` | `{ entity, attribute, url, name_key, text_key, state_key, uptime_key, seen_key, icon, only, sort, max, exclude, offline }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
 | `uptime` | entity, `{ entity, attribute }`, true/false | How long it has been up: a sensor of when it started or of seconds, `true` for how long its own entity has been up, `false` for none. Empty: the card's |
 | `wide` | true/false | It takes more room in its row, and inside a box the whole row |
 | `side` | `up`, `down`, `left` or `right` | On the canvas: the side of the box above it where it goes. Empty: worked out |

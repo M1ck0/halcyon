@@ -1383,6 +1383,19 @@ test("Diagram card: uptime says how long a device has been up, from a sensor, fr
   put(away, { "sensor.map": st("sensor.map", "2", { devices: [{ name: "Gone", on: false, seen: Math.floor((Date.now() - 3 * 3600e3) / 1000) }, { name: "Here", on: true }] }) });
   if (!away.shadowRoot.textContent.includes("Seen 3 h ago")) fail(`no "Seen 3 h ago" in: ${away.shadowRoot.textContent.slice(0, 300)}`);
 });
+test("Diagram card: a tap on a device from a list opens what is known about it, with its own page to open and more about its entity", () => {
+  dgFresh();
+  const el = card("diagram", { details: true, nodes: [{ name: "Devices", items_from: { entity: "sensor.temperature", attribute: "devices", state_key: "on", url: "http://{ip}" } }, { name: "Pi-hole", entity: "light.desk", url: "http://pi.hole/admin" }] });
+  el.hass = { ...el._h, states: { ...el._h.states, "sensor.temperature": { ...el._h.states["sensor.temperature"], last_updated: new Date().toISOString(), attributes: { devices: [{ name: "Alex-s-iPhone", ip: "10.0.0.2", mac: "aa:bb", vendor: "Apple", on: true }] } } } };
+  const opened = []; const w = window.open; window.open = (u) => { opened.push(u); };
+  try {
+    tap(el, ".list .it"); const d = find(el, "dialog.sheet"); const t = d.textContent;
+    for (const w2 of ["Alex's iPhone", "10.0.0.2", "aa:bb", "Apple", "On"]) if (!t.includes(w2)) fail(`the sheet has no "${w2}": ${t}`);
+    tap(el, '[data-act="do"]'); if (opened[0] !== "http://10.0.0.2") fail(`the address opened is ${opened[0]}`);
+    tap(el, '[data-act="dx"]'); if (el.shadowRoot.querySelector("dialog.sheet")) fail("the sheet stays after close");
+    tap(el, '.bh[data-k="n1"]'); find(el, "dialog.sheet"); find(el, '[data-act="dm"]'); find(el, '[data-act="do"]'); tap(el, '[data-act="dx"]');
+  } finally { window.open = w; }
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
