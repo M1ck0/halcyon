@@ -10830,7 +10830,7 @@
   };
 
   class CanvasCard extends HalcyonCard {
-    static options = ["pieces", "layout", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
+    static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
     static getStubConfig(hass) {
       const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];

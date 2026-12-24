@@ -1432,12 +1432,51 @@ test("Canvas editor: placed freely, a piece goes over another and stays there, a
   const st = studio({ pieces: [{ type: "button", entity: "light.desk", at: [0, 0, 6, 2] }, { type: "button", entity: "light.hall", at: [6, 0, 6, 2] }] }); await wait(80);
   try {
     st._setFree(true); await wait(60); if (st._c.layout !== "free") fail("layout: free isn't set");
-    await drags(st._els[1], -71, 13, { altKey: true }); const [a, b] = st._c.pieces.map((p) => p.at); // Alt: no snapping
+    await drags(st._els[1], -71, 13, { ctrlKey: true }); const [a, b] = st._c.pieces.map((p) => p.at); // Ctrl: no snapping
     if (String(a) !== "0,0,6,2") fail(`the piece under it moved to ${a}`);
     if (b[0] >= 6 || b[0] <= 0 || Number.isInteger(b[0]) || b[2] !== 6) fail(`the dragged piece is at ${b}`);
     st._setFree(false); await wait(60); const [c, d] = st._c.pieces.map((p) => p.at);
     if (st._c.layout) fail("layout is still set"); if (![...c, ...d].every(Number.isInteger)) fail(`not whole cells: ${c} and ${d}`);
     if (c[0] < d[0] + d[2] && d[0] < c[0] + c[2] && c[1] < d[1] + d[3] && d[1] < c[1] + c[3]) fail(`they still cover each other: ${c} and ${d}`);
+  } finally { st.remove(); }
+});
+const lamps = (...at) => at.map((a, i) => ({ type: "button", entity: i % 2 ? "light.hall" : "light.desk", name: `Lamp ${i + 1}`, at: a })), places = (st) => st._c.pieces.map((p) => p.at);
+test("Canvas editor: several picked pieces move together and keep their distance, on the grid and freely", async () => {
+  for (const layout of [undefined, "free"]) {
+    const st = studio({ ...(layout ? { layout } : {}), pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2], [8, 6, 4, 2]) }); await wait(80);
+    try {
+      st._pickMany([0, 1]); await drags(st._els[0], 0, 96, { ctrlKey: true }); const [a, b, c] = places(st), by = a[1];
+      if (by < 1 || Math.abs(b[1] - by - 1) > 0.02 || b[0] !== 4 || String(c) !== "8,6,4,2") fail(`${layout || "grid"}: they are at ${places(st).join(" | ")}`);
+      if (String(st._many) !== "0,1") fail(`after the drag ${st._many} are picked`);
+      st._do("undo"); await wait(60); if (String(places(st)) !== "0,0,4,2,4,1,4,2,8,6,4,2") fail(`Undo left ${places(st)}`);
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: a row keeps itself in line when a piece in it is dragged, resized, removed or added", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 3, 2], [3.7, 0.4, 3, 2], [7.5, 0.2, 3, 2], [1, 6, 3, 2]) }); await wait(80);
+  const row = (want, what) => { const p = st._c.pieces.filter((x) => x.group === "a").sort((x, y) => x.at[0] - y.at[0]), got = p.map((x) => x.name.slice(-1)).join(""); if (got !== want) fail(`${what}: the row is ${got}, expected ${want}`);
+    p.forEach((x, i) => { if (x.at[1] !== p[0].at[1]) fail(`${what}: ${x.name} isn't level`); if (i) near(`${what}: where ${x.name} starts`, x.at[0], p[i - 1].at[0] + p[i - 1].at[2], 0.03); }); };
+  try {
+    st._pickMany([0, 1, 2]); st._layout("row"); await wait(60); row("123", "made"); if (st._c.groups?.a?.layout !== "row") fail("the layout isn't kept with the card");
+    const w = st._els[1].getBoundingClientRect().width; st._pick(null); st._inside = "a"; await drags(st._els[0], w * 1.2, 4); row("213", "dragged");
+    st._edit((c) => st._setAt(c, 1, [c.pieces[1].at[0], c.pieces[1].at[1], 2, 2])); await wait(60); row("213", "resized");
+    const to = st._els[2].getBoundingClientRect(), from = st._els[3].getBoundingClientRect(); st._pick(null); await drags(st._els[3], to.x - from.x, to.y - from.y); if (st._c.pieces[3].group !== "a") fail("a piece dropped on the row didn't join it"); if (st._c.pieces.filter((p) => p.group === "a").length !== 4) fail("the row lost a piece");
+    st._pick(0); st._do("remove"); await wait(60); if (st._c.pieces.length !== 3) fail("it wasn't removed"); const left = st._c.pieces.map((p) => p.name.slice(-1)).sort((x, y) => st._c.pieces.find((p) => p.name.endsWith(x)).at[0] - st._c.pieces.find((p) => p.name.endsWith(y)).at[0]).join(""); row(left, "removed");
+    const drawn = canvas(st._c.pieces, { layout: "free", groups: st._c.groups }); if (drawn.shadowRoot.querySelectorAll(".k-button").length !== 3) fail("the card doesn't draw a card with groups");
+  } finally { st.remove(); }
+});
+test("Canvas editor: lining up, a group of one is no group, and a copy of a group is a group of its own", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 3, 2], [3.7, 1.4, 3, 2], [8, 0.6, 3, 2]) }); await wait(80);
+  try {
+    st._pickMany([0, 1, 2]); st._align("top"); st._align("across"); await wait(40); const at = places(st); if (at.some((a) => a[1] !== 0)) fail(`not level: ${at.join(" | ")}`); near("the space left and right of the middle one", at[1][0] - 3, at[2][0] - at[1][0] - 3, 0.03);
+    st._doMany("group"); st._doMany("copy"); await wait(40); const ids = st._c.pieces.map((p) => p.group); if (ids.length !== 6 || ids[0] === ids[3] || new Set(ids).size !== 2) fail(`the groups are ${ids}`);
+    st._pickMany([0, 1]); st._doMany("remove"); await wait(40); if (st._c.pieces[0].group) fail("one piece alone is still a group");
+  } finally { st.remove(); }
+});
+test("Canvas editor: closer up, a dragged piece still stays under the pointer", async () => {
+  const st = studio({ layout: "free", pieces: lamps([1, 1, 4, 2]) }); await wait(80);
+  try {
+    const one = st._g.sx; st._zoomTo(2); await wait(40); if (st._small) return; await drags(st._els[0], 100, 0, { ctrlKey: true }); near("how far it moved, in cells", st._c.pieces[0].at[0] - 1, 50 / one, 0.05);
   } finally { st.remove(); }
 });
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });

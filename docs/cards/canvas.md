@@ -29,7 +29,7 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 
 <img src="../screenshots/canvas-editor.webp" width="820" alt="The Canvas editor: pieces to add and a list of what is on the card on the left, the card in the middle with a lamp button picked, and the button's settings in four tabs on the right">
 
-- **On the left** are the pieces you can add, and a list of everything on the card. Select a name in the list to pick that piece.
+- **On the left** are the pieces you can add, and under them a list of everything on the card. Select a name in the list to pick that piece.
 - **In the middle** is your card with live values. It looks as it will on your dashboard.
 - **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Layout**.
 - **At the top** you switch between **Big screens** and **Phones**, choose **Grid** or **Free** ([Place pieces freely](#place-pieces-freely)), and undo or redo. On a phone, **Grid** and **Free** are under **Whole card**, in **Layout**.
@@ -56,10 +56,18 @@ An empty card offers five that are finished, filled with your own devices: **A r
 | --- | --- |
 | Arrows | Moves the picked piece |
 | Shift + arrows | Makes it bigger or smaller |
-| Alt while dragging | With **Free**: doesn't line up with other pieces |
+| Alt while dragging | Drags a copy, the piece itself stays |
+| Ctrl while dragging | With **Free**: doesn't line up with other pieces, and stays out of layouts |
 | Shift on a corner | With **Free**: keeps the piece's shape |
 | Delete | Removes it |
 | Ctrl + D | Makes a copy |
+| Ctrl + C, Ctrl + X, Ctrl + V | Copy, cut and paste, also into another card until you load the page again |
+| Shift + tap | Picks several pieces. So does dragging a box around them |
+| Ctrl + A | Picks everything that isn't locked |
+| Ctrl + G, Ctrl + Shift + G | Makes a group, takes it apart |
+| ] and [ | With **Free**: puts it to the front or the back |
+| Ctrl + scroll, Ctrl + 0 | Zooms, back to actual size |
+| Space + drag | Moves around the page |
 | Ctrl + Z, Ctrl + Shift + Z | Undo and redo |
 | Esc | Lets go of the piece, then closes the editor |
 | ? | Shows these keys |
@@ -72,10 +80,11 @@ On the **Grid**, pieces take whole cells and make room for each other. Choose **
 
 <img src="../screenshots/canvas-free.webp" width="820" alt="The Canvas editor with Free chosen: a humidity ring, a big temperature, a tilted sofa icon, and a purple Shelf button dragged over an orange Lamp button, with pink lines where it meets the edges of other pieces">
 
-- **Move** a piece anywhere, up to the card's edge. It catches lightly when it lines up with another piece, and a pink line shows where. Hold **Alt** to place it without that.
+- **Move** a piece anywhere, up to the card's edge. It catches lightly when it lines up with another piece, and a pink line shows where. Hold **Ctrl** to place it without that. Between other pieces it also catches where the space is the same on both sides, and shows how much.
 - **Turn** it with the round handle under it. It catches at every 45°. Hold **Shift** for steps of 15°.
-- **What is on top:** a tap picks the piece on top. The small bar puts the picked one to the front or the back. In YAML, a piece later in the list lies on top.
+- **What is on top:** a tap picks the piece on top. The small bar puts the picked one to the front or the back, or drag it up or down in the list on the left, where the top one comes first. In YAML, a piece later in the list lies on top.
 - **On a phone** the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own.
+- **Exact numbers** for a piece's place and size are in its **Look** tab.
 - **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other. **Undo** brings the free arrangement back.
 
 In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
@@ -90,6 +99,44 @@ pieces:
   - { type: icon, icon: "mdi:sofa", color: purple, rotate: -12, at: [9.6, 0.2, 2.2, 2.2] }
   - { type: button, entity: light.floor_lamp, name: Lamp, color: orange, at: [4.9, 2.5, 4.2, 1.7] }
   - { type: button, entity: light.shelf, name: Shelf, color: purple, at: [7.4, 3.4, 4.2, 1.7] }
+```
+
+### Several pieces at once
+
+Drag a box around pieces, or hold **Shift** and tap them. On a phone, hold a piece until it is picked, then tap the others. You can then:
+
+- **Move** them together, on the grid too.
+- **Copy, lock or remove** them with the small bar.
+- **Resize** them together by a corner of the outline around them, with **Free**. **Shift** keeps their shape.
+- **Line up** their edges or middles, or give them the same space, width or height, on the right, with **Free**.
+
+**Make a group** keeps pieces together: a tap picks the whole group, and a second tap picks the one piece in it. **Take apart** ends it.
+
+### Rows, columns and grids that keep in line
+
+With **Free**, pick a few pieces and choose **Row**, **Column** or **Grid** under **Layout**. They become a group that keeps itself in line, while the rest of the card stays free.
+
+<img src="../screenshots/canvas-groups.webp" width="820" alt="The Canvas editor with a row of three lamp buttons named Lamps: the Sofa button is dragged between Desk and Shelf, which have made room, and the list on the left shows the three under Lamps">
+
+- **Drag** a piece in it to change the order. The others make room.
+- **Drag one out** to take it away, or **drop another in** to add it. Hold **Ctrl** to put a piece over a layout without joining it.
+- **Resize, copy or remove** one and the others close up.
+- **Space between**, how they line up and the number of columns are on the right.
+
+A row that gets wider than the card makes its pieces narrower, so they fit.
+
+In YAML, pieces say which group they are in, and `groups` on the card says how each is laid out. The editor works out the places and writes them in `at`, so the card draws what `at` says. If you change `groups` by hand, the places follow at the next change in the editor. A piece hidden by its [visibility](#show-a-piece-only-sometimes) leaves its space empty.
+
+```yaml
+type: custom:halcyon-canvas-card
+layout: free
+groups:
+  a: { name: Lamps, layout: row, gap: 12 }
+pieces:
+  - { type: name, text: Evening, at: [0, 0, 6, 1] }
+  - { type: button, entity: light.sofa, name: Sofa, group: a, at: [0, 2.3, 3, 1.8] }
+  - { type: button, entity: light.desk, name: Desk, group: a, at: [3.09, 2.3, 3, 1.8] }
+  - { type: button, entity: light.shelf, name: Shelf, group: a, at: [6.18, 2.3, 3, 1.8] }
 ```
 
 ## The pieces
@@ -761,6 +808,7 @@ pieces:
 | --- | --- | --- |
 | `pieces` | list of pieces | What is on the card. See [Options for every piece](#options-for-every-piece) |
 | `layout` | `free` | Pieces go anywhere, also on top of each other, and the arrangement grows and shrinks with the card. Empty: they take whole cells. See [Place pieces freely](#place-pieces-freely) |
+| `groups` | a name for each group, with `name`, `layout`, `gap`, `align`, `columns` | How the editor lays out the pieces of a group. `layout`: `row`, `column` or `grid`, with `layout: free`. `gap`: pixels between them, empty is 8. `align`: `center`, `end` or `stretch`, empty is the top or left. `columns`: 1 to 6 for a grid, empty is 2. See [Rows, columns and grids that keep in line](#rows-columns-and-grids-that-keep-in-line) |
 | `columns` | 4 to 24 | How many columns the card is divided into. Empty: 12 |
 | `rows` | `compact`, `normal`, `roomy` | How tall a row is: 32, 40 or 52 pixels. Empty: normal |
 | `row_height` | 20 to 120 | Your own row height in pixels, when `rows` isn't set |
@@ -788,6 +836,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `tap_action` | action | What a tap does. See [What a tap does](#what-a-tap-does) |
 | `popup` | options and `pieces` | The pop-up for `tap_action: { action: popup }` |
 | `visibility` | conditions | When it shows. See [Show a piece only sometimes](#show-a-piece-only-sometimes) |
+| `group` | text | The group it belongs to, moved and picked as one in the editor. See [Several pieces at once](#several-pieces-at-once) |
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
