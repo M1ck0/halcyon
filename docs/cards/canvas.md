@@ -256,6 +256,8 @@ pieces:
 
 It follows a sensor, a light's brightness, how far a blind is open, a player's volume or a fan's speed, by itself. `attribute` follows a detail of the device, and `value` takes a number or a template of your own.
 
+In the editor you pick instead of type. **What it follows** lists the numbers of your device with what each one says now: its details, such as how much of a filter is left, and its other sensors. Under **Empty at** and **Full at** are the lowest and highest the device gives, a tap away. [Reading](#the-pieces), callout, graph and ring have the same list.
+
 ```yaml
 type: custom:halcyon-canvas-card
 pieces:
@@ -1310,7 +1312,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Shape, progress | `colors` | The colour by its number: a list of `{ from, color }` |
 | Progress | `look` | `bar`, `steps`, `ring`, `half` or `gauge`. Empty: bar |
 | Progress | `entity`, `attribute`, `value` | The device it follows, one of its attributes, or a number or a template instead |
-| Progress | `min`, `max` | Where it is empty and full. Empty: the device's own, or 0 and 100 |
+| Progress | `min`, `max` | Where it is empty and full: a number, or a device that holds one, such as `input_number.goal`. Empty: the device's own, or 0 and 100 |
 | Progress | `show_value`, `label` | `true` shows the number (a ring, half circle and gauge do unless it is `false`), and the name |
 | Progress | `unit`, `precision` | Your own unit, or `false` for none; decimals |
 | Progress | `direction`, `steps` | `up` makes a bar stand, `across` keeps it lying in a fluid card; how many steps, 2 to 60 |

@@ -49,11 +49,15 @@ function shape(p, s, x) {
 
 // ---------- Progress ----------
 // what it shows: a template, an attribute, a number, or what a slider would move (a light's brightness, how far a blind is open)
+// the unit Home Assistant gives a detail of a device, such as % for a fan's speed
+function unitOf(s, k, x) { try { return String(x._h.formatEntityAttributeValueToParts(s, k).find((q) => q.type === "unit")?.value || "").trim(); } catch { return ""; } }
 function amount(p, s, x) {
   const a = s?.attributes || {}, sl = p.value == null && p.attribute == null && s && !Number.isFinite(parseFloat(s.state)) ? cvSlide(s) : null;
   const raw = p.value != null ? parseFloat(x._text(String(p.value))) : p.attribute != null ? parseFloat(a[p.attribute]) : sl ? sl[0] : parseFloat(s?.state);
-  const lo = num(p.min, sl ? sl[1] : num(a.min, 0)), hi = num(p.max, sl ? sl[2] : num(a.max, 100)), v = Number.isFinite(raw) ? raw : null;
-  const unit = p.unit === false ? "" : typeof p.unit === "string" ? p.unit : p.value != null || p.attribute != null ? "" : String(sl ? sl[5] : a.unit_of_measurement || "").trim();
+  // (a thermostat's temperatures go from its lowest to its highest; other details are taken as 0 to 100)
+  const own = p.attribute == null ? ["min", "max"] : /temp/.test(p.attribute) ? ["min_temp", "max_temp"] : /humidity/.test(p.attribute) ? ["min_humidity", "max_humidity"] : [], end = (v, d) => { const n = x._n(v); return Number.isFinite(n) ? n : d; };
+  const lo = end(p.min, sl ? sl[1] : num(a[own[0]], 0)), hi = end(p.max, sl ? sl[2] : num(a[own[1]], 100)), v = Number.isFinite(raw) ? raw : null;
+  const unit = p.unit === false ? "" : typeof p.unit === "string" ? p.unit : p.value != null ? "" : p.attribute != null ? unitOf(s, p.attribute, x) : String(sl ? sl[5] : a.unit_of_measurement || "").trim();
   return { v, lo, hi, pc: v == null || hi <= lo ? 0 : clamp(((v - lo) / (hi - lo)) * 100, 0, 100), says: v == null ? "–" : fmt(v, p.precision ?? (v % 1 ? 1 : 0)), unit };
 }
 function progress(p, s, x, name) {

@@ -4,7 +4,7 @@
 (() => {
   if (window.__halcyonEditor) return;
   window.__halcyonEditor = true;
-  const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+  const { cvSlide, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf } = window.__halcyonShared;
 
@@ -783,6 +783,7 @@
   const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["step", "Step up or down"], ["perform-action", "Do something else…"]];
   const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"], ["is", "Only while a device says…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
+  const two = (n) => Math.round(n * 100) / 100;
   const CV_MOVES = [["spin", "Spins"], ["swing", "Swings"], ["float", "Floats up and down"], ["slide", "Slides from side to side"], ["pulse", "Pulses"], ["shake", "Shakes now and then"], ["blink", "Fades in and out"]];
   const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
   const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
@@ -2039,7 +2040,9 @@
       if (t === "text") what(...this._words(p, i, set));
       const lines = t === "graph" && Array.isArray(p.entities) && p.entities.length > 0;
       if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "effect" ? "Follow your weather, or a rain sensor (optional)" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
-        const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
+        const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v);
+        if (p.attribute && ["reading", "callout", "progress"].includes(t) && this._h?.states[v]?.attributes[p.attribute] == null) patch.attribute = undefined; set(patch); if (t === "part") this._fit(i); })));
+      if (["reading", "callout", "graph"].includes(t) && !lines && p.value == null) { const w = this._which(p, set, { nums: t === "graph", attrs: t !== "graph" }); if (w) what(F("What it shows", w)); }
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
       if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress", "media"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
@@ -2251,15 +2254,16 @@
     _countFields(p, i, set) {
       const F = (l, ...e) => this._field(l, ...e), time = p.since != null, ring = p.type === "ring", out = [];
       out.push(F("Counts", this._seg([["", "A number"], ["time", "Time since a start"]], time ? "time" : "", (v) => set(v ? { since: p.entity && CV_SINCE.includes(p.entity.split(".")[0]) ? p.entity : "", entity: undefined, min: undefined, ...(ring ? { goal: p.goal ?? 16 } : {}) } : { since: undefined, running: undefined, count: undefined, seconds: undefined }))));
-      const goal = Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "goal" + i }); }), { placeholder: time ? "16" : "The device's highest" });
+      const goal = time ? Object.assign(this._text(p.goal == null ? "" : String(p.goal), (v) => { const n = Number(v); set({ goal: v === "" ? undefined : Number.isFinite(n) && v.trim() !== "" ? n : v }, { panel: false, group: "goal" + i }); }), { placeholder: "16" }) : this._numField(p, "goal", i, set, "The device's highest");
       if (time) {
         out.push(F("Started at", this._entity(p.since || undefined, CV_SINCE, (v) => set({ since: v || "" }), true, "Pick a date and time, or a switch")));
         out.push(F("Only while this is on", this._entity(p.running, null, (v) => set({ running: v || undefined }))));
         if (ring) out.push(F("Goal in hours (a number or a helper)", goal));
       } else {
         out.push(F("Device", this._entity(p.entity, CV_COUNTS, (v) => set({ entity: v || undefined }))));
+        { const w = this._which(p, set, { nums: true, attrs: false }); if (w) out.push(F("Which reading", w)); }
         if (ring) out.push(F("Goal (a number or a helper)", goal));
-        if (ring) out.push(F("Starts at", Object.assign(this._text(p.min == null ? "" : String(p.min), (v) => { const n = Number(v); set({ min: v.trim() === "" ? undefined : Number.isFinite(n) ? n : v }, { panel: false, group: "min" + i }); }), { placeholder: "The device's lowest, or 0" })));
+        if (ring) out.push(F("Starts at", this._numField(p, "min", i, set, "The device's lowest, or 0")));
       }
       return out;
     }
@@ -2371,19 +2375,53 @@
         if (num) f.push(F(`Decimals of ${a.friendly_name || id}`, this._seg([["", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"]], dec, (v) => put(key, v)))); return f; }).flat();
       return [F("Text", box, note("Words, and the values of your devices. A template works too.")), F("Add a value", add), ...rows];
     }
+    // ----- what a device has to show: its details, and the other readings of the same device, each with what it says now
+    // (brightness and volume count in units of their own; what the slider sets has them in %)
+    _details(id, nums) {
+      const s = this._h?.states[id], a = s?.attributes || {}, skip = ["friendly_name", "icon", "entity_picture", "supported_features", "supported_color_modes", "attribution", "restored", "editable", "device_class", "state_class", "unit_of_measurement"];
+      const is = (v) => typeof v !== "boolean" && v !== "" && !Array.isArray(v) && Number.isFinite(Number(v));
+      return Object.keys(a).filter((k) => !skip.includes(k) && a[k] != null && !isObj(a[k]) && !(Array.isArray(a[k]) && a[k].some(isObj)) && (!nums || (is(a[k]) && !["brightness", "volume_level"].includes(k)))).map((k) => {
+        let n = "", sub = ""; try { n = this._h.formatEntityAttributeName(s, k); } catch { n = ""; } try { sub = this._h.formatEntityAttributeValue(s, k); } catch { sub = ""; }
+        return { v: k, n: n && n !== k ? n : k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), sub: String(sub || a[k]).slice(0, 60), more: k, raw: a[k] }; });
+    }
+    _beside(id, nums) {
+      const E = this._h?.entities || {}, st = this._h?.states || {}, dv = E[id]?.device_id; if (!dv) return [];
+      const lead = `${this._h.devices?.[dv]?.name_by_user || this._h.devices?.[dv]?.name || ""} `, ok = (k) => { const s = st[k]; return s && !["unavailable", "unknown"].includes(s.state) && !E[k].hidden && (Number.isFinite(Number(s.state)) || (nums ? !!cvSlide(s) : /^(sensor|binary_sensor|select|switch|climate|fan|light)\./.test(k))); };
+      return Object.keys(E).filter((k) => k !== id && E[k].device_id === dv && ok(k)).map((k) => { const n = st[k].attributes.friendly_name || k; return { v: k, n: n.startsWith(lead) && n.length > lead.length ? n.slice(lead.length) : n, sub: this._fmtState(st[k]), more: k, raw: Number(st[k].state) }; }).sort((x, y) => x.n.localeCompare(y.n));
+    }
+    // which of those a piece shows. Another reading of the device becomes the piece's device; own: a number or a template is a choice too
+    _which(p, set, { nums = false, attrs = true, own = false } = {}) {
+      const s = this._h?.states[p.entity]; if (!s && !own) return null; const near = s ? this._beside(p.entity, nums) : [], mine = attrs && s ? this._details(p.entity, nums) : [], sl = nums && s && !Number.isFinite(parseFloat(s.state)) ? cvSlide(s) : null; if (!near.length && !mine.length && !own) return null;
+      const items = [...(s ? [{ v: "", n: sl ? "Automatic" : "Its state", sub: sl ? `${two(sl[0])}${sl[5] || ""} now` : this._fmtState(s) }] : []), ...mine, ...near.map((x) => ({ ...x, sub: `${x.sub} · another reading of this device` })), ...(own ? [{ v: "=", n: "A number or template of my own", sub: "Such as {{ now().hour }}" }] : [])];
+      return this._finder(items, own && p.value != null ? "=" : p.attribute || "", "Pick a device first", "Search its readings", "mdi:tag-outline", (v) => set(v === "=" ? { value: "", attribute: undefined } : { value: undefined, ...(v.includes(".") ? { entity: v, attribute: undefined } : { attribute: v || undefined }) }));
+    }
+    // a number, or a helper that holds one, with the numbers the device itself offers for it a tap away
+    _numField(p, key, i, set, hint) {
+      const w = document.createElement("div"), low = key === "min", put = (v, o) => set({ [key]: v }, o), took = String(p[key] ?? "");
+      const box = Object.assign(this._text(took, (v) => { const t = v.trim().replace(/^(-?\d+),(\d+)$/, "$1.$2"), n = Number(t); put(t === "" ? undefined : Number.isFinite(n) ? n : /^[a-z_]+\.\w+$|\{[{%]/.test(t) ? t : undefined, { panel: false, group: key + i }); }), { placeholder: hint });
+      const like = low ? /(^|_)(min|low|lowest|start)/ : /(^|_)(max|high|highest|target|goal|total|capacity|limit|size|full)/, s = this._h?.states[p.entity], sl = s && cvSlide(s), seen = new Set(), chips = [];
+      const add = (v, n) => { if (v == null || v === "" || seen.has(String(v)) || chips.length > 5) return; seen.add(String(v)); chips.push([v, n]); };
+      if (sl && p.attribute == null && p.value == null) add(two(sl[low ? 1 : 2]), low ? "Its lowest" : "Its highest");
+      if (s) { for (const x of this._details(p.entity, true)) if (like.test(x.v)) add(Number(x.raw), x.n); for (const x of this._beside(p.entity, true)) if (like.test(x.v.split(".")[1])) add(x.v, x.n);
+        const now = p.attribute != null ? s.attributes[p.attribute] : sl ? sl[0] : s.state; if (p.value == null && now !== "" && Number.isFinite(Number(now))) add(two(Number(now)), "Now"); }
+      add(low ? 0 : 100, "");
+      const row = document.createElement("div"); row.className = "acts sev"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "From the device");
+      for (const [v, n] of chips) { const b = document.createElement("button"), on = took === String(v); b.type = "button"; b.className = "b"; b.textContent = [n, typeof v === "string" ? this._fmtState(this._h.states[v]) : v].filter((q) => q !== "").join(": "); b.setAttribute("aria-pressed", String(on)); b.onclick = () => put(on ? undefined : v); row.append(b); }
+      w.className = "nums"; w.append(box, row); return w;
+    }
     // ----- the basic elements: what each one shows, and how it looks
     _basicWhat(p, i, set) {
       const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), t = p.type, note = (s) => Object.assign(document.createElement("small"), { textContent: s });
-      const num1 = (key, hint) => Object.assign(this._text(p[key] == null ? "" : String(p[key]), (v) => { const n = parseFloat(v.replace(",", ".")); set({ [key]: Number.isFinite(n) ? n : undefined }, { panel: false, group: key + i }); }), { inputMode: "decimal", placeholder: hint });
+      // (where it is empty and full by itself, as the piece on the card has it)
+      const end = (key, hint) => { const v = p[key] == null && this._pc(i)?.querySelector("[role=progressbar]")?.getAttribute(`aria-value${key}`); return v ? `Automatic: ${v}` : hint; };
       if (t === "shape") { const own = !!cvPoly(p.shape);
         return [F("Shape", this._select([...CV_SHAPES, ...(own ? [["own", "Own outline"]] : [])], own ? "own" : p.shape || "box", (v) => { if (v !== "own") set({ shape: v === "box" ? undefined : v }); })),
           ["half_circle", "quarter_circle", "triangle", "arrow"].includes(p.shape) ? F("Points", S([["up", "Up"], ["right", "Right"], ["down", "Down"], ["left", "Left"]], p.direction || (p.shape === "arrow" ? "right" : "up"), (v) => set({ direction: v }))) : null,
           p.shape === "arc" ? F("Starts at", this._range(p.from ?? null, -180, 180, 5, "°", "-90°", (v) => set({ from: v }, { panel: false, group: "from" + i }), () => set({ from: undefined }))) : null,
           p.shape === "arc" ? F("Ends at", this._range(p.to ?? null, -180, 360, 5, "°", "90°", (v) => set({ to: v }, { panel: false, group: "to" + i }), () => set({ to: undefined })), note("In degrees from the top, clockwise.")) : null]; }
       if (t === "progress") return [
-        F("What it follows", this._text(p.value == null ? "" : String(p.value), (v) => set({ value: v.trim() || undefined }, { panel: false, group: "val" + i })), note("Empty: the device's number, brightness or position. Or a number or a template of your own.")),
-        F("Detail of the device", Object.assign(this._text(p.attribute, (v) => set({ attribute: v.trim() || undefined }, { panel: false, group: "attr" + i })), { placeholder: "Such as battery_level" })),
-        F("Empty at", num1("min", "The device's lowest, or 0")), F("Full at", num1("max", "The device's highest, or 100")),
+        F("What it follows", this._which(p, set, { nums: true, own: true }), p.value != null ? Object.assign(this._text(String(p.value), (v) => set({ value: v.trim() }, { panel: false, group: "val" + i }), true), { placeholder: "{{ states('sensor.x') }}", ariaLabel: "A number or a template" }) : null),
+        F("Empty at", this._numField(p, "min", i, set, end("min", "The device's lowest, or 0"))), F("Full at", this._numField(p, "max", i, set, end("max", "The device's highest, or 100")), note("A number, or a device that holds one, such as input_number.goal.")),
         F("Show the number", this._switch(p.show_value ?? ["ring", "half", "gauge"].includes(p.look), (v) => set({ show_value: v }))), F("Show the name", this._switch(p.label === true, (v) => set({ label: v || undefined })))];
       if (t === "loader") return [p.entity ? F("While the device is off", S([["", "Stand still"], ["hide", "Hide"]], p.when_off || "", (v) => set({ when_off: v || undefined }))) : note("Pick a device and it only moves while that device is on.")];
       if (t === "effect") { const wx = String(p.entity || "").startsWith("weather."), on = [].concat(p.look ?? []).filter((k) => k !== "weather");
@@ -2709,7 +2747,8 @@
       }
       if (["on", "off", "above", "below"].includes(s.k)) {
         f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => put(cvShowTo(s.k, v, s.n))));
-        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.setAttribute("aria-label", "Number"); n.oninput = () => put(cvShowTo(s.k, s.e, n.value), { panel: false, group: "num" }); f.append(n); }
+        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.setAttribute("aria-label", "Number"); n.oninput = () => put(cvShowTo(s.k, s.e, n.value), { panel: false, group: "num" }); f.append(n);
+          const v = Number(S[s.e]?.state); if (S[s.e] && Number.isFinite(v)) { const row = document.createElement("div"); row.className = "acts sev"; row.innerHTML = `<button type="button" class="b" aria-pressed="${Number(s.n) === v}">Now: ${esc(this._fmtState(S[s.e]))}</button>`; row.firstChild.onclick = () => put(cvShowTo(s.k, s.e, v)); f.append(row); } }
       }
       return f;
     }

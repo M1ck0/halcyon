@@ -3269,6 +3269,7 @@ test("Canvas editor: files, links and drawings dropped or pasted on the card bec
     await comes("the picture in the empty piece", () => st._c.pieces[0].src === "/api/image/serve/abc/original"); if (st._c.pieces.length !== 2) fail("it added one too");
     const paste = (d) => window.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: d })); paste(data([], svg)); await comes("the drawing", () => st._c.pieces.find((p) => p.svg === svg));
     paste(data([new File(["x"], "my film.mp4", { type: "video/mp4" })])); await comes("the video", () => st._c.pieces.find((p) => p.src === "media-source://media_source/local/v.mp4")); if (!/^halcyon-\d+\.mp4$/.test(sent.at(-1)[1])) fail(sent.at(-1)[1]);
+    st._c.layout = "free"; st._boxes(); if (!st._g.free) fail("not free");  const m = st._c.pieces.length; stage.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 300, dataTransfer: data([new File([svg], "a.svg", { type: "image/svg+xml" })]) })); await comes("the drawing, placed freely", () => st._c.pieces.length === m + 1);
     const n = st._c.pieces.length; paste(data([], "just words")); paste(data([new File(["x"], "a.pdf", { type: "application/pdf" })])); st._no = true; paste(data([new File(["x"], "b.mp4", { type: "video/mp4" })])); await wait(80); if (st._c.pieces.length !== n) fail("something else got on");
   } finally { st.remove(); }
 });
@@ -3313,6 +3314,20 @@ test("Canvas editor: a change is added, tried and removed, and trying it changes
     const w = r.querySelector(".props .stg textarea"); w.value = "Bye"; w.oninput(); await comes("the words", () => st._c.pieces[0].changes[0].text === "Bye"); await wait(300);
     st._pick(0); st._panel(); await press("Try it"); await comes("the change", () => says() === "Bye"); const kept = JSON.stringify(st._c); st._pick(1); await wait(40); if (says() !== "Hi" || JSON.stringify(st._c) !== kept) fail("trying it stayed");
     st._pick(0); await wait(30); await press("Remove"); if (st._c.pieces[0].changes) fail("the change stayed");
+  } finally { st.remove(); }
+});
+test("Canvas editor: a progress bar offers the device's own details, other readings and ends", async () => {
+  const st = studio({ pieces: [{ type: "progress", entity: "fan.purifier", at: [0, 0, 12, 1] }] }), h = st._h, put = (id, state, attributes = {}) => ({ [id]: { entity_id: id, state, attributes, last_updated: "a" } });
+  st.hass = { ...h, devices: { ...h.devices, d1: { name: "Purifier" } }, entities: { ...h.entities, "fan.purifier": { device_id: "d1" }, "sensor.pm": { device_id: "d1" }, "sensor.max_pm": { device_id: "d1" }, "sensor.words": { device_id: "d1" } },
+    states: { ...h.states, ...put("fan.purifier", "on", { friendly_name: "Purifier", percentage: 40, filter_left: 80, max_hours: 500, mode: "auto" }), ...put("sensor.pm", "12", { friendly_name: "Purifier PM2.5" }), ...put("sensor.max_pm", "60", { friendly_name: "Purifier Max PM" }), ...put("sensor.words", "good") } }; await wait(60);
+  try {
+    const r = st.shadowRoot, open = async () => { st._pick(0); st._tab = "what"; st._panel(); await wait(30); }, field = (n) => [...r.querySelectorAll(".props .f")].find((x) => x.querySelector(":scope > .lab")?.textContent === n), piece = () => st._c.pieces[0];
+    const choose = async (n) => { await open(); field("What it follows").querySelector(".cur").click(); const o = [...field("What it follows").querySelectorAll(".o")], x = o.find((q) => q.querySelector("b").textContent === n); if (!x) fail(`no ${n} in ${o.map((q) => q.textContent)}`); x.click(); await wait(60); return o.map((q) => q.querySelector("b").textContent); };
+    const all = await choose("Filter left"); if (all.includes("Mode") || all.some((x) => /words/i.test(x))) fail(`words to follow: ${all}`); if (piece().attribute !== "filter_left") fail(JSON.stringify(piece()));
+    await open(); const chip = (n, t) => [...field(n).querySelectorAll(".sev .b")].find((x) => x.textContent === t); if (!chip("Full at", "Max hours: 500")) fail(field("Full at").textContent); chip("Full at", "Max hours: 500").click(); await wait(40); if (piece().max !== 500) fail("the number was not taken");
+    await open(); chip("Full at", "Max PM: 60").click(); await wait(60); if (piece().max !== "sensor.max_pm") fail(JSON.stringify(piece())); await comes("its end", () => st._pc(0)?.querySelector("[aria-valuemax='60']")); if (!st._card._deps().includes("sensor.max_pm")) fail("it does not follow the end");
+    await choose("PM2.5"); if (piece().entity !== "sensor.pm" || piece().attribute) fail(JSON.stringify(piece())); await choose("A number or template of my own"); if (piece().value !== "") fail(JSON.stringify(piece())); await open(); if (!field("What it follows").querySelector("textarea")) fail("nowhere to write it");
+    await choose("Its state"); if ("value" in piece()) fail(JSON.stringify(piece()));
   } finally { st.remove(); }
 });
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
