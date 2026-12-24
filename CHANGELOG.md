@@ -2,7 +2,7 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.14.0 (2026-12-24)
 
 ### Documentation
 
