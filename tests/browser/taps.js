@@ -158,6 +158,19 @@ const slide = (el, part) => {
   for (const type of ["pointerdown", "pointermove", "pointerup"]) bar.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: r.left + r.width * part, clientY: r.top + 5, bubbles: true, composed: true }));
 };
 test("Light card: the slider calls once, when you let go", () => { slide(card("light", { entity: "light.desk" }), 0.75); called(["light.turn_on", on("light.desk", { brightness_pct: 75 })]); });
+test("Light card: the slider lets a vertical swipe scroll without changing the light", () => {
+  const el = card("light", { entity: "light.desk" }), bar = find(el, ".slider"), r = bar.getBoundingClientRect();
+  if (getComputedStyle(bar).touchAction !== "pan-y") fail("the slider blocks the browser's vertical scroll");
+  const before = bar.getAttribute("aria-valuenow"), x = Math.round(r.left + r.width * (before === "25" ? 0.75 : 0.25));
+  bar.setPointerCapture = () => {}; // a made-up pointer can't be captured
+  press(bar, "pointerdown", { clientX: x });
+  if (bar.getAttribute("aria-valuenow") === before) fail("the preview did not move");
+  press(bar, "pointercancel", { clientX: x });
+  const again = find(el, ".slider");
+  if (again.getAttribute("aria-valuenow") !== before || again.querySelector("b").textContent !== `${before}%`) fail("the preview did not reset");
+  press(again, "pointerup", { clientX: x });
+  called();
+});
 test("Light card: the slider at zero turns it off", () => { slide(card("light", { entity: "light.desk" }), 0); called(["light.turn_off", on("light.desk")]); });
 test("Media card: play or pause", () => { tap(card("media", { entity: "media_player.speaker" }), '[data-svc="media_player.media_play_pause"]'); called(["media_player.media_play_pause", on("media_player.speaker")]); });
 // phone_media: on a phone a row for each player, in place of the large player
