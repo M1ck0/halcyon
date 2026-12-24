@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Documentation
+
+- **What Halcyon reads, stores and sends.** A new page in Reference says how the ad blocking cards get Pi-hole's top lists (they reuse the address and app password the Pi-hole integration already has, read only, to your own Pi-hole), what Halcyon keeps in Home Assistant's storage, what it can send to your phone, and the few sites a card can ask. SECURITY.md and the ad blocking setups link to it.
+
 ## 1.13.2 (2026-12-24)
 
 ### Fixed

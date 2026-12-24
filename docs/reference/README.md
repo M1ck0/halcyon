@@ -11,6 +11,7 @@ Settings that aren't on a card, and what you need to build on Halcyon.
 | [Integration options](integration-options.md) | What's under **Configure** on the Halcyon integration, also scrollbars and the phone alerts? |
 | [Languages](languages.md) | How do I change a text on the cards, or add my language? |
 | [JavaScript](javascript.md) | How do I open a pop-up from my own code, or get a report? |
+| [What Halcyon reads, stores and sends](privacy-and-data.md) | What does it do inside Home Assistant, what does it store, and what does it ask other sites? |
 | [Performance](performance.md) | How fast is it on an old phone or tablet, and how do I make mine faster? |
 | [Build your own card](build-a-card.md) | How do I write a card on Halcyon's building blocks, or change Halcyon itself? |
 

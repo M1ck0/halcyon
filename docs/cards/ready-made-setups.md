@@ -22,7 +22,7 @@ These names aren't card types. In YAML, write the card in the last column with t
 ## What they need
 
 - **Data used** needs sensors that count bytes and have "today", "week" or "month" in their ID, such as the ones the Utility Meter helper makes.
-- **Ad blocking** needs the Pi-hole integration.
+- **Ad blocking** needs the Pi-hole integration and Pi-hole 6. The top lists come from Pi-hole itself, using the address and app password that integration already has: [what Halcyon reads from Pi-hole](../reference/privacy-and-data.md#pi-hole-the-lists-the-integration-doesnt-have).
 - If a device is missing, the card says what to pick.
 
 ## Related
