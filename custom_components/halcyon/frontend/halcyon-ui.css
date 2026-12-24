@@ -1053,9 +1053,9 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
   :host(halcyon-media-card) input.vol::-moz-range-track { background: none; }
   :host(halcyon-media-card) input.vol::-moz-range-thumb { width: 10px; height: 36px; background: transparent; border: 0; }
   /* climate: the arc and the ring of ticks as dots */
-  :host(halcyon-climate-card) .dial .track, :host(halcyon-climate-card) .dial .val { stroke-width: 9; stroke-dasharray: 0 var(--g); }
-  :host(halcyon-climate-card) .dial .val { stroke-dashoffset: var(--o); }
-  :host(halcyon-climate-card) .td line { stroke-width: 6; stroke-dasharray: 0 100; }
+  :host(:is(halcyon-climate-card, halcyon-shutters-card)) .dial .track, :host(:is(halcyon-climate-card, halcyon-shutters-card)) .dial .val { stroke-width: 9; stroke-dasharray: 0 var(--g); }
+  :host(:is(halcyon-climate-card, halcyon-shutters-card)) .dial .val { stroke-dashoffset: var(--o); }
+  :host(:is(halcyon-climate-card, halcyon-shutters-card)) .td line { stroke-width: 6; stroke-dasharray: 0 100; }
   /* energy: each bar a column of whole dots */
   :host(halcyon-energy-card) .bar i { border-radius: 0 !important; --t: 10px;
     -webkit-mask: radial-gradient(circle closest-side, #000 76%, transparent 88%) 50% 100% / min(var(--t), 100%) var(--t) space repeat;

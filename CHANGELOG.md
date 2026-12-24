@@ -6,7 +6,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Shutters card.** All the shutters, blinds or curtains of a room on one card in the look of the Climate card: a dial that shows how far open they are, up, stop and down for all of them, Open, Shade and Close, and a row for each one. `dial: ticks` gives it the ring of ticks, `list: false` keeps the rows behind a tap on the name, and an open door in `windows` can keep its shutter up. See [Shutters card](docs/cards/shutters.md).
 - **Modes card: icons that follow a state.** A button can show a small icon that says whether something else is on, such as the automation a script turns on and off: `indicator: automation.night_lights`. It is a tick while on and an empty circle while off, or your own with `indicator_icon` and `indicator_icon_off`. `icon_on` changes the button's own icon while it is on. All of them, and the plain `icon`, can now be picked in the visual editor under **Icons**, for each button and for each option of a dropdown. See [Icons](docs/cards/modes.md#icons-and-a-small-icon-that-shows-whether-something-is-on).
+
+### Fixed
+
+- **Room card: the shutters line counts right with a mix of shutters.** One that is offline counted as open, and one that can't tell its position was left out of the average. Offline ones are left out now, and one without a position counts as 0% while closed and 100% while open.
 
 ## 1.13.0 (2026-12-24)
 
