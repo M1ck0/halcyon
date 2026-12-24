@@ -543,7 +543,7 @@
         .hx-need a { display: inline-block; margin-block-start: 4px; margin-inline-end: 14px; color: var(--halcyon-accent-text, var(--primary-color)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
       </style><summary><ha-icon icon="mdi:clipboard-check-outline"></ha-icon><b>What this card needs</b><small>${miss ? `${miss} missing` : ask ? `${ask} to check` : "All set"}</small><ha-icon class="hx-nc" icon="mdi:chevron-down"></ha-icon></summary>
       <ul>${n.map((x) => { const [icon, say] = x.fyi ? [ICON.null[0], "Good to know"] : ICON[x.ok ?? null]; return `<li class="${x.ok ? "ok" : x.ok === false ? "no" : ""}"><ha-icon icon="${icon}" role="img" aria-label="${say}"></ha-icon><div><b>${esc(x.name)}</b><span>${esc(x.text)}</span>${
-        (x.add && admin) || x.link ? `<div>${x.add && admin ? `<a href="/_my_redirect/config_flow_start?domain=${esc(x.add)}" target="_blank" rel="noreferrer">Add the integration</a>` : ""}${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</div>` : ""}</div></li>`; }).join("")}</ul>`;
+        (x.add && admin) || x.link ? `<div>${x.add && admin ? `<a href="/_my_redirect/config_flow_start?domain=${esc(x.add)}" target="_blank" rel="noreferrer">Add the integration</a>` : ""}${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noreferrer">${esc(x.linkText || "How to set it up")}</a>` : ""}</div>` : ""}</div></li>`; }).join("")}</ul>`;
       if (this._need._html !== html) { this._need.innerHTML = this._need._html = html; }
       if (!this._needSet) this._need.open = miss > 0;
     }
