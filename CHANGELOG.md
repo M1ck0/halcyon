@@ -7,6 +7,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Fixed
 
 - **Card editor preview: the screen size buttons work again.** When you added or edited a card, the Mobile, Tablet, Desktop and Wide buttons above the preview did nothing (the browser console showed "store is not defined"), so the preview stayed at one size. Your choice is now applied and remembered, as before 1.12.0.
+- **Canvas card editor: no sideways scroll in the left column.** With a wide font, as in the Mission and Dot themes, the piece buttons under **Add to the card** were wider than the column and it scrolled sideways. The column is a little wider and the buttons now fit in every theme, light and dark.
+- **Adaptive card editor: the Pi-hole blocks were missing from the Blocks list.** With a Pi-hole as the device, the list now offers the ad blocking blocks (status, numbers, queries by hour, top lists, busiest devices, answers and lookups) with names, and keeps the ones a card already has. They are listed on the Blocks page.
 
 ## 1.14.1 (2026-12-24)
 
