@@ -10928,6 +10928,8 @@
       catch { (this._stats ||= {})[k] = {}; }
       this._paint();
     }
+    // (its first hass can come before it is on the page, and leaving the page stops its clocks and forecasts)
+    connectedCallback() { if (this._h) this.hass = this._realH || this._h; }
     disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null;
       for (const u of this._wxs?.values() || []) Promise.resolve(u).then((f) => f?.()).catch(() => {}); this._wxs = null; }
     // the forecasts the weather pieces need, as "entity|daily" or "entity|hourly"

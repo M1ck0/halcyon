@@ -3218,6 +3218,12 @@ test("Fluid cards: the player stands up once it is narrow, and lies down again w
   const c = sized(card("media", { entity: "media_player.speaker", fluid: true, css: "ha-card { display:block; }" }), 180), way = () => getComputedStyle(c.shadowRoot.querySelector(".wrap")).flexDirection;
   await comes("the narrow layout", () => way() === "column"); c.style.width = "420px"; await wait(60); if (way() !== "row") fail(`wide it is a ${way()}`);
 });
+test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
+  const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });
+  el.hass = { ...h, states: { ...h.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 20 } } }, connection: { ...h.connection, subscribeMessage: (cb, q) => { if (q.type === "weather/subscribe_forecast") { asked++; setTimeout(() => cb({ forecast: [{ datetime: new Date().toISOString(), condition: "sunny", temperature: 21 }] }), 0); } return Promise.resolve(() => {}); } } };
+  document.body.append(el); await comes("the forecast", () => el.shadowRoot.querySelector(".wxd")); el.remove(); document.body.append(el); if (asked !== 2) fail(`asked ${asked} times`); el.remove();
+});
 test("Canvas card: a device panel's part takes text sizes, a scale and colours of its own", async () => {
   const c = canvas([{ type: "part", entity: "climate.living_room", part: "target", text_size: 90, small_size: 22, scale: 120, color: "#ff0000", at: [0, 0, 12, 5] }]);
   const inner = await comes("the panel", () => c.shadowRoot.querySelector("halcyon-adaptive-card")?.shadowRoot?.querySelector(".big b"));
