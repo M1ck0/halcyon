@@ -139,4 +139,5 @@ It also takes the [options every card shares](shared-options.md).
 ## Related
 
 - [A column per room](../dashboards/example-layouts.md#a-column-per-room): a whole dashboard of Room cards
+- [Shutters card](shutters.md): a room's shutters on a card of their own, in the Climate card's look
 - [Devices card](devices.md): every room in one card, with tabs

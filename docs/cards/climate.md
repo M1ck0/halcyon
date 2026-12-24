@@ -30,5 +30,6 @@ It also takes the [options every card shares](shared-options.md).
 
 ## Related
 
+- [Shutters card](shutters.md): the same dial for a room's shutters
 - [Adaptive card](../adaptive-card/README.md): a full panel for the same device, with fan, swing, presets and readings
 - [Living room](../adaptive-card/examples/living-room.md): a thermostat dial on an Adaptive card

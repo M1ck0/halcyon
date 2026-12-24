@@ -3235,27 +3235,36 @@
         <div class="cbs"><button class="mvb" data-act="temp" data-d="-1" aria-label="${say("lower")}" title="${say("lower")}"${can ? "" : " disabled"}><ha-icon icon="mdi:minus"></ha-icon></button>
           <button class="mvb" data-act="temp" data-d="1" aria-label="${say("raise")}" title="${say("raise")}"${can ? "" : " disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
     }
-    _shadeLines(wins) {
-      const list = this._shutters(), lock = this._locks();
+    // where a list of shutters stands together, and its up, stop and down buttons (the Shutters card draws them too)
+    _shade(list, wins) {
+      const lock = this._locks(), all = list.map((x) => this._s(x.entity)), live = all.filter((x) => !["unavailable", "unknown"].includes(x.state)), st = live.length ? live : all;
+      const at = (x) => (x.attributes.current_position == null ? null : num(x.attributes.current_position)), ps = st.some((x) => at(x) != null) ? st.map((x) => at(x) ?? (x.state === "closed" ? 0 : 100)) : []; // one without a position is all the way up or down
+      const f = st.reduce((m, x) => m | (num(x.attributes.supported_features, 0) || 11), 0), open = st.filter((x) => x.state !== "closed").length;
+      const top = st.every((x) => x.state === "opening" || (at(x) != null ? at(x) >= 100 : x.state === "open"));
+      const down = st.filter((x) => !lock.has(x.entity_id)), bottom = !down.length || down.every((x) => x.state === "closing" || (at(x) != null ? at(x) <= 0 : x.state === "closed"));
       const winNote = wins.length ? (wins.length === 1 ? say("window.open", { name: this._name(wins[0].entity, wins[0].name) }) : say("windows.open", { n: wins.length })) : "";
-      if (!list.length) return (this._c.windows || []).length && !this._c.climate ? `<div class="crow in" role="group" aria-label="${say("windows")}"><span class="bubble"><ha-icon icon="mdi:window-closed-variant"></ha-icon></span>
-        <span class="tx"><b>${say("windows")}</b><small class="${winNote ? "warn" : "muted"}">${esc(winNote || say("windows.closed"))}</small></span></div>` : "";
-      const st = list.map((x) => this._s(x.entity)), ps = st.map((x) => x.attributes.current_position).filter((v) => v != null).map(num);
-      const f = st.reduce((m, x) => m | (num(x.attributes.supported_features, 0) || 11), 0), anyOpen = st.some((x) => x.state !== "closed");
-      const top = st.every((x) => x.state === "opening" || (x.attributes.current_position != null ? num(x.attributes.current_position) >= 100 : x.state === "open"));
-      const down = st.filter((x) => !lock.has(x.entity_id)), bottom = !down.length || down.every((x) => x.state === "closing" || (x.attributes.current_position != null ? num(x.attributes.current_position) <= 0 : x.state === "closed"));
-      const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
-      const sub = avg != null ? say("shutters.pos", { n: list.length, pos: fmt(avg, 0) }) : say("shutters.open", { n: st.filter((x) => x.state !== "closed").length, all: list.length });
       const held = [...lock.keys()].find((c) => list.some((x) => x.entity === c)), note = held ? say("window.stays", { name: lock.get(held) }) : winNote;
-      const b = (op, icon, word, off, why) => `<button class="mvb" data-act="shade" data-op="${op}" aria-label="${esc(why || word)}" title="${esc(why || word)}"${off ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
-      const pre = this._presets(), cur = (p) => st.every((x) => x.attributes.current_position != null && num(x.attributes.current_position) === p);
-      return `<div class="crow in${anyOpen ? " on" : ""}" role="group" aria-label="${say("shutters")}">
-        <button class="bubble" data-act="shade-list" aria-expanded="${!!this._shadeOpen}" aria-label="${say("shutters")}"><ha-icon icon="mdi:window-shutter${anyOpen ? "-open" : ""}"></ha-icon></button>
+      const b = (op, icon, word, off, why) => `<button class="mvb" data-act="shade" data-op="${op}" aria-label="${esc(why || word)}" title="${esc(why || word)}"${off || !live.length ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const cur = (p) => st.every((x) => at(x) === p);
+      return { live, open, note, avg: ps.length ? Math.round(ps.reduce((a, c) => a + c, 0) / ps.length) : null,
+        buttons: `${b("open", "mdi:arrow-up", say("open"), top)}${f & 8 ? b("stop", "mdi:stop", say("stop")) : ""}${b("close", "mdi:arrow-down", say("close"), bottom, held && bottom && down.length < st.length ? say("door.waits", { name: lock.get(held) }) : "")}`,
+        presets: this._presets().map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`),
+        each: () => `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` };
+    }
+    _shadeLines(wins) {
+      const list = this._shutters();
+      if (!list.length) { const note = wins.length ? (wins.length === 1 ? say("window.open", { name: this._name(wins[0].entity, wins[0].name) }) : say("windows.open", { n: wins.length })) : "";
+        return (this._c.windows || []).length && !this._c.climate ? `<div class="crow in" role="group" aria-label="${say("windows")}"><span class="bubble"><ha-icon icon="mdi:window-closed-variant"></ha-icon></span>
+        <span class="tx"><b>${say("windows")}</b><small class="${note ? "warn" : "muted"}">${esc(note || say("windows.closed"))}</small></span></div>` : ""; }
+      const S = this._shade(list, wins), { note, open } = S;
+      const sub = S.avg != null ? say("shutters.pos", { n: list.length, pos: fmt(S.avg, 0) }) : say("shutters.open", { n: open, all: list.length });
+      return `<div class="crow in${open ? " on" : ""}" role="group" aria-label="${say("shutters")}">
+        <button class="bubble" data-act="shade-list" aria-expanded="${!!this._shadeOpen}" aria-label="${say("shutters")}"><ha-icon icon="mdi:window-shutter${open ? "-open" : ""}"></ha-icon></button>
         <button class="tx" data-act="shade-list" aria-expanded="${!!this._shadeOpen}"><b>${say("shutters")}<ha-icon class="chev${this._shadeOpen ? " up" : ""}" icon="mdi:chevron-down"></ha-icon></b>
           <small class="${note ? "warn" : "muted"}">${esc(note ? `${sub} · ${note}` : sub)}</small></button>
-        <div class="cbs">${b("open", "mdi:arrow-up", say("open"), top)}${f & 8 ? b("stop", "mdi:stop", say("stop")) : ""}${b("close", "mdi:arrow-down", say("close"), bottom, held && bottom && down.length < list.length ? say("door.waits", { name: lock.get(held) }) : "")}</div></div>
-        ${pre.length ? `<div class="pre">${pre.map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>` : ""}
-        ${this._shadeOpen ? `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` : ""}`;
+        <div class="cbs">${S.buttons}</div></div>
+        ${S.presets.length ? `<div class="pre">${S.presets.join("")}</div>` : ""}
+        ${this._shadeOpen ? S.each() : ""}`;
     }
     // the light in the room: the brightest lamp for the icon, and up to three different colours for the glow
     _glow(list) {
@@ -3321,6 +3330,21 @@
     }
   `;
 
+  // The two dials of the Climate and Shutters cards, 270° from the bottom left (0) to the bottom right (1), lit from one point to
+  // another: an arc with knobs, or a ring of ticks with a dot
+  const dialArc = (from, to, knobs, off) => {
+    const R = 80, arc = 2 * Math.PI * R * 0.75, xy = (t) => { const g = (135 + 270 * t) * Math.PI / 180; return [100 + R * Math.cos(g), 100 + R * Math.sin(g)]; };
+    const at = (t) => xy(t).map((v) => v.toFixed(2)).join(" "), seg = (t0, t1) => `M ${at(t0)} A ${R} ${R} 0 ${(t1 - t0) * 270 > 180 ? 1 : 0} 1 ${at(t1)}`;
+    return `<svg viewBox="0 0 200 200" aria-hidden="true" style="--g:${(arc / 30).toFixed(3)};--o:${((from * arc) % (arc / 30)).toFixed(3)}"><path class="track" d="${seg(0, 1)}"/>${off ? "" : `${to > from ? `<path class="val" d="${seg(from, to)}"/>` : ""}${knobs.filter(Number.isFinite).map((t) => { const [x, y] = xy(t); return `<circle class="knob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`; }).join("")}`}</svg>`;
+  };
+  const dialTicks = (from, to, dot, off) => {
+    const N = 54, at = (t, r) => { const g = (135 + 270 * t) * Math.PI / 180; return [120 + r * Math.cos(g), 120 + r * Math.sin(g)].map((v) => v.toFixed(1)); };
+    const ticks = Array.from({ length: N }, (_, i) => { const t = i / (N - 1), [x1, y1] = at(t, 98), [x2, y2] = at(t, 112);
+      return `<line class="${!off && t >= from - 1e-6 && t <= to + 1e-6 ? "lit" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
+    const [cx, cy] = Number.isFinite(dot) ? at(dot, 105) : [];
+    return `<svg viewBox="0 0 240 240" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${ticks}${cx ? `<circle class="cur" cx="${cx}" cy="${cy}" r="6"/>` : ""}</svg>`;
+  };
+
   // ---------- Climate: a dial with the target, the room temperature, +/- and the modes (an arc, or a ring of ticks)
   class ClimateCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-climate-card", entity: stub(hass, ["climate"])[0] }; }
@@ -3349,23 +3373,13 @@
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN;
       const act = a.hvac_action || s.state, mode = s.state;
       const tone = /heat/.test(act) ? "heat" : /cool/.test(act) ? "cool" : mode === "off" ? "off" : "idle";
-      // 270° arc: 0 at the bottom left, 1 at the bottom right
-      const R = 80, C = 2 * Math.PI * R, arc = C * 0.75;
       const f = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-      const pos = (v) => { const ang = (135 + 270 * f(v)) * Math.PI / 180; return [100 + R * Math.cos(ang), 100 + R * Math.sin(ang)]; };
       const from = dual ? f(target) : 0, to = dual ? f(target2) : f(target);
-      // an arc from t0 to t1 (0 to 1 along the 270°), drawn clockwise
-      const at = (t) => { const g = (135 + 270 * t) * Math.PI / 180; return `${(100 + R * Math.cos(g)).toFixed(2)} ${(100 + R * Math.sin(g)).toFixed(2)}`; };
-      const seg = (t0, t1) => `M ${at(t0)} A ${R} ${R} 0 ${(t1 - t0) * 270 > 180 ? 1 : 0} 1 ${at(t1)}`;
-      const dot = (v) => Number.isFinite(v) ? (([x, y]) => `<circle class="knob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`)(pos(v)) : "";
       const cur = num(a.current_temperature);
       const modes = (a.hvac_modes || []).slice(0, 5).map((m) => `<button class="mode ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}" title="${esc(word2("mode", m))}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon></button>`).join("");
       return `<div class="wrap ${tone}">
         <button class="name" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(a.hvac_action && has(`hvac.${a.hvac_action}`) ? say(`hvac.${a.hvac_action}`) : word2("mode", mode))}</small></button>
-        <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true" style="--g:${(arc / 30).toFixed(3)};--o:${((from * arc) % (arc / 30)).toFixed(3)}">
-            <path class="track" d="${seg(0, 1)}"/>
-            ${mode === "off" ? "" : `${to > from ? `<path class="val" d="${seg(from, to)}"/>` : ""}${dot(target)}${dot(target2)}`}
-          </svg>
+        <div class="dial">${dialArc(from, to, [f(target), f(target2)], mode === "off")}
           <div class="mid"><div class="tgt disp ${dual && mode !== "off" ? "dual" : ""}">${mode === "off" ? say("off") : dual ? `${fmt(target, Number.isInteger(target) ? 0 : 1)}–${fmt(target2, Number.isInteger(target2) ? 0 : 1)}<span>°</span>` : `${fmt(target, 1)}<span>°</span>`}</div>
             <div class="muted"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon> ${fmt(cur, 1)}°</div></div>
           <button class="pm minus" data-act="down" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>
@@ -3379,12 +3393,6 @@
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN, cur = num(a.current_temperature);
       const act = a.hvac_action || mode, tone = /heat/.test(act) ? "heat" : /cool/.test(act) ? "cool" : off ? "off" : "idle";
       const f = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-      const at = (t, r) => { const g = (135 + 270 * t) * Math.PI / 180; return [120 + r * Math.cos(g), 120 + r * Math.sin(g)]; };
-      const N = 54, a0 = dual ? f(target) : 0, a1 = dual ? f(target2) : f(target);
-      let ticks = "";
-      for (let i = 0; i < N; i++) { const t = i / (N - 1), [x1, y1] = at(t, 98), [x2, y2] = at(t, 112);
-        ticks += `<line class="${!off && t >= a0 - 1e-6 && t <= a1 + 1e-6 ? "lit" : ""}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }
-      const [cx, cy] = at(f(cur), 105);
       const area = (() => { const e = this._h.entities?.[this._c.entity], dv = this._h.devices?.[e?.device_id], id = e?.area_id || dv?.area_id; return this._h.areas?.[id]?.name || ""; })();
       // humidity: a sensor shown next to the room; area: your own words for the room
       const hs = this._s(this._c.humidity), hum = hs && Number.isFinite(num(hs.state)) ? `${Math.round(num(hs.state))}%` : "";
@@ -3394,7 +3402,7 @@
       const set = !Number.isFinite(target) ? "" : dual ? say("climate.set_to", { t: `${f1(target)}–${f1(target2)}` }) : say("climate.set_to", { t: f1(target) });
       return `<div class="tk ${tone}${off ? " is-off" : ""}">
         <button class="hd" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><span class="muted">${esc([this._c.area ?? area, hum].filter(Boolean).join(" · "))}</span></button>
-        <div class="td"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${ticks}${Number.isFinite(cur) ? `<circle class="cur" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6"/>` : ""}</svg>
+        <div class="td">${dialTicks(dual ? f(target) : 0, dual ? f(target2) : f(target), f(cur), off)}
           <div class="tt">${off || dual || !Number.isFinite(target)
             ? `<small>${esc(off ? say("off") : word2("mode", mode))} · ${say("inside")}</small><b class="disp">${fmt(cur, 1)}°</b><span>${esc(set)}</span>`
             : `<small>${esc(has(`hvac_to.${a.hvac_action}`) ? say(`hvac_to.${a.hvac_action}`) : say("climate.set"))}</small><b class="disp">${f1(target)}°</b><span><i class="dot"></i>${say("inside")} ${fmt(cur, 1)}°</span>`}</div></div>
@@ -3404,7 +3412,7 @@
   }
   // the words over the set point while it works
   const MI = { off: "mdi:power", heat: "mdi:fire", cool: "mdi:snowflake", heat_cool: "mdi:sun-snowflake-variant", auto: "mdi:thermostat-auto", dry: "mdi:water-percent", fan_only: "mdi:fan" };
-  ClimateCard.css = `
+  const DIAL_CSS = `
     .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:6px; --tone:var(--halcyon-accent, var(--primary-color)); }
     .heat { --tone:var(--state-climate-heat-color, #ff8a3d); } .cool { --tone:var(--state-climate-cool-color, #4aa3ff); } .off { --tone:var(--halcyon-muted, #888); }
     .name { display:flex; flex-direction:column; } .name b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .name small { font-size:13px; }
@@ -3449,6 +3457,61 @@
     .hv button ha-icon { opacity:.75; } .hv button.on ha-icon { opacity:1; }
     .hv button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .hv .m-heat.on { background:#ff9a52; color:#24140a; } .hv .m-cool.on { background:#6cb6ff; color:#0a1624; }
+  `;
+  ClimateCard.css = DIAL_CSS;
+
+  // ---------- Shutters: all of a room's shutters on the Climate card's dial, with up, stop and down, presets, and a row for each
+  class ShuttersCard extends RoomCard {
+    static getStubConfig(hass) { return { type: "custom:halcyon-shutters-card", entities: stub(hass, ["cover"]).slice(0, 3) }; }
+    static getConfigForm() {
+      return { schema: [{ name: "name", selector: { text: {} } },
+        { name: "entities", required: true, selector: { entity: { multiple: true, domain: "cover" } } },
+        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks" }] } } },
+        { name: "list", default: true, selector: { boolean: {} } },
+        { name: "windows", selector: { entity: { multiple: true, domain: ["binary_sensor", "input_boolean"] } } },
+        { name: "shade_position", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+        { name: "shutter_presets", selector: { object: {} } }],
+      computeLabel: (s) => ({ name: "Name", entities: "Shutters, blinds and curtains", dial: "Dial", list: "A row for each one", windows: "Windows and doors", shade_position: "Shade", shutter_presets: "Presets" })[s.name],
+      computeHelper: (s) => ({ name: "Such as the room. Empty: Shutters.", entities: "Moved together with the buttons under the dial.", dial: "The same two as on the Climate card.",
+        list: "Off: the rows show after a tap on the name.", windows: "Contacts. An open one shows on the card. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
+        shade_position: "Where the Shade button moves them. Empty: 30%.", shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML." })[s.name] };
+    }
+    static editorData() { return {}; }
+    static editorSave() {}
+    _check(c) { if (!Array.isArray(c.entities)) throw new Error("Pick the shutters: entities is a list of covers"); }
+    getCardSize() { return 6; }
+    _deps() { return [...ids(this._c.entities), ...ids(this._c.windows)]; }
+    _extra() { return String(this._shadeOpen); }
+    _shutters() { return this._c.entities.map(item).filter((x) => x.entity && this._s(x.entity)); }
+    _act(act, el) { if (act !== "shade-list") return super._act(act, el); this._shadeOpen = !this._rows(); this._redraw(); }
+    _rows() { return this._shadeOpen ?? this._c.list !== false; }
+    _html() {
+      const c = this._c, list = this._shutters(); if (!list.length) return c.entities.length ? this._missing(ids(c.entities)[0]) : `<div class="empty muted">${say("no_entity")}</div>`;
+      const S = this._shade(list, this._wins()), many = list.length > 1, open = many && this._rows(), ticks = c.dial === "ticks", off = !S.live.length;
+      // the word is Home Assistant's own for a shutter that moves, else for one that is open
+      const say1 = S.live.find((x) => /ing$/.test(x.state)) || S.live.find((x) => x.state !== "closed") || S.live[0] || this._s(list[0].entity), word = this._state(say1);
+      const part = S.avg != null ? S.avg / 100 : S.open / list.length, big = off ? "–" : S.avg != null ? `${fmt(S.avg, 0)}<span>%</span>` : `${S.open}<span>/${S.live.length}</span>`;
+      const head = many ? `data-act="shade-list" aria-expanded="${open}"` : `data-act="more" data-e="${esc(list[0].entity)}"`;
+      const sub = S.note || (many ? say("shutters.open", { n: off ? 0 : S.open, all: list.length }) : "");
+      return `<div class="${ticks ? "tk" : "wrap"} sh${S.open && !off ? "" : " is-off"}">
+        <button class="shd" ${head}><b class="disp">${esc(c.name || (many ? say("shutters") : this._name(list[0].entity, list[0].name)))}${many ? `<ha-icon class="chev${open ? " up" : ""}" icon="mdi:chevron-down"></ha-icon>` : ""}</b>${sub ? `<small class="${S.note ? "warn" : "muted"}">${esc(sub)}</small>` : ""}</button>
+        ${ticks ? `<div class="td">${dialTicks(0, part, NaN, off || !part)}<div class="tt"><small>${esc(word)}</small><b class="disp">${big}</b></div></div>`
+          : `<div class="dial">${dialArc(0, part, [part], off)}<div class="mid"><div class="tgt disp">${big}</div><div class="muted">${esc(word)}</div></div></div>`}
+        <div class="pm2">${S.buttons}</div>
+        ${S.presets.length ? `<div class="hv" style="--n:${Math.min(4, S.presets.length)}">${S.presets.join("")}</div>` : ""}
+        ${open ? S.each() : ""}</div>`;
+    }
+  }
+  ShuttersCard.css = `${MOVE_CSS}${DIAL_CSS}
+    .shd { display:flex; flex-direction:column; width:100%; text-align:left; } .shd b { display:flex; align-items:center; gap:2px; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tk .shd b { font-size:19px; }
+    .shd small { font-size:13px; } .shd .warn { color:color-mix(in srgb, #ff8a3d 62%, var(--halcyon-text, var(--primary-text-color))); }
+    .shd .warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#ff8a3d; vertical-align:1px; }
+    .chev { --mdc-icon-size:18px; opacity:.6; transition:transform .2s; } .chev.up { transform:rotate(180deg); }
+    .sh .dial, .sh .td { flex:1 0 auto; min-height:170px; } .sh .td svg { height:auto; max-width:250px; } .sh .tt b span { font-size:.55em; color:inherit; }
+    .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
+    .each { margin-top:6px; }
+    .wrap .pm2 { margin-top:-34px; } .wrap .pm2 button { border:0; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    @media (prefers-reduced-motion: reduce) { .chev { transition:none; } }
   `;
 
   // ---------- Media: artwork, title, progress and controls
@@ -12091,6 +12154,7 @@
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
+    ["halcyon-shutters-card", ShuttersCard, "Halcyon Shutters", "A room's shutters, blinds or curtains on one dial: up, stop and down for all of them, presets, and a row for each."],
     ["halcyon-media-card", MediaCard, "Halcyon Media", "What's playing, with artwork, progress, controls and volume."],
     ["halcyon-favorites-card", FavoritesCard, "Halcyon Favourites", "Pictures of your favourite playlists, stations and albums; a tap asks which speaker plays it."],
     ["halcyon-modes-card", ModesCard, "Halcyon Modes", "Big one-tap buttons for scenes, scripts and switches."],
@@ -12134,7 +12198,7 @@
   // a page's boxes are the cards inside it, which keep their own Style
   PageCard.noLook = ["tiles", "tiles_ink"];
   // cards with parts that turn on and off: Style groups their colours by state, and the preview can show each state
-  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
+  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, ShuttersCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
   RoomCard.kindColors = DevicesCard.kindColors = true;
   RoomCard.deviceColors = DevicesCard.deviceColors = true;
   // Ready-made setups: the cards the Home layout and the example pages use, under their own names in Add card. Each is only a

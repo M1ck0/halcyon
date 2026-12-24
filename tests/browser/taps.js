@@ -1078,10 +1078,41 @@ test("Room card: Shade moves the shutters to its position", () => {
   b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
 });
 
+// ---------- The Shutters card: a room's shutters on the Climate card's dial
+const SHUT = { name: "Desk", entities: ["cover.blinds", "cover.blinds_2"] };
+for (const dial of ["arc", "ticks"]) test(`Shutters card, ${dial}: the dial shows where they stand together, and the buttons move all of them`, () => {
+  const el = card("shutters", { ...SHUT, dial });
+  if (!/70\s*%/.test(find(el, ".mid, .tt").textContent)) fail(`the dial says ${find(el, ".mid, .tt").textContent}`);
+  if (el.shadowRoot.querySelectorAll(".each .crow").length !== 2) fail("no row for each shutter");
+  tap(el, ".pm2 [data-op=close]"); called(["cover.close_cover", on(["cover.blinds", "cover.blinds_2"])]);
+});
+test("Shutters card: Shade moves them to its position, and a row moves one", () => {
+  const el = card("shutters", { ...SHUT, shade_position: 40 }), b = [...el.shadowRoot.querySelectorAll(".hv button")].find((x) => x.dataset.p === "40") || fail("no Shade button at 40%");
+  b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
+  const one = card("shutters", SHUT); tap(one, '.each [data-e="cover.blinds_2"][data-svc="cover.close_cover"]'); called(["cover.close_cover", on("cover.blinds_2")]);
+});
+test("Shutters card: an open door keeps its shutter up", () => {
+  const el = card("shutters", { ...SHUT, windows: SHADE.windows }, { "binary_sensor.window": "on" });
+  if (!el.shadowRoot.querySelector(".shd .warn")) fail("no word about the open door");
+  tap(el, ".pm2 [data-op=close]"); called(["cover.close_cover", on(["cover.blinds"])]);
+});
+test("Shutters card: a tap on the name hides and shows the rows, and list: false starts without them", async () => {
+  const el = card("shutters", SHUT), rows = () => el.shadowRoot.querySelectorAll(".each .crow").length;
+  tap(el, ".shd"); await wait(20); if (rows()) fail("the rows are still there");
+  tap(el, ".shd"); await wait(20); if (rows() !== 2) fail("the rows didn't come back");
+  if (card("shutters", { ...SHUT, list: false }).shadowRoot.querySelector(".each")) fail("list: false shows the rows");
+});
+test("Shutters card: one that is offline doesn't count, and with all of them offline nothing can be tapped", () => {
+  if (!/80\s*%/.test(find(card("shutters", SHUT, { "cover.blinds": "unavailable" }), ".mid").textContent)) fail("the offline one counts");
+  const el = card("shutters", SHUT, { "cover.blinds": "unavailable", "cover.blinds_2": "unavailable" });
+  if (el.shadowRoot.querySelector(".pm2 button:not(:disabled)")) fail("a button works with nothing to move");
+});
+
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
+  shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { entities: ["cover.blinds"] }],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],

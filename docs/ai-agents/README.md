@@ -31,7 +31,7 @@ Written for Halcyon 1.13.0 and Home Assistant 2026.12. Each card's options are i
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-seven cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Twenty-eight cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
@@ -70,6 +70,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Many devices at once, with room tabs | `halcyon-devices-card` | `style: large` for big tiles with readings. Empty `entities`: every light, switch, fan, cover, lock and player. |
 | One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. A cover or valve with `controls: true` gets a row with up, stop and down (also in the Devices card). `climate`, `shutters` and `windows` add a climate and shade panel. |
 | A thermostat or air conditioner | `halcyon-climate-card` | `dial: ticks` or `arc`. |
+| A room's shutters, blinds or curtains together | `halcyon-shutters-card` | `entities` is a list of covers. The same `dial` as the Climate card. |
 | One light, large | `halcyon-light-card` | Brightness and colours. |
 | A media player | `halcyon-media-card` | `detail: true` makes a whole media page. |
 | A TV remote | `halcyon-remote-card` | Android TV, Google TV, Apple TV, Roku, Samsung, Sony, LG; `commands` for others. |
@@ -165,6 +166,7 @@ Put an Adaptive card on the right of a big card with the Page card (`side`), or 
 | `halcyon-weather-card` | [Weather card](../cards/weather.md#all-options) |
 | `halcyon-room-card` | [Room card](../cards/room.md#all-options) |
 | `halcyon-climate-card` | [Climate card](../cards/climate.md#all-options) |
+| `halcyon-shutters-card` | [Shutters card](../cards/shutters.md#all-options) |
 | `halcyon-media-card` | [Media card](../cards/media.md#all-options) |
 | `halcyon-favorites-card` | [Favourites card](../cards/favorites.md#all-options) |
 | `halcyon-modes-card` | [Modes card](../cards/modes.md#all-options) |
