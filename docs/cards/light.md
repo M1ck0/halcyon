@@ -22,6 +22,8 @@ entity: light.living_room               # a light
 
 It also takes the [options every card shares](shared-options.md).
 
+On a touch screen, tap the brightness slider or drag sideways to set the light. A swipe up or down scrolls the dashboard instead.
+
 ## With the keyboard
 
 Tab to the brightness bar, then:
