@@ -4,7 +4,7 @@
 
 A 3D printer, in graphite and neon violet.
 
-<img src="../../screenshots/showcase-3d-printer.webp" width="320" alt="The 3D printer card">
+<img src="../../screenshots/showcase-3d-printer.webp" width="270" alt="The 3D printer card">
 
 A photo of the print head with the progress pinned on it, a striped progress bar, thermometer tiles for the nozzle and the bed, the layer and the filament left, and speed buttons.
 

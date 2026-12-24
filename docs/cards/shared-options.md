@@ -22,6 +22,7 @@ grid_options: { columns: 12, rows: 6 }  # its size
 | `color_ink` | any CSS colour | The text on that accent. Empty: dark or light, whichever reads better |
 | `look` | options of its own | This card's own colours, corners, spacing and text. See [Style one card](../themes/card-style.md) |
 | `css` | CSS | Your own styles inside this card, no card-mod needed |
+| `fluid` | true/false | The card stands up in a narrow space instead of squeezing what is side by side. See [Fluid cards](#fluid-cards) |
 | `more_info` | `home-assistant` | A tap opens Home Assistant's pop-up instead of Halcyon's |
 | `popups` | options by entity | What the pop-up of each entity shows. See [Your own pop-ups](../popups/your-own.md) |
 | `grid_options` | `columns`, `rows` | The card's size. Home Assistant's own, in the **Layout** tab |
@@ -32,6 +33,39 @@ An item in a card's lists takes `visibility` too. See [Show an item only sometim
 Most cards also take `name`.
 
 Leave colours out and the card follows the theme, in light and dark and in all eleven themes. A fixed colour can look right in one theme and wrong in the others.
+
+## Fluid cards
+
+Some cards put things side by side, which gets tight in a narrow column. With `fluid: true`, or **Fluid layout** in the card's form, they stand up instead once they are narrow, and lie down again when there is room:
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.speaker
+fluid: true
+grid_options: { columns: 6, rows: 6 }
+```
+
+<img src="../screenshots/fluid-cards-without.webp" width="820" alt="Four cards in a narrow space without fluid: the player's title and buttons are cut off, only one mode fits, the alarm's four buttons are squeezed into one row and the weather's five days touch each other">
+
+<img src="../screenshots/fluid-cards-with.webp" width="820" alt="The same four cards with fluid: the player's picture goes above the title, the modes go under each other with their whole names, the alarm's four buttons become two rows and the weather shows three days">
+
+| Card | What changes | When it is narrower than |
+| --- | --- | --- |
+| Media | The picture goes above the title, as wide as the card, and the buttons go under it | 260 px |
+| Welcome | The chips go under each other | 260 px |
+| Weather | Three days instead of five, and the icon under the temperature | 230 px |
+| Compact weather | The icon goes under the temperature | 200 px |
+| Modes | One button to a row, with its icon beside the name | 285 px |
+| Energy | Day and Week go under the title | 230 px |
+| Energy tips | The power now goes under the title | 230 px |
+| Security | The alarm's buttons take two rows, and each lock's state goes under its name | 230 px |
+| Network totals | The speed goes under the title, and the totals stay in the card | 230 px |
+| Vacuum | The picture goes above the name | 200 px |
+| Light | The bulb goes above the name | 160 px |
+
+It is the card's own width that counts, not the screen's. A card that stands up is taller, so give it more rows, or `rows: auto`. Leave `fluid` out and the card is drawn as before.
+
+The Canvas card has it too, for each piece: see [Cards that change with their size](canvas.md#cards-that-change-with-their-size). On every other card, `fluid` does nothing: most already move their parts when they get narrow.
 
 ## Lists of entities
 

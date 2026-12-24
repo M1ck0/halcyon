@@ -135,8 +135,8 @@ A temperature sensor with `card: control` and a `climate` entity gets a room pan
 <table>
 <tr><th>Before</th><th>After</th></tr>
 <tr>
-<td width="50%"><img src="../screenshots/popup-room-before.gif" alt="Tapping the room temperature tile opens a small chart of the temperature"></td>
-<td width="50%"><img src="../screenshots/popup-room-after.gif" alt="With popups set, the same tile opens the Living room: 21.1° on a comfort scale, the outside temperature, today's range, the heating and the last 24 hours"></td>
+<td width="50%"><img src="../screenshots/popup-room-before.gif" width="350" alt="Tapping the room temperature tile opens a small chart of the temperature"></td>
+<td width="50%"><img src="../screenshots/popup-room-after.gif" width="350" alt="With popups set, the same tile opens the Living room: 21.1° on a comfort scale, the outside temperature, today's range, the heating and the last 24 hours"></td>
 </tr>
 </table>
 

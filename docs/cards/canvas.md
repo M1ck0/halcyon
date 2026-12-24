@@ -6,7 +6,7 @@ Build your own card with no code. Drag names, readings, buttons, sliders, graphs
 
 <img src="../screenshots/card-canvas.webp" width="820" alt="Two Canvas cards. Living room: a name, the time, big temperature and humidity readings, two lamp buttons, a brightness slider and a graph. Garden: a camera picture behind a name, the outside temperature, three buttons that are on and a gate lock">
 
-Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything).
+Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything). For more, see [seven cards to copy, with a video](../canvas-showcase/README.md).
 
 ## Basic example
 
@@ -23,46 +23,55 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 
 ## Open the editor
 
+<a id="move-and-resize"></a>
+
 1. Edit your dashboard, select **Add card** and type "Canvas". Pick **Halcyon Canvas**.
 2. Select **Arrange the card**. The editor fills the screen. You can also tap a piece in the preview.
 3. Arrange your card, select **Done**, then **Save**.
 
-<img src="../screenshots/canvas-editor.webp" width="820" alt="The Canvas editor: pieces to add and a list of what is on the card on the left, the card in the middle with a lamp button picked, and the button's settings in four tabs on the right">
+<img src="../screenshots/canvas-editor-move.webp" width="500" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
 
-- **On the left** are the pieces you can add, and a list of everything on the card. Select a name in the list to pick that piece.
-- **In the middle** is your card with live values. It looks as it will on your dashboard.
-- **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Size**.
-- **At the top** you switch between **Big screens** and **Phones**, and undo or redo.
+**[The Canvas editor](../canvas-editor/README.md)** shows everything it can do, one short clip at a time: finding a device, writing on the card, changing a piece into another, styles, free placement, phones and every key.
 
-An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
+### Place pieces freely
 
-Nothing on your dashboard changes until you save. If you close the editor with changes you haven't kept, it asks first.
+On the **Grid**, pieces take whole cells and make room for each other. Choose **Free** at the top of the editor and they go exactly where you drop them, also on top of each other. [See it in the editor](../canvas-editor/README.md#place-pieces-freely).
 
-### Start with a whole card
+On a phone the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own. A piece later in the list lies on top.
 
-An empty card offers five that are finished, filled with your own devices: **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+A free card looks the same at every width. Sizes in pixels, such as **Exact text size**, corners and the thickness of a bar, are the sizes on a card 560 pixels wide, which is how wide the editor draws it. On a narrower or wider card they shrink and grow with everything else. Small text stops shrinking at 10 pixels, so it can still be read on a phone.
 
-## Move and resize
+In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
 
-<img src="../screenshots/canvas-drag.gif" width="820" alt="Dragging a graph up the card so the buttons make room, then making a button narrower by its corner and giving it another colour">
+```yaml
+type: custom:halcyon-canvas-card
+layout: free
+gradient: { colors: [orange, purple], direction: diagonal, strength: 35 }
+pieces:
+  - { type: ring, entity: sensor.living_room_humidity, goal: 100, name: Humidity, at: [-0.2, -0.1, 4.6, 5] }
+  - { type: reading, entity: sensor.living_room_temperature, name: Living room, size: xl, at: [5, 0, 5, 2.3] }
+  - { type: icon, icon: "mdi:sofa", color: purple, rotate: -12, at: [9.6, 0.2, 2.2, 2.2] }
+  - { type: button, entity: light.floor_lamp, name: Lamp, color: orange, at: [4.9, 2.5, 4.2, 1.7] }
+  - { type: button, entity: light.shelf, name: Shelf, color: purple, at: [7.4, 3.4, 4.2, 1.7] }
+```
 
-- **Add** a piece with a tap, or drag it from the left to where you want it.
-- **Move** it by dragging. The others make room, and lines show when edges meet.
-- **Resize** it with the round corners.
-- **The small bar** above a picked piece copies, locks or removes it. A locked piece stays where it is. When two pieces overlap, the bar also puts one to the front or the back.
-- **Undo** anything with the arrow at the top. Removing a piece also offers **Undo** right away.
+### Rows, columns and grids that keep in line
 
-| Key | What it does |
-| --- | --- |
-| Arrows | Moves the picked piece |
-| Shift + arrows | Makes it bigger or smaller |
-| Delete | Removes it |
-| Ctrl + D | Makes a copy |
-| Ctrl + Z, Ctrl + Shift + Z | Undo and redo |
-| Esc | Lets go of the piece, then closes the editor |
-| ? | Shows these keys |
+With **Free**, a few pieces can form a row, a column or a grid that keeps itself in line, while the rest of the card stays free. [See it in the editor](../canvas-editor/README.md#rows-columns-and-grids).
 
-On a Mac, use ⌘ for Ctrl.
+In YAML, pieces say which group they are in, and `groups` on the card says how each is laid out. The editor works out the places and writes them in `at`, so the card draws what `at` says. If you change `groups` by hand, the places follow at the next change in the editor. A piece hidden by its [visibility](#show-a-piece-only-sometimes) leaves its space empty.
+
+```yaml
+type: custom:halcyon-canvas-card
+layout: free
+groups:
+  a: { name: Lamps, layout: row, gap: 12 }
+pieces:
+  - { type: name, text: Evening, at: [0, 0, 6, 1] }
+  - { type: button, entity: light.sofa, name: Sofa, group: a, at: [0, 2.3, 3, 1.8] }
+  - { type: button, entity: light.desk, name: Desk, group: a, at: [3.09, 2.3, 3, 1.8] }
+  - { type: button, entity: light.shelf, name: Shelf, group: a, at: [6.18, 2.3, 3, 1.8] }
+```
 
 ## The pieces
 
@@ -75,10 +84,10 @@ On a Mac, use ⌘ for Ctrl.
 | **Icon** | `icon` | Just an icon, in the device's colour |
 | **Graph** | `graph` | A reading over the last hours or days, several readings as lines in one graph, or bars by hour, day, week or month. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
 | **Bars** | `bars` | Readings side by side as bars across, such as the power of each device, or one meter such as a CPU at 45%. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
-| **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
+| **Text** | `text` | Your own words, with the value of any device in them. See [Text with the values of your devices](#text-with-the-values-of-your-devices). [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
-| **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
+| **Weather** | `weather` | The weather now with today's high and low, or the next hours or days, beside or under each other. See [Weather](#weather) |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
@@ -95,7 +104,300 @@ On a Mac, use ⌘ for Ctrl.
 | **Spot** | `spot` | One device on a home map: a round marker that lights up while on and turns red when down. See [A home map](#a-home-map) |
 | **Line** | `line` | A line that joins pieces or draws a wall, and can follow a device. See [A home map](#a-home-map) |
 
+These are the **Basic elements**, to build a card from nothing. See [Build a card from basic elements](#build-a-card-from-basic-elements):
+
+| Element | `type` | What it shows |
+| --- | --- | --- |
+| **Shape** | `shape` | A rectangle, circle, half circle, quarter circle, ring, arc, triangle, diamond, pentagon, hexagon, octagon, star or arrow, or an outline of your own |
+| **Progress** | `progress` | How far a number is, as a bar, steps, a ring, a half circle or a gauge |
+| **Loader** | `loader` | Something that moves: a spinner, dots, bars, a pulse or a line, always or while a device is on |
+| **Table** | `table` | Rows and columns of words, readings and templates |
+| **Moving weather** | `effect` | Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather. See [Moving weather](#moving-weather) |
+| **Your own file** | `media` | A picture, an animation, a video or a drawing of yours, or footage of the weather. See [Your own file](#your-own-file) |
+
+**Text** and **Line** from the table above are under **Basic elements** in the editor too.
+
 In YAML there is one more, `card`, which holds a whole card of any kind. See [Another card as a piece](#another-card-as-a-piece).
+
+## Build a card from basic elements
+
+Every element is a piece like the others: it has its own place, size, colours, tap and visibility. Put a few together and you have a card nobody else has.
+
+<img src="../screenshots/canvas-elements.webp" width="820" alt="A Canvas card made of basic elements: a gauge for the humidity, a target temperature with round minus and plus buttons on a soft box, a row of shapes, a spinner, bars and dots that move, a bar in steps, and a table of rooms with their temperature">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: shape, color: accent, fill_strength: 10, corners: 24, at: [0, 0, 12, 4] }
+  - { type: progress, look: gauge, entity: sensor.living_room_humidity, at: [0, 0, 4, 4] }
+  - { type: text, text: Living room, bold: true, at: [4, 0, 8, 1] }
+  - { type: icon, icon: "mdi:minus", circle: true, entity: climate.living_room, name: Colder, tap_action: { action: step, by: down }, at: [4, 1, 2, 2] }
+  - { type: reading, entity: climate.living_room, attribute: temperature, unit: "°", label: false, align: center, at: [6, 1, 4, 2] }
+  - { type: icon, icon: "mdi:plus", circle: true, entity: climate.living_room, name: Warmer, tap_action: { action: step }, at: [10, 1, 2, 2] }
+  - type: table
+    columns: [Room, Now]
+    rows:
+      - Living room | sensor.living_room_temperature
+      - Bedroom | sensor.bedroom_temperature
+    at: [0, 4, 12, 3]
+```
+
+A shape, a progress piece, moving weather and your own file can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+
+### Text with the values of your devices
+
+A text can say what any device, sensor or helper in your home says, in the middle of your own words. In the editor, pick a **Text**, select **Add a value** and choose the device. Its value goes where your cursor is. Then choose what to show of it: its state, any of its details, its name or when it last changed, and how many decimals.
+
+<img src="../screenshots/canvas-text-values.webp" width="730" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: text, text: "It is {sensor.living_room_temperature:0} inside, set to {climate.living_room.temperature:1}", at: [0, 0, 12, 1] }
+  - { type: text, text: "{light.chandelier.name} is at {light.chandelier.brightness}", at: [0, 1, 12, 1] }
+  - { type: text, text: "{sensor.phone_battery}", size: xl, bold: true, align: center, at: [0, 2, 12, 2] }
+```
+
+| Write | It shows |
+| --- | --- |
+| `{sensor.phone_battery}` | The state, with its unit |
+| `{climate.living_room.temperature}` | One of its details (an attribute) |
+| `{sensor.phone_battery.name}` | Its name |
+| `{light.chandelier.last_changed}` | When it last changed |
+| `{sensor.living_room_temperature:1}` | A number with that many decimals, 0 to 9. After a detail it works too: `{climate.living_room.temperature:1}` |
+
+The text follows the devices, and every setting in **Look** works on it: size, colour, font, weight, a box or a pill. Something in braces that isn't a device stays as you wrote it. For sums or "if this, then that", use a [template](https://www.home-assistant.io/docs/configuration/templating/) in double braces, also in the same text.
+
+### Shapes
+
+```yaml
+type: custom:halcyon-canvas-card
+layout: free
+pieces:
+  - { type: shape, shape: circle, color: orange, color_2: red, at: [0, 0, 3, 3] }
+  - { type: shape, shape: half_circle, direction: up, color: blue, at: [3.5, 0, 4, 2] }
+  - { type: shape, shape: hexagon, fill: false, outline: 3, outline_style: dashed, color: green, at: [8, 0, 3, 3] }
+  - { type: shape, shape: arc, from: -120, to: 120, thickness: 8, color: purple, at: [0, 3.5, 3, 3] }
+  - { type: shape, shape: [[0, 100], [30, 0], [70, 0], [100, 100]], color: teal, at: [4, 3.5, 4, 2] }
+```
+
+- **Filled** or only an outline, solid, dashed or dotted. **Second colour** makes a gradient.
+- A circle, half circle, quarter circle, ring, arc and star keep their shape. The others stretch with their space. `stretch` changes that.
+- **Follow a device** and the shape has its colour while the device is on, and `color_off` while it is off. With a sensor, `colors` picks the colour by its number.
+- `shape` can be a list of corners in percent of its space, `[left, top]` each.
+
+### Progress
+
+It follows a sensor, a light's brightness, how far a blind is open, a player's volume or a fan's speed, by itself. `attribute` follows a detail of the device, and `value` takes a number or a template of your own.
+
+In the editor you pick instead of type. **What it follows** lists the numbers of your device with what each one says now: its details, such as how much of a filter is left, and its other sensors. Under **Empty at** and **Full at** are the lowest and highest the device gives, a tap away. [Reading](#the-pieces), callout, graph and ring have the same list.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: progress, look: ring, entity: sensor.phone_battery, colors: [{ from: 0, color: red }, { from: 20, color: orange }, { from: 50, color: green }], at: [0, 0, 4, 4] }
+  - { type: progress, look: half, entity: sensor.living_room_humidity, label: true, at: [4, 0, 4, 4] }
+  - { type: progress, look: steps, steps: 12, entity: light.chandelier, at: [0, 4, 12, 1] }
+  - { type: progress, direction: up, value: "{{ now().hour }}", max: 24, unit: h, at: [9, 0, 2, 4] }
+```
+
+For a goal, a countdown, or a timer that knows when it started, use a [ring](#rings-and-stages).
+
+### Loaders
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: loader, at: [0, 0, 2, 2] }
+  - { type: loader, look: bars, speed: slow, color: blue, at: [2, 0, 2, 2] }
+  - { type: loader, look: line, entity: switch.washing_machine, when_off: hide, at: [0, 2, 12, 1] }
+```
+
+With an `entity` it moves only while that device is on, or a vacuum cleans, and then stands still or goes away. A person who has reduced motion turned on sees it standing still.
+
+### Tables
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: table
+    columns: [Room, Temperature, Lights]
+    stripes: true
+    widths: [2, 1, 1]
+    rows:
+      - Living room | sensor.living_room_temperature | light.living_room
+      - Bedroom | sensor.bedroom_temperature | {{ states('light.bedroom') | upper }}
+      - [Garage, { entity: sensor.garage_temperature, icon: mdi:garage, colors: [{ from: 0, color: blue }, { from: 5, color: green }] }, "No lights"]
+    at: [0, 0, 12, 4]
+```
+
+- **A row** is one line with `|` between its cells, or a list of cells.
+- **A cell** is words, a template, or a device's ID, which shows its state. A cell can also be an object with `entity` or `text`, and any of `attribute`, `precision`, `unit`, `icon`, `color` and `colors`.
+- **Add a row for a device** in the editor writes the row for you.
+- **`template`** makes the rows from a template instead: a line for each row, or a JSON list of rows.
+- A table with more rows than its space scrolls.
+
+### Your own file
+
+Put anything of yours on a card: a photo, an animated GIF, a video, a logo or a drawing from Figma. Other pieces can lie on it.
+
+- **Drop** it on the card in the editor, from your computer.
+- **Paste** it with Ctrl + V (⌘ + V on a Mac): a picture you copied, the web address of one, or what you copied in Figma with **Copy as SVG**.
+- **Pick a file** in the settings of a **Your own file** element, under **Basic elements**. That works on a phone too.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: /local/garden.mp4, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 6] }
+  - { type: text, text: "Garden, {sensor.garden_temperature}", color: white, bold: true, at: [0, 5, 12, 1] }
+```
+
+- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. `src: "{media_player.den.entity_picture}"` shows the cover of what is playing. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
+- **Videos** play without sound, over and over. They stand still when your device asks for less motion.
+- **Drawings** (SVG) keep their own colours, or take one of yours from **Look**. Animations inside them play. Scripts in them never run, and they can't load anything from elsewhere.
+- **Where files go:** photos go to Home Assistant's own pictures, up to 10 MB. Videos and other pictures go to its media folder, up to 20 MB. Only an administrator can upload. Drawings are kept in the card.
+- To cut a photo to a circle, zoom in on it or show a camera, use a [Picture](#pictures).
+
+### The weather on video
+
+`src: weather` plays real footage of the weather now, by day and by night. On an empty card, pick **The weather, on video** for a whole one:
+
+<img src="../screenshots/canvas-weather-video.webp" width="820" alt="The same Canvas card in three kinds of weather, each over real footage: rain on a street, a blue sky with clouds, and falling snow. Each has the weather in words, the temperature, and the next three days under each other with icons in colour">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: weather, entity: weather.home, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 9] }
+  - { type: text, text: "{weather.home}", color: white, bold: true, align: center, at: [0, 1, 12, 2] }
+  - { type: reading, entity: weather.home, attribute: temperature, precision: 0, unit: "°", label: false, color: white, size: xl, bold: true, align: center, at: [3, 3, 6, 4] }
+  - { type: weather, entity: weather.home, show: days, layout: rows, icons: color, count: 3, at: [0, 9, 12, 5] }
+```
+
+### Moving weather
+
+Rain, snow, clouds, sun, stars, lightning and fog that move over whatever is under them, such as your own photo. Give it your `weather` entity and it shows what the weather is now.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: /local/house.jpg, fit: fill, edges: true, at: [0, 0, 12, 6] }
+  - { type: effect, entity: weather.home, edges: true, at: [0, 0, 12, 6] }
+```
+
+- **Show** picks what moves yourself, one or several together, such as `look: [clouds, snow]`.
+- **With a rain sensor** or anything else that turns on and off, it shows only while that is on. It is rain unless you pick another.
+- **How much** and **Speed** are under **Look**, and a colour there paints all of it.
+- **Reach the card's edges** (`edges: true`) takes it over the empty border of the card. Shapes, pictures, your own files and whole cards have it too.
+
+It takes no taps, so what is under it still works. It stands still when your device asks for less motion.
+
+### Pieces that change with a device
+
+Any piece can look different when something happens: a shape turns red while a door is open, a text says something else, a picture changes with the weather. In the piece's **Look** tab, open **Change it with a device** and choose **Add a change**. Pick when, then only what should be different. **Try it** shows it in the editor right away, whatever the device says now.
+
+<img src="../screenshots/canvas-changes.webp" width="820" alt="Four Canvas cards: a green one that says All locked, the same card in red saying Front door is open, a fan icon that turns while the fan is on, and a washing machine with how far it is">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: shape
+    color: green
+    color_2: teal
+    edges: true
+    at: [0, 0, 12, 6]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        color: "#e5484d"
+        color_2: "#8f1d33"
+  - type: icon
+    icon: mdi:shield-check
+    color: white
+    at: [4, 0, 4, 3]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        icon: mdi:lock-open-alert
+        motion: shake
+  - type: text
+    text: All locked
+    color: white
+    align: center
+    at: [0, 3, 12, 2]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        text: "{lock.front_door.name} is open"
+```
+
+- **When** takes the same conditions as [Show a piece only sometimes](#show-a-piece-only-sometimes).
+- **Several changes** can hold at once. The later one in the list wins where they set the same thing.
+- **In YAML** a change can hold any option of the piece's looks. Its type, device, place, visibility and what a tap does stay the same. For those, use two pieces that take turns with **Visibility**.
+
+### Pieces that move
+
+In the **Look** tab, under **Movement**, a piece can spin, swing, float, slide, pulse, shake now and then or fade in and out. A piece with a device can move only while that is on, so a fan turns while the real one runs:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: icon
+    icon: mdi:fan
+    entity: fan.bedroom
+    motion: spin
+    motion_speed: fast
+    motion_while: "on"
+    align: center
+    at: [0, 0, 12, 4]
+```
+
+Nothing moves for someone who asked their device for less movement.
+
+### Buttons that go up or down
+
+**Step up or down** under **Tap** turns any piece into a plus or a minus. It moves what a slider would: a thermostat's target, a light's brightness, a player's volume, a fan's speed, a blind or a number helper. Leave **By how much** empty for the device's own step up, or type `0.5`, `10` or `-0.5`. Quick taps add up.
+
+### Take a device panel apart
+
+A **Device panel** piece has its own text sizes and colours in the **Look** tab: the size of everything in it, of the big and the small text, the main colour, the colour of its buttons and boxes, the font and the weight.
+
+To change more than that in the **target temperature** or humidity, select **Take it apart** in the **Content** tab. It becomes five pieces in the same place: a soft box, a minus, the number, the word "Target" and a plus. They are a group, so they still move together. Tap one again to change, move or remove just that one.
+
+## Cards that change with their size
+
+A light's button with its icon beside its name looks right when it is wide, and squeezed when it is narrow and tall. Turn on **Fluid** and each piece picks the layout that fits its own space:
+
+<img src="../screenshots/canvas-fluid.webp" width="820" alt="The same seven pieces twice, in tall narrow spaces. Without fluid, names are cut off and sliders lie down. With fluid, buttons have the icon above the name, sliders stand up and the forecast is a list">
+
+| Piece | In a tall space | In a wide, low space | In a very small space |
+| --- | --- | --- | --- |
+| Button | The icon above the name | The icon beside the name | Only the icon |
+| Switch | The name above the switch | Side by side | Only the switch |
+| Slider | Stands up | Lies down | Only its value |
+| Reading, clock | The number above its name, which can take two lines | The name on the left, the number on the right | As in a tall space, smaller |
+| Weather now | The icon above the temperature | Side by side | |
+| Weather, hours or days | A list, with a row for each | Side by side | Only the first one |
+| Choice | The pills under each other | Side by side | |
+| Progress, bar and steps | Stands up | Lies down | |
+| Player | The picture above the title | Side by side | Only the picture |
+| Device switcher | The arrows under the name | The arrows at both ends | Only the name |
+| Name, text | Can take more lines | One line for a name | |
+
+- **For the whole card:** with nothing picked, open **Layout** and turn on **Fluid**. In YAML it is `fluid: true` on the card. New cards from the card picker have it on. Cards you made before stay as they are until you turn it on.
+- **For one piece:** pick it, open **Look** and set **Change layout with its size** to **Yes**, **No** or as the card. In YAML it is `fluid: true` or `fluid: false` on the piece.
+- **What you choose yourself wins:** a button with `layout: stack` or the round or pill look, a slider or a progress bar with a `direction`, and chips stay as they are.
+- **It is the piece's own space that counts**, not the screen. So it also changes while you pull a corner in the editor, and when a dashboard gives the card another width.
+
+With **Grid**, pieces get narrower as the card does while the rows keep their height, so they change by themselves. With **Free**, the whole arrangement grows and shrinks in proportion, so a piece changes when you resize it. A card 480 pixels wide or narrower uses its [phone layout](#on-a-phone).
+
+```yaml
+type: custom:halcyon-canvas-card
+fluid: true
+pieces:
+  - { type: button, entity: light.chandelier, at: [0, 0, 3, 4] }
+  - { type: slider, entity: light.chandelier, at: [3, 0, 2, 4] }
+  - { type: weather, entity: weather.home, show: days, at: [5, 0, 7, 4] }
+  - { type: button, entity: light.floor_lamp, fluid: false, at: [0, 4, 12, 1] }
+```
+
+Other Halcyon cards have the same switch. See [Fluid cards](shared-options.md#fluid-cards).
 
 ## A room
 
@@ -480,6 +782,8 @@ pieces:
 
 ## A gradient behind the card
 
+The quickest way is [one of the ten styles](../canvas-editor/README.md#pick-a-style) in the editor. This is how to make your own.
+
 `gradient` gives the card two or three colours that run into each other. In the editor it is under the whole card's **Look** tab.
 
 ```yaml
@@ -504,7 +808,11 @@ Three pieces build a map of your home: a floor plan with rooms that light up, or
 - A **Spot** is one device on the map, as a round marker. It fills with colour while the device is on, pulses while a motion sensor sees something, shows a sensor's number inside, and turns red when the device is down.
 - A **Line** goes across its space, down it or corner to corner. Make it thick for a wall. With a device, it is coloured while the device is on, dashed while it is off and red while it is down, and with `flow` it moves, like data or power going along it.
 
-Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away. A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
+Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away.
+
+On the grid, rooms make room for each other. Make one larger and the room next to it gets smaller, as if you moved the wall between them. When less than half of it would be left, it goes below instead. Move a room onto another and the two trade places if they fit, otherwise the other goes below. A room that already lies inside a larger one stays there, and a room with its own `shape` may reach into another. To overlap rooms on purpose, choose [Free](#place-pieces-freely).
+
+A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
 
 ### Start from your rooms
 
@@ -568,7 +876,7 @@ With `style: bars` a graph draws a bar for each hour, day, week or month (`perio
 
 A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
 
-<img src="../screenshots/canvas-graphs.webp" width="820" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
+<img src="../screenshots/canvas-graphs.webp" width="640" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -602,6 +910,8 @@ pieces:
   - { type: weather, entity: weather.home, show: days, count: 7, at: [0, 4, 12, 3] }
 ```
 
+With `layout: rows` (**Under each other** in the editor) the hours or days are a list instead of a strip, with the whole name of the day. `icons: color` gives the icons colours: blue for rain, yellow for sun.
+
 A tap shows more about the weather. Not every weather integration has a forecast by the hour; when it has none, the strip says so.
 
 ## Pictures
@@ -612,7 +922,7 @@ With nothing picked, open the **Picture** tab and select **Put a picture behind 
 
 The background takes no room, so your pieces can go anywhere on it. Text turns white and boxes turn to dark glass, so both stay readable.
 
-<img src="../screenshots/canvas-picture.webp" width="820" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
+<img src="../screenshots/canvas-picture.webp" width="730" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -655,6 +965,7 @@ By default a button switches its device, and a reading, icon, graph, name or pic
 | Switch it on or off | `{ action: toggle }` |
 | Show more about it | `{ action: more-info }` |
 | Open a pop-up you design | `{ action: popup }`, with the pop-up under `popup` |
+| Step up or down | `{ action: step }` for up, `{ action: step, by: down }` for down, or your own step such as `by: 0.5` or `by: -10`. See [Buttons that go up or down](#buttons-that-go-up-or-down) |
 | Open another page | `{ action: navigate, navigation_path: /dashboard-home/lights }` |
 | Open a website | `{ action: url, url_path: "https://example.com" }` |
 | Do something else… | `{ action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.dinner } }` |
@@ -689,7 +1000,7 @@ A piece in a pop-up can open a pop-up of its own.
 
 ## Show a piece only sometimes
 
-The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
+The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, only while a device says one of a few things, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
 
 In YAML, a piece takes the same `visibility` conditions as [any other item](shared-options.md#show-an-item-only-sometimes), such as a time, a person or a template. The editor keeps a rule it has no words for.
 
@@ -706,9 +1017,21 @@ pieces:
       - { condition: state, entity: cover.garage_door, state: open }
 ```
 
+**Only while a device says…** is for anything with more than on and off: an umbrella only while it rains, a picture for each mode of your home, a note while the washing machine is done. Pick the device, then everything it may say:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: text
+    text: Take an umbrella
+    at: [0, 0, 12, 1]
+    visibility:
+      - { condition: state, entity: weather.home, state: [rainy, pouring, lightning-rainy] }
+```
+
 ## On a phone
 
-On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller.
+On a narrow card, the pieces stack by themselves in reading order: small ones two to a row, the rest at full width. Pieces on a picture stay on it. A [home map](#a-home-map), a card with a room or a line, keeps its shape instead, only smaller. So does a card with [pieces placed freely](#place-pieces-freely).
 
 To arrange it yourself, select **Phones** at the top of the editor and move a piece. From then on the phone has its own layout, and the big screen keeps the other. **Let pieces stack by themselves** goes back.
 
@@ -732,6 +1055,9 @@ pieces:
 | Option | Values | What it does |
 | --- | --- | --- |
 | `pieces` | list of pieces | What is on the card. See [Options for every piece](#options-for-every-piece) |
+| `layout` | `free` | Pieces go anywhere, also on top of each other, and the arrangement grows and shrinks with the card. Empty: they take whole cells. See [Place pieces freely](#place-pieces-freely) |
+| `fluid` | true/false | Pieces change their layout with their size. See [Cards that change with their size](#cards-that-change-with-their-size) |
+| `groups` | a name for each group, with `name`, `layout`, `gap`, `align`, `columns` | How the editor lays out the pieces of a group. `layout`: `row`, `column` or `grid`, with `layout: free`. `gap`: pixels between them, empty is 8. `align`: `center`, `end` or `stretch`, empty is the top or left. `columns`: 1 to 6 for a grid, empty is 2. See [Rows, columns and grids that keep in line](#rows-columns-and-grids-that-keep-in-line) |
 | `columns` | 4 to 24 | How many columns the card is divided into. Empty: 12 |
 | `rows` | `compact`, `normal`, `roomy` | How tall a row is: 32, 40 or 52 pixels. Empty: normal |
 | `row_height` | 20 to 120 | Your own row height in pixels, when `rows` isn't set |
@@ -752,35 +1078,45 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Option | Values | What it does |
 | --- | --- | --- |
 | `type` | see [The pieces](#the-pieces) | What the piece is |
-| `at` | `[column, row, width, height]` | Where it goes, counted in columns and rows from 0. Empty: the first free spot |
+| `at` | `[column, row, width, height]` | Where it goes, counted in columns and rows from 0. With `layout: free`, parts of a cell work too, such as `2.5`. Empty: the first free spot |
 | `phone` | `[column, row, width, height]` | Where it goes on a narrow card. Empty: it stacks by itself |
 | `entity` | entity | The device or reading it shows |
 | `name` | text | Your own name. Empty: the device's |
 | `tap_action` | action | What a tap does. See [What a tap does](#what-a-tap-does) |
 | `popup` | options and `pieces` | The pop-up for `tap_action: { action: popup }` |
 | `visibility` | conditions | When it shows. See [Show a piece only sometimes](#show-a-piece-only-sometimes) |
+| `group` | text | The group it belongs to, moved and picked as one in the editor. See [Several pieces at once](../canvas-editor/README.md#line-up-several-pieces) |
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
-| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
+| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece. With `layout: free` it is the size on a card 560 pixels wide, as in the editor, and it grows and shrinks with the card |
+| `label_size` | 6 to 100 | The size of the small text under a reading, clock, weather or progress, in pixels. Empty: it grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
 | `background` | `tile`, `chip`, `chip_light`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), a pill that is light in every theme for on a photo, or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
-| `padding` | 0 to 60 | Space inside, in pixels |
+| `padding` | 0 to 60 | Space inside, in pixels. With `layout: free`, this, `corners`, `letter_spacing`, borders and thickness grow and shrink with the card too |
 | `opacity` | 5 to 100 | 100 is solid |
 | `border`, `border_color` | `thin`, `medium`, `thick`; a colour | A border |
 | `shadow` | `soft`, `strong` | A shadow |
 | `font` | `rounded`, `serif`, `mono`, `narrow`, `hand` | Another font. Empty: the theme's |
 | `bold`, `italic`, `caps` | true/false | Heavier (`bold: false` is lighter), slanted, or all capitals |
+| `weight` | 100 to 900 | An exact weight for the text, instead of `bold` |
+| `letter_spacing` | -5 to 30 | Space between letters, in pixels |
+| `fluid` | true/false | Changes its layout with its size, or never does, whatever the card says. See [Cards that change with their size](#cards-that-change-with-their-size) |
 | `rotate` | -180 to 180 | Turns it, in degrees |
+| `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, your own files and whole cards |
+| `changes` | list | Other looks while something holds. Each has `when`, a list of conditions, and any looks of the piece. See [Pieces that change with a device](#pieces-that-change-with-a-device) |
+| `motion` | `spin`, `swing`, `float`, `slide`, `pulse`, `shake` or `blink` | How it moves. In a change, `none` stops it. See [Pieces that move](#pieces-that-move) |
+| `motion_speed` | `slow` or `fast` | Empty: normal |
+| `motion_while` | `"on"` | Moves only while its `entity` is on |
 
 ### Options for one kind of piece
 
 | Piece | Option | What it does |
 | --- | --- | --- |
-| Name, text | `text` | What it says. A text piece can hold a template |
+| Name, text | `text` | What it says. A text piece can hold a template, and the value of any device as `{sensor.x}`, `{sensor.x.attribute}` or `{sensor.x:1}` for decimals. See [Text with the values of your devices](#text-with-the-values-of-your-devices) |
 | Reading | `attribute` | Shows an attribute instead of the state |
 | Reading | `precision` | Decimals |
 | Reading | `unit` | `false` hides the unit; a text replaces it |
@@ -826,8 +1162,18 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Bars | `max` | What a full bar is: a number or an entity. Empty: the largest, 100 for %, or for one number helper its own maximum |
 | Bars | `count` | How many rows at most |
 | Bars | `label` | `false` leaves out the names |
+| Moving weather | `entity` | A `weather` entity to follow, or anything that turns on and off, to show it only while that is on |
+| Moving weather | `look` | `rain`, `snow`, `clouds`, `sun`, `stars`, `lightning` or `fog`, or a list of them. Empty: what the weather is, or rain without a weather entity |
+| Moving weather | `amount` | `light` or `heavy`. Empty: normal |
+| Moving weather | `speed` | `slow` or `fast`. Empty: normal |
+| Your own file | `src` | A web address, `/local/` and a file name, an upload, or `weather` for footage of the weather of its `entity`. `{sensor.x}` in it becomes what that device says |
+| Your own file | `svg` | The code of an SVG drawing, in place of `src`. It can hold a template |
+| Your own file | `fit` | `fill` fills the space and may cut off its sides. Empty: shown whole |
+| Your own file | `dim` | 0 to 80. Darkens it, so words on it read better |
 | Weather | `entity` | A `weather` entity |
 | Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
+| Weather | `layout` | `rows`: the hours or days under each other. Empty: beside each other |
+| Weather | `icons` | `color`: icons in colour. Empty: the theme's |
 | Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |
 | Weather | `high_low` | `false` leaves today's high and low out of the weather now |
 | Weather | `rain` | `false` leaves out the chance of rain |
@@ -887,6 +1233,35 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Choice | `label` | `true` puts the name above the pills |
 | Choice | `show_icon`, `show_names` | `false` hides the icons, or the names (a pill with an icon only) |
 | Device panel | `part` | The block: `head`, `target`, `tiles`, `modes`, `presets`, `speed`, `actions`, `now`, `remote`, `apps`, `speakers`, `chart`, `options`, `alert`, `status` or `hint`. See [Blocks](../adaptive-card/blocks.md#all-blocks) |
+| Device panel | `scale` | The size of everything in it, 50 to 200 percent |
+| Device panel | `text_size`, `small_size` | The size of the big text, such as the target temperature, and of the small text, in pixels |
+| Device panel | `color`, `box_color` | The main colour, and the colour of its buttons and boxes |
+| Device panel | `look`, `css` | Everything else [a card's look](../themes/card-style.md) can change, and your own styles inside it |
+| Shape | `shape` | `box`, `circle`, `half_circle`, `quarter_circle`, `ring`, `arc`, `triangle`, `diamond`, `pentagon`, `hexagon`, `octagon`, `star` or `arrow`, or a list of corners in percent of its space. Empty: box |
+| Shape | `direction` | Where a half circle, quarter circle, triangle or arrow points: `up`, `right`, `down` or `left` |
+| Shape | `fill`, `fill_strength` | `false` leaves only the outline; how strong the fill is, 0 to 100 |
+| Shape | `color_2`, `gradient_angle` | A second colour for a gradient, and how far it is turned, in degrees. Empty: downwards |
+| Shape | `outline`, `outline_style`, `outline_color` | Pixels (up to 40); `solid`, `dashed` or `dotted`; its colour. Empty: no outline |
+| Shape | `thickness`, `from`, `to`, `rounded` | Ring and arc: how thick, 1 to 50. Arc: where it starts and ends, in degrees clockwise from the top (empty: -90 to 90), and `false` for square ends |
+| Shape | `stretch` | `true` fills its space, `false` keeps its shape |
+| Shape, loader | `entity`, `color_off` | A device it follows, and the colour while that is off |
+| Shape, progress | `colors` | The colour by its number: a list of `{ from, color }` |
+| Progress | `look` | `bar`, `steps`, `ring`, `half` or `gauge`. Empty: bar |
+| Progress | `entity`, `attribute`, `value` | The device it follows, one of its attributes, or a number or a template instead |
+| Progress | `min`, `max` | Where it is empty and full: a number, or a device that holds one, such as `input_number.goal`. Empty: the device's own, or 0 and 100 |
+| Progress | `show_value`, `label` | `true` shows the number (a ring, half circle and gauge do unless it is `false`), and the name |
+| Progress | `unit`, `precision` | Your own unit, or `false` for none; decimals |
+| Progress | `direction`, `steps` | `up` makes a bar stand, `across` keeps it lying in a fluid card; how many steps, 2 to 60 |
+| Progress | `thickness`, `rounded` | Pixels for a bar, 1 to 50 for the round ones; `false` for square ends |
+| Progress | `color_2`, `track` | A second colour for a gradient; the colour of the empty part, or `false` for none |
+| Loader | `look` | `spinner`, `dots`, `bars`, `pulse` or `line`. Empty: spinner |
+| Loader | `speed`, `thickness` | `slow` or `fast`; how thick a spinner is, 2 to 40 |
+| Loader | `when_off` | `hide`: it goes away while its device is off. Empty: it stands still |
+| Table | `columns` | The names on top: a list, or `"Room \| Now"`. Empty: none |
+| Table | `rows` | The rows. See [Tables](#tables) |
+| Table | `template` | A template that makes the rows |
+| Table | `lines`, `stripes` | `none` or `grid`, empty is lines between rows; `true` shades every other row |
+| Table | `widths`, `column_align` | A share of the width for each column, such as `[2, 1, 1]`; `left`, `center` or `right` for each |
 | Card | `card` | The whole card's configuration |
 | Picture | `image` | The address of your own picture, instead of `entity` |
 | Picture | `fit` | `whole`, `stretch` or `actual`. Empty: fills the space |
@@ -926,9 +1301,12 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 - **A slider doesn't move.** It works with lights, covers, valves, players, fans, thermostats, water heaters, humidifiers and number helpers. With any other device it stays still.
 - **A graph says "No history yet".** Home Assistant has no recorded numbers for that sensor in the time it covers. Check that the recorder keeps it.
 - **A device panel is empty.** That device has nothing for the part you picked. Pick another one under **Which part**.
-- **The card is taller than its pieces.** Open the whole card's **Size** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
+- **The card is taller than its pieces.** Open the whole card's **Layout** tab and select **Remove empty rows**, or turn **At least this tall** back to **As needed**.
 - **On a phone it isn't the layout you made.** A phone has its own arrangement. Select **Phones** at the top of the editor to change it.
 - **A room doesn't light up or has no temperature.** With an `area`, it only finds lights, motion sensors and temperature sensors that are in that area, or on a device in it, and not hidden. Check the area in Settings > Areas, or list them in `lights`, `motion` and `temperature`.
+- **A button, slider or forecast is squeezed.** Turn on **Fluid** in the whole card's **Layout** tab. See [Cards that change with their size](#cards-that-change-with-their-size).
+- **A fluid piece doesn't change.** It has a layout of its own (`layout: stack`, a round or pill look, or a `direction`), or **Change layout with its size** is set to **No** in its **Look** tab. With **Free**, a piece changes when you resize it, not when the card gets narrower.
+- **A plus or minus does nothing.** **Step up or down** needs a device a slider could move. A thermostat that is off, or keeps a range, has no one target to change.
 - **A Spot stays grey.** Only a device that can be on lights it up, such as a light, a switch, a motion sensor or a person at home. A sensor shows its number instead.
 
 ## Related

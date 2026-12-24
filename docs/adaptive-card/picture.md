@@ -6,7 +6,7 @@ Put any image on the card, such as a drawing of your ventilation unit, a boiler 
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="examples/solar-roof.md"><img src="../screenshots/showcase-solar.webp" width="240" alt="Solar roof: an aerial photo with readings pinned on it"></a></td>
+<td width="50%" valign="top"><a href="examples/solar-roof.md"><img src="../screenshots/showcase-solar.webp" width="210" alt="Solar roof: an aerial photo with readings pinned on it"></a></td>
 <td width="50%" valign="top"><a href="examples/family-car.md"><img src="../screenshots/showcase-car.webp" width="240" alt="Family car: a night photo with the battery and the range pinned on it"></a></td>
 </tr>
 </table>

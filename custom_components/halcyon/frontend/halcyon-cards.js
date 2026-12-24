@@ -751,6 +751,15 @@
     "canvas.device_after": "Next: {name}",
     "canvas.played": "{at} of {all}",
     "diagram.all_up": "All {n} up",
+    "diagram.up_for": "Up {time}",
+    "diagram.seen": "Seen {time} ago",
+    "diagram.status": "Status",
+    "diagram.address": "Address",
+    "diagram.mac": "MAC address",
+    "diagram.ip": "IP address",
+    "diagram.host": "Host name",
+    "diagram.vendor": "Maker",
+    "diagram.more": "More about it",
     "diagram.down": "{n} of {all} down",
     "diagram.empty": "Add boxes under nodes in the card's YAML",
     "diagram.canvas": "Canvas",
@@ -1360,6 +1369,9 @@
   const gradInk = (g) => { const o = gradOf(g); if (!o || o.list.some((v) => v === "card" || CV_COLORS.includes(v) || !hexOf(v))) return ""; const inks = new Set(o.list.map(inkFor)); return inks.size === 1 ? [...inks][0] : ""; };
   // the quieter text on a gradient: a little stronger than the theme's own, as the colour behind it is
   const gradMuted = (ink) => `color-mix(in srgb, ${ink || "var(--halcyon-text, var(--primary-text-color))"} 84%, transparent)`;
+  // what a fluid card, or a Canvas card with shapes, progress, loaders or tables, needs is in halcyon-shapes.js, read by the first one
+  let cvB = null, cvBL = null;
+  const cvBasic = () => cvBL ||= import(new URL("halcyon-shapes.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => (cvB = m.default)).catch((err) => { cvBL = null; throw err; });
   const lookCss = (c, C) => {
     const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
     const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
@@ -1537,7 +1549,7 @@
     const parts = [...(C.editParts || []), ...EDIT_PARTS].map(([sel]) => sel).join(", "), pick = `:host([hx-pick]) :is(${parts}) { cursor:pointer; } :host([hx-pick]) :is(${parts}):hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; border-radius:6px; }`;
     c = (BASE + PICK_CSS + pick + shown + (C.css || "")).replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (m, k, v) =>
       v.split(/\s+/).every((x) => parseFloat(x) < 6) ? m : k + v.split(/\s+/).map((x) => parseFloat(x) < 6 ? x : `calc(${x} * var(--halcyon-gap, 1))`).join(" "));
-    SIZED.set(C, c); } return c; };
+    if (C.grows) c = cvPx(c); SIZED.set(C, c); } return c; };
   // Text on tiles in Style: the parts drawn on the tile colour, found once per kind of card; only used when that colour is set,
   // so the theme's look is untouched otherwise (a tile that is on keeps its own text, since its rule is more specific)
   const TILES = new Map();
@@ -1548,7 +1560,7 @@
   // "Halcyon Weather card" from halcyon-weather-card, for messages
   const cardName = (tag) => "Halcyon " + tag.replace(/^halcyon-/, "").replace(/-card$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " card";
   // Options every card takes, besides the ones in its editor
-  const SHARED = ["type", "look", "color", "color_ink", "colors", "css", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
+  const SHARED = ["type", "look", "color", "color_ink", "colors", "css", "fluid", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
   const schemaFields = (schema, out = []) => {
     for (const f of schema || []) { if (f.name) out.push(f); if (f.schema) schemaFields(f.schema, out); }
     return out;
@@ -2124,7 +2136,8 @@
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
-      const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      const fl = this._c.fluid || this._basic?.(); if (fl && !cvB) cvBasic().then(() => this._redraw(), () => {});
+      const own = lookCss(this._c, this.constructor) + (fl && cvB?.fluid[this.localName] || "") + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
       if (this._relight(html, own, fresh)) return;
       holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
@@ -10621,7 +10634,18 @@
   // goes to its own place there (phone: [...]), or without one, the pieces stack in reading order. The editor is a full
   // screen studio (halcyon-canvas-studio, below): drag, resize, undo, and plain settings for every piece.
   const CV = { cols: 12, row: 40, gap: 8, pad: 22, popPad: 12, narrow: 480 }; // pad: the same space inside as the Energy and other cards; popPad: in a pop-up, which has its own
-  const cvAt = (a) => { if (!Array.isArray(a) || a.length !== 4) return null; const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
+  // layout: free: places are counted the same, in parts of a cell too, and pieces may lie over each other (the later in the
+  // list on top). The whole arrangement grows and shrinks with the card's width, like a picture, so nothing in it shifts.
+  // A piece may reach over the card's inner space, up to its edge
+  // placed freely, everything grows with the card: --hu is what one pixel is on it (1px on the grid). A size someone set follows it
+  // all the way; the card's own sizes stop at 80%, so they stay readable on a phone. (An old browser keeps plain pixels.)
+  const CV_HU = (() => { try { CSS.registerProperty({ name: "--hu", syntax: "<length>", inherits: true, initialValue: "1px" }); return true; } catch (e) { return e?.name === "InvalidModificationError"; } })();
+  const cvU = (n) => `calc(${n} * var(--hu, 1px))`, cvPx = (css) => css.replace(/@(?:container|media)[^{]*|(-?[\d.]+)px/g, (m, n) => (n ? `calc(${n} * max(.8px, var(--hu, 1px)))` : m));
+  const cvFree = (c) => c?.layout === "free", CV_FULL = 560, CV_SPAN = CV_FULL - 2 * CV.pad + CV.gap; // the width at which a cell is as big as on the grid
+  const cvAt = (a, free) => { if (!Array.isArray(a) || a.length !== 4) return null;
+    if (free) { const v = a.map((n) => Math.round((+n || 0) * 100) / 100); return [v[0], Math.max(-1, v[1]), Math.max(0.3, v[2]), Math.max(0.3, v[3])]; }
+    const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
+  const cvInside = (a, cols, free) => { const e = free ? (cols * CV.pad) / CV_SPAN : 0; a[2] = Math.min(a[2], cols + 2 * e); a[0] = Math.max(-e, Math.min(a[0], cols + e - a[2])); return a; };
   const cvCols = (c) => Math.min(24, Math.max(4, Math.round(num(c?.columns, CV.cols))));
   const cvRow = (c) => ({ compact: 32, normal: 40, roomy: 52 })[c?.rows] || Math.min(120, Math.max(20, num(c?.row_height, CV.row)));
   // a picture used as the card's background lies under the whole card: it takes no cells, so pieces can go anywhere on it
@@ -10629,24 +10653,24 @@
   // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
   // pictures may lie over other pieces without pushing them away
   const cvRowRoom = (p) => p?.type === "room" && p.layout === "row"; // a room as a row of a list, not a shape on a map
-  const cvHolds = (p) => (p?.type === "picture" || p?.type === "room") && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
+  const cvHolds = (p) => ["picture", "room", "shape", "progress", "effect", "media"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
     if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
-      && (!cvHolds(pieces[i]) || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
+      && (!cvHolds(pieces[i]) || size(b) + (k < i) / 99 > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
     return best; };
   // how many rows a card has: what its pieces need, or more when it is asked to be taller (min_rows). Only a picture: five
-  const cvRows = (c, at) => Math.max(1, at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
+  const cvRows = (c, at) => { const n = at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), least = Math.max(1, Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
+    return cvFree(c) && c.min_rows != null && n <= least + CV.pad / (cvRow(c) + CV.gap) ? least : Math.max(n, least); }; // (placed freely, one may reach the bottom edge as well)
   // where each piece goes on a wide card, filling the first free spot for a piece with no place yet
-  const cvWide = (pieces, cols) => {
+  const cvWide = (pieces, cols, loose) => {
     const out = [], taken = [];
     const free = (x, y, w, h) => !taken.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
-      let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, switch: cols, switcher: cols, room: cvRowRoom(p) ? cols : cols / 2, picture: cols / 2 })[p?.type] || cols / 2), h = ({ player: 6, callout: 3, room: cvRowRoom(p) ? 2 : 1, graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
+      let at = cvAt(p?.at, loose);
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, switch: cols, switcher: cols, room: cvRowRoom(p) ? cols : cols / 2, picture: cols / 2 })[p?.type] || cols / 2), h = ({ player: 6, callout: 3, room: cvRowRoom(p) ? 2 : 1, shape: 4, table: 4, progress: 2, loader: 2, graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
-      at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
-      out.push(at); taken.push(at);
+      cvInside(at, cols, loose); out.push(at); taken.push(at);
     }
     return out;
   };
@@ -10654,10 +10678,10 @@
   const cvMap = (pieces) => (pieces || []).some((p) => (p?.type === "room" && !cvRowRoom(p)) || p?.type === "line");
   // a callout points at something in the picture beside it, so a card with one keeps its arrangement too, at its full height
   const cvStays = (pieces) => cvMap(pieces) || (pieces || []).some((p) => p?.type === "callout");
-  const cvPhone = (pieces, wide, cols) => {
-    // a home map keeps its shape on a phone, smaller, until you arrange it for phones yourself
-    if (cvStays(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
-    const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
+  const cvPhone = (pieces, wide, cols, free) => {
+    // a home map, and pieces placed freely, keep their shape on a phone, smaller, until you arrange them for phones yourself
+    if ((free || cvStays(pieces)) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
+    const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone, free); return a && cvInside(a, cols, free); });
     let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
     // a piece on a picture stays on it, in the same spot, and takes no room of its own
     const on = pieces.map((_, i) => (out[i] ? -1 : cvOn(pieces, wide, i)));
@@ -10813,18 +10837,19 @@
     return out;
   };
 
+  const CV_BASIC = ["shape", "progress", "loader", "table", "callout", "effect", "media"];
   class CanvasCard extends HalcyonCard {
-    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
+    static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
     static getStubConfig(hass) {
       const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];
       if (temp) pieces.push({ type: "reading", entity: temp, at: [0, 1, light ? 6 : 12, 2], size: "l" });
       if (light) pieces.push({ type: "button", entity: light, at: [temp ? 6 : 0, 1, temp ? 6 : 12, 2] }, { type: "slider", entity: light, at: [0, 3, 12, 1] });
-      return { type: "custom:halcyon-canvas-card", pieces };
+      return { type: "custom:halcyon-canvas-card", fluid: true, pieces };
     }
     _check(c) { if (c.pieces != null && !Array.isArray(c.pieces)) throw new Error("pieces: a list of pieces"); }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 3 }; }
-    getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
+    getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c), cvFree(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
     // Pieces with "Show it" conditions: the card works them out itself, so the list keeps its order (a tap knows its piece)
     // and the studio can draw a hidden piece faint instead of leaving it out. Returns what showed, so a change draws again
     // A switcher shows one of several devices: every piece about the first device in its list shows the one picked instead,
@@ -10849,10 +10874,12 @@
       const v = p?.visibility; if (v == null || (Array.isArray(v) && !v.length)) return true;
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
-    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
-      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []),
+    _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min, p?.max].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
+      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.src || p?.type === "table" || p?.type === "text" || p?.changes ? (JSON.stringify([p.rows, p.text, p.changes, p.src]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
+    _now(p, i) { return p?.changes && cvB ? cvB.now(p, i, this) : p; }
+    _basic() { return (this._c.pieces || []).some((p) => ["fluid", "edges", "icons", "motion", "changes"].some((k) => p?.[k]) || p?.layout === "rows" || p?.text?.includes?.("{") || CV_BASIC.includes(p?.type)); }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline") ? new Date().toTimeString().slice(0, 5) : "";
       return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
@@ -10906,6 +10933,8 @@
       catch { (this._stats ||= {})[k] = {}; }
       this._paint();
     }
+    // (its first hass can come before it is on the page, and leaving the page stops its clocks and forecasts)
+    connectedCallback() { if (this._h) this.hass = this._realH || this._h; }
     disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null;
       for (const u of this._wxs?.values() || []) Promise.resolve(u).then((f) => f?.()).catch(() => {}); this._wxs = null; }
     // the forecasts the weather pieces need, as "entity|daily" or "entity|hourly"
@@ -11205,33 +11234,37 @@
     _dragDown() {} // pieces are moved in the studio, not by the list dragging of other cards
     _html() {
       const c = this._c, cols = cvCols(c), row = cvRow(c), all = c.pieces || [];
-      const wide = cvWide(all, cols), phone = cvPhone(all, wide, cols), studio = !!this._studio;
-      const area = ([x, y, w, h]) => `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`;
-      const pos = all.map((_, i) => `.p${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:repeat(${cvRows(c, phone)}, var(--row)); } ` + all.map((_, i) => `.p${i} { ${area(phone[i])}; }`).join(" ");
+      const free = cvFree(c), wide = cvWide(all, cols, free), phone = cvPhone(all, wide, cols, free), studio = !!this._studio;
+      // (placed freely, a piece lies in the whole grid as its box, at the same spot its cells would have)
+      const area = ([x, y, w, h], i, at) => (free ? `left:calc(${x / cols} * (100% + var(--cvg))); top:calc(${y} * (var(--row) + var(--cvg))); width:calc(${w / cols} * (100% + var(--cvg)) - var(--cvg)); height:calc(${h} * (var(--row) + var(--cvg)) - var(--cvg))`
+        : `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`) + (all[i]?.edges && cvB?.edges([x, y, w, h], cols, cvRows(c, at), free, all[i]) || "");
+      const sel = free ? ".cv.free > .p" : ".p", rowsOf = (at) => (free ? `calc(${cvRows(c, at)} * (var(--row) + var(--cvg)) - var(--cvg))` : `repeat(${cvRows(c, at)}, var(--row))`);
+      const pos = all.map((_, i) => `${sel}${i} { ${area(wide[i], i, wide)}; }`).join(" "), pph = `.cv { grid-template-rows:${rowsOf(phone)}; } ` + all.map((_, i) => `${sel}${i} { ${area(phone[i], i, phone)}; }`).join(" ");
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
-      const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
+      const css = `.cv { --cols:${cols}; --row:${free ? `calc(${row} * var(--cvu))` : `${row}px`}; grid-template-rows:${rowsOf(wide)}; } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${!free && cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
       const off = (p) => !this._ok(p);
-      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && all[k].type === "picture" && all[k].shape !== "cutout" && !Array.isArray(all[k].shape); }); }
+      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && (!free || k < i) && all[k].type === "picture" && all[k].shape !== "cutout" && !Array.isArray(all[k].shape); }); }
       const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
       // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
       const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
-      const cardBg = bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))", grad = bare ? "" : gradCss(c.gradient, cardBg, mixed ? clear : 0), gink = grad ? gradInk(c.gradient) : "";
+      const cardBg = bg || "var(--ha-card-background, var(--card-background-color, #1c1c1c))", grad = bare ? "" : gradCss(c.gradient, cardBg, mixed ? clear : 0), gink = grad ? gradInk(c.gradient) : hexOf(bg) && !mixed ? inkFor(bg) : "";
       const box = bare ? "ha-card { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }"
         : (mixed ? `ha-card { background:${grad || `color-mix(in srgb, ${cardBg} ${100 - clear}%, transparent)`}; -webkit-backdrop-filter:${blur}; backdrop-filter:${blur}; }` : "")
           + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
-      const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --primary-text-color:${gink};` : "") + (grad ? `--halcyon-muted:${gradMuted(gink)}; --secondary-text-color:${gradMuted(gink)};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
+      const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --halcyon-text-2:${gink}; --primary-text-color:${gink}; --halcyon-surface-2:color-mix(in srgb, ${gink} 14%, transparent);` : "") + (grad || gink ? `--halcyon-muted:${gradMuted(gink)}; --secondary-text-color:${gradMuted(gink)};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
       // a picture set as the card's background lies under everything, across the whole card
-      const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
+      const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = this._now(bgo || (studio ? all.find(cvBack) : undefined)), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
       // it can fade into the card, be fainter, and take a colour that mixes with it
       const to = ({ bottom: "to bottom", top: "to top", left: "to left", right: "to right" })[bgp?.fade], tint = bgp && cvColor(bgp.tint);
       const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
       const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
       const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, shape: undefined, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
-      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
+      return `<style>${css} ${box}</style><div class="cv${free ? " free" : ""}${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
           try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">${esc(say("canvas.bad", { error: err?.message || err }))}</span></div>`; } }).join("")}
         ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
     _piece(p, i, off) {
+      p = this._now(p, i);
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip", "chip_light"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
@@ -11239,18 +11272,19 @@
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
-        n(p.text_size, 6, 200) != null ? `--fs:${n(p.text_size, 6, 200)}px` : "",
+        n(p.text_size, 6, 200) != null ? `--fs:max(${Math.min(10, n(p.text_size, 6, 200))}px, ${cvU(n(p.text_size, 6, 200))})` : "",
+        n(p.label_size, 6, 100) ? `--ls:max(${Math.min(10, n(p.label_size, 6, 100))}px, ${cvU(n(p.label_size, 6, 100))})` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
-        rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
-        bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
+        rad != null ? `border-radius:${cvU(rad)}` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${cvU(pad)}` : "",
+        bw ? `--bd:inset 0 0 0 max(1px, ${cvU(bw)}) ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
-        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
-        p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
+        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", n(p.weight, 100, 900) ? `--w:${n(p.weight, 100, 900)}` : p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", n(p.letter_spacing, -5, 30) ? `letter-spacing:${cvU(+p.letter_spacing)}` : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
+        p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : "", p.motion && cvB?.motion(p, s, this)].filter(Boolean).join("; ");
       const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice", "switcher", "player"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";
       if (t === "name") body = `<b class="tx">${esc(p.text || p.name || (p.entity ? this._name(p.entity) : "Name"))}</b>`;
-      else if (t === "text") body = `<span class="tx">${esc(this._text(p.text ?? "Text")).replace(/\n/g, "<br>")}</span>`;
+      else if (t === "text") body = `<span class="tx">${esc((cvB?.words || String)(this._text(p.text ?? "Text"), this)).replace(/\n/g, "<br>")}</span>`;
       else if (t === "reading") {
         const r = this._readNow(p, s);
         const lab = `<span class="muted l">${name}${p.label_icon ? `<ha-icon class="li" icon="${esc(p.label_icon)}"></ha-icon>` : ""}</span>`;
@@ -11303,14 +11337,14 @@
       else if (t === "choice") body = this._choiceBox(p, i, s, name);
       else if (t === "room") body = cvRowRoom(p) ? this._roomRow(p, s) : this._room(p, s);
       else if (t === "switch") body = this._switch(p, s, name);
-      else if (t === "callout") body = this._callout(p, s, name);
       else if (t === "player") body = this._player(p, i, s, name);
       else if (t === "switcher") body = this._switcher(p, i);
       else if (t === "spot") body = this._spot(p, s, name);
       else if (t === "line") body = this._line(p, s);
+      else if (CV_BASIC.includes(t)) body = cvB?.[t](p, s, this, name) || "";
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
-      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
+      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}${p.fluid ?? this._c.fluid ? " fld" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${[name || esc(t), t !== "switch" && s && !["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]) ? esc(this._state(s)) : ""].filter(Boolean).join(", ")}"` : ""}>${body}</div>`;
     }
     // what a reading says now, as { v, u }. value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
@@ -11326,15 +11360,6 @@
       const on = this._isOn(s);
       return `<span class="tw">${p.with_icon ? `<span class="twi">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:power"></ha-icon>`}</span>` : ""}${p.label === false ? "" : `<span class="twn"><b>${name || esc(say("canvas.button"))}</b>${p.state === true && s ? `<small class="muted">${esc(this._stateWord(p, s))}</small>` : ""}</span>`}<span class="tk${on ? " on" : ""}"><i></i></span></span>`;
     }
-    // a callout: a small label, and a thin line from it to a point. Both are inside the piece's own space, so they keep their
-    // places when the card gets narrower. place: where the label sits (one of nine spots); point: [across, down] in percent
-    _callout(p, s, name) {
-      const at = CV_FOCUS.includes(p.place) ? p.place : "top left", y = at.includes("top") ? 0 : at.includes("bottom") ? 1 : 0.5, x = at.includes("left") ? 0 : at.includes("right") ? 1 : 0.5;
-      const q = Array.isArray(p.point) && p.point.length === 2 && p.point.every((n) => Number.isFinite(+n)) ? p.point.map((n) => Math.min(100, Math.max(0, +n))) : [x === 1 ? 5 : 95, y === 1 ? 5 : 95];
-      const r = p.entity || p.value != null ? this._readNow(p, s) : { v: this._text(p.text ?? "Label"), u: "" }, from = [12 + x * 76, 10 + y * 80];
-      return `<svg class="cll" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${from[0]}" y1="${from[1]}" x2="${q[0]}" y2="${q[1]}"/></svg><i class="cld" style="left:${q[0]}%; top:${q[1]}%"></i>
-        <span class="clb" style="left:${x * 100}%; top:${y * 100}%; translate:${-x * 100}% ${-y * 100}%"><b>${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || !name || (!p.entity && !p.name) ? "" : `<span class="muted">${name}</span>`}</span>`;
-    }
     // where a player is in what it plays: seconds, the whole length (0 when it doesn't say), and percent
     _playNow(s) {
       const a = s?.attributes || {}, all = num(a.media_duration, 0) > 0 ? num(a.media_duration) : 0, moved = s?.state === "playing" ? (Date.now() - Date.parse(a.media_position_updated_at)) / 1000 : 0;
@@ -11347,7 +11372,7 @@
       const ft = a.supported_features, can = (b) => ft == null || (ft & b) !== 0, playing = s?.state === "playing", dead = !s || s.state === "unavailable" || this._studio;
       const btn = (c, ic, label, off) => `<button type="button" class="pbt${c === "play" ? " main" : ""}" data-act="play" data-c="${c}" aria-label="${esc(label)}" title="${esc(label)}"${off || dead ? " disabled" : ""}><ha-icon icon="${ic}"></ha-icon></button>`;
       const words = p.label !== false, times = p.times !== false && n.all > 0, foot = (words ? 44 : 0) + (p.controls ? 56 : 0) + (p.times !== false ? 22 : 0);
-      return `<div class="ply" style="--ft:${foot}px"><${acts ? `button type="button" data-act="piece"` : "span"} class="pa" aria-label="${esc([name, title, times ? say("canvas.played", { at: cvPlayTime(n.at), all: cvPlayTime(n.all) }) : ""].filter(Boolean).join(", "))}">${src ? `<img src="${esc(src)}" alt="">` : `<span class="pno"><ha-icon icon="mdi:music-note"></ha-icon></span>`}
+      return `<div class="ply" style="--ft:${cvPx(foot + "px")}"><${acts ? `button type="button" data-act="piece"` : "span"} class="pa" aria-label="${esc([name, title, times ? say("canvas.played", { at: cvPlayTime(n.at), all: cvPlayTime(n.all) }) : ""].filter(Boolean).join(", "))}">${src ? `<img src="${esc(src)}" alt="">` : `<span class="pno"><ha-icon icon="mdi:music-note"></ha-icon></span>`}
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="48.5"/>${n.all ? `<circle class="ar" cx="50" cy="50" r="48.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ""}</svg></${acts ? "button" : "span"}>
         ${p.times === false ? "" : `<div class="pti">${times ? `<span class="pat">${cvPlayTime(n.at)}</span><span>${cvPlayTime(n.all)}</span>` : ""}</div>`}
         ${words ? `<div class="pw"><b>${esc(title || say("nothing_playing"))}</b><span class="muted">${esc(by || this._name(p.entity || "") || "")}</span></div>` : ""}
@@ -11436,14 +11461,14 @@
         if (!list.length) return `<div class="wxw">${lab}<span class="muted gw">${esc(say("canvas.no_forecast"))}</span></div>`;
         // every column has the same lines, so they line up: a low and a chance of rain where any has one
         const rainy = p.rain !== false && list.some((f) => num(f.precipitation_probability, 0) >= 30), lows = !hours && list.some((f) => f.templow != null);
-        return `<div class="wxw">${lab}<div class="wxs" style="--n:${list.length}">${list.map((f) => {
+        return `<div class="wxw">${lab}<div class="wxs ${esc(p.layout)} ${esc(p.icons)}" style="--n:${list.length}">${list.map((f) => {
           const when = hours ? new Date(f.datetime).toLocaleTimeString(lang, { hour: "numeric", ...(this._h?.locale?.time_format === "24" ? { hourCycle: "h23" } : this._h?.locale?.time_format === "12" ? { hour12: true } : {}) })
-            : new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }), rain = num(f.precipitation_probability, NaN);
+            : new Date(f.datetime).toLocaleDateString(lang, { weekday: p.layout === "rows" ? "long" : "short" }), rain = num(f.precipitation_probability, NaN);
           return `<div class="wxd" title="${esc(wx(f.condition))}"><small class="muted">${esc(when)}</small><ha-icon class="${sun(f.condition, hours ? f.datetime : null).trim()}" icon="${icon(f.condition, hours ? f.datetime : null)}"></ha-icon><b>${t(f.temperature)}</b>${lows ? `<small class="muted">${f.templow != null ? t(f.templow) : "&nbsp;"}</small>` : ""}${rainy ? (rain >= 30 ? `<small class="wxr" title="${esc(say("canvas.rain_chance", { n: Math.round(rain) }))}">${Math.round(rain)}%</small>` : `<small class="wxr" aria-hidden="true">&nbsp;</small>`) : ""}</div>`; }).join("")}</div></div>`;
       }
       const today = this._fcs?.[`${p.entity}|daily`]?.[0], hl = p.high_low !== false && today?.temperature != null ? (today.templow != null ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : say("weather.hi", { hi: fmt(num(today.temperature), 0) })) : "";
       const bad = ["unavailable", "unknown"].includes(s.state);
-      return `<div class="wx">${bad ? "" : `<ha-icon class="wxi${sun(s.state)}" icon="${icon(s.state)}"></ha-icon>`}<div class="wxt">${lab}<b class="v">${bad ? "–" : t(a.temperature)}</b><span class="l">${esc(bad ? say("offline") : wx(s.state))}${hl ? ` · ${esc(hl)}` : ""}</span></div></div>`;
+      return `<div class="wx ${esc(p.icons)}">${bad ? "" : `<ha-icon class="wxi${sun(s.state)}" icon="${icon(s.state)}"></ha-icon>`}<div class="wxt">${lab}<b class="v">${bad ? "–" : t(a.temperature)}</b><span class="l">${esc(bad ? say("offline") : wx(s.state))}${hl ? ` · ${esc(hl)}` : ""}</span></div></div>`;
     }
     // a room: its shape, coloured by its lights, its temperature or a state, with its name, temperature, lights on and motion
     _room(p, s) {
@@ -11484,7 +11509,7 @@
       const bad = !!p.entity && cvBad(s), on = !p.entity || (!bad && (this._isOn(s) || s?.state === "home"));
       const c = bad ? "var(--halcyon-red, #db4437)" : on && (p.entity || p.color) ? cvColor(p.color) || "var(--halcyon-accent, var(--primary-color))" : "color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 32%, transparent)";
       const look = ["dashed", "dotted"].includes(p.style) ? p.style : p.entity && !on ? "dashed" : "solid", flow = !!p.flow && on && !bad;
-      return `<span class="lnb d-${dir} ls-${look}${flow ? ` fl${p.flow === "reverse" ? " rev" : ""}` : ""}" style="--lc:${esc(c)}; --lt:${th}px"></span>`;
+      return `<span class="lnb d-${dir} ls-${look}${flow ? ` fl${p.flow === "reverse" ? " rev" : ""}` : ""}" style="--lc:${esc(c)}; --lt:max(1px, ${cvU(th)})"></span>`;
     }
     // the pop-up a room opens by itself: its readings, then a button for each light and device in it
     _roomPop(p) {
@@ -11525,6 +11550,7 @@
       if (a.action === "popup") { const pop = isObj(p.popup) ? p.popup : p.type === "room" ? this._roomPop(p) : null;
         if (!pop) { if (p.type === "room" && p.entity) this._hassAction({ action: "more-info", entity: p.entity }); return; }
         this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(pop, cvPopTitle(pop === p.popup ? p : { ...p, name: pop.title }, this._h)); return; }
+      if (a.action === "step") { cvBasic().then((m) => m.step(this, p, a)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity || p.since || cvSeries(p)[0]?.entity });
     }
@@ -11559,7 +11585,7 @@
       // (a new ha-card shows its contents a moment later, and only what shows can take the focus)
       if (f != null) { const back = () => { const el = r.querySelector(`[data-field="${f}"]`); if (el && r.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...at); } catch { /* a number box has no caret to set */ } } };
         back(); Promise.resolve(r.querySelector("ha-card")?.updateComplete).then(back); }
-      this._mount();
+      this._mount(); cvB?.films(this);
     }
     // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
     async _mount() {
@@ -11568,8 +11594,9 @@
       const want = new Set();
       for (const [i, p] of all.entries()) {
         if (p?.type !== "part" && p?.type !== "card") continue;
-        const cfg = p.type === "part" ? (p.entity ? { type: "custom:halcyon-adaptive-card", entity: p.entity, sections: [p.part || "head"] } : null) : p.card;
+        let cfg = p.type === "part" ? (p.entity ? { type: "custom:halcyon-adaptive-card", entity: p.entity, sections: [p.part || "head"] } : null) : p.card;
         if (!cfg) continue;
+        if (p.type === "part" && ["scale", "text_size", "small_size", "look", "css", "color", "box_color", "font", "bold"].some((k) => p[k] != null)) try { cfg = (await cvBasic()).part(p, cfg); } catch { /* without its own sizes */ }
         const key = JSON.stringify(cfg); want.add(key);
         let kid = this._kids.get(key);
         if (!kid) {
@@ -11586,11 +11613,13 @@
       for (const k of [...this._kids.keys()]) if (!want.has(k)) this._kids.delete(k);
     }
   }
-  CanvasCard.css = `
+  CanvasCard.grows = true; CanvasCard.css = `
     ha-card { display:block; height:auto; overflow:hidden; container:cv / inline-size; }
     :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-    .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
+    .cv { --hu:1px; display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
     .cv.bare { background:none; }
+    .cv.free { ${CV_HU ? `--hu:calc(100cqw / ${CV_FULL}); ` : ""}--cvu:calc(100cqw / ${CV_FULL}); --cvg:calc(${CV.gap} * var(--cvu) * var(--halcyon-gap, 1)); gap:var(--cvg); padding:calc(${CV.pad} * var(--cvu) * var(--halcyon-pad, 1)); }
+    .cv.free > .pc { grid-area:1 / 1 / -1 / -1; position:absolute; }
     :host([in-pop]) .cv { padding:calc(${CV.popPad}px * var(--halcyon-pad, 1)); }
     .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }
     .pc { position:relative; min-width:0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:var(--al, flex-start); text-align:var(--ta, left); border-radius:calc(14px * var(--halcyon-round, 1)); box-sizing:border-box; }
@@ -11603,7 +11632,7 @@
     .rd, .ck { display:flex; flex-direction:column; justify-content:center; align-items:var(--al, flex-start); width:100%; height:100%; min-width:0; }
     .rd .v, .ck .v { font-size:calc(min(52cqh, 24cqw) * var(--k)); line-height:1; font-weight:calc(400 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .rd .v small { font-size:.5em; margin-left:2px; opacity:.7; vertical-align:top; }
-    .l { font-size:calc(min(18cqh, 9cqw, 15px) * max(var(--k), 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; margin-top:4px; }
+    .l { font-size:var(--ls, calc(min(18cqh, 9cqw, 15px) * max(var(--k), 1))); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; margin-top:4px; }
     .ic { display:grid; place-items:center; width:100%; height:100%; --mdc-icon-size:calc(min(70cqh, 70cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .ic.on { color:var(--halcyon-accent, var(--primary-color)); }
     .k-icon[style*="color:"] .ic { color:inherit; }
@@ -11711,7 +11740,7 @@
     .wxd ha-icon { --mdc-icon-size:calc(min(26px, 30cqh, 60cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .wxd b { font-size:calc(min(16px, 18cqh, 34cqw) * var(--k)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
     .wxd .wxr { color:var(--halcyon-blue, #4a90e2); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
-    .k-weather[style*="color:"] :is(.wxi, .wxd ha-icon) { color:inherit; }
+    .k-weather[style*="color:"] :is(.wxi, .wxd ha-icon) { color:inherit; } .k-weather[style*="color:"] :is(.muted, .wxr) { color:inherit; opacity:.8; }
     .chd select[aria-disabled] { pointer-events:none; opacity:.5; }
     .chd select option { color:var(--primary-text-color, #1c2430); background:var(--card-background-color, #fff); }
     :is(.cv.hasbg .pc, .pc.onpic) .co.on { text-shadow:none; }
@@ -11877,12 +11906,6 @@
     .k-picture.circle { justify-content:center; background:none; } .k-picture.circle img, .k-picture.circle .pic { flex:none; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; border-radius:50%; }
     .k-picture.cutout { overflow:visible; border-radius:0; } .k-picture.cutout:not([style*="filter:"]) { filter:drop-shadow(0 14px 12px color-mix(in srgb, var(--halcyon-lo, #000) 70%, transparent)); } .k-picture.cutout img { border-radius:0; } .k-picture.cutout .pic { background:none; }
     .k-picture img, .cbg img { transition:filter .3s; } .shd { position:absolute; inset:0; border-radius:inherit; pointer-events:none; } .k-picture.circle .shd { inset:auto; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); border-radius:50%; }
-    /* a callout: a label, a thin line and the point it is about */
-    .k-callout { overflow:visible; color:var(--halcyon-text, var(--primary-text-color)); } .cll { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; filter:drop-shadow(0 0 1px var(--primary-background-color, #fff)) drop-shadow(0 0 1px var(--primary-background-color, #fff)); } .cll line { stroke:var(--clc, var(--halcyon-text, var(--primary-text-color))); stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.7; }
-    .cld { position:absolute; width:9px; height:9px; translate:-50% -50%; border-radius:50%; box-sizing:border-box; background:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 0 0 3px color-mix(in srgb, var(--primary-background-color, #fff) 75%, transparent); }
-    :is(.cv.hasbg .pc, .pc.onpic).k-callout { --clc:#fff; } :is(.cv.hasbg .pc, .pc.onpic).k-callout :is(.cll, .cld) { filter:drop-shadow(0 0 2px rgb(0 0 0 / .7)); } :is(.cv.hasbg .pc, .pc.onpic).k-callout .cld { background:#fff; box-shadow:0 0 0 3px rgb(0 0 0 / .45); }
-    .clb { position:absolute; display:flex; flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:calc(8px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border-radius:calc(14px * var(--halcyon-round, 1)); background:linear-gradient(var(--halcyon-surface-2, transparent), var(--halcyon-surface-2, transparent)), var(--primary-background-color, #fff); box-shadow:0 2px 10px rgb(0 0 0 / .16); text-align:left; }
-    .clb b::first-letter { text-transform:uppercase; } .clb b { display:block; font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* a player: its artwork in a circle, with a ring for how far it is */
     .k-player { justify-content:center; } .ply { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; min-width:0; }
     .pa { --d:max(48px, min(100cqw, 100cqh - var(--ft, 0px))); position:relative; flex:none; display:grid; place-items:center; width:var(--d); height:var(--d); padding:0; border:0; border-radius:50%; background:none; color:inherit; } button.pa { cursor:pointer; }
@@ -11911,9 +11934,9 @@
   `;
 
   // What halcyon-editor.js uses of this file
-  window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf };
+  window.__halcyonShared = { CLIPS, wxClip, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf, cvSlide, CV_FONTS };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,
@@ -11936,10 +11959,18 @@
     // a device's network name reads better as words: "Alex-s-iPhone" is "Alex's iPhone"
     let name = String(pick([o.name_key, "name", "friendly_name", "hostname", "host", "title", "ip", "mac"].filter(Boolean)) ?? "");
     if (!/\s/.test(name) && !/^[\d.:]+$/.test(name)) name = name.replace(/-s-/g, "'s ").replace(/[-_]+/g, " ");
-    const up = pick([o.state_key, "online", "up", "connected", "state", "status"].filter(Boolean));
-    return { name, text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
+    const up = pick([o.state_key, "online", "on", "up", "connected", "state", "status"].filter(Boolean));
+    return { raw: x, name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), seen: pick([o.seen_key, "seen", "last_seen", "last_online"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
       st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : o.offline === "down" ? "down" : "off" };
   };
+  // how long a device has been up: a number of seconds (or minutes, hours or days, from the unit) or the time it started, as seconds, else null
+  const dgSecs = (raw, s, now) => {
+    if (raw == null || raw === "" || raw === "unknown" || raw === "unavailable") return null;
+    const n = typeof raw === "number" ? raw : /^\s*\d+(\.\d+)?\s*$/.test(String(raw)) ? Number(raw) : NaN;
+    if (Number.isFinite(n)) { const k = { s: 1, min: 60, h: 3600, d: 86400, ms: 0.001 }[s?.attributes?.unit_of_measurement] ?? 1; return n >= 0 ? n * k : null; }
+    const t = Date.parse(raw); return Number.isFinite(t) && t <= now + 60000 ? Math.max(0, (now - t) / 1000) : null;
+  };
+  const dgDur = (sec) => { const m = Math.floor(sec / 60), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? `${d} d${h ? ` ${h} h` : ""}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : m ? `${m} min` : "<1 min"; };
   // where a link goes, short: 192.168.1.116:8789 or vault.example.com
   const dgHost = (u) => String(u || "").replace(/^[a-z]+:\/\//i, "").replace(/\/$/, "");
   // how many tiles a box brings with it, so small parts are placed first and big ones move out of their way
@@ -11957,7 +11988,7 @@
   // a part laid out around its own tile at 0,0: tiles { o, key, x, y, hub }, lines { a: [x, y], b: [x, y], st } and its bounds
   const dgShift = (p, dx, dy) => ({ tiles: p.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), lines: p.lines.map((l) => ({ ...l, a: [l.a[0] + dx, l.a[1] + dy], b: [l.b[0] + dx, l.b[1] + dy] })), bb: dgMove(p.bb, dx, dy) });
   class DiagramCard extends HalcyonCard {
-    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses"];
+    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses", "uptime", "details"];
     // an item's or box's link, shown under its name when nothing else is
     _addr(o) { return this._c.addresses === false || !/^https?:\/\//.test(o.url || "") ? "" : dgHost(o.url); }
     static getStubConfig(hass) {
@@ -11968,8 +11999,8 @@
     static getConfigForm() {
       return { schema: [{ type: "grid", name: "", schema: [{ name: "title", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] }, { name: "subtitle", selector: { text: {} } },
         { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "list", label: "List: boxes in rows" }, { value: "canvas", label: "Canvas: tiles on a board to drag and zoom" }] } } },
-        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
-        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", nodes: "Boxes (YAML)" })[s.name],
+        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "uptime", selector: { boolean: {} } }, { name: "details", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
+        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", uptime: "Show how long each device has been up (default off)", details: "A tap on a box or item shows what is known about it first (default off)", nodes: "Boxes (YAML)" })[s.name],
         computeHelper: (s) => (s.name === "nodes" ? "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples." : undefined) };
     }
     _check(c) { if (c.nodes != null && !Array.isArray(c.nodes)) throw new Error("nodes: a list of boxes"); if (c.view != null && !["list", "canvas"].includes(c.view)) throw new Error("view: list or canvas"); }
@@ -11980,9 +12011,26 @@
       return own === "canvas" || own === "list" ? own : this._c.view === "canvas" ? "canvas" : "list";
     }
     _vk() { return `halcyon-diagram:${location.pathname}:${this._c.title || ""}`; }
-    _extra() { return this._kind; }
+    // the look, and while any box or item shows an uptime, the minute, so "Up 5 min" counts on
+    _extra() {
+      if (this._upC !== this._c) { this._upC = this._c; this._upOn = JSON.stringify(this._c || {}).includes('"uptime'); }
+      return this._kind + "|" + (this._sheet || "") + (this._upOn ? "|" + Math.floor(Date.now() / 60000) : "");
+    }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
     getCardSize() { return 8; }
+    // How long a box or an item has been up, as "Up 3 d 4 h", or "" when nothing real says. o.uptime: an entity (a sensor of when
+    // it started, or of seconds), { entity, attribute }, true for how long its own entity has been up (on, home, connected), or
+    // false for none. Without it the card's uptime applies. row: the value a list from an entity holds. A device that is off or
+    // down has no uptime. A number as a state (a ping) changes all the time, so it says nothing about how long.
+    _uptime(o, ent, row) {
+      const u = o.uptime !== undefined ? o.uptime : this._c.uptime, now = Date.now(); if (u === false || (!u && row == null)) return "";
+      const own = ent ? this._s(ent) : null; if (ent && (!own || this._st(ent) !== "up")) return "";
+      let sec = null;
+      if (typeof u === "string" || isObj(u)) { const id = isObj(u) ? u.entity : u, s = this._s(id); if (s) sec = dgSecs(isObj(u) && u.attribute ? s.attributes?.[u.attribute] : s.state, s, now); }
+      else if (row != null && row !== "") sec = dgSecs(row, null, now);
+      else if (own && !Number.isFinite(parseFloat(own.state))) sec = dgSecs(own.last_changed, null, now);
+      return sec == null ? "" : say("diagram.up_for", { time: dgDur(sec) });
+    }
     // every box, in order, with a key for taps: n0, n0.1, n0.1i2 (inside) and the items under it
     _walk(fn) {
       const go = (list, key, depth) => dgList(list).forEach((n, i) => { if (!isObj(n)) return; const k = `${key}${i}`; fn(n, k, depth); go(n.inside, k + "i", depth + 1); go(n.children, k + ".", depth + 1); });
@@ -11990,20 +12038,32 @@
     }
     _deps() {
       const out = [];
-      this._walk((n) => { out.push(n.entity, ...dgList(n.info).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map((x) => (isObj(x) ? x.entity : x)), n.items_from?.entity); });
+      const up = (x) => (isObj(x?.uptime) ? x.uptime.entity : x?.uptime);
+      this._walk((n) => { out.push(n.entity, up(n), ...dgList(n.info).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map(up), n.items_from?.entity); });
       return [...new Set(out.filter((x) => typeof x === "string" && x.includes(".")))];
     }
     // up, down, off, or "" when nothing says
     _st(id) { if (!id) return ""; const s = this._s(id); return dgBad(s) ? "down" : DG_ON.includes(s.state) || Number.isFinite(parseFloat(s.state)) ? "up" : "off"; }
     _items(n) {
+      const inh = typeof n.uptime === "boolean" ? n.uptime : undefined;
       const own = dgList(n.items).map((x) => {
-        if (!isObj(x)) { const s = this._s(x); return s ? { entity: x, name: this._name(x), st: this._st(x) } : { name: String(x) }; }
-        return { ...x, name: x.name ?? (x.entity ? this._name(x.entity) : ""), st: x.entity ? this._st(x.entity) : "", text: x.text != null ? this._text(x.text) : x.entity && x.show_state ? this._state(this._s(x.entity)) : "" };
+        if (!isObj(x)) { const s = this._s(x); return s ? { entity: x, name: this._name(x), st: this._st(x), upt: this._uptime({ uptime: inh }, x) } : { name: String(x) }; }
+        return { ...x, upt: this._uptime(x.uptime === undefined && inh !== undefined ? { ...x, uptime: inh } : x, x.entity), name: x.name ?? (x.entity ? this._name(x.entity) : ""), st: x.entity ? this._st(x.entity) : "", text: x.text != null ? this._text(x.text) : x.entity && x.show_state ? this._state(this._s(x.entity)) : "" };
       });
       const f = n.items_from; if (!isObj(f) || !f.entity) return own;
       const s = this._s(f.entity), raw = f.attribute ? s?.attributes?.[f.attribute] : s?.state;
       let list = Array.isArray(raw) ? raw : isObj(raw) ? Object.entries(raw).map(([k, v]) => (isObj(v) ? { name: k, ...v } : { name: k, state: v })) : [];
       list = list.map((x) => dgRow(x, f)).filter((x) => x.name);
+      // url: "http://{ip}" gives each device the address of its own page, from the entry's keys
+      if (typeof f.url === "string") for (const x of list) { const u = f.url.replace(/\{(\w+)\}/g, (m, k) => String(x.raw?.[k] ?? x[k] ?? "")); if (/^https?:\/\/[^/{}\s]+/.test(u) && !/\/\/[:/]|\{|\/\/$/.test(u)) x.url = u; }
+      const on = n.uptime !== false && (f.uptime_key || n.uptime === true || this._c.uptime === true);
+      for (const x of list) {
+        if (!on) { x.upt = ""; continue; }
+        if (x.st !== "down" && x.st !== "off") { x.upt = this._uptime({ uptime: true }, null, x.upv ?? ""); continue; }
+        // a device that is away: when it was last seen, as seconds since 1970 (or milliseconds) or a time
+        const v = x.seen, n = Number(v), sec = dgSecs(Number.isFinite(n) && v !== "" && v !== null && n > 1e9 ? new Date(n > 1e11 ? n : n * 1000).toISOString() : v, null, Date.now());
+        x.upt = sec == null ? "" : say("diagram.seen", { time: dgDur(sec) });
+      }
       const skip = dgList(f.exclude).map((x) => String(x).toLowerCase()); if (skip.length) list = list.filter((x) => !skip.includes(x.name.toLowerCase()) && !skip.includes(String(x.text).toLowerCase()));
       if (f.only === "up") list = list.filter((x) => x.st !== "down" && x.st !== "off");
       const rank = { off: 1, down: 2 }; if (f.sort !== false) list.sort((a, b) => (rank[a.st] || 0) - (rank[b.st] || 0) || a.name.localeCompare(b.name));
@@ -12013,12 +12073,15 @@
       const out = dgList(n.info).map((x) => { const o = isObj(x) ? x : { entity: x }, s = this._s(o.entity); if (!s) return "";
         const v = this._value(s, o); return `${o.name ? o.name + " " : ""}${v.v}${v.u && o.unit !== false ? (v.u === "%" ? "%" : " " + v.u.trim()) : ""}`; }).filter(Boolean);
       if (n.text != null) out.unshift(this._text(n.text));
+      out.push(this._uptime(n, n.entity));
       return out.filter(Boolean).join(" · ");
     }
-    _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
+    _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity || o.raw ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
+    // the line under an item's name: its text or address, then how long it has been up
+    _sub(x) { return [x.text || this._addr(x), x.upt].filter(Boolean).join(" · "); }
     _item(x, key) {
       return `<li><div class="it${x.st ? " " + x.st : ""}"${this._tap(x, key)}><span class="ic">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : x.entity ? this._icon(x.entity) : `<ha-icon icon="mdi:circle-small"></ha-icon>`}</span>
-        <span class="t"><b>${esc(x.name)}</b>${x.text || this._addr(x) ? `<small>${esc(x.text || this._addr(x))}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
+        <span class="t"><b>${esc(x.name)}</b>${this._sub(x) ? `<small>${esc(this._sub(x))}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
     }
     _box(n, key, nested) {
       const st = this._st(n.entity), items = this._items(n), info = this._info(n), inside = dgList(n.inside).filter(isObj);
@@ -12048,10 +12111,36 @@
         + (c.toggle === false ? "" : `<div class="sw" role="group">${vb("canvas", "mdi:graph-outline", say("diagram.canvas"))}${vb("list", "mdi:format-list-bulleted", say("diagram.list"))}</div>`);
       const head = c.title || c.icon || sub || tools ? `<div class="hd">${c.icon ? `<span class="hi"><ha-icon icon="${esc(c.icon)}"></ha-icon></span>` : ""}<div class="ht">${c.title ? `<b class="disp">${esc(c.title)}</b>` : ""}${sub ? `<p class="muted">${sub}</p>` : ""}</div>${tools ? `<div class="tl">${tools}</div>` : ""}</div>` : "";
       const lc = cssVal(c.line_color), st = lc ? ` style="--lc:${esc(lc)}"` : "";
-      if (cv) return `${head}${board ? `<div class="cvs"${st}>${board}</div>` : `<p class="muted">${say("diagram.empty")}</p>`}`;
-      return `${head}<div class="dg"${st}><svg class="ln" aria-hidden="true"></svg><div class="tree">${tree || `<p class="muted">${say("diagram.empty")}</p>`}</div></div>`;
+      const sheet = this._sheetHtml();
+      if (cv) return `${head}${board ? `<div class="cvs"${st}>${board}</div>` : `<p class="muted">${say("diagram.empty")}</p>`}${sheet}`;
+      return `${head}<div class="dg"${st}><svg class="ln" aria-hidden="true"></svg><div class="tree">${tree || `<p class="muted">${say("diagram.empty")}</p>`}</div></div>${sheet}`;
     }
-    _paint() { super._paint(); if (this._kind === "canvas") this._place(); else this._lines(); }
+    // what is known about the box or item that was tapped: its status, how long it has been up, its address and every
+    // other key a list entry has, with buttons to open its address and to see more about its entity
+    _sheetHtml() {
+      const o = this._sheet ? this._keys?.get(this._sheet) : null; if (!o) { this._sheet = null; return ""; }
+      const name = o.name ?? (o.entity ? this._name(o.entity) : ""), st = o.raw ? o.st : this._st(o.entity), s = o.entity ? this._s(o.entity) : null, rows = [];
+      const row = (k, v) => { if (v != null && String(v).trim() !== "") rows.push(`<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`); };
+      row(say("diagram.status"), st ? say(st === "down" ? "offline" : st === "up" ? "on" : "off") : s ? this._state(s) : "");
+      const up = o.raw ? o.upt : this._uptime(o, o.entity); if (up) rows.push(`<div><dt>${esc(up.split(" ")[0])}</dt><dd>${esc(up.replace(/^\S+ /, "").replace(/ ago$/, ""))}</dd></div>`);
+      if (!o.raw) { const info = this._info(o); if (info) rows.push(`<div><dd class="wide">${esc(info)}</dd></div>`); }
+      if (o.raw) {
+        const label = { mac: say("diagram.mac"), ip: say("diagram.ip"), host: say("diagram.host"), vendor: say("diagram.vendor") };
+        const skip = new Set(["name", "on", "online", "up", "state", "status", "connected", "seen", "last_seen", "last_online", "uptime", "uptime_seconds", "up_since", "online_since"]);
+        for (const [k, v] of Object.entries(o.raw)) if (!skip.has(k) && (typeof v === "string" || typeof v === "number")) row(label[k] || k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), v);
+      } else if (o.url) row(say("diagram.address"), dgHost(o.url));
+      const web = o.url && /^https?:\/\//.test(o.url);
+      const go = web ? `<button type="button" class="pri" data-act="do"><ha-icon icon="mdi:open-in-new"></ha-icon>${esc(say("open"))} ${esc(dgHost(o.url))}</button>` : "";
+      const more = o.entity ? `<button type="button" data-act="dm"><ha-icon icon="mdi:information-outline"></ha-icon>${esc(say("diagram.more"))}</button>` : "";
+      const icon = o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : o.entity ? this._icon(o.entity) : `<ha-icon icon="mdi:devices"></ha-icon>`;
+      return `<dialog class="sheet" aria-label="${esc(name)}"><div class="sb"><div class="sh"><span class="ic">${icon}</span><b>${esc(name)}</b><button type="button" class="x" data-act="dx" aria-label="${esc(say("close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>${rows.length ? `<dl>${rows.join("")}</dl>` : ""}${go || more ? `<div class="sa">${go}${more}</div>` : ""}</div></dialog>`;
+    }
+    _paint() {
+      super._paint(); if (this._kind === "canvas") this._place(); else this._lines();
+      // the sheet is a modal dialog: it opens above the page, closes with Escape and gives the focus back when it does
+      const d = this.shadowRoot?.querySelector("dialog.sheet");
+      if (d && !d.open) { d.addEventListener("click", (e) => { if (e.target === d) this._act("dx"); }); d.addEventListener("cancel", (e) => { e.preventDefault(); this._act("dx"); }); try { d.showModal(); } catch { d.setAttribute("open", ""); } }
+    }
     connectedCallback() {
       super.connectedCallback?.();
       if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => (this._kind === "canvas" ? this._place() : this._lines())); this._ro.observe(this); }
@@ -12107,6 +12196,8 @@
         const v = DG_DIR[g.d], across = v[0] ? [0, 1] : [1, 0], A = v[0] ? DG_CW : DG_CH, P = v[0] ? DG_CH : DG_CW;
         const pt = (a, q) => [v[0] * a + across[0] * q, v[1] * a + across[1] * q];
         const parts = [], lines = []; let jun, sts;
+        // the bar across, from where the line from this tile meets it out to each end, so the dots on it run away from the tile
+        const spread = (jn, qs, sts2) => { for (const [end, side] of [[Math.min(0, ...qs), (q) => q <= 0], [Math.max(0, ...qs), (q) => q >= 0]]) if (end) lines.push({ a: pt(jn, 0), b: pt(jn, end), st: mood(qs.map((q, i) => (side(q) ? sts2[i] : null)).filter((x) => x != null)) }); };
         const mood = (list) => (list.some((x) => x === "up") ? "up" : list.length && list.every((x) => x === "down") ? "down" : list.length && list.every((x) => x === "off" || x === "down") ? "off" : "");
         if (g.kind === "leaf") {
           // in a grid ahead: lanes side by side, each with a line from the junction through its tiles
@@ -12115,7 +12206,7 @@
           parts.push(...at.map((x) => x.p));
           if (m === 1) jun = A;
           else {
-            jun = A / 2; const qs = at.map((x) => x.q); lines.push({ a: pt(jun, Math.min(...qs)), b: pt(jun, Math.max(...qs)), st: mood(at.map((x) => x.st)) });
+            jun = A / 2; spread(jun, at.map((x) => x.q), at.map((x) => x.st));
             const last = new Map(); for (const x of at) { lines.push({ a: pt(last.get(x.q) ?? jun, x.q), b: pt(x.a, x.q), st: x.st }); last.set(x.q, x.a); }
           }
           sts = at.map((x) => x.st);
@@ -12127,7 +12218,7 @@
           subs.forEach((p, i) => parts.push(dgShift(p, ...pt(dist[i], offs[i] - mid))));
           if (subs.length === 1) jun = dist[0];
           else {
-            jun = A / 2 + DG_GAP / 2; lines.push({ a: pt(jun, offs[0] - mid), b: pt(jun, offs.at(-1) - mid), st: mood(subs.map((p) => p.tiles[0].st)) });
+            jun = A / 2 + DG_GAP / 2; spread(jun, offs.map((q) => q - mid), subs.map((p) => p.tiles[0].st));
             subs.forEach((p, i) => lines.push({ a: pt(jun, offs[i] - mid), b: pt(dist[i], offs[i] - mid), st: p.tiles[0].st }));
           }
           sts = subs.map((p) => p.tiles[0].st);
@@ -12157,7 +12248,7 @@
       const lines = all.lines.filter((l) => l.a[0] !== l.b[0] || l.a[1] !== l.b[1]);
       const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines.map((l) => `<path class="${cls[l.st] || ""}" d="${d(l)}"/>`).join("")}${lines.filter((l) => l.st === "up").map((l) => `<path class="fl" d="${d(l)}"/>`).join("")}</svg>`;
       const tile = (t) => {
-        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = (t.box ? this._info(o) : o.text) || this._addr(o);
+        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = t.box ? this._info(o) || this._addr(o) : this._sub(o);
         const icon = o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : o.entity ? this._icon(o.entity) : `<ha-icon icon="${t.hub ? "mdi:shape-outline" : "mdi:circle-small"}"></ha-icon>`;
         const sd = t.st ? ` aria-label="${esc(name)}, ${esc(say(t.st === "down" ? "offline" : t.st === "up" ? "on" : "off"))}"` : "";
         return `<div class="nd${t.hub ? " hub" : ""}${t.st ? " " + t.st : ""}" style="left:${Math.round(t.x + ox)}px;top:${Math.round(t.y + oy)}px"${this._tap(o, t.key)}${sd}><span class="sq">${icon}</span><span class="lb"><b>${esc(name)}</b>${text ? `<small>${esc(text)}</small>` : ""}</span></div>`;
@@ -12212,7 +12303,12 @@
     _act(act, el) {
       if (act === "dv") { const v = el.dataset.v === "canvas" ? "canvas" : "list"; this._view = v; try { localStorage.setItem(this._vk(), v); } catch { /* private mode */ } this._sig = null; this._paint(); return; }
       if (act === "dz") { if (el.dataset.z === "fit") { this._cam = null; this._place(); } else this._zoomBy(el.dataset.z === "in" ? 1.25 : 0.8); return; }
+      if (act === "dx") { this._sheet = null; this.shadowRoot.querySelector("dialog.sheet")?.close?.(); this._sig = null; this._paint(); return; }
+      if (act === "do") { const o = this._keys?.get(this._sheet); if (o?.url && /^https?:\/\//.test(o.url)) window.open(o.url, "_blank", "noopener"); return; }
+      if (act === "dm") { const o = this._keys?.get(this._sheet); if (o?.entity) this._more(o.entity); return; }
       if (act !== "dg") return; if (this._moved) { this._moved = false; return; } const o = this._keys?.get(el.dataset.k); if (!o) return;
+      // a device from a list, or any box or item when the card has details: true, opens what is known about it first
+      if (!o.tap_action && (o.raw || (this._c.details === true && (o.entity || o.url || o.upt || o.info)))) { this._sheet = el.dataset.k; this._sig = null; this._paint(); return; }
       if (o.tap_action) this._hassAction({ ...o.tap_action, entity: o.tap_action.entity || o.entity });
       else if (o.url && /^https?:\/\//.test(o.url)) window.open(o.url, "_blank", "noopener");
       else if (o.navigation_path) this._nav(o.navigation_path);
@@ -12220,6 +12316,16 @@
     }
   }
   DiagramCard.css = `
+    dialog.sheet { border:0; padding:0; border-radius:calc(22px * var(--halcyon-round, 1)); width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 48px); overflow:auto; color:var(--halcyon-text, var(--primary-text-color)); background:var(--halcyon-surface, var(--card-background-color)); box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1px var(--halcyon-line, var(--divider-color, rgba(127,127,127,.3))); }
+    dialog.sheet::backdrop { background:rgba(0,0,0,.45); }
+    .sb { padding:calc(18px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:14px; }
+    .sh { display:flex; align-items:center; gap:12px; } .sh b { flex:1; min-width:0; font-size:18px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); overflow-wrap:anywhere; }
+    .sh .x { width:40px; height:40px; flex:none; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; display:grid; place-items:center; } .sh .x:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.15)); }
+    dialog.sheet dl { margin:0; display:flex; flex-direction:column; } dialog.sheet dl > div { display:flex; justify-content:space-between; gap:16px; padding:9px 0; border-top:1px solid var(--halcyon-line, var(--divider-color, rgba(127,127,127,.25))); font-size:14px; }
+    dialog.sheet dt { opacity:.7; flex:none; } dialog.sheet dd { margin:0; text-align:right; overflow-wrap:anywhere; } dialog.sheet dd.wide { text-align:left; opacity:.8; }
+    .sa { display:flex; flex-wrap:wrap; gap:10px; } .sa button { flex:1 1 auto; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 16px; border:0; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.15)); color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+    .sa button.pri { background:var(--halcyon-accent, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
+    dialog.sheet button:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; }
     ha-card { padding:calc(20px * var(--halcyon-pad, 1)); box-sizing:border-box; container:dg / inline-size; overflow:hidden; }
     .hd { display:flex; align-items:center; gap:14px; margin-bottom:calc(18px * var(--halcyon-pad, 1)); }
     .hd .hi { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, var(--secondary-background-color)); --mdc-icon-size:22px; }

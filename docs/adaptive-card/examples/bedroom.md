@@ -4,7 +4,7 @@
 
 An air conditioner, in frosted ice.
 
-<img src="../../screenshots/showcase-bedroom.webp" width="320" alt="The Bedroom card">
+<img src="../../screenshots/showcase-bedroom.webp" width="280" alt="The Bedroom card">
 
 A photo of the unit with the room temperature pinned on it, the target, and the modes as a grid of icon buttons, then fan speed and swing.
 

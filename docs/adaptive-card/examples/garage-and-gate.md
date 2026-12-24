@@ -4,7 +4,7 @@
 
 A garage door, gate, locks and a camera, in the theme's own.
 
-<img src="../../screenshots/showcase-garage.webp" width="320" alt="The Garage & gate card">
+<img src="../../screenshots/showcase-garage.webp" width="230" alt="The Garage & gate card">
 
 No look of its own: it follows the theme. An all-clear line while everything is shut, status chips, open, stop and close, the camera, buttons for the locks and lights, and links to the gate and the garage.
 

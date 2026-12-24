@@ -49,7 +49,7 @@ The name at the top is the device's, unless you give one with `name`. A card wit
 
 You can do all of this in the form. With **All settings** on you'll find these parts (**Simple** shows the device, Style and any part you've already changed):
 
-<img src="../screenshots/editor-adaptive-tactile.webp" width="600" alt="The Adaptive card's editor in the Tactile theme, with What it shows open">
+<img src="../screenshots/editor-adaptive-tactile.webp" width="550" alt="The Adaptive card's editor in the Tactile theme, with What it shows open">
 
 | Part | What you set there | YAML |
 | --- | --- | --- |

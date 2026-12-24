@@ -8,7 +8,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 ## New: let the wizard make your dashboard
 
-<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="600" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
 
 New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
 
@@ -16,9 +16,9 @@ New to Home Assistant? Answer a few questions and the setup wizard makes a finis
 
 ## Build your own card
 
-<a href="cards/canvas.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
+<a href="canvas-editor/README.md"><img src="screenshots/card-canvas.webp" width="820" alt="Two cards made in the Canvas editor: a living room with readings, buttons, a slider and a graph, and a garden on a camera picture"></a>
 
-With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [Open the editor](cards/canvas.md#open-the-editor) and start with any device.
+With the [Canvas card](cards/canvas.md) you drag pieces where you want them: readings, buttons, sliders, graphs and pictures. No YAML. [See the editor in short clips](canvas-editor/README.md) and start with any device.
 
 ## I want to...
 
@@ -35,6 +35,21 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
+| See what a card of my own can look like, and copy one | [Canvas cards to copy](canvas-showcase/README.md) |
+| See what the card editor can do, in short clips | [The Canvas editor](canvas-editor/README.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](canvas-editor/README.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](canvas-editor/README.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](canvas-editor/README.md#pick-a-style) |
+| Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
+| Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
+| Put my own photo, video, GIF or Figma drawing on a card | [Your own file](cards/canvas.md#your-own-file) |
+| Show real footage of the weather now | [The weather on video](cards/canvas.md#the-weather-on-video) |
+| Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](cards/canvas.md#pieces-that-change-with-a-device) |
+| Make a piece spin, float or pulse | [Pieces that move](cards/canvas.md#pieces-that-move) |
+| Write a text with the value of any device in it | [Text with values](cards/canvas.md#text-with-the-values-of-your-devices) |
+| Let a card change its layout when it gets narrow | [Fluid cards](cards/canvas.md#cards-that-change-with-their-size) |
+| Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](cards/canvas.md#buttons-that-go-up-or-down) |
+| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](canvas-editor/README.md#rows-columns-and-grids) |
 | Put buttons and readings on a camera or a photo | [Pictures on a Canvas card](cards/canvas.md#pictures) |
 | Design the pop-up a button opens | [A pop-up you design](cards/canvas.md#a-pop-up-you-design) |
 | Show a timer or progress toward a goal, such as a fast, with what each stage means | [Rings and stages](cards/canvas.md#rings-and-stages) |
@@ -54,6 +69,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put cards side by side with different widths | [Cards side by side](cards/page.md#cards-side-by-side) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
+| See how long every device on my home map has been up | [How long it has been up](cards/diagram.md#how-long-it-has-been-up) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
 | Know whether everything still works: devices that are offline, batteries that run low, a backup that failed, repairs | [Health card](cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](cards/today.md) |

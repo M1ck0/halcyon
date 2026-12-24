@@ -20,7 +20,7 @@ Only set what you want to change. Anything you leave out keeps following the the
 
 ## In the visual editor
 
-<img src="../screenshots/editor-style-mission.webp" width="600" alt="The Devices card's Style part in the Mission theme, with the preview set to Off">
+<img src="../screenshots/editor-style-mission.webp" width="550" alt="The Devices card's Style part in the Mission theme, with the preview set to Off">
 
 - **Start from** sets a few fields at once: Compact, Airy, Flat, Outlined, Soft and round, or Bold. It's a starting point, so change anything after.
 - **Colours**: the accent, the text on the accent, the card background, the tiles and fields inside it and the text on them, text, secondary text and the border, and **Gradients**: a soft shine on the buttons and tiles in colour, on or off for this card, or as picked in the theme menu. On a card with things that turn on and off, these come in three groups instead:

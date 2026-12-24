@@ -4,7 +4,7 @@
 
 An electric car on its charger, in black and lime, a geometric font.
 
-<img src="../../screenshots/showcase-car.webp" width="320" alt="The Family car card">
+<img src="../../screenshots/showcase-car.webp" width="290" alt="The Family car card">
 
 A photo as the whole top of the card, with the battery and the range pinned on it in big numbers. A bar for the charge with the limit and the finish time in its title, tiles in kW, and round buttons that light up while charging, pre-heating, locked or with the garage open. An alert shows when the battery is low.
 

@@ -4,7 +4,7 @@
 
 Watering zones and a robot mower, in botanical greens.
 
-<img src="../../screenshots/showcase-garden.webp" width="320" alt="The Garden card">
+<img src="../../screenshots/showcase-garden.webp" width="310" alt="The Garden card">
 
 A photo of the lawn with the mower pinned on it, a box for each watering zone with its own line from a template, and buttons that start the mower or stop the watering (that one asks first).
 

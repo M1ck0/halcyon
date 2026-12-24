@@ -2,7 +2,59 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
-## Unreleased
+## 1.15.0 (2026-12-25)
+
+### Added
+
+- **Canvas card: build a card from basic elements.** Shapes (circle, half circle, triangle, arc, star and more), progress as a bar, steps, ring, half circle or gauge, loaders and tables, next to text and lines. They take your colours, gradients and outlines, and can follow a device. See [Build a card from basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements).
+- **Fluid cards: a switch that lets a card change its layout with its size.** On the Canvas card, a button in a tall space puts its icon above its name, a slider stands up and a forecast becomes a list, for the whole card or for one piece. The Media, Modes, Security, Weather and seven other cards stand up when they are narrow. It is `fluid: true`. It is on for new Canvas cards, and cards you already have stay as they are. See [Cards that change with their size](docs/cards/canvas.md#cards-that-change-with-their-size) and [Fluid cards](docs/cards/shared-options.md#fluid-cards).
+- **Canvas card: text sizes and colours for a Device panel piece**, such as the target temperature, and **Take it apart** to turn that one into pieces you can each change. See [Take a device panel apart](docs/cards/canvas.md#take-a-device-panel-apart).
+- **Canvas card: a text can show the value of any device.** Select **Add a value** on a Text element, pick a device or sensor, and choose its state, a detail, its name or when it last changed. In YAML it is `{sensor.x}`, `{climate.x.temperature}` or `{sensor.x:1}` for decimals. See [Text with the values of your devices](docs/cards/canvas.md#text-with-the-values-of-your-devices).
+- **Canvas card: weather that moves.** Rain, snow, clouds, sun, stars, lightning and fog over a photo or a colour, which follow your weather or show what you pick. See [Moving weather](docs/cards/canvas.md#moving-weather).
+- **Canvas card: put anything of yours on it.** Drop or paste a picture, a GIF, a video or a drawing from Figma on the card in the editor. An address can hold a device, so each state shows its own file. See [Your own file](docs/cards/canvas.md#your-own-file).
+- **Canvas card: the weather on video.** Real footage of the weather now behind your own pieces. An empty card offers a whole one, **The weather, on video**. See [The weather on video](docs/cards/canvas.md#the-weather-on-video).
+- **Canvas card: any piece can change with a device.** Another colour, text, picture, drawing, icon or movement while a door is open, it rains or a number is above another, and **Try it** shows it in the editor. See [Pieces that change with a device](docs/cards/canvas.md#pieces-that-change-with-a-device).
+- **Canvas card: any piece can move.** Spin, swing, float, slide, pulse, shake or blink, always or only while its device is on. See [Pieces that move](docs/cards/canvas.md#pieces-that-move).
+- **Canvas card: pieces up to the card's edges, and a forecast in rows with icons in colour.** `edges: true` on a shape, picture, file of yours or moving weather, and `layout: rows` and `icons: color` on a Weather piece.
+- **Canvas card editor: show a piece only while a device says something**, such as rainy or pouring. See [Show a piece only sometimes](docs/cards/canvas.md#show-a-piece-only-sometimes).
+- **Canvas card editor: pick a device's values instead of typing them.** Progress, Reading, Callout, Graph and Ring list the device's details and its other sensors with what each one says now, and the numbers for empty, full and goal come from the device too. See [Progress](docs/cards/canvas.md#progress).
+- **Canvas card editor: a menu for every piece.** Right-click a piece, or select its three dots, to change it into another kind, pick all of its kind and more. See [The menu of a piece](docs/canvas-editor/README.md#turn-it-into-something-else).
+- **Canvas card editor: write right on the card.** Double-click a text or a name, or press Enter.
+- **Canvas card editor: copy a look, and change several pieces at once.** Give one piece's colours, corners and text to others, or use the new **Look** tab with several pieces picked.
+- **Canvas card editor: find anything, and save your own pieces.** One search for pieces and devices, and **Saved** keeps pieces you made for your other cards. See [Save pieces to use again](docs/canvas-editor/README.md#save-pieces-to-use-again).
+- **Canvas card editor: try the card without leaving the editor.** See [Try the card while you edit](docs/canvas-editor/README.md#try-it).
+- **Canvas card editor: ten styles for the whole card**, and the colours you already used wherever you pick a colour. See [A style in one tap](docs/canvas-editor/README.md#pick-a-style).
+- **Docs: the Canvas editor, shown in short clips.** A page of its own, with a numbered picture of the editor and a clip for each thing it can do. See [The Canvas editor](docs/canvas-editor/README.md).
+- **Docs: seven Canvas cards to copy, with a video.** See [Canvas cards to copy](docs/canvas-showcase/README.md).
+- **Canvas card: Step up or down as a tap**, to make your own plus and minus for a temperature, brightness, volume or number. See [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down).
+- **Canvas card: finer text settings.** An exact weight, space between letters, and the size of the small text.
+- **Canvas card: place pieces freely.** Choose **Free** at the top of the editor and pieces go exactly where you drop them, also on top of each other, with soft lines when edges meet and a handle to turn a piece. The arrangement keeps its shape at every width. In YAML it is `layout: free`. **Grid** works as before and stays the default. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
+- **Canvas card editor: several pieces at once, and groups.** Drag a box around pieces or hold Shift to pick several, then move, resize, copy, lock or remove them together, line up their edges or give them the same space and size. Groups stay together. See [Several pieces at once](docs/canvas-editor/README.md#line-up-several-pieces).
+- **Canvas card editor: rows, columns and grids that keep in line.** With **Free**, give a few pieces a layout and they make room by themselves when you reorder, resize, add or remove one. See [Rows, columns and grids](docs/cards/canvas.md#rows-columns-and-grids-that-keep-in-line).
+- **Canvas card editor: zoom, copy and paste, and exact places.** Zoom with Ctrl and the scroll wheel, move around with Space, copy pieces from one card to another, drag a copy with Alt, type a piece's place and size, and change what lies on top by dragging in the list.
+- **Canvas card editor: faster and more fluid.** Moving, resizing or turning a piece no longer draws the whole card again, so letting go of one, the arrow keys and Undo stay smooth on a busy card. Zoom glides, a piece eases onto a line instead of jumping, the outline where it lands slides along, and with **Free** the card grows as you drag a piece below it.
+- **Canvas card editor: a question before going from Free back to Grid**, as that takes your free arrangement apart. It doesn't ask when nothing would change.
+- **Canvas card editor: outlines sit exactly on the pieces** on the grid, also in a theme with tighter spacing.
+- **Canvas card editor: rooms of a home map make room for each other** on the grid. Make one larger and its neighbour gets smaller, or move one onto another and they trade places.
+- **Canvas card editor: a piece's outline follows its own corners**, and opening a device list no longer makes the settings scroll sideways.
+- **Diagram card: a tap on a device shows what is known about it.** A device from a list opens a window with its status, uptime or when it was last seen, IP and MAC address, host name and maker, and an **Open** button when it has a page. `url: "http://{ip}"` in `items_from` gives every device the address of its own page, and `details: true` on the card does the same for services such as Pi-hole, with **More about it** for their entity. See [What a tap shows](docs/cards/diagram.md#what-a-tap-shows).
+- **Diagram card: when an away device was last seen.** With `uptime: true`, a device in a list from an entity that is offline shows "Seen 3 h ago" from its `seen`, `last_seen` or `last_online` time. A list entry's state can also be called `on`. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
+- **Diagram card: how long each device has been up.** `uptime: true` puts "Up 3 d 4 h" under every box and item whose device is up. A box or item can take its own sensor (a time it started or a number of seconds, such as the router's uptime), count from when its own entity turned on, or read it from a list from an entity (`uptime_key`). A device that is off or down, or that has no real uptime to read, shows none. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
+
+### Changed
+
+- **Canvas card editor: dragging is smoother.** A piece follows the pointer without the card being drawn again on every step, the others slide out of the way, also while you drag a new piece in, and the view scrolls when you reach its edge. Undo and redo slide pieces back to their places. With reduced motion on, nothing slides. The whole card's **Size** tab is now called **Layout**.
+
+### Fixed
+
+- **Canvas card: a free card looks the same on the dashboard, in the preview and in the editor.** Text with its own size, corners, borders and bars kept their pixels while the rest of the card grew or shrank, so a big number was cut off on a narrow card and tiny on a wide one. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
+- **Canvas card: an album cover works as your own file.** `src: "{media_player.den.entity_picture}"` stayed empty.
+- **Canvas card: the small text of a Weather piece follows your colour**, so it can be read on a photo.
+- **Canvas card editor: a photo up to the card's edges stays there** while you drag a new piece onto a free card.
+- **Canvas card: words stay readable on a background colour of your own**, in light and dark themes, and so do the icons of devices that are off and the number on a slider over a dark gradient.
+- **Canvas card editor: space between fields that touched**, such as those under Visibility, and a camera is no longer offered as a reading to compare.
+- **Canvas card: a forecast shows right away.** A Weather piece could say "No forecast yet" until its weather entity next changed.
+- **Diagram card canvas: the dots on the bar between tiles move away from the box.** On the line that joins a row or column of tiles, the dots all ran one way along it, so some seemed to flow towards the box. They now run out from where the box's own line meets the bar, to both ends.
 
 ## 1.14.2 (2026-12-24)
 
@@ -91,7 +143,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Today card.** What happened at home today, in plain words and newest first: who came home or left, doors that opened and locks that were unlocked, the alarm, a leak, a washing machine or vacuum that finished, and devices that went offline and came back. The same thing more than once is one row, and a restart of Home Assistant isn't mistaken for news. It needs no settings; `people: false` leaves people out, for a screen that guests can see. On the ready-made dashboards, turn on **Today at home, at the top** in the dashboard's settings, or use `today: true`. See [Today card](docs/cards/today.md).
 - **Halcyon Porcelain, an eleventh theme.** Pale grey panels without outlines on a white page, a navy accent and soft pastels, in light and dark. See [Themes](docs/themes/README.md).
 - **A page with photos, to copy.** Your living room with its readings on the photo, a list of rooms, the vacuum, a lamp and a speaker. See [A page with photos](docs/dashboards/example-layouts.md#a-page-with-photos).
-- **Canvas card: start with a whole card.** An empty card now offers a room with its photo, a list of rooms, a robot vacuum, lamps and a speaker, filled with your own devices. See [Start with a whole card](docs/cards/canvas.md#start-with-a-whole-card).
+- **Canvas card: start with a whole card.** An empty card now offers a room with its photo, a list of rooms, a robot vacuum, lamps and a speaker, filled with your own devices. See [Start with a whole card](docs/canvas-editor/README.md#open-it).
 - **Canvas card: four new pieces.** A **Switch**, a **Player** with its picture in a circle and a ring for the progress, a **Callout** that points at a part of a photo, and a **Device switcher** with arrows and a drop-down that the whole card follows. See [Cards with photos](docs/cards/canvas.md#cards-with-photos).
 - **Canvas card: more looks for the pieces you know.** Pictures in a circle or cut out, dimmed while the device is off (`shape`, `when_off`, `shade`), pill buttons (`look: pill`, `soft_pill`), a solid slider (`look: solid`), light chips for on a photo (`background: chip_light`), and rooms as rows of a list (`layout: row`). See [A list of rooms](docs/cards/canvas.md#a-list-of-rooms).
 - **Gradients behind a card.** Two or three colours, from the theme or your own, on the Canvas card (`gradient`) and on every other card but the camera (`look: gradient`), with text that stays readable. See [A gradient behind the card](docs/cards/canvas.md#a-gradient-behind-the-card).

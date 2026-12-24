@@ -498,6 +498,8 @@
     "columns",
     "glass",
     "gradient",
+    "groups",
+    "layout",
     "min_rows",
     "outline",
     "pieces",
@@ -507,6 +509,7 @@
    ],
    "example": {
     "type": "custom:halcyon-canvas-card",
+    "fluid": true,
     "pieces": [
      {
       "type": "name",
@@ -658,6 +661,14 @@
     },
     "summary": {
      "label": "Say how many are up or down (default on)",
+     "kind": "boolean"
+    },
+    "uptime": {
+     "label": "Show how long each device has been up (default off)",
+     "kind": "boolean"
+    },
+    "details": {
+     "label": "A tap on a box or item shows what is known about it first (default off)",
      "kind": "boolean"
     },
     "nodes": {

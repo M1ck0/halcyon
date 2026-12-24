@@ -4,7 +4,7 @@
 
 Is everything at home still working? One calm line says so. When a device is offline, a battery runs low, the automatic backup failed or Home Assistant asks for a repair, it says how many things need a look, and a tap opens the list with what to try.
 
-<img src="../screenshots/card-health.webp" width="640" alt="The Health card saying that four things need a look, the same card saying that everything is working, and the list with a leak sensor, a hub with three devices and a freezer plug that are offline, each with what to try">
+<img src="../screenshots/card-health.webp" width="620" alt="The Health card saying that four things need a look, the same card saying that everything is working, and the list with a leak sensor, a hub with three devices and a freezer plug that are offline, each with what to try">
 
 ## Basic example
 
