@@ -1,5 +1,6 @@
 // A made-up home, and a stand-in for the hass object Home Assistant gives a card. Every service call is kept in hass.calls.
-const AT = new Date(Date.now() - 20 * 60000).toISOString();
+const ago = () => new Date(Date.now() - 20 * 60000).toISOString();
+let AT = ago(); // everything last changed 20 minutes before its home() was made, however long the tests have been running
 
 const entity = (id, state, attributes = {}) => {
   const name = id.split(".")[1].replace(/_/g, " ");
@@ -58,6 +59,7 @@ const lists = () => ({ "todo.shopping": [{ uid: "milk", summary: "Milk", status:
 const PLATFORM = { "remote.tv": "androidtv_remote", "remote.tv_adb": "androidtv", "remote.roku": "roku", "media_player.lg": "webostv" };
 
 export function home() {
+  AT = ago();
   const all = states(), calls = [], todo = lists(), heard = [];
   return {
     states: all, calls, language: "en", locale: { language: "en", number_format: "language", time_format: "24" }, themes: { darkMode: false },
