@@ -804,9 +804,13 @@ html[data-halcyon-kiosk] { --halcyon-kiosk: 1; }
 /* The Halcyon cards move their pop-up sheets to the top of the app, so they are styled from there */
 /*@ home-assistant */
 @container style(--halcyon-style: glass) { .sheet-scroll > .sheet { background: linear-gradient(150deg, color-mix(in srgb, var(--halcyon-hi, #fff) 14%, transparent), color-mix(in srgb, var(--halcyon-hi, #fff) 3%, transparent) 45%, color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent)), color-mix(in srgb, var(--halcyon-bg) var(--halcyon-glass-fill, 80%), transparent) !important; backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(44px * var(--halcyon-blur, 1))) saturate(1.9) brightness(1.05) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halcyon-hi, #fff) 16%, transparent), inset 0 1px 0 color-mix(in srgb, var(--halcyon-hi, #fff) 30%, transparent), 0 24px 60px color-mix(in srgb, var(--halcyon-lo, #000) 35%, transparent) !important; } .sheet-bg {  } }
-/* No scrollbars anywhere: scrolling still works by wheel, touch and keys, only the bar is hidden */
-/*@ :root, * */
+/* No scrollbars anywhere, unless the option "Show scrollbars" is on: scrolling still works by wheel, touch and keys, only the bar is hidden.
+   halcyon-ui.js puts one of these two blocks everywhere, and leaves the other out */
+/*@ scrollbars-off */
 *, *::before, *::after { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* Shown: slim, in the theme's colours. A strip that hides its own bar (chips, tabs) keeps it hidden, as nothing here is !important */
+/*@ scrollbars-on */
+:root { --scrollbar-thumb-color: color-mix(in srgb, var(--halcyon-muted, #8a93a5) 70%, transparent) !important; scrollbar-color: var(--scrollbar-thumb-color) transparent; } * { scrollbar-width: thin; }
 /* No page scroll behind an open pop-up */
 /*@ :root */
 html.halcyon-lock body { overflow: hidden !important; }

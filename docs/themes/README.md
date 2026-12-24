@@ -60,6 +60,7 @@ Open the theme menu, the palette button in a Halcyon dashboard's header, and cho
 | --- | --- |
 | One dashboard in the same theme for everyone | Set it in the [integration options](../reference/integration-options.md) |
 | A shared screen with a look of its own | Sign it in as its own user. See [Wall tablets](../dashboards/wall-tablets.md) |
+| Scrollbars you can see | Turn on **Show scrollbars** in the [integration options](../reference/integration-options.md#show-or-hide-scrollbars) |
 | One card in another colour | [Style one card](card-style.md) |
 
 ## Which one to change

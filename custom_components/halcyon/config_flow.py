@@ -14,7 +14,7 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from . import alerts
-from .const import ALERTS_PART, CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_THEMES, DOMAIN
+from .const import ALERTS_PART, CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_SCROLLBARS, CONF_THEMES, DOMAIN
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -55,6 +55,7 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
             vol.Optional(CONF_POPUPS, default=opts.get(CONF_POPUPS, False)): bool,
             vol.Optional(CONF_THEMES, default=opts.get(CONF_THEMES, "")): str,
             vol.Optional(CONF_PAGES, default=opts.get(CONF_PAGES, True)): bool,
+            vol.Optional(CONF_SCROLLBARS, default=opts.get(CONF_SCROLLBARS, False)): bool,
             vol.Optional(CONF_ALL_DASHBOARDS, default=opts.get(CONF_ALL_DASHBOARDS, False)): bool,
             vol.Optional(CONF_HALCYON_DASHBOARDS, default=opts.get(CONF_HALCYON_DASHBOARDS, "")): str,
             vol.Optional(CONF_PLAIN_DASHBOARDS, default=opts.get(CONF_PLAIN_DASHBOARDS, "")): str,

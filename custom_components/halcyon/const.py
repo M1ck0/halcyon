@@ -23,6 +23,8 @@ CONF_ALL_DASHBOARDS = "style_all_dashboards"
 # Options: dashboard addresses that always (or never) get that header and theme menu, whatever their configuration holds
 CONF_HALCYON_DASHBOARDS = "halcyon_dashboards"
 CONF_PLAIN_DASHBOARDS = "plain_dashboards"
+# Option: show scrollbars. Off (the default) hides them wherever a Halcyon theme is on; scrolling works the same
+CONF_SCROLLBARS = "show_scrollbars"
 # Option: dashboards that always show in one theme, whatever the person picked: "halcyon-home=Halcyon Glass, wall=Halcyon Night"
 CONF_THEMES = "dashboard_themes"
 # Options for the phone alerts (alerts.py), in a part of their own on the form: on or off, who gets them, and after how many minutes

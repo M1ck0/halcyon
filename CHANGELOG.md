@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Added
 
 - **To-do card.** A to-do list or a shopping list from Home Assistant on your dashboard: tap an item to tick it off, type to add one, and find the done ones behind a tap, with **Remove done items** to clear them out. An item ticked by mistake stays in its place for a moment, so the same tap undoes it. Due dates show under an item, and an overdue one turns amber; `sort: name` or `sort: due` changes the order. It works with every list Home Assistant has, and a to-do list tapped on another card opens the same way in the pop-up. See [To-do card](docs/cards/todo.md).
+- **Scrollbars, if you want them.** Halcyon hides every scrollbar. A new option, **Show scrollbars**, brings them back as slim bars in the theme's colours on pages, lists and pop-ups. Find it under **Configure** on the Halcyon integration. It is off unless you turn it on, so nothing changes by itself. See [Show or hide scrollbars](docs/reference/integration-options.md#show-or-hide-scrollbars).
 
 ### Changed
 
