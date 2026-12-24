@@ -6,7 +6,7 @@ Build your own card with no code. Drag names, readings, buttons, sliders, graphs
 
 <img src="../screenshots/card-canvas.webp" width="820" alt="Two Canvas cards. Living room: a name, the time, big temperature and humidity readings, two lamp buttons, a brightness slider and a graph. Garden: a camera picture behind a name, the outside temperature, three buttons that are on and a gate lock">
 
-Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything). For more, see [six cards to copy, with a video](../canvas-showcase/README.md).
+Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything). For more, see [seven cards to copy, with a video](../canvas-showcase/README.md).
 
 ## Basic example
 

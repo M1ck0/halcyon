@@ -2,21 +2,51 @@
 
 # Canvas cards to copy
 
-Six cards made with the [Canvas card](../cards/canvas.md), without any `css`. Copy one, put in your own devices and photos, and change it in the [editor](../cards/canvas.md#open-the-editor).
+Seven cards made with the [Canvas card](../cards/canvas.md), without any `css`. Copy one, put in your own devices and photos, and change it in the [editor](../cards/canvas.md#open-the-editor).
 
-<img src="../screenshots/canvas-showcase.webp" width="1000" alt="Six Canvas cards in use: a car charging over a night photo, weather on film that goes from sun to rain to snow, a record that turns with the album cover, a front door that turns red when it is unlocked and green when it is locked again, three energy rings, and a sauna whose temperature is turned up">
+<img src="../screenshots/canvas-showcase.webp" width="1000" alt="Seven Canvas cards in use: a living room, a car charging over a night photo, weather on film that goes from sun to rain to snow, a record that turns with the album cover, a front door that turns red when it is unlocked and green when it is locked again, three energy rings, and a sauna whose temperature is turned up">
 
-This is a card being built in the editor: a sensor becomes a ring, a button goes on the photo, a title is written on the card, and then it is tried out.
+## How a card is made
 
-<img src="../screenshots/canvas-build.webp" width="1000" alt="The Canvas editor: Car battery is found with the search and dragged onto a photo, changed into a ring, made bigger and green. A charger button and a title are added, and Try it switches the charger">
+This is the living room card, from empty to finished:
 
-[Watch both as one video](../videos/canvas.mp4) (27 seconds, no sound).
+<img src="../screenshots/canvas-build.webp" width="1000" alt="The Canvas editor in eight steps: an empty card, devices dragged in, a reading changed into a ring, a slider and a graph added, the title written on the card, two buttons and the slider coloured orange together, a style picked, and the lamp switched and dimmed on the finished card">
+
+1. **Start with an empty card.**
+2. **Drag in your devices.** Search for a room and drag what you find to its place. The grid lines it up.
+3. **Turn one into something else.** Right-click a piece and choose **Change into**. Here the humidity becomes a ring.
+4. **Add a slider and a graph.** A new piece takes the device you picked last, if it fits.
+5. **Write right on the card.** Double-click a name and type.
+6. **Colour several at once.** Hold Shift, pick the pieces, and choose a colour under **Look**.
+7. **Pick a style** for the whole card.
+8. **Try it for real** before you save.
+
+[Watch it all as one video](../videos/canvas.mp4) (39 seconds, no sound).
 
 ## Use one of these cards
 
 1. On your dashboard, select **Edit**, then **Add card**, then **Manual**.
 2. Paste the card and change the entity IDs to yours.
 3. For a card with a photo, put your photo in Home Assistant's `www` folder. `/local/car.jpg` is the file `www/car.jpg`. Or open the editor, pick the photo and choose a file there.
+
+## A living room
+
+The card from the video: temperature, humidity in a ring, two lamps, a slider and the day in a graph, on the **Dusk** style.
+
+```yaml
+type: custom:halcyon-canvas-card
+outline: false
+row_height: 50
+gradient: { colors: ["#3a1c55", "#7a2f55"], direction: diagonal }
+pieces:
+  - { type: reading, entity: sensor.living_room_temperature, at: [0, 1, 4, 2] }
+  - { type: ring, entity: sensor.living_room_humidity, at: [8, 1, 4, 4] }
+  - { type: button, entity: light.chandelier, color: orange, at: [0, 5, 6, 2] }
+  - { type: button, entity: light.floor_lamp, color: orange, at: [6, 5, 6, 2] }
+  - { type: slider, entity: light.floor_lamp, color: orange, at: [0, 7, 12, 1] }
+  - { type: graph, entity: sensor.living_room_temperature, at: [0, 8, 12, 3] }
+  - { type: name, text: Living room, at: [0, 0, 12, 1] }
+```
 
 ## A car that is charging
 

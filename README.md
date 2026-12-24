@@ -45,11 +45,11 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 ## Build your own card
 
-<a href="docs/canvas-showcase/README.md"><img src="docs/screenshots/canvas-showcase.webp" width="820" alt="Six Canvas cards in use: a car charging, weather on film, a record that turns, a front door that turns red when unlocked, three energy rings, and a sauna"></a>
+<a href="docs/canvas-showcase/README.md"><img src="docs/screenshots/canvas-showcase.webp" width="820" alt="Seven Canvas cards in use: a living room, a car charging, weather on film, a record that turns, a front door that turns red when unlocked, three energy rings, and a sauna"></a>
 
 Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them, or build a map of your home from rooms, spots and lines. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
-**[The Canvas card](docs/cards/canvas.md)** · **[Copy these six cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
+**[The Canvas card](docs/cards/canvas.md)** · **[Copy these cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
 
 ## Install
 
