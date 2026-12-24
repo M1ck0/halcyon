@@ -67,31 +67,41 @@ socket.onmessage = (m) => { const d = JSON.parse(m.data), [ok, no] = asked.get(d
 const send = (method, params = {}, sessionId) => new Promise((ok, no) => { asked.set(++count, [ok, no]); socket.send(JSON.stringify({ id: count, method, params, sessionId })); });
 const { targetId } = await send("Target.createTarget", { url: "about:blank" }), { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
 const tab = (method, params) => send(method, params, sessionId);
-const js = async (expression) => { const r = await tab("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+// A function run in the page. What it needs is handed over as arguments and never written into its code, so a selector or a theme's name can't change what runs
+const inPage = async (fn, ...args) => {
+  const { result: { objectId } } = await tab("Runtime.evaluate", { expression: "globalThis" });
+  const r = await tab("Runtime.callFunctionOn", { objectId, functionDeclaration: String(fn), arguments: args.map((value) => ({ value })), awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value;
+};
+// The functions that run there. Each one's own text is sent over, so they can use only their arguments and what a page has
+const signIn = (tokens) => localStorage.setItem("hassTokens", tokens);
+const href = () => location.href;
+// the card, wherever it is among the shadow roots, brought into view; gives back where it is on the page
+const find = (want) => { const is = (el) => (want ? el.matches(want) : /^halcyon-.+-card$/.test(el.localName));
+  const deep = (root) => { for (const el of root.querySelectorAll("*")) { if (is(el)) return el; const inside = el.shadowRoot && deep(el.shadowRoot); if (inside) return inside; } return null; };
+  const el = deep(document); if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, name: el.localName }; };
+const themesOf = (start) => Object.entries(document.querySelector("home-assistant").hass.themes.themes).filter(([name]) => name.startsWith(start)).map(([name, t]) => [name, ["light", "dark"].filter((mode) => !t.modes || mode in t.modes)]);
+const setTheme = (detail) => { document.querySelector("home-assistant").dispatchEvent(new CustomEvent("settheme", { detail })); };
+const show = async (html) => { document.documentElement.innerHTML = html; await Promise.all([...document.images].map((i) => i.decode())); const r = document.body.firstElementChild.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(r.height) }; };
 const size = (width, height) => tab("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
 await tab("Page.enable"); await tab("Runtime.enable"); await size(wide, high);
 
 // Signed in the way Home Assistant's own page keeps a sign-in: left on a small page of the same site first
 await tab("Page.navigate", { url: `${base}/manifest.json` }); await sleep(500);
-await js(`localStorage.setItem("hassTokens", ${JSON.stringify(JSON.stringify({ access_token: token, token_type: "Bearer", expires_in: 1800, hassUrl: base, clientId: `${base}/`, expires: Date.now() + 36e5, refresh_token: "" }))})`);
+await inPage(signIn, JSON.stringify({ access_token: token, token_type: "Bearer", expires_in: 1800, hassUrl: base, clientId: `${base}/`, expires: Date.now() + 36e5, refresh_token: "" }));
 await tab("Page.navigate", { url: base + page });
 
-// the card, wherever it is among the shadow roots, brought into view; gives back where it is on the page
-const WHERE = `(() => { const want = ${JSON.stringify(selector)}, is = (el) => (want ? el.matches(want) : /^halcyon-.+-card$/.test(el.localName));
-  const deep = (root) => { for (const el of root.querySelectorAll("*")) { if (is(el)) return el; const inside = el.shadowRoot && deep(el.shadowRoot); if (inside) return inside; } return null; };
-  const el = deep(document); if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, name: el.localName }; })()`;
 let box, was = "";
 for (let i = 0; i < 80; i++) { // until it is there and has stopped moving, or 40 seconds
   await sleep(500);
-  try { if (/\/auth\/authorize/.test(await js("location.href"))) await leave(2, "Home Assistant's page asks to sign in: it did not take HA_TOKEN."); box = await js(WHERE); } catch { box = null; /* the page is still loading */ }
+  try { if (/\/auth\/authorize/.test(await inPage(href))) await leave(2, "Home Assistant's page asks to sign in: it did not take HA_TOKEN."); box = await inPage(find, selector); } catch { box = null; /* the page is still loading */ }
   const now = JSON.stringify(box); if (box?.width && now === was) break; was = now;
 }
 if (!box?.width) await leave(1, `Nothing to draw: ${selector ? `no ${selector}` : "no Halcyon card"} on ${base}${page}`);
 // a card taller than the window gets a taller window
 if (box.height + 80 > high) { high = Math.ceil(box.height) + 160; await size(wide, high); await sleep(800); }
 
-const HA = 'document.querySelector("home-assistant")';
-const themes = await js(`Object.entries(${HA}.hass.themes.themes).filter(([name]) => name.startsWith(${JSON.stringify(prefix)})).map(([name, t]) => [name, ["light", "dark"].filter((mode) => !t.modes || mode in t.modes)])`);
+const themes = await inPage(themesOf, prefix);
 if (!themes.length) await leave(1, `That Home Assistant has no theme that starts with "${prefix}". Is Halcyon set up there?`);
 const tiles = []; let failed;
 try {
@@ -99,8 +109,8 @@ try {
     // a theme with one mode, like Night, leaves the other place empty, so that light stays left of dark all the way down
     if (!modes.includes(mode)) { tiles.push(null); continue; }
     await tab("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: mode }] });
-    await js(`${HA}.dispatchEvent(new CustomEvent("settheme", { detail: ${JSON.stringify({ theme: name, dark: mode === "dark" })} }))`); await sleep(settle);
-    const at = await js(WHERE), pad = 12; if (!at?.width) throw new Error(`the card was gone in ${name}, ${mode}`);
+    await inPage(setTheme, { theme: name, dark: mode === "dark" }); await sleep(settle);
+    const at = await inPage(find, selector), pad = 12; if (!at?.width) throw new Error(`the card was gone in ${name}, ${mode}`);
     const clip = { x: Math.max(0, at.x - pad), y: Math.max(0, at.y - pad), width: at.width + 2 * pad, height: at.height + 2 * pad, scale: 1 };
     const { data } = await tab("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
     tiles.push({ label: `${name.replace(/^Halcyon /, "")} ${mode}`, width: clip.width, data });
@@ -113,7 +123,7 @@ if (failed) await leave(1, `It stopped: ${failed.message}`);
 // The pictures side by side on a page of their own, each under its name, and one picture of that page
 const sheet = `<body style="margin:0;background:#7f7f7f"><div style="padding:8px;width:max-content;display:grid;grid-template-columns:repeat(${Math.min(across, tiles.length)},max-content);gap:8px;align-items:start;justify-items:start;font:12px/1.3 system-ui,sans-serif">${
   tiles.map((t) => !t ? "<span></span>" : `<figure style="margin:0"><figcaption style="padding:3px 8px;background:#1c1c1c;color:#fff">${t.label.replace(/[<&]/g, "")}</figcaption><img src="data:image/png;base64,${t.data}" style="display:block;width:${t.width}px"></figure>`).join("")}</div></body>`;
-const all = await js(`(async () => { document.documentElement.innerHTML = ${JSON.stringify(sheet)}; await Promise.all([...document.images].map((i) => i.decode())); const r = document.body.firstElementChild.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()`);
+const all = await inPage(show, sheet);
 await size(all.width, all.height);
 const { data } = await tab("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, ...all, scale: 1 }, captureBeyondViewport: true });
 fs.writeFileSync(out, Buffer.from(data, "base64"));
