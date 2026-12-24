@@ -1549,7 +1549,7 @@
     const parts = [...(C.editParts || []), ...EDIT_PARTS].map(([sel]) => sel).join(", "), pick = `:host([hx-pick]) :is(${parts}) { cursor:pointer; } :host([hx-pick]) :is(${parts}):hover { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:2px; border-radius:6px; }`;
     c = (BASE + PICK_CSS + pick + shown + (C.css || "")).replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (m, k, v) =>
       v.split(/\s+/).every((x) => parseFloat(x) < 6) ? m : k + v.split(/\s+/).map((x) => parseFloat(x) < 6 ? x : `calc(${x} * var(--halcyon-gap, 1))`).join(" "));
-    SIZED.set(C, c); } return c; };
+    if (C.grows) c = cvPx(c); SIZED.set(C, c); } return c; };
   // Text on tiles in Style: the parts drawn on the tile colour, found once per kind of card; only used when that colour is set,
   // so the theme's look is untouched otherwise (a tile that is on keeps its own text, since its rule is more specific)
   const TILES = new Map();
@@ -10637,6 +10637,10 @@
   // layout: free: places are counted the same, in parts of a cell too, and pieces may lie over each other (the later in the
   // list on top). The whole arrangement grows and shrinks with the card's width, like a picture, so nothing in it shifts.
   // A piece may reach over the card's inner space, up to its edge
+  // placed freely, everything grows with the card: --hu is what one pixel is on it (1px on the grid). A size someone set follows it
+  // all the way; the card's own sizes stop at 80%, so they stay readable on a phone. (An old browser keeps plain pixels.)
+  const CV_HU = (() => { try { CSS.registerProperty({ name: "--hu", syntax: "<length>", inherits: true, initialValue: "1px" }); return true; } catch (e) { return e?.name === "InvalidModificationError"; } })();
+  const cvU = (n) => `calc(${n} * var(--hu, 1px))`, cvPx = (css) => css.replace(/@(?:container|media)[^{]*|(-?[\d.]+)px/g, (m, n) => (n ? `calc(${n} * max(.8px, var(--hu, 1px)))` : m));
   const cvFree = (c) => c?.layout === "free", CV_FULL = 560, CV_SPAN = CV_FULL - 2 * CV.pad + CV.gap; // the width at which a cell is as big as on the grid
   const cvAt = (a, free) => { if (!Array.isArray(a) || a.length !== 4) return null;
     if (free) { const v = a.map((n) => Math.round((+n || 0) * 100) / 100); return [v[0], Math.max(-1, v[1]), Math.max(0.3, v[2]), Math.max(0.3, v[3])]; }
@@ -11268,13 +11272,13 @@
         // a button's background fills the button itself (with text that reads on it once it is strong)
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
-        n(p.text_size, 6, 200) != null ? `--fs:${n(p.text_size, 6, 200)}px` : "",
-        n(p.label_size, 6, 100) ? `--ls:${n(p.label_size, 6, 100)}px` : "",
+        n(p.text_size, 6, 200) != null ? `--fs:max(${Math.min(10, n(p.text_size, 6, 200))}px, ${cvU(n(p.text_size, 6, 200))})` : "",
+        n(p.label_size, 6, 100) ? `--ls:max(${Math.min(10, n(p.label_size, 6, 100))}px, ${cvU(n(p.label_size, 6, 100))})` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
-        rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
-        bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
+        rad != null ? `border-radius:${cvU(rad)}` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${cvU(pad)}` : "",
+        bw ? `--bd:inset 0 0 0 max(1px, ${cvU(bw)}) ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
-        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", n(p.weight, 100, 900) ? `--w:${n(p.weight, 100, 900)}` : p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", n(p.letter_spacing, -5, 30) ? `letter-spacing:${+p.letter_spacing}px` : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
+        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", n(p.weight, 100, 900) ? `--w:${n(p.weight, 100, 900)}` : p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", n(p.letter_spacing, -5, 30) ? `letter-spacing:${cvU(+p.letter_spacing)}` : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : "", p.motion && cvB?.motion(p, s, this)].filter(Boolean).join("; ");
       const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice", "switcher", "player"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
@@ -11368,7 +11372,7 @@
       const ft = a.supported_features, can = (b) => ft == null || (ft & b) !== 0, playing = s?.state === "playing", dead = !s || s.state === "unavailable" || this._studio;
       const btn = (c, ic, label, off) => `<button type="button" class="pbt${c === "play" ? " main" : ""}" data-act="play" data-c="${c}" aria-label="${esc(label)}" title="${esc(label)}"${off || dead ? " disabled" : ""}><ha-icon icon="${ic}"></ha-icon></button>`;
       const words = p.label !== false, times = p.times !== false && n.all > 0, foot = (words ? 44 : 0) + (p.controls ? 56 : 0) + (p.times !== false ? 22 : 0);
-      return `<div class="ply" style="--ft:${foot}px"><${acts ? `button type="button" data-act="piece"` : "span"} class="pa" aria-label="${esc([name, title, times ? say("canvas.played", { at: cvPlayTime(n.at), all: cvPlayTime(n.all) }) : ""].filter(Boolean).join(", "))}">${src ? `<img src="${esc(src)}" alt="">` : `<span class="pno"><ha-icon icon="mdi:music-note"></ha-icon></span>`}
+      return `<div class="ply" style="--ft:${cvPx(foot + "px")}"><${acts ? `button type="button" data-act="piece"` : "span"} class="pa" aria-label="${esc([name, title, times ? say("canvas.played", { at: cvPlayTime(n.at), all: cvPlayTime(n.all) }) : ""].filter(Boolean).join(", "))}">${src ? `<img src="${esc(src)}" alt="">` : `<span class="pno"><ha-icon icon="mdi:music-note"></ha-icon></span>`}
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="48.5"/>${n.all ? `<circle class="ar" cx="50" cy="50" r="48.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - n.pct).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ""}</svg></${acts ? "button" : "span"}>
         ${p.times === false ? "" : `<div class="pti">${times ? `<span class="pat">${cvPlayTime(n.at)}</span><span>${cvPlayTime(n.all)}</span>` : ""}</div>`}
         ${words ? `<div class="pw"><b>${esc(title || say("nothing_playing"))}</b><span class="muted">${esc(by || this._name(p.entity || "") || "")}</span></div>` : ""}
@@ -11505,7 +11509,7 @@
       const bad = !!p.entity && cvBad(s), on = !p.entity || (!bad && (this._isOn(s) || s?.state === "home"));
       const c = bad ? "var(--halcyon-red, #db4437)" : on && (p.entity || p.color) ? cvColor(p.color) || "var(--halcyon-accent, var(--primary-color))" : "color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 32%, transparent)";
       const look = ["dashed", "dotted"].includes(p.style) ? p.style : p.entity && !on ? "dashed" : "solid", flow = !!p.flow && on && !bad;
-      return `<span class="lnb d-${dir} ls-${look}${flow ? ` fl${p.flow === "reverse" ? " rev" : ""}` : ""}" style="--lc:${esc(c)}; --lt:${th}px"></span>`;
+      return `<span class="lnb d-${dir} ls-${look}${flow ? ` fl${p.flow === "reverse" ? " rev" : ""}` : ""}" style="--lc:${esc(c)}; --lt:max(1px, ${cvU(th)})"></span>`;
     }
     // the pop-up a room opens by itself: its readings, then a button for each light and device in it
     _roomPop(p) {
@@ -11609,12 +11613,12 @@
       for (const k of [...this._kids.keys()]) if (!want.has(k)) this._kids.delete(k);
     }
   }
-  CanvasCard.css = `
+  CanvasCard.grows = true; CanvasCard.css = `
     ha-card { display:block; height:auto; overflow:hidden; container:cv / inline-size; }
     :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-    .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
+    .cv { --hu:1px; display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
     .cv.bare { background:none; }
-    .cv.free { --cvu:calc(100cqw / ${CV_FULL}); --cvg:calc(${CV.gap} * var(--cvu) * var(--halcyon-gap, 1)); gap:var(--cvg); padding:calc(${CV.pad} * var(--cvu) * var(--halcyon-pad, 1)); }
+    .cv.free { ${CV_HU ? `--hu:calc(100cqw / ${CV_FULL}); ` : ""}--cvu:calc(100cqw / ${CV_FULL}); --cvg:calc(${CV.gap} * var(--cvu) * var(--halcyon-gap, 1)); gap:var(--cvg); padding:calc(${CV.pad} * var(--cvu) * var(--halcyon-pad, 1)); }
     .cv.free > .pc { grid-area:1 / 1 / -1 / -1; position:absolute; }
     :host([in-pop]) .cv { padding:calc(${CV.popPad}px * var(--halcyon-pad, 1)); }
     .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }

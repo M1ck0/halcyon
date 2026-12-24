@@ -116,6 +116,8 @@ On the **Grid**, pieces take whole cells and make room for each other. Choose **
 - **Exact numbers** for a piece's place and size are in its **Look** tab.
 - **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other, so the free arrangement is lost. The editor asks first. **Undo** brings it back while the editor is open.
 
+A free card looks the same at every width. Sizes in pixels, such as **Exact text size**, corners and the thickness of a bar, are the sizes on a card 560 pixels wide, which is how wide the editor draws it. On a narrower or wider card they shrink and grow with everything else. Small text stops shrinking at 10 pixels, so it can still be read on a phone.
+
 In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
 
 ```yaml
@@ -1188,14 +1190,14 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
-| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
+| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece. With `layout: free` it is the size on a card 560 pixels wide, as in the editor, and it grows and shrinks with the card |
 | `label_size` | 6 to 100 | The size of the small text under a reading, clock, weather or progress, in pixels. Empty: it grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
 | `background` | `tile`, `chip`, `chip_light`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), a pill that is light in every theme for on a photo, or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
-| `padding` | 0 to 60 | Space inside, in pixels |
+| `padding` | 0 to 60 | Space inside, in pixels. With `layout: free`, this, `corners`, `letter_spacing`, borders and thickness grow and shrink with the card too |
 | `opacity` | 5 to 100 | 100 is solid |
 | `border`, `border_color` | `thin`, `medium`, `thick`; a colour | A border |
 | `shadow` | `soft`, `strong` | A shadow |

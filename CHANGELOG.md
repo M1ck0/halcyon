@@ -47,6 +47,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Canvas card: a free card looks the same on the dashboard, in the preview and in the editor.** Text with its own size, corners, borders and bars kept their pixels while the rest of the card grew or shrank, so a big number was cut off on a narrow card and tiny on a wide one. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
 - **Canvas card: an album cover works as your own file.** `src: "{media_player.den.entity_picture}"` stayed empty.
 - **Canvas card: the small text of a Weather piece follows your colour**, so it can be read on a photo.
 - **Canvas card editor: a photo up to the card's edges stays there** while you drag a new piece onto a free card.

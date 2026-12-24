@@ -1407,6 +1407,16 @@ test("Canvas card, layout: free: pieces lie where they are put, over each other,
   tap(el, ".p1"); called(["light.toggle", on("light.hall")]);
   if (spot(canvas(pieces), 1).x === b.x) fail("without layout: free it has the same place, so parts of a cell count on the grid");
 });
+test("Canvas card, layout: free: text, corners and bars with their own size grow and shrink with the card", async () => {
+  card("canvas", { pieces: [{ type: "progress", entity: "light.hall", value: 60 }] }); await wait(600); // the basic elements are read when a card needs them
+  const at = (width, more = { layout: "free" }) => {
+    const el = canvas([{ type: "text", text: "72%", text_size: 56, letter_spacing: -4, corners: 28, at: [0, 0, 8, 3] }, { type: "text", text: "Small", text_size: 12, at: [0, 3, 8, 1] }, { type: "progress", entity: "light.hall", value: 60, look: "steps", thickness: 14, at: [0, 4, 12, 1] }], more), box = el.parentNode;
+    box.style.width = `${width}px`; const cs = (q) => getComputedStyle(find(el, q)), n = (v) => Math.round(parseFloat(v) * 10) / 10;
+    return [n(cs(".p0 .tx").fontSize), n(cs(".p0").letterSpacing), n(cs(".p0").borderTopLeftRadius), n(cs(".p1 .tx").fontSize), n(cs(".pgs").height)].join(" ");
+  };
+  for (const [width, want] of [[560, "56 -4 28 12 14"], [280, "28 -2 14 10 7"], [1120, "112 -8 56 24 28"]]) { const got = at(width); if (got !== want) fail(`${width} wide: ${got}, not ${want}`); }
+  for (const width of [280, 1120]) { const got = at(width, {}); if (got !== "56 -4 28 12 14") fail(`on the grid, ${width} wide: ${got}`); }
+});
 test("Canvas card, layout: free: a phone keeps the arrangement, or takes its own", () => {
   const P = [{ type: "name", text: "A", at: [0.5, 0, 6, 1] }, { type: "name", text: "B", at: [6.5, 0.5, 5, 1], phone: [0.5, 2.5, 8, 1] }];
   const same = card("canvas", { layout: "free", pieces: [P[0], { ...P[1], phone: undefined }] }), own = card("canvas", { layout: "free", pieces: P });
