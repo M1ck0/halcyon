@@ -22,7 +22,7 @@ Earlier versions of this page gave other times. They were measured another way, 
 
 ## What gets downloaded
 
-| | 1.9.0 | 1.12.0 | After 1.12.0 |
+| | 1.9.0 | 1.12.0 | 1.13.0 |
 | --- | --- | --- | --- |
 | Everything a page needs, compressed | 260 KB | 325 KB | 340 KB |
 | The same over HTTPS | 260 KB | 325 KB | 260 KB |
@@ -30,7 +30,7 @@ Earlier versions of this page gave other times. They were measured another way, 
 
 A page needs four scripts and a style sheet. The browser keeps them until Halcyon changes. Fonts come on top (20 KB on Home, 105 KB on Showcase, which uses four), and weather pictures and videos when a page has them. The setup wizard and the theme editor are files of their own, loaded only when you open them.
 
-**Over HTTPS** a browser can take a file packed with brotli, which comes out about a quarter smaller than with gzip. After 1.12.0, Halcyon keeps such a copy of each file next to the gzip one, and Home Assistant sends it to the browsers that ask for it, as it does with its own files. Browsers ask over HTTPS only: through Home Assistant Cloud, or at your own address that starts with `https://`. That is how most people reach their home from outside, where a connection is most likely to be slow. Over plain `http://` on your home network they get the gzip copies, as before.
+**Over HTTPS** a browser can take a file packed with brotli, which comes out about a quarter smaller than with gzip. Since 1.13.0, Halcyon keeps such a copy of each file next to the gzip one, and Home Assistant sends it to the browsers that ask for it, as it does with its own files. Browsers ask over HTTPS only: through Home Assistant Cloud, or at your own address that starts with `https://`. That is how most people reach their home from outside, where a connection is most likely to be slow. Over plain `http://` on your home network they get the gzip copies, as before.
 
 The brotli copies are made a few seconds after Home Assistant has started, once after each update. They need the brotli module, which Home Assistant OS and the Home Assistant container have. Without it, every browser gets the gzip copies.
 
@@ -70,7 +70,7 @@ A first visit takes about as long as a later one, even on slow 4G. A slow device
 
 There the first visit waits for the file with the cards, which takes 2.6 s to arrive, and the 65 KB that came after 1.9.0 cost 0.3 s of it.
 
-**Over HTTPS, the brotli copies take most of that wait back.** The same phone on the same slow 4G, measured the same way on 24 December 2026, with the cards that came after 1.12.0 in both:
+**Over HTTPS, the brotli copies take most of that wait back.** The same phone on the same slow 4G, measured the same way on 24 December 2026, with the cards that came with 1.13.0 in both:
 
 | Page | First visit, gzip copies | First visit, brotli copies |
 | --- | --- | --- |
