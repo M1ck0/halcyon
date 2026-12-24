@@ -3247,10 +3247,30 @@ test("Canvas card: moving weather follows the weather, or shows what it is told,
   for (const [state, want] of [["pouring", "fx-clouds,fx-rain"], ["snowy", "fx-clouds,fx-snow"], ["fog", "fx-fog"], ["unavailable", ""]]) { const got = await say(state); if (got !== want) fail(`${state}: ${got}`); }
 });
 test("Canvas card: an own drawing is a picture, so nothing in it runs, and a colour paints it", async () => {
-  window.hxRan = 0; const svg = '<svg viewBox="0 0 10 10" onload="parent.hxRan=1"><script>parent.hxRan=1</script><circle cx="5" cy="5" r="5"/></svg>', c = canvas([{ type: "drawing", svg, name: "Dot" }, { type: "drawing", svg, color: "red" }, { type: "drawing", svg: "no drawing" }]);
+  window.hxRan = 0; const svg = '<svg viewBox="0 0 10 10" onload="parent.hxRan=1"><script>parent.hxRan=1</script><circle cx="5" cy="5" r="5"/></svg>', c = canvas([{ type: "media", svg, name: "Dot" }, { type: "media", svg, color: "red" }, { type: "media", svg: "no drawing" }]);
   const img = await comes("the drawing", () => { const x = c.shadowRoot.querySelector(".p0 img"); return x?.naturalWidth && x; });
   if (img.alt !== "Dot" || !img.src.includes("xmlns")) fail(img.outerHTML); if (c.shadowRoot.querySelector(".p1 img") || !c.shadowRoot.querySelector(".p1 .drw")?.style.background) fail("the colour did not paint it");
   if (c.shadowRoot.querySelector(".p2").textContent.trim() || c.shadowRoot.querySelector("svg, script") || window.hxRan) fail("something of it got onto the page");
+});
+test("Canvas card: a file of your own can follow a device, a video goes on playing, and an upload gets its link", async () => {
+  const c = canvas([{ type: "media", src: "/local/{weather.home}.png", name: "Sky" }, { type: "media", src: "/local/a.mp4?x=1", fit: "fill" }, { type: "media", src: "media-source://media_source/local/b.webp" }, { type: "media", src: "weather", entity: "weather.home" }]);
+  let asked = 0; const states = { ...c._h.states, "weather.home": { entity_id: "weather.home", state: "rainy", attributes: {}, last_updated: "a" } }, callWS = async (m) => (m.type === "media_source/resolve_media" ? (asked++, { url: "/media/local/b.webp?authSig=1" }) : null); await comes("the file", () => c.shadowRoot.querySelector("[data-film]")); c._links = {}; c.hass = { ...c._h, states, callWS };
+  const q = (s) => c.shadowRoot.querySelector(s), v = await comes("the video", () => q(".p1 video"));
+  if (!q(".p0 img").src.endsWith("/local/rainy.png") || !v.muted || !v.loop) fail(q(".p0").innerHTML); await comes("the link", () => q(".p2 img")?.src.includes("authSig=1")); if (!q(".p3 video").src.endsWith("wx-rain.mp4")) fail(q(".p3").innerHTML);
+  c.hass = { ...c._h, states: { ...states, "weather.home": { ...states["weather.home"], state: "snowy", last_updated: "b" } } }; await comes("the snow", () => q(".p0 img").src.endsWith("/local/snowy.png") && q(".p3 video").src.endsWith("wx-snow.mp4"));
+  if (q(".p1 video") !== v || asked !== 1) fail(`it started over, or asked ${asked} times`);
+});
+test("Canvas editor: files, links and drawings dropped or pasted on the card become pieces, or fill the empty one", async () => {
+  const st = studio({ pieces: [{ type: "media", at: [0, 0, 6, 4] }, { type: "clock", at: [6, 0, 6, 4] }] }); await wait(80);
+  try {
+    const sent = [], svg = '<svg viewBox="0 0 1 1"><path d="M0 0h1v1z"/></svg>'; st._h = { ...st._h, fetchWithAuth: async (url, o) => { sent.push([url, o.body.get("file").name]); return { ok: !url.includes("media_source") || !st._no, json: async () => ({ id: "abc", media_content_id: "media-source://media_source/local/v.mp4" }) }; } };
+    const data = (files, text) => { const d = new DataTransfer(); for (const f of files) d.items.add(f); if (text) d.setData("text/plain", text); return d; }, box = st._els?.[0] || st._pc(0), r = box.getBoundingClientRect(), stage = st.shadowRoot.querySelector(".stage");
+    stage.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, dataTransfer: data([new File(["x"], "a.png", { type: "image/png" })]) }));
+    await comes("the picture in the empty piece", () => st._c.pieces[0].src === "/api/image/serve/abc/original"); if (st._c.pieces.length !== 2) fail("it added one too");
+    const paste = (d) => window.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: d })); paste(data([], svg)); await comes("the drawing", () => st._c.pieces.find((p) => p.svg === svg));
+    paste(data([new File(["x"], "my film.mp4", { type: "video/mp4" })])); await comes("the video", () => st._c.pieces.find((p) => p.src === "media-source://media_source/local/v.mp4")); if (!/^halcyon-\d+\.mp4$/.test(sent.at(-1)[1])) fail(sent.at(-1)[1]);
+    const n = st._c.pieces.length; paste(data([], "just words")); paste(data([new File(["x"], "a.pdf", { type: "application/pdf" })])); st._no = true; paste(data([new File(["x"], "b.mp4", { type: "video/mp4" })])); await wait(80); if (st._c.pieces.length !== n) fail("something else got on");
+  } finally { st.remove(); }
 });
 test("Canvas card: a piece reaches the card's edges, on a grid and placed freely, and what lies on it stays on it on a phone", async () => {
   for (const layout of [undefined, "free"]) {
@@ -3277,9 +3297,9 @@ test("Canvas editor: a piece can show only while a device says one of a few thin
   } finally { st.remove(); }
 });
 test("Canvas card: a piece changes its looks with a device, and moves while it is told to", async () => {
-  const on = [{ condition: "state", entity: "light.hall", state: "on" }], c = canvas([{ type: "text", text: "Closed", entity: "light.hall", motion: "spin", motion_while: "on", changes: [{ when: on, text: "Open", color: "#ff0000", type: "clock", at: [5, 5, 1, 1] }, { when: [{ condition: "state", entity: "light.hall", state: "blue" }], text: "Blue" }] }, { type: "shape", motion: "nothing" }]);
+  const on = [{ condition: "state", entity: "light.hall", state: "on" }], c = canvas([{ type: "text", text: "Closed", entity: "light.hall", motion: "spin", motion_while: "on", changes: [{ when: on, text: "Open", color: "#ff0000", type: "clock", at: [5, 5, 1, 1] }, { when: [{ condition: "state", entity: "light.hall", state: "blue" }], text: "Blue" }] }, { type: "shape", motion: "nothing" }, { type: "icon", icon: "mdi:fan", motion: "spin", at: [0, 4, 12, 3] }]);
   const p = () => c.shadowRoot.querySelector(".p0"), say = async (state) => { c.hass = { ...c._h, states: { ...c._h.states, "light.hall": { ...c._h.states["light.hall"], state, last_updated: state } } }; await wait(40); };
-  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb")); if (c.shadowRoot.querySelector(".p1").style.animation) fail("an unknown movement moves");
+  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb")); if (c.shadowRoot.querySelector(".p1").style.animation) fail("an unknown movement moves"); if (getComputedStyle(c.shadowRoot.querySelector(".p2 .ic")).animationName !== "hx-mv-spin" || c.shadowRoot.querySelector(".p2").style.animation) fail("an icon does not turn around its own middle");
   await say("off"); if (p().textContent.trim() !== "Closed" || p().style.animation || p().style.color) fail(`off: ${p().outerHTML}`);
   await say("on"); if (p().textContent.trim() !== "Open" || p().style.color !== "rgb(255, 0, 0)" || !p().style.animation.includes("hx-mv-spin") || !p().matches(".k-text")) fail(`on: ${p().outerHTML}`);
   await say("blue"); if (p().textContent.trim() !== "Blue" || p().style.color) fail(`blue: ${p().outerHTML}`);

@@ -38,7 +38,8 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](cards/canvas.md#place-pieces-freely) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
-| Put my own drawing from Figma on a card | [Your own drawing](cards/canvas.md#your-own-drawing) |
+| Put my own photo, video, GIF or Figma drawing on a card | [Your own file](cards/canvas.md#your-own-file) |
+| Show real footage of the weather now | [The weather on video](cards/canvas.md#the-weather-on-video) |
 | Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](cards/canvas.md#pieces-that-change-with-a-device) |
 | Make a piece spin, float or pulse | [Pieces that move](cards/canvas.md#pieces-that-move) |
 | Write a text with the value of any device in it | [Text with values](cards/canvas.md#text-with-the-values-of-your-devices) |

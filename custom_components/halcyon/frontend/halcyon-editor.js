@@ -746,11 +746,9 @@
   // the basic elements: shapes, progress, loaders, tables, words and lines, to build a card from nothing. "kind:look" is a kind
   // that starts with that look, so a circle is one tap away and still a shape that can become anything else
   const CV_ELEMENTS = [["text", "Text", "mdi:text"], ["line", "Line", "mdi:vector-line"], ["shape", "Rectangle", "mdi:rectangle-outline"], ["shape:circle", "Circle", "mdi:circle-outline"], ["shape:half_circle", "Half circle", "mdi:circle-half"], ["shape:arc", "Arc", "mdi:vector-radius"],
-    ["shape:triangle", "Triangle", "mdi:triangle-outline"], ["shape:star", "Star", "mdi:star-outline"], ["progress", "Progress bar", "mdi:minus-thick"], ["progress:ring", "Progress ring", "mdi:progress-helper"], ["progress:gauge", "Gauge", "mdi:gauge"], ["loader", "Loader", "mdi:loading"], ["table", "Table", "mdi:table"], ["effect", "Moving weather", "mdi:weather-pouring"], ["drawing", "Own drawing", "mdi:draw"]];
-  // the weather an effect can show, and a skyline and an umbrella for the weather card to start from
-  const CV_FX = [["rain", "Rain"], ["snow", "Snow"], ["clouds", "Clouds"], ["sun", "Sun"], ["stars", "Stars"], ["lightning", "Lightning"], ["fog", "Fog"]], CV_WET = ["rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail"];
-  const CV_SKYLINE = '<svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice"><g fill="#9fb6c1"><path d="M20 60h34v100H20zM86 30h22l8 10v120H86zM150 52h40v108h-40zM214 20h10l4-14 4 14h10v140h-28zM276 46h36v114h-36zM338 34h26v126h-26z"/></g><g fill="#7f9aa7"><path d="M0 92h40v68H0zM52 76h26v84H52zM112 88h46v72h-46zM180 70h28v90h-28zM232 84l22-20 22 20v76h-44zM300 78h30v82h-30zM352 66h48v94h-48z"/></g><path fill="#65818e" d="M0 126h64v34H0zM74 112h40v48H74zM128 124h76v36h-76zM214 116h34v44h-34zM258 128h90v32h-90zM338 114h62v46h-62z"/></svg>';
-  const CV_UMBRELLA = '<svg viewBox="0 0 120 120"><path d="M60 8v6M60 52v50a10 10 0 0 1-20 0" fill="none" stroke="#0e6f7c" stroke-width="5" stroke-linecap="round"/><path d="M8 60a52 48 0 0 1 104 0q-13-11-26 0-13-11-26 0-13-11-26 0-13-11-26 0z" fill="#17b3c1"/><path d="M34 60q2-36 26-48 24 12 26 48-13-11-26 0-13-11-26 0z" fill="#3fd0da"/></svg>';
+    ["shape:triangle", "Triangle", "mdi:triangle-outline"], ["shape:star", "Star", "mdi:star-outline"], ["progress", "Progress bar", "mdi:minus-thick"], ["progress:ring", "Progress ring", "mdi:progress-helper"], ["progress:gauge", "Gauge", "mdi:gauge"], ["loader", "Loader", "mdi:loading"], ["table", "Table", "mdi:table"], ["effect", "Moving weather", "mdi:weather-pouring"], ["media", "Your own file", "mdi:image-plus-outline"]];
+  // the weather an effect can show
+  const CV_FX = [["rain", "Rain"], ["snow", "Snow"], ["clouds", "Clouds"], ["sun", "Sun"], ["stars", "Stars"], ["lightning", "Lightning"], ["fog", "Fog"]];
   const CV_START = { "shape:circle": { shape: "circle" }, "shape:half_circle": { shape: "half_circle" }, "shape:arc": { shape: "arc" }, "shape:triangle": { shape: "triangle" }, "shape:star": { shape: "star" }, "progress:ring": { look: "ring" }, "progress:gauge": { look: "gauge" },
     table: { columns: ["Room", "Now"], rows: ["Living room | 21 °C", "Bedroom | 19 °C"] } };
   const CV_SHAPES = [["box", "Rectangle"], ["circle", "Circle"], ["half_circle", "Half circle"], ["quarter_circle", "Quarter circle"], ["ring", "Ring"], ["arc", "Arc"], ["triangle", "Triangle"], ["diamond", "Diamond"], ["pentagon", "Pentagon"], ["hexagon", "Hexagon"], ["octagon", "Octagon"], ["star", "Star"], ["arrow", "Arrow"]];
@@ -760,11 +758,11 @@
   const FLUID = ["media-card", "modes-card", "energy-card", "energy-tips-card", "security-card", "vacuum-card", "light-card", "weather-card", "compact-weather", "welcome-card", "network-totals"].map((n) => "halcyon-" + n);
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries([...CV_ELEMENTS, ["shape", "Shape", "mdi:shape-outline"], ["progress", "Progress", "mdi:progress-helper"], ...CV_KINDS].map(([k, n, i]) => [k, { n, i }]));
-  const CV_ABOUT = { effect: "Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather", drawing: "An SVG drawing of your own, from a file or from Figma", shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
+  const CV_ABOUT = { effect: "Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather", media: "Anything of yours: a picture, an animation, a video or a drawing, from a file, a web address or Figma", shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
     text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", timeline: "Every stretch of time something was on, such as a fast or the heating, from its start to its end over the days", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
     switch: "A track and a knob, for anything that turns on and off", player: "What plays, its artwork in a ring that shows how far it is", switcher: "Arrows and a list to pick which device the card shows", callout: "A label with a thin line to a point on a picture",
     room: "A room on your home map or in a list, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
-  const CV_SIZEOF = { shape: [6, 3], "shape:circle": [4, 3], "shape:half_circle": [6, 2], "shape:arc": [4, 3], "shape:triangle": [4, 3], "shape:star": [4, 3], progress: [12, 1], "progress:ring": [4, 3], "progress:gauge": [4, 3], loader: [3, 2], effect: [12, 5], drawing: [4, 3], table: [12, 4], name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
+  const CV_SIZEOF = { shape: [6, 3], "shape:circle": [4, 3], "shape:half_circle": [6, 2], "shape:arc": [4, 3], "shape:triangle": [4, 3], "shape:star": [4, 3], progress: [12, 1], "progress:ring": [4, 3], "progress:gauge": [4, 3], loader: [3, 2], effect: [12, 5], media: [6, 4], table: [12, 4], name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
@@ -912,7 +910,7 @@
     .focus button { border:0; background:none; cursor:pointer; display:grid; place-items:center; padding:0; } .focus button:focus-visible { outline-offset:-3px; border-radius:10px; }
     .focus button::after { content:""; width:9px; height:9px; border-radius:50%; background:color-mix(in srgb, currentColor 35%, transparent); transition:transform .12s; }
     .focus button:hover::after { transform:scale(1.4); } .focus button[aria-pressed="true"]::after { width:16px; height:16px; background:var(--ac); box-shadow:0 0 0 3px var(--cd); }
-    .f > .b.up { display:flex; } .pick { position:relative; }
+    .f > .b.up { display:flex; } .b.up { position:relative; } .b.up:focus-within { outline:2px solid var(--ac); outline-offset:2px; } .up .off { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; } .stage.over { box-shadow:inset 0 0 0 3px var(--ac); } .hint { margin:12px 0 0; color:var(--mu); font-size:12px; line-height:1.4; } .pick { position:relative; }
     .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px; border:1px solid var(--ln); border-radius:10px; background:var(--cd); transition:background .15s; } .cur:hover { background:var(--s2); }
     .cur > span, .o > span { flex:1; min-width:0; display:flex; flex-direction:column; } .cur b, .o b { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .cur small, .o small { font-size:12px; margin:0; color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -950,8 +948,10 @@
     }
     get hass() { return this._h; }
     // the page going away (or loading again) with changes not kept: the browser asks first
-    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); this._lost = (e) => { if (e.target === document.body) this._key(e); }; window.addEventListener("keydown", this._lost); }
-    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); window.removeEventListener("keydown", this._lost); }
+    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); this._lost = (e) => { if (e.target === document.body) this._key(e); }; window.addEventListener("keydown", this._lost);
+      // something copied in another window is newer than the pieces copied here
+      this._gone = () => { this._away = true; }; window.addEventListener("blur", this._gone); this._onPaste = (e) => this._pasted(e); window.addEventListener("paste", this._onPaste); }
+    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); window.removeEventListener("keydown", this._lost); window.removeEventListener("blur", this._gone); window.removeEventListener("paste", this._onPaste); }
     _dirty() { return !!this._all && JSON.stringify(this._all) !== this._start; }
     // one piece is picked (_sel), or several at once (_many). Picking one lets go of the others
     get _sel() { return this._one ?? null; }
@@ -971,7 +971,7 @@
           <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b p" data-do="done">Done</button></div></div>
         <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
         <div class="main">
-          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="seg which" role="group" aria-label="What to add"><button type="button" data-pal="0" aria-pressed="true">Pieces</button><button type="button" data-pal="1" aria-pressed="false">Basic elements</button></div><div class="kinds">${kinds(CV_KINDS)}</div><div class="kinds" hidden>${kinds(CV_ELEMENTS)}</div><div class="dev"></div></section>
+          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="seg which" role="group" aria-label="What to add"><button type="button" data-pal="0" aria-pressed="true">Pieces</button><button type="button" data-pal="1" aria-pressed="false">Basic elements</button></div><div class="kinds">${kinds(CV_KINDS)}</div><div class="kinds" hidden>${kinds(CV_ELEMENTS)}</div><p class="hint">Drop a picture, a video or a drawing of yours on the card, or paste it.</p><div class="dev"></div></section>
             <section><h2 class="onit">On the card</h2><div class="rows"></div></section></div>
           <div class="stage" tabindex="-1" autofocus><div class="frame"><div class="ph"></div><div class="host"></div><div class="ov grid"></div><div class="bar" role="toolbar" aria-label="The picked piece" hidden></div><div class="lbl" hidden></div><div class="hello" hidden></div></div></div>
           <div class="props"></div>
@@ -985,7 +985,7 @@
       popupHost().append(this);
       r.addEventListener("click", (e) => this._click(e));
       this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null || this._many) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
-      this._dlg.addEventListener("keydown", (e) => this._key(e));
+      this._dlg.addEventListener("keydown", (e) => this._key(e)); this._drops();
       this._ov.addEventListener("pointerdown", (e) => this._down(e));
       // a tap beside the card lets go of the picked piece, as one on an empty spot of it does
       const st = this._stage; st.addEventListener("pointerdown", (e) => { if (e.button === 1 || (this._space && e.button === 0)) { e.preventDefault(); e.stopPropagation(); this._pan(e); } }, true);
@@ -1112,7 +1112,7 @@
         .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>${Object.keys(this._h?.areas || {}).length && !this._path.length
           ? `<p>Or start a home map: a room for each of your areas, lit with its lights. Then drag them to where they are in your home.</p><div class="acts"><button class="b" data-map><ha-icon icon="mdi:floor-plan"></ha-icon>A map of my rooms</button></div>` : ""}`;
       // whole cards to start from, for what this home has
-      const cards = [["weather", "The weather, moving", "mdi:weather-pouring", has("weather") && !cvFree(this._c)], ["photo", "A room with its photo", "mdi:image-text", Object.keys(this._h?.areas || {}).length], ["rooms", "A list of rooms", "mdi:format-list-bulleted-square", Object.keys(this._h?.areas || {}).length], ["vacuum", "A robot vacuum", "mdi:robot-vacuum", has("vacuum")], ["lamp", "Lamps", "mdi:lamps-outline", has("light")], ["speaker", "A speaker", "mdi:speaker", has("media_player")]].filter((x) => x[3]);
+      const cards = [["weather", "The weather, on video", "mdi:weather-pouring", has("weather") && !cvFree(this._c)], ["photo", "A room with its photo", "mdi:image-text", Object.keys(this._h?.areas || {}).length], ["rooms", "A list of rooms", "mdi:format-list-bulleted-square", Object.keys(this._h?.areas || {}).length], ["vacuum", "A robot vacuum", "mdi:robot-vacuum", has("vacuum")], ["lamp", "Lamps", "mdi:lamps-outline", has("light")], ["speaker", "A speaker", "mdi:speaker", has("media_player")]].filter((x) => x[3]);
       if (cards.length && !this._path.length) { const box = document.createElement("div"); box.innerHTML = `<p>Or start with a whole card, made for your devices.</p><div class="acts">${cards.map(([k, n, i]) => `<button class="b" data-ready="${k}"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`; h.append(box);
         for (const b of box.querySelectorAll("[data-ready]")) b.onclick = () => this._ready(b.dataset.ready); }
       const mb = h.querySelector("[data-map]"); if (mb) mb.onclick = () => this._map();
@@ -1144,10 +1144,8 @@
         P = [...(l.length > 1 ? [{ type: "switcher", entities: l, at: [0, 0, 12, 1] }] : [{ type: "name", entity: id, bold: true, at: [0, 0, 12, 1] }]), { type: "player", entity: id, controls: true, at: [0, 1, 12, 8] }, { type: "slider", entity: id, look: "solid", icon: "mdi:volume-high", at: [0, 10, 12, 1] }];
       }
       if (kind === "weather") {
-        const id = of("weather")[0]; if (!id) return; const wet = [{ condition: "state", entity: id, state: [...CV_WET] }], white = { color: "#ffffff", align: "center" }; card.outline = false;
-        P = [{ type: "shape", name: "Sky", color: "#8fb0c2", color_2: "#c9dbe3", edges: true, at: [0, 0, 12, 9] }, ...(st["sun.sun"] ? [{ type: "shape", name: "Night sky", color: "#1f2c4a", color_2: "#5a7096", edges: true, visibility: [{ condition: "state", entity: "sun.sun", state: "below_horizon" }], at: [0, 0, 12, 9] }] : []),
-          { type: "drawing", name: "Skyline", svg: CV_SKYLINE, fit: "fill", opacity: 80, edges: true, at: [0, 4, 12, 5] }, { type: "effect", name: "Moving weather", entity: id, edges: true, at: [0, 0, 12, 9] },
-          { type: "drawing", name: "Umbrella", svg: CV_UMBRELLA, visibility: wet, at: [8, 5, 3, 4] },
+        const id = of("weather")[0]; if (!id) return; const white = { color: "#ffffff", align: "center" }; card.outline = false;
+        P = [{ type: "media", src: "weather", entity: id, fit: "fill", dim: 20, edges: true, at: [0, 0, 12, 9] },
           { type: "text", text: `{${id}}`, ...white, bold: true, shadow: "soft", at: [0, 1, 12, 2] }, { type: "reading", entity: id, attribute: "temperature", precision: 0, unit: "°", label: false, ...white, size: "xl", bold: true, shadow: "soft", at: [3, 3, 6, 4] },
           { type: "weather", entity: id, show: "days", layout: "rows", icons: "color", count: 3, at: [0, 9, 12, 5] }];
         const place = this._h?.config?.location_name; if (place) P.splice(-3, 0, { type: "text", text: place, ...white, size: "s", bold: true, shadow: "strong", at: [0, 0, 12, 1] });
@@ -1535,9 +1533,9 @@
       if (e.key === " " && !e.composedPath()[0]?.closest?.("button, summary, [role=switch]")) { this._space = true; this._stage.classList.add("pan"); return done(); }
       if (mod && (k === "=" || k === "+")) { this._do("in"); return done(); } if (mod && k === "-") { this._do("out"); return done(); } if (mod && k === "0") { this._do("fit"); return done(); }
       if (mod && k === "a") { this._inside = null; this._pickMany(this._c.pieces.map((_, n) => n).filter((n) => !this._c.pieces[n].locked)); return done(); }
-      if (mod && k === "v" && CanvasStudio._clip) { this._paste(); return done(); }
+      if (mod && k === "v" && CanvasStudio._clip && !this._away) { this._paste(); return done(); }
       if (!list.length || list.some((n) => cvBack(this._c.pieces[n]))) return false;
-      if (mod && (k === "c" || k === "x") && !String(window.getSelection() || "")) { const c = this._c, at = this._placesOf(c), ids = new Set(list.map((n) => c.pieces[n].group).filter(Boolean)); CanvasStudio._clip = JSON.stringify({ free, pieces: list.slice().sort((a, b) => a - b).map((n) => ({ ...c.pieces[n], at: at[n], phone: undefined })), groups: Object.fromEntries(Object.entries(c.groups || {}).filter(([id]) => ids.has(id))) });
+      if (mod && (k === "c" || k === "x") && !String(window.getSelection() || "")) { const c = this._c, at = this._placesOf(c), ids = new Set(list.map((n) => c.pieces[n].group).filter(Boolean)); this._away = false; CanvasStudio._clip = JSON.stringify({ free, pieces: list.slice().sort((a, b) => a - b).map((n) => ({ ...c.pieces[n], at: at[n], phone: undefined })), groups: Object.fromEntries(Object.entries(c.groups || {}).filter(([id]) => ids.has(id))) });
         if (k === "x") this._do("remove"); else this._toast(list.length > 1 ? `${list.length} pieces copied.` : "Copied."); return done(); }
       if (mod && k === "g") { if (this._many) this._do(e.shiftKey ? "ungroup" : "group"); return done(); }
       if (free && !mod && (k === "]" || k === "[")) { this._order(list, (rest, mine) => (k === "]" ? rest.push(...mine) : rest.unshift(...mine))); return done(); }
@@ -1816,9 +1814,9 @@
       for (const d of want) { const s = st.find((x) => x.entity_id.startsWith(d + ".") && x.state !== "unavailable" && (kind !== "graph" && kind !== "reading" || d !== "sensor" || Number.isFinite(parseFloat(x.state)))); if (s) return s.entity_id; }
       return undefined;
     }
-    _add(kind, at) {
+    _add(kind, at, more) {
       const [w, h] = this._sizeOf(kind), start = CV_START[kind], called = CV_KIND[kind].n; kind = cvBase(kind);
-      const p = { type: kind, ...JSON.parse(JSON.stringify(start || {})) }, e = ["line", "shape", "loader", "effect", "drawing"].includes(kind) ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      const p = { type: kind, ...JSON.parse(JSON.stringify(start || {})), ...more }, e = ["line", "shape", "loader", "effect", "media"].includes(kind) ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
       if (kind === "effect") { const w = Object.keys(this._h?.states || {}).find((x) => x.startsWith("weather.")); if (w) p.entity = w; else p.look = "rain"; }
@@ -2043,7 +2041,7 @@
       if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "effect" ? "Follow your weather, or a rain sensor (optional)" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
-      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress", "drawing"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress", "media"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
         what(this._picOwn(p, i, set));
         what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
@@ -2187,10 +2185,10 @@
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       if (t === "part" && p.part === "target" && this._apartOf(p)) what(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="apart"><ha-icon icon="mdi:puzzle-outline"></ha-icon>Take it apart</button><small>Turns it into pieces of its own: minus, the number, its name and plus. Then change, move or remove each one.</small>` }));
-      if (["shape", "progress", "loader", "table", "effect", "drawing"].includes(t)) what(...this._basicWhat(p, i, set));
+      if (["shape", "progress", "loader", "table", "effect", "media"].includes(t)) what(...this._basicWhat(p, i, set));
       const look = pane("look");
       if (t === "weather") look(F("Icons in colour", this._switch(p.icons === "color", (v) => set({ icons: v ? "color" : undefined }))));
-      if (["shape", "progress", "loader", "table", "effect", "drawing"].includes(t)) look(...this._basicLook(p, i, set));
+      if (["shape", "progress", "loader", "table", "effect", "media"].includes(t)) look(...this._basicLook(p, i, set));
       if (t === "part") look(F("Size of everything", R("scale", 50, 200, 5, "%", "100%")), F("Size of the big text", R("text_size", 8, 120, 1, "px", "Normal")), F("Size of the small text", R("small_size", 8, 40, 1, "px", "Normal")),
         F("Main colour", this._swatches(p.color, (v) => set({ color: v || undefined }))), F("Colour of buttons and boxes", this._swatches(p.box_color, (v) => set({ box_color: v || undefined }))));
       if (CV_FLUID.includes(t)) look(F("Change layout with its size", S([["", this._c.fluid ? "As the card (yes)" : "As the card (no)"], ["1", "Yes"], ["0", "No"]], p.fluid == null ? "" : p.fluid ? "1" : "0", (v) => set({ fluid: v === "" ? undefined : v === "1" }))));
@@ -2215,8 +2213,8 @@
       if (t === "graph" && p.style !== "bars") { if (!(Array.isArray(p.entities) && p.entities.length)) look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); look(F("Colour of the stage it is in", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined })))); }
-      if (!["part", "picture", "line", "shape", "loader", "effect", "drawing"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
-      if (!["part", "picture", "icon", "days", "line", "shape", "loader", "effect", "drawing"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 200, 1, "px", "Grows with the piece")));
+      if (!["part", "picture", "line", "shape", "loader", "effect", "media"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (!["part", "picture", "icon", "days", "line", "shape", "loader", "effect", "media"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 200, 1, "px", "Grows with the piece")));
       if (["reading", "clock", "weather", "progress"].includes(t)) look(F("Size of the small text", R("label_size", 8, 60, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon", "weather"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
       if (!["part", "picture", "table"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" || t === "switch" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" || t === "player" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
@@ -2226,7 +2224,7 @@
         if (p.background && !["tile", "chip", "chip_light"].includes(p.background)) { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
       if (cvFree(this._c)) look(F("Place and size", this._xy(i)));
-      if (["shape", "picture", "effect", "drawing", "card"].includes(t)) look(F("Reach the card's edges", yesNo("edges")));
+      if (["shape", "picture", "effect", "media", "card"].includes(t)) look(F("Reach the card's edges", yesNo("edges")));
       const more = group("More looks", "mdi:tune-variant", false, look);
       more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
       more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
@@ -2234,7 +2232,7 @@
       more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
       if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
       more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
-      if (!["picture", "slider", "graph", "line", "shape", "loader", "effect", "drawing"].includes(t)) {
+      if (!["picture", "slider", "graph", "line", "shape", "loader", "effect", "media"].includes(t)) {
         more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
         more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined, weight: undefined }))));
         if (t !== "part") more(F("Exact weight", R("weight", 100, 900, 50, "", "From the choice above")), F("Space between letters", R("letter_spacing", -3, 20, 0.5, "px", "Normal")));
@@ -2391,10 +2389,13 @@
       if (t === "effect") { const wx = String(p.entity || "").startsWith("weather."), on = [].concat(p.look ?? []).filter((k) => k !== "weather");
         return [F("Show", this._several([...(p.entity && wx ? [["", "What the weather is"]] : []), ...CV_FX], on.length ? on : [wx ? "" : "rain"], (v, all) => set({ look: !v || !all.filter(Boolean).length ? undefined : ((l) => (l.length === 1 ? l[0] : l))(all.filter(Boolean)) })),
           note(wx && !on.length ? `It follows the weather, which is ${this._fmtState(this._h?.states[p.entity]).toLowerCase()} now. Pick others to see them, or to always show them.` : p.entity && !wx ? "It only shows while that device is on." : "Pick one or more."))]; }
-      if (t === "drawing") { const file = Object.assign(document.createElement("input"), { type: "file", accept: ".svg,image/svg+xml", hidden: true }), l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>Pick an SVG file</span>`; l.append(file);
-        file.onchange = async () => { const f = file.files?.[0]; if (!f) return; const code = await f.text(); if (!/<svg[\s>]/i.test(code)) this._toast("That isn't an SVG drawing. For a photo, add a Picture."); else if (code.length > 150000) this._toast("That drawing is too big. Make it simpler, or upload it as a Picture."); else set({ svg: code.slice(code.search(/<svg[\s>]/i)).trim() }); };
-        const code = this._text(p.svg, (v) => set({ svg: v || undefined }, { panel: false, group: "svg" + i }), true); code.rows = 6; code.placeholder = "<svg viewBox=…"; code.spellcheck = false;
-        return [F("Drawing", l, code, note("Pick a file, or paste its code. In Figma: right-click, Copy as SVG. It can move by itself, and a template can change it."))]; }
+      if (t === "media") {
+        const film = p.src === "weather", code = this._text(p.svg, (v) => set({ svg: v || undefined }, { panel: false, group: "svg" + i }), true); code.rows = 5; code.placeholder = "<svg viewBox=…"; code.spellcheck = false; code.setAttribute("aria-label", "The code of a drawing");
+        const link = Object.assign(this._text(film ? "" : p.src, (v) => set({ src: v.trim() || undefined }, { panel: false, group: "src" + i })), { placeholder: "https:// or /local/", ariaLabel: "Web address" });
+        return [F("What it shows", S([["", "Your own"], ["weather", "The weather on video"]], film ? "weather" : "", (v) => set(v ? { src: v, svg: undefined, fit: "fill", entity: String(p.entity || "").startsWith("weather.") ? p.entity : Object.keys(this._h?.states || {}).find((x) => x.startsWith("weather.")) } : { src: undefined }))),
+          ...(film ? [note("Real footage of what the weather is now, by day and by night.")] : [
+            F("Your file", this._upload((v) => set({ src: undefined, svg: undefined, ...v }), true), p.svg ? null : link, note("A picture, an animation, a video or an SVG drawing. You can also drop it on the card, or paste it. {weather.home} in an address becomes what that device says, so each state can have its own file.")),
+            p.src ? null : F("Or the code of a drawing", code, note("In Figma: right-click, Copy as SVG."))])].filter(Boolean); }
       // a table: a line a row, with | between the cells
       const rows = Array.isArray(p.rows) ? p.rows : [], cell = (q) => (isObj(q) ? null : String(q ?? "")), line = (r) => (Array.isArray(r) ? (r.some((q) => cell(q) == null) ? null : r.map(cell).join(" | ")) : cell(r)), lines = rows.map(line), plain = !lines.includes(null);
       const cols = this._text(Array.isArray(p.columns) ? p.columns.join(" | ") : p.columns, (v) => set({ columns: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cols" + i })); cols.placeholder = "Room | Now | Light";
@@ -2421,7 +2422,7 @@
       if (t === "loader") return [F("Look", S([["", "Spinner"], ["dots", "Dots"], ["bars", "Bars"], ["pulse", "Pulse"], ["line", "Line"]], p.look && p.look !== "spinner" ? p.look : "", (v) => set({ look: v || undefined }))), F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.speed || "", (v) => set({ speed: v || undefined }))),
         !p.look || p.look === "spinner" ? F("Thickness", R("thickness", 2, 40, 1, "", "12")) : null, p.entity ? F("Colour when off", C("color_off")) : null];
       if (t === "effect") return [F("How much", S([["light", "A little"], ["", "Normal"], ["heavy", "A lot"]], p.amount || "", (v) => set({ amount: v || undefined }))), F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.speed || "", (v) => set({ speed: v || undefined })))];
-      if (t === "drawing") return [F("Fit", S([["", "Show it whole"], ["fill", "Fill the space"]], p.fit || "", (v) => set({ fit: v || undefined }))), note("A colour below paints the whole drawing in it. Without one it keeps its own.")];
+      if (t === "media") return [F("Fit", S([["", "Show it whole"], ["fill", "Fill the space"]], p.fit || "", (v) => set({ fit: v || undefined }))), F("Darken", R("dim", 0, 80, 5, "%", "None")), p.src === "weather" ? null : note("A colour below paints all of a drawing or a see-through picture in it. Without one it keeps its own.")].filter(Boolean);
       const w = this._text(Array.isArray(p.widths) ? p.widths.join(" | ") : p.widths, (v) => set({ widths: v.trim() ? v.split("|").map((q) => num(q.trim(), 1)) : undefined }, { panel: false, group: "wid" + i })); w.placeholder = "2 | 1 | 1";
       const al = this._text(Array.isArray(p.column_align) ? p.column_align.join(" | ") : p.column_align, (v) => set({ column_align: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cal" + i })); al.placeholder = "left | center | right";
       return [F("Lines", S([["", "Between rows"], ["grid", "All"], ["none", "None"]], p.lines || "", (v) => set({ lines: v || undefined }))), F("Every other row shaded", yesNo("stripes")), F("Column widths", w, note("Shares of the width. Empty: as wide as the words need.")), F("Line up the columns", al)];
@@ -2506,21 +2507,59 @@
       return g;
     }
     // a picture from this computer or phone, kept by Home Assistant (its image upload, the one its own picture cards use)
-    _upload(on) {
-      const l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>Upload a picture</span>`;
-      const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.hidden = true; l.append(f);
+    // any: a video or a drawing too. on gets a link then as { src } or { svg }, and otherwise just the link of the picture
+    _upload(on, any) {
+      const say = any ? "Pick a file" : "Upload a picture", l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>${say}</span>`;
+      const f = document.createElement("input"); f.type = "file"; f.accept = any ? "image/*,video/*,.svg" : "image/*"; f.className = "off"; f.setAttribute("aria-label", say); l.append(f);
       f.onchange = async () => {
-        const file = f.files?.[0]; if (!file) return;
-        l.querySelector("span").textContent = "Uploading…";
-        try {
-          const fd = new FormData(); fd.append("file", file);
-          const res = await (this._h.fetchWithAuth ? this._h.fetchWithAuth("/api/image/upload", { method: "POST", body: fd })
-            : fetch("/api/image/upload", { method: "POST", body: fd, headers: { authorization: `Bearer ${this._h.auth?.data?.access_token}` } }));
-          if (!res.ok) throw new Error(String(res.status));
-          const j = await res.json(); on(`/api/image/serve/${j.id}/original`); this._toast("Picture added.");
-        } catch { l.querySelector("span").textContent = "Upload a picture"; this._toast("That picture couldn't be uploaded. Try a smaller JPG or PNG."); }
+        const file = f.files?.[0]; if (!file) return; const s = l.querySelector("span"); s.textContent = "Uploading…";
+        try { if (any) on(await this._store(file)); else { on(await this._send(file)); this._toast("Picture added."); } }
+        catch (err) { this._toast(any && err?.say || "That picture couldn't be uploaded. Try a smaller JPG or PNG."); } finally { s.textContent = say; f.value = ""; }
       };
       return l;
+    }
+    async _post(url, fd) {
+      const res = await (this._h.fetchWithAuth ? this._h.fetchWithAuth(url, { method: "POST", body: fd }) : fetch(url, { method: "POST", body: fd, headers: { authorization: `Bearer ${this._h.auth?.data?.access_token}` } }));
+      if (!res.ok) throw new Error(String(res.status)); return res.json();
+    }
+    async _send(file) { const fd = new FormData(); fd.append("file", file); return `/api/image/serve/${(await this._post("/api/image/upload", fd)).id}/original`; }
+    // a file of yours, kept where it fits: a drawing in the card itself, a photo with Home Assistant's pictures, the rest with its media
+    async _store(file) {
+      const no = (say) => { throw Object.assign(new Error(say), { say }); }, mb = file.size / 1048576;
+      if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name || "")) { const code = await file.text(), at = code.search(/<svg[\s>]/i); if (at < 0) no("That isn't an SVG drawing."); if (code.length <= 150000) return { svg: code.slice(at).trim() }; }
+      else if (!/^(image|video)\//.test(file.type)) no("Only pictures, videos and SVG drawings can go on a card.");
+      try {
+        if (/^image\/(png|jpeg|gif)$/.test(file.type) && mb <= 10) return { src: await this._send(file) };
+        if (mb > 20) no(`That file is ${Math.round(mb)} MB. Home Assistant takes up to 20 MB: make it shorter or smaller.`);
+        const fd = new FormData(), ext = (/\.\w+$/.exec(file.name || "") || [`.${file.type.split("/")[1].replace(/\W.*/, "")}`])[0]; fd.append("media_content_id", "media-source://media_source/local/."); fd.append("file", file, `halcyon-${Date.now()}${ext.toLowerCase()}`);
+        return { src: (await this._post("/api/media_source/local_source/upload", fd)).media_content_id };
+      } catch (err) { if (err?.say) throw err; return no("That file couldn't be uploaded. You need to be an administrator, and Home Assistant needs a media folder. Or put it in the www folder and use /local/ and its name."); }
+    }
+    // files dropped or pasted: each becomes a piece, or fills the empty one it lands on
+    async _bring(files, at, onto) {
+      for (const [n, file] of [...files].slice(0, 10).entries()) {
+        const own = onto != null && !n ? this._c.pieces[onto] : null; this._toast("Adding it…");
+        try { const what = await this._store(file), i = this._c.pieces.indexOf(own); if (i >= 0) this._edit((c) => { Object.assign(c.pieces[i], what); }); else this._add("media", n ? null : at, { ...what, ...(what.svg ? {} : { fit: "fill" }) }); this._toast("Added.", true); }
+        catch (err) { this._toast(err?.say || "That couldn't be added."); }
+      }
+    }
+    // the words of something pasted or dragged in, when they are a drawing or the address of a picture or a video
+    _fromText(text) { const t = String(text || "").trim(), at = t.search(/<svg[\s>]/i); return at >= 0 && at < 400 && /<\/svg>\s*$/i.test(t) && t.length <= 150000 ? { svg: t.slice(at) } : /^https?:\/\/\S+\.(png|jpe?g|gif|webp|avif|svg|mp4|m4v|webm|mov)([?#]\S*)?$/i.test(t) ? { src: t, fit: "fill" } : null; }
+    _drops() {
+      const st = this._stage, has = (e) => [...(e.dataTransfer?.types || [])].some((t) => t === "Files" || t === "text/uri-list"), clear = () => { st.classList.remove("over"); if (this._dropAt) { this._dropAt = null; this._boxes(); } };
+      const spot = (e) => { const g = this._g; if (!g) return null; const o = this._ov.getBoundingClientRect(), [w, h] = this._sizeOf("media"), x = (e.clientX - o.left) / this._z / g.sx, y = (e.clientY - o.top) / this._z / g.sy, to = g.free ? two : Math.round, places = this._places();
+        const onto = this._c.pieces.findLastIndex((p, i) => p.type === "media" && !p.src && !p.svg && places[i] && x >= places[i][0] && x <= places[i][0] + places[i][2] && y >= places[i][1] && y <= places[i][1] + places[i][3]);
+        return { onto: onto < 0 ? null : onto, at: onto < 0 ? [Math.min(Math.max(0, to(x - w / 2)), g.cols - w), Math.max(0, to(y - h / 2)), w, h] : places[onto] }; };
+      st.addEventListener("dragover", (e) => { if (!has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; st.classList.add("over"); const s = spot(e); if (String(s?.at) !== String(this._dropAt)) { this._dropAt = s?.at; this._boxes(); } });
+      st.addEventListener("dragleave", (e) => { if (!st.contains(e.relatedTarget)) clear(); });
+      st.addEventListener("drop", (e) => { if (!has(e)) return; e.preventDefault(); const s = spot(e), files = e.dataTransfer.files, link = this._fromText(e.dataTransfer.getData("text/uri-list").split("\n")[0]); clear();
+        if (files.length) this._bring(files, s?.at, s?.onto); else if (link) this._add("media", s?.at, link); else this._toast("Drop a picture, a video or a drawing."); });
+    }
+    _pasted(e) {
+      if (e.composedPath()[0]?.closest?.("input, textarea, [contenteditable]") || this.shadowRoot.querySelector(".ask")) return;
+      const files = [...(e.clipboardData?.files || [])], known = this._fromText(e.clipboardData?.getData("text/plain")); if (!files.length && !known) { if (CanvasStudio._clip) { e.preventDefault(); this._paste(); } return; }
+      e.preventDefault(); const p = this._c.pieces[this._sel], onto = p?.type === "media" && !p.src && !p.svg ? this._sel : null;
+      if (known) { if (onto != null) this._edit((c) => { Object.assign(c.pieces[onto], known); }); else this._add("media", null, known); } else this._bring(files, null, onto);
     }
     _field(label, ...els) { const f = document.createElement("div"); f.className = "f"; const l = document.createElement("span"); l.className = "lab"; l.textContent = label; els = els.filter(Boolean); f.append(l, ...els);
       if (els[0]?.classList.contains("swt")) f.classList.add("line"); const c = els[0]?.matches("input, select, textarea, .swt, .seg") ? els[0] : els[0]?.matches(".rng, .row.icon") ? els[0].querySelector("input") : null; c?.setAttribute("aria-label", label); return f; }
@@ -2692,7 +2731,7 @@
             has("text", "name") ? F("Words", Object.assign(this._text(c.text, words("text"), t === "text"), { placeholder: "As they were" })) : has("reading", "button", "switch", "slider") ? F("Name", Object.assign(this._text(c.name, words("name")), { placeholder: "As it was" })) : null,
             has("icon", "button") || (p.with_icon && has("reading", "switch")) ? F("Icon", this._icon(c.icon, (v) => put({ icon: v || undefined }))) : null,
             has("picture") ? F("Picture", this._upload((v) => put({ image: v })), Object.assign(this._text(c.image, words("image")), { placeholder: "As it was" })) : null,
-            has("drawing") ? F("Drawing", Object.assign(this._text(c.svg, words("svg"), true), { placeholder: "As it was, or the code of another" })) : null,
+            has("media") ? F("Another file", this._upload((v) => put({ src: undefined, svg: undefined, ...v }), true), Object.assign(this._text(c.svg ? "" : c.src, words("src")), { placeholder: c.svg ? "A drawing" : "As it was, or a web address" })) : null,
             F("See-through", this._range(c.opacity == null ? null : 100 - c.opacity, 0, 95, 5, "%", "As it was", (v) => put({ opacity: 100 - v }, { panel: false, group: `cho${i}-${n}` }), () => put({ opacity: undefined }))),
             F("Turn", this._range(c.rotate ?? null, -180, 180, 1, "°", "As it was", (v) => put({ rotate: v }, { panel: false, group: `chr${i}-${n}` }), () => put({ rotate: undefined }))),
             ...this._moveFields(c, put, S, true)].filter(Boolean));

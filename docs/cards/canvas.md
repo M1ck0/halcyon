@@ -40,7 +40,7 @@ Nothing on your dashboard changes until you save. If you close the editor with c
 
 ### Start with a whole card
 
-An empty card offers six that are finished, filled with your own devices: **The weather, moving** (see [Moving weather](#moving-weather)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+An empty card offers six that are finished, filled with your own devices: **The weather, on video** (see [The weather on video](#the-weather-on-video)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
 
 ## Move and resize
 
@@ -179,7 +179,7 @@ These are the **Basic elements**, to build a card from nothing. See [Build a car
 | **Loader** | `loader` | Something that moves: a spinner, dots, bars, a pulse or a line, always or while a device is on |
 | **Table** | `table` | Rows and columns of words, readings and templates |
 | **Moving weather** | `effect` | Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather. See [Moving weather](#moving-weather) |
-| **Own drawing** | `drawing` | An SVG drawing of your own, from a file or from Figma. See [Your own drawing](#your-own-drawing) |
+| **Your own file** | `media` | A picture, an animation, a video or a drawing of yours, or footage of the weather. See [Your own file](#your-own-file) |
 
 **Text** and **Line** from the table above are under **Basic elements** in the editor too.
 
@@ -208,7 +208,7 @@ pieces:
     at: [0, 4, 12, 3]
 ```
 
-A shape, a progress piece, moving weather and a drawing can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+A shape, a progress piece, moving weather and your own file can have others on them: drop a text or a reading on one and it stays there, on the grid too.
 
 ### Text with the values of your devices
 
@@ -301,52 +301,65 @@ pieces:
 - **`template`** makes the rows from a template instead: a line for each row, or a JSON list of rows.
 - A table with more rows than its space scrolls.
 
+### Your own file
+
+Put anything of yours on a card: a photo, an animated GIF, a video, a logo or a drawing from Figma. Other pieces can lie on it.
+
+- **Drop** it on the card in the editor, from your computer.
+- **Paste** it with Ctrl + V (⌘ + V on a Mac): a picture you copied, the web address of one, or what you copied in Figma with **Copy as SVG**.
+- **Pick a file** in the settings of a **Your own file** element, under **Basic elements**. That works on a phone too.
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: /local/garden.mp4, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 6] }
+  - { type: text, text: "Garden, {sensor.garden_temperature}", color: white, bold: true, at: [0, 5, 12, 1] }
+```
+
+- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
+- **Videos** play without sound, over and over. They stand still when your device asks for less motion.
+- **Drawings** (SVG) keep their own colours, or take one of yours from **Look**. Animations inside them play. Scripts in them never run, and they can't load anything from elsewhere.
+- **Where files go:** photos go to Home Assistant's own pictures, up to 10 MB. Videos and other pictures go to its media folder, up to 20 MB. Only an administrator can upload. Drawings are kept in the card.
+- To cut a photo to a circle, zoom in on it or show a camera, use a [Picture](#pictures).
+
+### The weather on video
+
+`src: weather` plays real footage of the weather now, by day and by night. On an empty card, pick **The weather, on video** for a whole one:
+
+<img src="../screenshots/canvas-weather-video.webp" width="820" alt="The same Canvas card in three kinds of weather, each over real footage: rain on a street, a blue sky with clouds, and falling snow. Each has the weather in words, the temperature, and the next three days under each other with icons in colour">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: media, src: weather, entity: weather.home, fit: fill, dim: 20, edges: true, at: [0, 0, 12, 9] }
+  - { type: text, text: "{weather.home}", color: white, bold: true, align: center, at: [0, 1, 12, 2] }
+  - { type: reading, entity: weather.home, attribute: temperature, precision: 0, unit: "°", label: false, color: white, size: xl, bold: true, align: center, at: [3, 3, 6, 4] }
+  - { type: weather, entity: weather.home, show: days, layout: rows, icons: color, count: 3, at: [0, 9, 12, 5] }
+```
+
 ### Moving weather
 
-Rain, snow, clouds, sun, stars, lightning and fog that move. Give it your `weather` entity and it shows what the weather is now. Lay it over a colour, a photo or a drawing and put your words on top.
-
-<img src="../screenshots/canvas-moving-weather.webp" width="820" alt="The same Canvas card in three kinds of weather: a sun over a skyline by day, clouds, rain and an umbrella, and snow at night. Each has the weather in words, the temperature, and the next three days under each other with icons in colour">
-
-The card in the picture is ready to use: on an empty card, pick **The weather, moving**. Then swap the skyline and the umbrella for your own picture or drawing. This is a smaller one in YAML:
+Rain, snow, clouds, sun, stars, lightning and fog that move over whatever is under them, such as your own photo. Give it your `weather` entity and it shows what the weather is now.
 
 ```yaml
 type: custom:halcyon-canvas-card
 pieces:
-  - { type: shape, color: "#8fb0c2", color_2: "#c9dbe3", edges: true, at: [0, 0, 12, 6] }
+  - { type: media, src: /local/house.jpg, fit: fill, edges: true, at: [0, 0, 12, 6] }
   - { type: effect, entity: weather.home, edges: true, at: [0, 0, 12, 6] }
-  - { type: text, text: "{weather.home}", color: white, bold: true, align: center, at: [0, 1, 12, 2] }
-  - { type: reading, entity: weather.home, attribute: temperature, precision: 0, unit: "°", label: false, color: white, bold: true, align: center, at: [3, 3, 6, 3] }
-  - { type: weather, entity: weather.home, show: days, layout: rows, icons: color, count: 3, at: [0, 6, 12, 5] }
 ```
 
-- **Show** picks what moves yourself, one or several together, such as `look: [clouds, snow]`. Good to see how each one looks, or for a card that always snows.
+- **Show** picks what moves yourself, one or several together, such as `look: [clouds, snow]`.
 - **With a rain sensor** or anything else that turns on and off, it shows only while that is on. It is rain unless you pick another.
 - **How much** and **Speed** are under **Look**, and a colour there paints all of it.
-- **Reach the card's edges** (`edges: true`) takes it over the empty border of the card. Shapes, pictures, drawings and whole cards have it too.
-- To change something else with the weather, such as a picture for each kind, see [Show a piece only sometimes](#show-a-piece-only-sometimes).
+- **Reach the card's edges** (`edges: true`) takes it over the empty border of the card. Shapes, pictures, your own files and whole cards have it too.
 
 It takes no taps, so what is under it still works. It stands still when your device asks for less motion.
-
-### Your own drawing
-
-An **Own drawing** shows an SVG: a logo, a floor, an illustration or an icon that isn't in the list. Pick a file, or paste its code. In Figma, right-click what you drew and choose **Copy as SVG**. A photo or a PNG goes in a [Picture](#pictures).
-
-```yaml
-type: custom:halcyon-canvas-card
-pieces:
-  - type: drawing
-    name: Umbrella
-    svg: '<svg viewBox="0 0 24 24"><path d="M12 2a10 9 0 0 1 10 10H13v7a3 3 0 0 1-6 0h2a1 1 0 0 0 2 0v-7H2A10 9 0 0 1 12 2z" fill="#17b3c1"/></svg>'
-    at: [0, 0, 4, 4]
-```
-
-A drawing keeps its own colours, or takes one of yours from **Look**. Animations inside the SVG play. A [template](https://www.home-assistant.io/docs/configuration/templating/) in the code can change it with your home. It is shown as a picture, so scripts in it never run and it can't load anything from elsewhere.
 
 ### Pieces that change with a device
 
 Any piece can look different when something happens: a shape turns red while a door is open, a text says something else, a picture changes with the weather. In the piece's **Look** tab, open **Change it with a device** and choose **Add a change**. Pick when, then only what should be different. **Try it** shows it in the editor right away, whatever the device says now.
 
-<img src="../screenshots/canvas-changes.webp" width="820" alt="Four Canvas cards: a washing machine with its drum and progress, a green card that says All locked, the same card in red saying Front door is open, and a fan in a white circle">
+<img src="../screenshots/canvas-changes.webp" width="820" alt="Four Canvas cards: a green one that says All locked, the same card in red saying Front door is open, a fan icon that turns while the fan is on, and a washing machine with how far it is">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -384,18 +397,19 @@ pieces:
 
 ### Pieces that move
 
-In the **Look** tab, under **Movement**, a piece can spin, swing, float, slide, pulse, shake now and then or fade in and out. A piece with a device can move only while that is on, so a fan you drew turns while the fan runs:
+In the **Look** tab, under **Movement**, a piece can spin, swing, float, slide, pulse, shake now and then or fade in and out. A piece with a device can move only while that is on, so a fan turns while the real one runs:
 
 ```yaml
 type: custom:halcyon-canvas-card
 pieces:
-  - type: drawing
-    svg: '<svg viewBox="0 0 24 24"><path fill="#4aa3a2" d="M12 11a3 3 0 1 1 0-9v9zm0 2a3 3 0 1 1 0 9v-9z"/></svg>'
+  - type: icon
+    icon: mdi:fan
     entity: fan.bedroom
     motion: spin
     motion_speed: fast
     motion_while: "on"
-    at: [3, 0, 6, 5]
+    align: center
+    at: [0, 0, 12, 4]
 ```
 
 Nothing moves for someone who asked their device for less movement.
@@ -1154,7 +1168,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `letter_spacing` | -5 to 30 | Space between letters, in pixels |
 | `fluid` | true/false | Changes its layout with its size, or never does, whatever the card says. See [Cards that change with their size](#cards-that-change-with-their-size) |
 | `rotate` | -180 to 180 | Turns it, in degrees |
-| `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, drawings and whole cards |
+| `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, your own files and whole cards |
 | `changes` | list | Other looks while something holds. Each has `when`, a list of conditions, and any looks of the piece. See [Pieces that change with a device](#pieces-that-change-with-a-device) |
 | `motion` | `spin`, `swing`, `float`, `slide`, `pulse`, `shake` or `blink` | How it moves. In a change, `none` stops it. See [Pieces that move](#pieces-that-move) |
 | `motion_speed` | `slow` or `fast` | Empty: normal |
@@ -1214,8 +1228,10 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Moving weather | `look` | `rain`, `snow`, `clouds`, `sun`, `stars`, `lightning` or `fog`, or a list of them. Empty: what the weather is, or rain without a weather entity |
 | Moving weather | `amount` | `light` or `heavy`. Empty: normal |
 | Moving weather | `speed` | `slow` or `fast`. Empty: normal |
-| Own drawing | `svg` | The code of an SVG drawing. It can hold a template |
-| Own drawing | `fit` | `fill` fills the space and may cut off its sides. Empty: shown whole |
+| Your own file | `src` | A web address, `/local/` and a file name, an upload, or `weather` for footage of the weather of its `entity`. `{sensor.x}` in it becomes what that device says |
+| Your own file | `svg` | The code of an SVG drawing, in place of `src`. It can hold a template |
+| Your own file | `fit` | `fill` fills the space and may cut off its sides. Empty: shown whole |
+| Your own file | `dim` | 0 to 80. Darkens it, so words on it read better |
 | Weather | `entity` | A `weather` entity |
 | Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
 | Weather | `layout` | `rows`: the hours or days under each other. Empty: beside each other |

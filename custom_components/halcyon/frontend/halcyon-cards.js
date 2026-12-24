@@ -10649,7 +10649,7 @@
   // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
   // pictures may lie over other pieces without pushing them away
   const cvRowRoom = (p) => p?.type === "room" && p.layout === "row"; // a room as a row of a list, not a shape on a map
-  const cvHolds = (p) => ["picture", "room", "shape", "progress", "effect", "drawing"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
+  const cvHolds = (p) => ["picture", "room", "shape", "progress", "effect", "media"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
     if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
       && (!cvHolds(pieces[i]) || size(b) + (k < i) / 99 > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
@@ -10833,7 +10833,7 @@
     return out;
   };
 
-  const CV_BASIC = ["shape", "progress", "loader", "table", "callout", "effect", "drawing"];
+  const CV_BASIC = ["shape", "progress", "loader", "table", "callout", "effect", "media"];
   class CanvasCard extends HalcyonCard {
     static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
@@ -10871,7 +10871,7 @@
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
-      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.type === "table" || p?.type === "text" || p?.changes ? (JSON.stringify([p.rows, p.text, p.changes]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
+      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.src || p?.type === "table" || p?.type === "text" || p?.changes ? (JSON.stringify([p.rows, p.text, p.changes, p.src]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
     _now(p, i) { return p?.changes && cvB ? cvB.now(p, i, this) : p; }
@@ -11581,7 +11581,7 @@
       // (a new ha-card shows its contents a moment later, and only what shows can take the focus)
       if (f != null) { const back = () => { const el = r.querySelector(`[data-field="${f}"]`); if (el && r.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...at); } catch { /* a number box has no caret to set */ } } };
         back(); Promise.resolve(r.querySelector("ha-card")?.updateComplete).then(back); }
-      this._mount();
+      this._mount(); cvB?.films(this);
     }
     // parts of a device's panel and whole cards: their own elements, kept between draws and put back in their slots
     async _mount() {
@@ -11930,7 +11930,7 @@
   `;
 
   // What halcyon-editor.js uses of this file
-  window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+  window.__halcyonShared = { CLIPS, wxClip, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf, cvSlide, CV_FONTS };
 

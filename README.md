@@ -75,7 +75,8 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](docs/cards/canvas.md#moving-weather) |
-| Put my own drawing from Figma on a card | [Your own drawing](docs/cards/canvas.md#your-own-drawing) |
+| Put my own photo, video, GIF or Figma drawing on a card | [Your own file](docs/cards/canvas.md#your-own-file) |
+| Show real footage of the weather now | [The weather on video](docs/cards/canvas.md#the-weather-on-video) |
 | Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](docs/cards/canvas.md#pieces-that-change-with-a-device) |
 | Make a piece spin, float or pulse | [Pieces that move](docs/cards/canvas.md#pieces-that-move) |
 | Write a text with the value of any device in it | [Text with values](docs/cards/canvas.md#text-with-the-values-of-your-devices) |
