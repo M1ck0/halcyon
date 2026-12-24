@@ -10,7 +10,7 @@ Let [the setup wizard](setup-wizard.md) make it for you, start from a ready-made
 | --- | --- |
 | [The setup wizard](setup-wizard.md) | Can Halcyon ask me a few questions and make the dashboard for me? |
 | [Build the Home layout](home-layout.md) | How do I make the dashboard from the readme, step by step, without YAML? |
-| [Arrange my home](arrange-my-home.md) | How do I move, hide and pin things on a ready-made dashboard, only for me? |
+| [Arrange my home](arrange-my-home.md) | How do I move, hide and pin things on a dashboard, only for me? |
 | [Dashboard options](dashboard-options.md) | What can I set on a ready-made dashboard, in the form and in YAML? |
 | [Example layouts](example-layouts.md) | Is there a whole dashboard I can copy? Tablets, phones, a column per room, energy and cameras |
 | [The visual editor](visual-editor.md) | How do I change a card without YAML, or drag its devices and parts into order? |

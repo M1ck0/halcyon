@@ -1865,7 +1865,59 @@ test("Arrange my home, the panel: dragging a row by its handle", async () => {
   ev("pointerdown", at(usual[0]), grip); ev("pointermove", at(usual[2]) + 4); await wait(120); const during = grip.isConnected; ev("pointerup", at(usual[2]) + 200); await wait(30);
   if (!during || listed(el).indexOf(usual[0]) < 2 || !same([...listed(el)].sort(), [...usual].sort())) fail(show(listed(el))); tap(el, "[data-a=close]"); await wait(20);
 });
-test("Theme menu: Arrange my home only on a ready-made dashboard that makes itself, and not in simple mode", async () => {
+
+// a page with cards of its own, in a stand-in for Home Assistant's page element, which makes its configuration and then draws it
+if (!customElements.get("hui-view")) customElements.define("hui-view", class extends HTMLElement {
+  async _generateConfig(raw) { await wait(1); return { ...raw, type: raw.type || "masonry" }; }
+  async _initializeConfig() { this.drawn = await this._generateConfig(this.lovelace.config.views[this.index]); this.times = (this.times || 0) + 1; }
+  willUpdate(ch) { const was = ch.get("lovelace"); if (!was || was.config.views[this.index] !== this.lovelace.config.views[this.index]) this._initializeConfig(); }
+  give(lovelace) { const ch = new Map([["lovelace", this.lovelace]]); this.lovelace = lovelace; this.willUpdate(ch); return wait(30); }
+});
+const OWN_TILE = (entity, more) => ({ type: "tile", entity, ...more }), OWN_HEAD = (heading) => ({ type: "heading", heading });
+const OWN = () => ({ views: [
+  { title: "Main", path: "main", type: "sections", max_columns: 3, sections: [
+    { type: "grid", cards: [OWN_HEAD("Lights"), OWN_TILE("light.hall"), OWN_TILE("light.desk"), OWN_TILE("light.hall", { color: "red" })] },
+    { type: "grid", column_span: 2, cards: [OWN_HEAD("Kitchen"), OWN_TILE("switch.kettle"), OWN_HEAD("More"), { type: "markdown", content: "Hello" }] },
+    { type: "grid", cards: [OWN_TILE("light.desk", { name: "Lamp" })], visibility: [{ condition: "user", users: ["ben"] }] }] },
+  { title: "Cards", cards: [OWN_TILE("light.hall"), { type: "vertical-stack", cards: [OWN_TILE("light.desk")] }, { type: "markdown", content: "Hello" }] },
+  { title: "One", type: "panel", cards: [OWN_TILE("light.hall")] }] });
+const ownPage = async (h, index = 0, config = OWN(), more) => {
+  document.querySelectorAll("body > ha-panel-lovelace").forEach((x) => x.remove()); const top = document.createElement("ha-panel-lovelace"), root = document.createElement("hui-root"), view = document.createElement("hui-view");
+  document.body.append(top); top.attachShadow({ mode: "open" }).append(root); (root.shadowRoot || root.attachShadow({ mode: "open" })).append(view); await wait(0);
+  root.hass = view.hass = ha.hass = h; view.index = index; root.lovelace = { config, rawConfig: config, editMode: false, urlPath: "my-home", ...more }; await view.give(root.lovelace); return { root, view, config }; };
+const ids1 = (v) => (v.sections || [v]).map((s) => s.cards.map((c) => c.heading || c.title || c.name || c.entity || c.type));
+const openOwn = async (root) => { const { open } = await import("/halcyon_static/halcyon-arrange.js"), el = open(root); if (!el) fail("no panel"); await el.done; return el; };
+const keepsPage = (id, page, value) => { (account[id] ||= {})[`halcyon_arrange_my-home/${page}`] = value; };
+test("Arrange my home on a page of your own: sections and their cards move and hide, for one person, and nothing is written into the dashboard", async () => {
+  forget(); const before = JSON.stringify(OWN()); let { root, view, config } = await ownPage(person("page-a")); if (!same(ids1(view.drawn), ids1(OWN().views[0]))) fail("not the usual page to begin with");
+  const el = await openOwn(root); if (!same(listed(el), ["section:Lights", "section:Kitchen"])) fail(`it lists ${listed(el)}, with a section only for someone else`); reads(el, "header p", "Only for you, on this page. Cards added later still appear by themselves.");
+  hit(el, "section:Kitchen", "up"); hit(el, "section:Lights", "open"); const inner = [...el.shadowRoot.querySelectorAll("li li")].map((x) => x.dataset.id); if (!same(inner, ["card:tile:light.hall", "card:tile:light.desk", "card:tile:light.hall#2"])) fail(show(inner));
+  hit(el, inner[2], "up"); hit(el, inner[0], "eye"); tap(el, "[data-a=find]"); tap(el, ".found [data-a=add]"); tap(el, "[data-a=done]"); await wait(60);
+  if (!same(ids1(view.drawn), [["Pinned"], ["Kitchen", "switch.kettle", "More", "markdown"], ["Lamp"], ["Lights", "light.hall", "light.desk"]])) fail(show(ids1(view.drawn))); if (view.drawn.sections[3].cards[1].color !== "red") fail("the other card about the same light was hidden");
+  if (view.drawn.sections[0].column_span !== 3) fail(`the pinned devices are ${view.drawn.sections[0].column_span} columns wide`); if (JSON.stringify(config) !== before || root.lovelace.config !== config) fail("the dashboard's configuration changed");
+  ({ view } = await ownPage(person("page-b"))); if (!same(ids1(view.drawn), ids1(OWN().views[0]))) fail("someone else's page changed too"); ({ view } = await ownPage(person("page-a"), 1)); if (!same(view.drawn.cards, OWN().views[1].cards)) fail("another page of the dashboard changed too");
+});
+test("Arrange my home on a page of your own: edit mode has everyone's page, also when the answer comes late", async () => {
+  forget(); keepsPage("page-c", "main", { order: ["section:Kitchen", "section:Lights"], hidden: ["card:tile:light.desk"], pins: [] }); const usual = ids1(OWN().views[0]); let { view, root } = await ownPage(person("page-c")); if (ids1(view.drawn)[0][0] !== "Kitchen") fail("not arranged to begin with");
+  await view.give({ ...root.lovelace, editMode: true }); if (!same(ids1(view.drawn), usual)) fail("the page is one person's while it is edited"); await view.give({ ...root.lovelace, editMode: false }); if (ids1(view.drawn)[0][0] !== "Kitchen") fail("it didn't come back after editing");
+  keepsPage("page-d", "main", { hidden: ["section:Lights"] }); const h = person("page-d"), ws = h.callWS; h.callWS = async (m) => { await wait(120); return ws(m); };
+  ({ view, root } = await ownPage(h)); await view.give({ ...root.lovelace, editMode: true }); await wait(200); if (!same(ids1(view.drawn), usual)) fail("a late answer changed the page while it is edited");
+});
+test("Arrange my home on a page of your own: what is new, gone, renamed or hidden altogether", async () => {
+  forget(); keepsPage("page-e", "main", { order: ["section:Kitchen", "section:Sold", "section:Lights"], hidden: ["card:markdown:Hello", "card:tile:gone"], pins: ["light.gone"] }); const conf = OWN(); conf.views[0].sections.splice(1, 0, { type: "grid", cards: [OWN_HEAD("New"), OWN_TILE("light.hall")] });
+  let { view } = await ownPage(person("page-e"), 0, conf); if (!same(ids1(view.drawn).map((s) => s[0]), ["New", "Kitchen", "Lamp", "Lights"])) fail(show(ids1(view.drawn))); if (ids1(view.drawn)[0].includes("More")) fail("a heading over nothing is still there");
+  keepsPage("page-f", "main", { hidden: ["section:Lights", "section:Kitchen", "section:card:tile:light.desk#2"] }); ({ view } = await ownPage(person("page-f"))); if (!same(ids1(view.drawn), ids1(OWN().views[0]))) fail("with everything hidden the usual page should show");
+  keepsPage("page-g", "main", { hidden: ["card:tile:switch.kettle", "card:heading:More", "card:markdown:Hello"] }); ({ view } = await ownPage(person("page-g"))); if (ids1(view.drawn).some((s) => s[0] === "Kitchen")) fail("a section with all its cards hidden is still there");
+  keepsPage("page-h", "main", { hidden: ["section:Lights"] }); const keep = OWN(); keep.views[0].sections[0].cards.push({ type: "custom:halcyon-welcome-card", phone_head: true }); const got = await ownPage(person("page-h"), 0, keep); if (ids1(got.view.drawn)[0][0] !== "Lights") fail("the section with the phone's theme menu was hidden");
+  const el = await openOwn(got.root); if (find(el, '[data-id="section:Lights"]').querySelector(":scope > [data-a=eye]")) fail("it can be hidden in the panel"); tap(el, "[data-a=close]"); await wait(20);
+});
+test("Arrange my home on a page of your own: a page without sections, and where it isn't there", async () => {
+  forget(); keepsPage("page-i", "Cards", { order: ["card:markdown:Hello", "card:tile:light.hall", "card:vertical-stack:tile:light.desk"], hidden: ["card:tile:light.hall"], pins: ["light.desk"] }); let { view, root } = await ownPage(person("page-i"), 1);
+  if (!same(ids1(view.drawn)[0], ["Pinned", "markdown", "vertical-stack"])) fail(show(ids1(view.drawn))); const el = await openOwn(root), name = person("page-i").states["light.desk"].attributes.friendly_name; if (!find(el, '[data-id="card:vertical-stack:tile:light.desk"]').textContent.includes(name)) fail("a stack isn't named after what is in it"); tap(el, "[data-a=close]"); await wait(20);
+  const A = window.__halcyonArrange, own = window.__halcyonOwn; ({ root } = await ownPage(person("page-i"), 2)); if (A.page(root)) fail("it is there on a page that is one card"); ({ root, view } = await ownPage(person("page-i"), 1, OWN(), { rawConfig: { strategy: { type: "custom:halcyon" } } })); if (!same(view.drawn.cards, OWN().views[1].cards)) fail("a ready-made dashboard was arranged twice");
+  try { window.__halcyonOwn = () => false; ({ root, view } = await ownPage(person("page-i"), 1)); if (A.page(root) || !same(view.drawn.cards, OWN().views[1].cards)) fail("it is there on a dashboard that isn't Halcyon's"); } finally { window.__halcyonOwn = own; document.querySelectorAll("body > ha-panel-lovelace").forEach((x) => x.remove()); }
+});
+test("Theme menu: Arrange my home only where there is something to arrange, and not in simple mode", async () => {
   await import("/halcyon_static/halcyon-theme-menu.js"); const was = { ...localStorage }, h = person("ana"); if (!customElements.get("hui-root")) customElements.define("hui-root", class extends HTMLElement {});
   const root = document.createElement("hui-root"), box = document.createElement("div"), menu = document.createElement("halcyon-theme-menu"); root.attachShadow({ mode: "open" }).append(box); box.className = "action-items"; box.append(menu); document.body.append(root); root.hass = h; menu.hass = h;
   const there = (lovelace) => { root.lovelace = lovelace; menu._more = true; menu._fill(); return !!menu.shadowRoot.querySelector(".arrange"); };
