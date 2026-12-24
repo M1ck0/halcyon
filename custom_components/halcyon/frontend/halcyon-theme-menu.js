@@ -213,9 +213,9 @@ class HalcyonThemeMenu extends HTMLElement {
   // on the phone the Home card places the button, so hass may come from the page instead of the header
   _hs() { return this.hass || document.querySelector("home-assistant")?.hass; }
   _root() { const r = this.getRootNode().host; return r?.localName === "hui-root" ? r : heads().find((x) => x.localName === "hui-root"); }
-  // Arrange my home (halcyon-arrange.js): only where it does something, a ready-made dashboard that still makes itself. In
+  // Arrange my home (halcyon-arrange.js): only where it does something: a ready-made dashboard, or a page with blocks to move. In
   // simple mode it isn't there: a guest shouldn't rearrange the page of the account they use
-  _arranges() { const r = this._root(); return simple() === "off" && !r?.lovelace?.editMode && !!r?.hass?.user && !!window.__halcyonArrange?.strategy(r.lovelace); }
+  _arranges() { const r = this._root(); return simple() === "off" && !r?.lovelace?.editMode && !!r?.hass?.user && !!window.__halcyonArrange?.page(r); }
   _fold(off) {
     if (off) store.set(FOLD, "off"); else store.del(FOLD);
     if (this._p.classList.contains("old")) this._p.classList.remove("show"); else if (off) this._p.hidePopover();

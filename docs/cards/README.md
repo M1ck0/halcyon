@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-seven cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has twenty-eight cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -19,6 +19,7 @@ Halcyon has twenty-seven cards. Add one from **Add card** by typing "Halcyon", a
 | One room | [Room](room.md) | A room's temperature and humidity, and a button for each device |
 | One light | [Light](light.md) | A big brightness slider and colours |
 | A thermostat or air conditioner | [Climate](climate.md) | A dial, with the device's modes |
+| A room's shutters, blinds or curtains | [Shutters](shutters.md) | The Climate card's dial for all of them together, up, stop and down, and a row for each |
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |

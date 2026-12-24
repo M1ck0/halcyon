@@ -99,6 +99,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Welcome | 12 × 4 | 6 × 3 |
 | Weather | 12 × 4 | 6 × 2 |
 | Room | 6 × auto | 6 wide |
+| Shutters | 6 × auto | 6 wide |
 | Climate | 6 × 5 | 6 × 4 |
 | Media | 12 × 3; with `detail`, full × auto | 6 × 3 |
 | Favourites | 12 × auto | 4 wide |

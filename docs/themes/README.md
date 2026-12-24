@@ -58,6 +58,7 @@ Open the theme menu, the palette button in a Halcyon dashboard's header, and cho
 
 | You want | Do this |
 | --- | --- |
+| Halcyon on one dashboard, and the others left as they are | [Keep Halcyon's colours off your other dashboards](../reference/integration-options.md#keep-halcyons-colours-off-your-other-dashboards) |
 | One dashboard in the same theme for everyone | Set it in the [integration options](../reference/integration-options.md) |
 | A shared screen with a look of its own | Sign it in as its own user. See [Wall tablets](../dashboards/wall-tablets.md) |
 | Scrollbars you can see | Turn on **Show scrollbars** in the [integration options](../reference/integration-options.md#show-or-hide-scrollbars) |

@@ -787,6 +787,8 @@
     "update.backup_help": "A backup is made before it installs",
     "arrange.title": "Arrange my home",
     "arrange.note": "Only for you, on this dashboard. New devices still appear by themselves.",
+    "arrange.note_page": "Only for you, on this page. Cards added later still appear by themselves.",
+    "arrange.cards": "Cards: {n}",
     "arrange.pinned": "Pinned",
     "arrange.pin": "Pin a device",
     "arrange.search": "Search for a device",
@@ -3235,27 +3237,36 @@
         <div class="cbs"><button class="mvb" data-act="temp" data-d="-1" aria-label="${say("lower")}" title="${say("lower")}"${can ? "" : " disabled"}><ha-icon icon="mdi:minus"></ha-icon></button>
           <button class="mvb" data-act="temp" data-d="1" aria-label="${say("raise")}" title="${say("raise")}"${can ? "" : " disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
     }
-    _shadeLines(wins) {
-      const list = this._shutters(), lock = this._locks();
+    // where a list of shutters stands together, and its up, stop and down buttons (the Shutters card draws them too)
+    _shade(list, wins) {
+      const lock = this._locks(), all = list.map((x) => this._s(x.entity)), live = all.filter((x) => !["unavailable", "unknown"].includes(x.state)), st = live.length ? live : all;
+      const at = (x) => (x.attributes.current_position == null ? null : num(x.attributes.current_position)), ps = st.some((x) => at(x) != null) ? st.map((x) => at(x) ?? (x.state === "closed" ? 0 : 100)) : []; // one without a position is all the way up or down
+      const f = st.reduce((m, x) => m | (num(x.attributes.supported_features, 0) || 11), 0), open = st.filter((x) => x.state !== "closed").length;
+      const top = st.every((x) => x.state === "opening" || (at(x) != null ? at(x) >= 100 : x.state === "open"));
+      const down = st.filter((x) => !lock.has(x.entity_id)), bottom = !down.length || down.every((x) => x.state === "closing" || (at(x) != null ? at(x) <= 0 : x.state === "closed"));
       const winNote = wins.length ? (wins.length === 1 ? say("window.open", { name: this._name(wins[0].entity, wins[0].name) }) : say("windows.open", { n: wins.length })) : "";
-      if (!list.length) return (this._c.windows || []).length && !this._c.climate ? `<div class="crow in" role="group" aria-label="${say("windows")}"><span class="bubble"><ha-icon icon="mdi:window-closed-variant"></ha-icon></span>
-        <span class="tx"><b>${say("windows")}</b><small class="${winNote ? "warn" : "muted"}">${esc(winNote || say("windows.closed"))}</small></span></div>` : "";
-      const st = list.map((x) => this._s(x.entity)), ps = st.map((x) => x.attributes.current_position).filter((v) => v != null).map(num);
-      const f = st.reduce((m, x) => m | (num(x.attributes.supported_features, 0) || 11), 0), anyOpen = st.some((x) => x.state !== "closed");
-      const top = st.every((x) => x.state === "opening" || (x.attributes.current_position != null ? num(x.attributes.current_position) >= 100 : x.state === "open"));
-      const down = st.filter((x) => !lock.has(x.entity_id)), bottom = !down.length || down.every((x) => x.state === "closing" || (x.attributes.current_position != null ? num(x.attributes.current_position) <= 0 : x.state === "closed"));
-      const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
-      const sub = avg != null ? say("shutters.pos", { n: list.length, pos: fmt(avg, 0) }) : say("shutters.open", { n: st.filter((x) => x.state !== "closed").length, all: list.length });
       const held = [...lock.keys()].find((c) => list.some((x) => x.entity === c)), note = held ? say("window.stays", { name: lock.get(held) }) : winNote;
-      const b = (op, icon, word, off, why) => `<button class="mvb" data-act="shade" data-op="${op}" aria-label="${esc(why || word)}" title="${esc(why || word)}"${off ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
-      const pre = this._presets(), cur = (p) => st.every((x) => x.attributes.current_position != null && num(x.attributes.current_position) === p);
-      return `<div class="crow in${anyOpen ? " on" : ""}" role="group" aria-label="${say("shutters")}">
-        <button class="bubble" data-act="shade-list" aria-expanded="${!!this._shadeOpen}" aria-label="${say("shutters")}"><ha-icon icon="mdi:window-shutter${anyOpen ? "-open" : ""}"></ha-icon></button>
+      const b = (op, icon, word, off, why) => `<button class="mvb" data-act="shade" data-op="${op}" aria-label="${esc(why || word)}" title="${esc(why || word)}"${off || !live.length ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const cur = (p) => st.every((x) => at(x) === p);
+      return { live, open, note, avg: ps.length ? Math.round(ps.reduce((a, c) => a + c, 0) / ps.length) : null,
+        buttons: `${b("open", "mdi:arrow-up", say("open"), top)}${f & 8 ? b("stop", "mdi:stop", say("stop")) : ""}${b("close", "mdi:arrow-down", say("close"), bottom, held && bottom && down.length < st.length ? say("door.waits", { name: lock.get(held) }) : "")}`,
+        presets: this._presets().map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`),
+        each: () => `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` };
+    }
+    _shadeLines(wins) {
+      const list = this._shutters();
+      if (!list.length) { const note = wins.length ? (wins.length === 1 ? say("window.open", { name: this._name(wins[0].entity, wins[0].name) }) : say("windows.open", { n: wins.length })) : "";
+        return (this._c.windows || []).length && !this._c.climate ? `<div class="crow in" role="group" aria-label="${say("windows")}"><span class="bubble"><ha-icon icon="mdi:window-closed-variant"></ha-icon></span>
+        <span class="tx"><b>${say("windows")}</b><small class="${note ? "warn" : "muted"}">${esc(note || say("windows.closed"))}</small></span></div>` : ""; }
+      const S = this._shade(list, wins), { note, open } = S;
+      const sub = S.avg != null ? say("shutters.pos", { n: list.length, pos: fmt(S.avg, 0) }) : say("shutters.open", { n: open, all: list.length });
+      return `<div class="crow in${open ? " on" : ""}" role="group" aria-label="${say("shutters")}">
+        <button class="bubble" data-act="shade-list" aria-expanded="${!!this._shadeOpen}" aria-label="${say("shutters")}"><ha-icon icon="mdi:window-shutter${open ? "-open" : ""}"></ha-icon></button>
         <button class="tx" data-act="shade-list" aria-expanded="${!!this._shadeOpen}"><b>${say("shutters")}<ha-icon class="chev${this._shadeOpen ? " up" : ""}" icon="mdi:chevron-down"></ha-icon></b>
           <small class="${note ? "warn" : "muted"}">${esc(note ? `${sub} · ${note}` : sub)}</small></button>
-        <div class="cbs">${b("open", "mdi:arrow-up", say("open"), top)}${f & 8 ? b("stop", "mdi:stop", say("stop")) : ""}${b("close", "mdi:arrow-down", say("close"), bottom, held && bottom && down.length < list.length ? say("door.waits", { name: lock.get(held) }) : "")}</div></div>
-        ${pre.length ? `<div class="pre">${pre.map((x) => `<button class="${cur(x.p) ? "cur" : ""}" data-act="shade" data-op="pos" data-p="${x.p}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>` : ""}
-        ${this._shadeOpen ? `<div class="crows each">${list.map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("")}</div>` : ""}`;
+        <div class="cbs">${S.buttons}</div></div>
+        ${S.presets.length ? `<div class="pre">${S.presets.join("")}</div>` : ""}
+        ${this._shadeOpen ? S.each() : ""}`;
     }
     // the light in the room: the brightest lamp for the icon, and up to three different colours for the glow
     _glow(list) {
@@ -3321,6 +3332,21 @@
     }
   `;
 
+  // The two dials of the Climate and Shutters cards, 270° from the bottom left (0) to the bottom right (1), lit from one point to
+  // another: an arc with knobs, or a ring of ticks with a dot
+  const dialArc = (from, to, knobs, off) => {
+    const R = 80, arc = 2 * Math.PI * R * 0.75, xy = (t) => { const g = (135 + 270 * t) * Math.PI / 180; return [100 + R * Math.cos(g), 100 + R * Math.sin(g)]; };
+    const at = (t) => xy(t).map((v) => v.toFixed(2)).join(" "), seg = (t0, t1) => `M ${at(t0)} A ${R} ${R} 0 ${(t1 - t0) * 270 > 180 ? 1 : 0} 1 ${at(t1)}`;
+    return `<svg viewBox="0 0 200 200" aria-hidden="true" style="--g:${(arc / 30).toFixed(3)};--o:${((from * arc) % (arc / 30)).toFixed(3)}"><path class="track" d="${seg(0, 1)}"/>${off ? "" : `${to > from ? `<path class="val" d="${seg(from, to)}"/>` : ""}${knobs.filter(Number.isFinite).map((t) => { const [x, y] = xy(t); return `<circle class="knob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`; }).join("")}`}</svg>`;
+  };
+  const dialTicks = (from, to, dot, off) => {
+    const N = 54, at = (t, r) => { const g = (135 + 270 * t) * Math.PI / 180; return [120 + r * Math.cos(g), 120 + r * Math.sin(g)].map((v) => v.toFixed(1)); };
+    const ticks = Array.from({ length: N }, (_, i) => { const t = i / (N - 1), [x1, y1] = at(t, 98), [x2, y2] = at(t, 112);
+      return `<line class="${!off && t >= from - 1e-6 && t <= to + 1e-6 ? "lit" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
+    const [cx, cy] = Number.isFinite(dot) ? at(dot, 105) : [];
+    return `<svg viewBox="0 0 240 240" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${ticks}${cx ? `<circle class="cur" cx="${cx}" cy="${cy}" r="6"/>` : ""}</svg>`;
+  };
+
   // ---------- Climate: a dial with the target, the room temperature, +/- and the modes (an arc, or a ring of ticks)
   class ClimateCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-climate-card", entity: stub(hass, ["climate"])[0] }; }
@@ -3349,23 +3375,13 @@
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN;
       const act = a.hvac_action || s.state, mode = s.state;
       const tone = /heat/.test(act) ? "heat" : /cool/.test(act) ? "cool" : mode === "off" ? "off" : "idle";
-      // 270° arc: 0 at the bottom left, 1 at the bottom right
-      const R = 80, C = 2 * Math.PI * R, arc = C * 0.75;
       const f = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-      const pos = (v) => { const ang = (135 + 270 * f(v)) * Math.PI / 180; return [100 + R * Math.cos(ang), 100 + R * Math.sin(ang)]; };
       const from = dual ? f(target) : 0, to = dual ? f(target2) : f(target);
-      // an arc from t0 to t1 (0 to 1 along the 270°), drawn clockwise
-      const at = (t) => { const g = (135 + 270 * t) * Math.PI / 180; return `${(100 + R * Math.cos(g)).toFixed(2)} ${(100 + R * Math.sin(g)).toFixed(2)}`; };
-      const seg = (t0, t1) => `M ${at(t0)} A ${R} ${R} 0 ${(t1 - t0) * 270 > 180 ? 1 : 0} 1 ${at(t1)}`;
-      const dot = (v) => Number.isFinite(v) ? (([x, y]) => `<circle class="knob" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`)(pos(v)) : "";
       const cur = num(a.current_temperature);
       const modes = (a.hvac_modes || []).slice(0, 5).map((m) => `<button class="mode ${m === mode ? "on" : ""}" data-act="mode" data-mode="${esc(m)}" title="${esc(word2("mode", m))}"><ha-icon icon="${MI[m] || "mdi:thermostat"}"></ha-icon></button>`).join("");
       return `<div class="wrap ${tone}">
         <button class="name" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(a.hvac_action && has(`hvac.${a.hvac_action}`) ? say(`hvac.${a.hvac_action}`) : word2("mode", mode))}</small></button>
-        <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true" style="--g:${(arc / 30).toFixed(3)};--o:${((from * arc) % (arc / 30)).toFixed(3)}">
-            <path class="track" d="${seg(0, 1)}"/>
-            ${mode === "off" ? "" : `${to > from ? `<path class="val" d="${seg(from, to)}"/>` : ""}${dot(target)}${dot(target2)}`}
-          </svg>
+        <div class="dial">${dialArc(from, to, [f(target), f(target2)], mode === "off")}
           <div class="mid"><div class="tgt disp ${dual && mode !== "off" ? "dual" : ""}">${mode === "off" ? say("off") : dual ? `${fmt(target, Number.isInteger(target) ? 0 : 1)}–${fmt(target2, Number.isInteger(target2) ? 0 : 1)}<span>°</span>` : `${fmt(target, 1)}<span>°</span>`}</div>
             <div class="muted"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon> ${fmt(cur, 1)}°</div></div>
           <button class="pm minus" data-act="down" aria-label="${say("lower")}"><ha-icon icon="mdi:minus"></ha-icon></button>
@@ -3379,12 +3395,6 @@
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN, cur = num(a.current_temperature);
       const act = a.hvac_action || mode, tone = /heat/.test(act) ? "heat" : /cool/.test(act) ? "cool" : off ? "off" : "idle";
       const f = (v) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-      const at = (t, r) => { const g = (135 + 270 * t) * Math.PI / 180; return [120 + r * Math.cos(g), 120 + r * Math.sin(g)]; };
-      const N = 54, a0 = dual ? f(target) : 0, a1 = dual ? f(target2) : f(target);
-      let ticks = "";
-      for (let i = 0; i < N; i++) { const t = i / (N - 1), [x1, y1] = at(t, 98), [x2, y2] = at(t, 112);
-        ticks += `<line class="${!off && t >= a0 - 1e-6 && t <= a1 + 1e-6 ? "lit" : ""}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }
-      const [cx, cy] = at(f(cur), 105);
       const area = (() => { const e = this._h.entities?.[this._c.entity], dv = this._h.devices?.[e?.device_id], id = e?.area_id || dv?.area_id; return this._h.areas?.[id]?.name || ""; })();
       // humidity: a sensor shown next to the room; area: your own words for the room
       const hs = this._s(this._c.humidity), hum = hs && Number.isFinite(num(hs.state)) ? `${Math.round(num(hs.state))}%` : "";
@@ -3394,7 +3404,7 @@
       const set = !Number.isFinite(target) ? "" : dual ? say("climate.set_to", { t: `${f1(target)}–${f1(target2)}` }) : say("climate.set_to", { t: f1(target) });
       return `<div class="tk ${tone}${off ? " is-off" : ""}">
         <button class="hd" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><span class="muted">${esc([this._c.area ?? area, hum].filter(Boolean).join(" · "))}</span></button>
-        <div class="td"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${ticks}${Number.isFinite(cur) ? `<circle class="cur" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6"/>` : ""}</svg>
+        <div class="td">${dialTicks(dual ? f(target) : 0, dual ? f(target2) : f(target), f(cur), off)}
           <div class="tt">${off || dual || !Number.isFinite(target)
             ? `<small>${esc(off ? say("off") : word2("mode", mode))} · ${say("inside")}</small><b class="disp">${fmt(cur, 1)}°</b><span>${esc(set)}</span>`
             : `<small>${esc(has(`hvac_to.${a.hvac_action}`) ? say(`hvac_to.${a.hvac_action}`) : say("climate.set"))}</small><b class="disp">${f1(target)}°</b><span><i class="dot"></i>${say("inside")} ${fmt(cur, 1)}°</span>`}</div></div>
@@ -3404,7 +3414,7 @@
   }
   // the words over the set point while it works
   const MI = { off: "mdi:power", heat: "mdi:fire", cool: "mdi:snowflake", heat_cool: "mdi:sun-snowflake-variant", auto: "mdi:thermostat-auto", dry: "mdi:water-percent", fan_only: "mdi:fan" };
-  ClimateCard.css = `
+  const DIAL_CSS = `
     .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:6px; --tone:var(--halcyon-accent, var(--primary-color)); }
     .heat { --tone:var(--state-climate-heat-color, #ff8a3d); } .cool { --tone:var(--state-climate-cool-color, #4aa3ff); } .off { --tone:var(--halcyon-muted, #888); }
     .name { display:flex; flex-direction:column; } .name b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .name small { font-size:13px; }
@@ -3449,6 +3459,64 @@
     .hv button ha-icon { opacity:.75; } .hv button.on ha-icon { opacity:1; }
     .hv button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
     .hv .m-heat.on { background:#ff9a52; color:#24140a; } .hv .m-cool.on { background:#6cb6ff; color:#0a1624; }
+  `;
+  ClimateCard.css = DIAL_CSS;
+
+  // ---------- Shutters: all of a room's shutters on the Climate card's dial, with up, stop and down, presets, and a row for each
+  class ShuttersCard extends RoomCard {
+    static getStubConfig(hass) { return { type: "custom:halcyon-shutters-card", entities: stub(hass, ["cover"]).slice(0, 3) }; }
+    static getConfigForm() {
+      return { schema: [{ name: "name", selector: { text: {} } },
+        { name: "entities", required: true, selector: { entity: { multiple: true, domain: "cover" } } },
+        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks" }] } } },
+        { name: "list", default: true, selector: { boolean: {} } },
+        { name: "windows", selector: { entity: { multiple: true, domain: ["binary_sensor", "input_boolean"] } } },
+        { name: "shade_position", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+        { name: "shutter_presets", selector: { object: {} } }],
+      computeLabel: (s) => ({ name: "Name", entities: "Shutters, blinds and curtains", dial: "Dial", list: "A row for each one", windows: "Windows and doors", shade_position: "Shade", shutter_presets: "Presets" })[s.name],
+      computeHelper: (s) => ({ name: "Such as the room. Empty: Shutters.", entities: "Moved together with the buttons under the dial.", dial: "The same two as on the Climate card.",
+        list: "Off: the rows show after a tap on the name.", windows: "Contacts. An open one shows on the card. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
+        shade_position: "Where the Shade button moves them. Empty: 30%.", shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML." })[s.name] };
+    }
+    static editorData() { return {}; }
+    static editorSave() {}
+    _check(c) { if (!Array.isArray(c.entities)) throw new Error("Pick the shutters: entities is a list of covers"); }
+    getCardSize() { return 6; }
+    _deps() { return [...ids(this._c.entities), ...ids(this._c.windows)]; }
+    _extra() { return String(this._shadeOpen); }
+    _shutters() { return this._c.entities.map(item).filter((x) => x.entity && this._s(x.entity)); }
+    _act(act, el) { if (act !== "shade-list") return super._act(act, el); this._shadeOpen = !this._rows(); this._redraw(); }
+    _rows() { return this._shadeOpen ?? this._c.list !== false; }
+    _html() {
+      const c = this._c, list = this._shutters(); if (!list.length) return c.entities.length ? this._missing(ids(c.entities)[0]) : `<div class="empty muted">${say("no_entity")}</div>`;
+      const S = this._shade(list, this._wins()), many = list.length > 1, open = many && this._rows(), ticks = c.dial === "ticks", off = !S.live.length;
+      // the word is Home Assistant's own for a shutter that moves, else for one that is open
+      const say1 = S.live.find((x) => /ing$/.test(x.state)) || S.live.find((x) => x.state !== "closed") || S.live[0] || this._s(list[0].entity), word = this._state(say1);
+      const part = S.avg != null ? S.avg / 100 : S.open / list.length, big = off ? "–" : S.avg != null ? `${fmt(S.avg, 0)}<span>%</span>` : `${S.open}<span>/${S.live.length}</span>`;
+      const head = many ? `data-act="shade-list" aria-expanded="${open}"` : `data-act="more" data-e="${esc(list[0].entity)}"`;
+      const sub = S.note || (many ? say("shutters.open", { n: off ? 0 : S.open, all: list.length }) : "");
+      return `<div class="${ticks ? "tk" : "wrap"} sh${S.open && !off ? "" : " is-off"}">
+        <button class="shd" ${head}><b class="disp">${esc(c.name || (many ? say("shutters") : this._name(list[0].entity, list[0].name)))}${many ? `<ha-icon class="chev${open ? " up" : ""}" icon="mdi:chevron-down"></ha-icon>` : ""}</b>${sub ? `<small class="${S.note ? "warn" : "muted"}">${esc(sub)}</small>` : ""}</button>
+        ${ticks ? `<div class="td">${dialTicks(0, part, NaN, off || !part)}<div class="tt"><small>${esc(word)}</small><b class="disp">${big}</b></div></div>`
+          : `<div class="dial">${dialArc(0, part, [part], off)}<div class="mid"><div class="tgt disp">${big}</div><div class="muted">${esc(word)}</div></div></div>`}
+        <div class="pm2">${S.buttons}</div>
+        ${S.presets.length ? `<div class="hv" style="--n:${Math.min(4, S.presets.length)}">${S.presets.join("")}</div>` : ""}
+        ${open ? S.each() : ""}</div>`;
+    }
+  }
+  ShuttersCard.css = `${MOVE_CSS}${DIAL_CSS}
+    .shd { display:flex; flex-direction:column; width:100%; text-align:left; } .shd b { display:flex; align-items:center; gap:2px; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tk .shd b { font-size:19px; }
+    .shd small { font-size:13px; } .shd .warn { color:color-mix(in srgb, #ff8a3d 62%, var(--halcyon-text, var(--primary-text-color))); }
+    .shd .warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#ff8a3d; vertical-align:1px; }
+    .chev { --mdc-icon-size:18px; opacity:.6; transition:transform .2s; } .chev.up { transform:rotate(180deg); }
+    .sh .dial, .sh .td { flex:1 0 auto; min-height:170px; } .sh .td svg { height:auto; max-width:250px; } .sh .tt b span { font-size:.55em; color:inherit; }
+    .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
+    .each { margin-top:6px; }
+    /* two cards side by side in a narrow column: the buttons get smaller and stay round, and the words stay inside theirs */
+    ha-card { container:card / inline-size; } .sh .pm2 button { flex:0 1 44px; height:auto; aspect-ratio:1; }
+    @container card (max-width:230px) { .sh .pm2 { gap:8px; } .sh .hv { gap:4px; } .sh .hv button { font-size:12.5px; padding:0 2px; } }
+    .wrap .pm2 { margin-top:-34px; } .wrap .pm2 button { border:0; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    @media (prefers-reduced-motion: reduce) { .chev { transition:none; } }
   `;
 
   // ---------- Media: artwork, title, progress and controls
@@ -4063,18 +4131,41 @@
   const MODE_ICONS = [[/home|welcome|arriv/i, "mdi:home-heart"], [/movie|cinema|tv|film/i, "mdi:movie-open-outline"], [/night|sleep|bed/i, "mdi:weather-night"],
     [/away|leav|out/i, "mdi:door-open"], [/morning|wake/i, "mdi:weather-sunset-up"], [/dinner|eat|cook/i, "mdi:silverware-fork-knife"], [/relax|chill|read/i, "mdi:sofa-outline"],
     [/party/i, "mdi:party-popper"], [/work|focus/i, "mdi:laptop"], [/clean/i, "mdi:broom"], [/off|all off/i, "mdi:power"]];
+  // what a button can say about its icons: its own, the one while it is on, and a small one that shows whether something else is on
+  const MODE_LOOK = [["icon", "Icon", "Empty: the device's own, or one that fits the name."], ["icon_on", "Icon while on", "While the button is lit, or what it watches is on. Empty: the same icon."],
+    ["indicator", "Show whether this is on", "A small icon on the button, such as for the automation a script turns on and off.", { entity: {} }],
+    ["indicator_icon", "Small icon while that is on", "Empty: a tick."], ["indicator_icon_off", "Small icon while that is off", "Empty: an empty circle."]];
   // ---------- Modes: big buttons for scenes, scripts and switches, or for each option of a dropdown helper
   class ModesCard extends HalcyonCard {
     static getStubConfig(hass) {
       const sel = stub(hass, ["input_select", "select"], (s) => /mode/i.test(s.entity_id))[0];
       return sel ? { type: "custom:halcyon-modes-card", title: "Modes", entity: sel, columns: 2 } : { type: "custom:halcyon-modes-card", entities: stub(hass, ["scene", "script"]).slice(0, 4) };
     }
-    static getConfigForm() {
+    // Icons in the editor: a fold-out for each button, or for each option of the dropdown, read from and saved into that item
+    static iconRows(c, h) {
+      if (c?.entities?.length) return (Array.isArray(c.entities) ? c.entities : []).map(item).map((x) => ({ of: x, name: x.name || h?.states[x.entity]?.attributes.friendly_name || x.entity || "" }));
+      return (h?.states[c?.entity]?.attributes.options || []).map((o) => { const v = c.options?.[o], x = typeof v === "string" ? { name: v } : v || {}; return { of: x, key: o, name: x.name || o }; });
+    }
+    static editorData(c, h) { return Object.fromEntries(this.iconRows(c, h).map((x, i) => [`ed_icons_${i}`, Object.fromEntries(MODE_LOOK.filter(([k]) => x.of[k] != null).map(([k]) => [k, x.of[k]]))])); }
+    static editorSave(config, old, h) {
+      const rows = this.iconRows(old, h), was = this.editorData(old, h), same = JSON.stringify(ids(config.entities)) === JSON.stringify(ids(old?.entities));
+      rows.forEach((x, i) => {
+        const key = `ed_icons_${i}`, v = config[key]; delete config[key];
+        if (!v || !same || !MODE_LOOK.some(([k]) => (v[k] || "") !== (was[key][k] || ""))) return;
+        const o = { ...x.of }; for (const [k] of MODE_LOOK) if (v[k]) o[k] = v[k]; else delete o[k];
+        if (x.key === undefined) config.entities = config.entities.map((e, n) => (n !== i ? e : Object.keys(o).length === 1 ? o.entity : o));
+        else { const { [x.key]: gone, ...rest } = config.options || {}, n = Object.keys(o); config.options = n.length ? { ...rest, [x.key]: n.join() === "name" ? o.name : o } : rest; if (!Object.keys(config.options).length) delete config.options; }
+      });
+    }
+    static getConfigForm(c, h) {
+      const rows = c ? this.iconRows(c, h) : [], data = c ? this.editorData(c, h) : {}, set = (i) => Object.keys(data[`ed_icons_${i}`]).length;
       return { schema: [{ name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true, domain: ["scene", "script", "input_boolean", "switch", "automation", "button", "input_button"] } } },
         { name: "entity", selector: { entity: { domain: ["input_select", "select"] } } },
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "compact", label: "Slim buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
         { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
+        ...(rows.length ? [{ type: "expandable", name: "", title: "Icons", icon: "mdi:emoticon-outline", count: rows.reduce((n, x, i) => n + set(i), 0), schema: rows.map((x, i) => ({ type: "expandable", name: `ed_icons_${i}`, title: x.name, count: set(i),
+          schema: MODE_LOOK.map(([name, label, helper, selector = { icon: {} }]) => ({ name, label, helper, selector })) })) }] : []),
         { type: "expandable", name: "", title: "Text on the buttons", icon: "mdi:format-text", schema: [
           { name: "subtitles", selector: { text: { multiline: true } } },
           { name: "options", selector: { object: {} } },
@@ -4085,7 +4176,7 @@
           subtitles: "One line per button, in order.", columns: "Empty: all in one row, or as many as fit with slim buttons.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
     }
     getGridOptions() { return this._c?.style === "compact" ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
-    _deps() { return [this._c.entity, ...ids(this._c.entities), ...(this._c.entities || []).map((x) => x?.when_entity)].filter(Boolean); }
+    _deps() { return [this._c.entity, ...ids(this._c.entities), ...[...(this._c.entities || []), ...Object.values(this._c.options || {})].flatMap((x) => [x?.when_entity, x?.indicator])].filter(Boolean); }
     // after, before: "HH:MM"; after later than before goes past midnight. YAML can read an unquoted 10:00 as 600, which is its minutes
     _mins(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? "")); return typeof t === "number" ? t : m ? +m[1] * 60 + +m[2] : null; }
     _timed() { return (this._c.entities || []).some((x) => this._mins(x?.after) != null || this._mins(x?.before) != null); }
@@ -4109,19 +4200,24 @@
     _html() {
       const subs = String(this._c.subtitles || "").split("\n").map((x) => x.trim());
       const guess = (n) => MODE_ICONS.find(([k]) => k.test(n))?.[1];
-      const btn = (on, attrs, icon, name, sub) => `<button class="m ${on ? "on" : ""}" ${attrs}><span class="bubble">${icon}</span><span class="mt"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+      // x: the button's own settings. indicator: a small icon that shows whether another device is on
+      const btn = (on, attrs, x, icon, name, sub) => {
+        const w = this._s(x.indicator), lit = !!w && this._isOn(w), ic = ((on || lit) && x.icon_on) || icon;
+        const ind = !w ? "" : `<ha-icon class="ind${lit ? " lit" : ""}" role="img" aria-label="${esc(`${this._name(x.indicator)}: ${this._state(w)}`)}" icon="${esc(lit ? x.indicator_icon || "mdi:check-circle" : x.indicator_icon_off || "mdi:circle-outline")}"></ha-icon>`;
+        return `<button class="m ${on ? "on" : ""}" ${attrs}><span class="bubble">${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity)}</span><span class="mt"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${ind}</button>`;
+      };
       const sel = this._s(this._c.entity), own = this._c.options || {};
       // options: { "All Record": "24/7" } or { "All Record": { name: "24/7", icon: "mdi:record" } }
       const opt = (o) => (typeof own[o] === "string" ? { name: own[o] } : own[o] || {});
       // a dropdown and scripts together: the scripts run, and the one named like the dropdown's state is lit
       const buttons = sel && !this._c.entities?.length
-        ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, `<ha-icon icon="${esc(opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium")}"></ha-icon>`, opt(o).name || o, subs[i]))
+        ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, opt(o), opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium", opt(o).name || o, subs[i]))
         : (this._c.entities || []).map(item).filter((x) => x.entity).map((x, i) => {
           if (!this._when(x) || !this._due(x)) return "";
           const s = this._s(x.entity), name = this._name(x.entity, x.name);
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
-          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
+          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, x, ic, name, x.secondary ?? subs[i]); }).filter(Boolean);
       // (also when visibility took them all out: this._given has them all)
       const none = !buttons.length && ids(this._given?.entities ?? this._c.entities).length > 0;
       this._away(none && !this._pv && !this._pk && !inPreview(this));
@@ -4152,6 +4248,9 @@
     .row.cols .m { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:48px; padding:10px 16px; }
     .row.cols .bubble { width:auto; height:auto; background:none; color:inherit; }
     .mt { display:flex; flex-direction:column; min-width:0; line-height:1.25; }
+    /* indicator: in the corner of a tall button, at the end of a flat one */
+    .m { position:relative; } .ind { flex:none; --mdc-icon-size:18px; color:var(--halcyon-muted, var(--secondary-text-color)); } .ind.lit { color:var(--halcyon-accent, var(--primary-color)); } .m.on .ind { color:inherit; }
+    .row:not(.cols, .chips, .slim) .ind { position:absolute; top:12px; inset-inline-end:12px; } .row.cols .ind, .slim .ind { margin-inline-start:auto; }
     .mt b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .mt small { font-size:12.5px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .m.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:var(--halcyon-on-shadow, none); } .m.on .bubble { background:rgba(255,255,255,.22); color:inherit; }
@@ -9485,8 +9584,8 @@
   //   extra: more cards at the end, any kind.
   // "Take control" in the dashboard menu turns it into ordinary cards you can edit one by one.
 
-  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices on the two ready-made dashboards.
-  // Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
+  // ---------- Arrange my home: each person's own order, hidden blocks and pinned devices. Here for the two ready-made dashboards;
+  // for a dashboard with cards of its own, see arrangePage. Kept on their Home Assistant account, a key per dashboard, and only what they changed: { order: [block ids], hidden: [block ids],
   // pins: [entity ids] }. The layout is made fresh each time and these are laid over it, so what is new still appears.
   // halcyon-arrange.js is the panel, opened from the theme menu.
   const ARRANGED = new Map(); // what this page read or saved last, by person and dashboard
@@ -9507,11 +9606,13 @@
   const arrangeAgain = (path) => { if (location.pathname.split("/")[1] === path) arrangeRoot()?.dispatchEvent(new CustomEvent("config-refresh", { bubbles: true, composed: true })); };
   // Read before the page is drawn. An answer that takes longer than two seconds isn't waited for: the usual layout shows, and the
   // person's own follows when it comes. When it fails, what this page knew before counts.
-  const myArrangement = async (h) => {
-    const path = arrangePath(h); if (!path || !h.user?.id || !h.callWS) return null;
-    const known = ARRANGED.get(`${h.user.id}|${path}`) ?? null; let late = false;
+  // (quick: what this page knew is used at once, and checked behind it)
+  const myArrangement = async (h, path = arrangePath(h), again = () => arrangeAgain(path), quick = false) => {
+    if (!path || !h.user?.id || !h.callWS) return null;
+    const who = `${h.user.id}|${path}`, known = ARRANGED.get(who) ?? null; let late = quick && ARRANGED.has(who);
     const read = readArranged(h, path).catch(() => known);
-    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) arrangeAgain(path); });
+    read.then((a) => { if (late && JSON.stringify(a) !== JSON.stringify(known)) again(); });
+    if (late) return known;
     return Promise.race([read, new Promise((r) => setTimeout(() => { late = true; r(known); }, 2000))]);
   };
   // "Take control" writes out the page as it is on screen, for everyone. So while a ready-made dashboard's settings are open (el:
@@ -9740,13 +9841,95 @@
   // What the panel (halcyon-arrange.js) needs. blocks: the layout's blocks in the usual order, with a name to show
   const blockName = (b, h) => { const c = b.card, k = b.key && `arrange.block.${b.key}`; if (b.name) return b.name; if (k && has(k)) return say(`arrange.block.${b.key}`); const t = c?.type || b.cards[0].type || "";
     return String(c?.title || c?.name || c?.heading || h.states[c?.entity]?.attributes.friendly_name || (window.customCards || []).find((x) => `custom:${x.type}` === t)?.name?.replace(/^Halcyon | card$/g, "") || t.replace(/^custom:/, "")); };
+  // ---------- Arrange my home on a dashboard with cards of its own, a page (view) at a time. A block is a section, with its cards
+  // inside, or a card on a page without sections. Nothing there has an id, so a block goes by what it is about: a section by its
+  // heading, a card by its type and its entity or title. Only what is drawn changes. The dashboard's configuration is never touched,
+  // and in edit mode the page is everyone's, since Home Assistant saves a card by its place in it.
+  const PAGES = ["sections", "masonry", "sidebar"];
+  const text1 = (...all) => all.find((x) => typeof x === "string" && x) || "";
+  const firstOf = (c) => { const e = [].concat(c.entities || [])[0]; return text1(c.entity, e, e?.entity); };
+  const inCard = (c) => [].concat(c.cards || [], c.card || []).find(plain);
+  const cardAbout = (c) => text1(c.entity, c.title, c.name, c.heading, firstOf(c)) || (inCard(c) ? `${inCard(c).type}:${cardAbout(inCard(c))}` : text1(c.content, c.url).slice(0, 60));
+  const pageBlocks = (v) => {
+    const used = new Map(), once = (id) => { const n = (used.get(id) || 0) + 1; used.set(id, n); return n > 1 ? `${id}#${n}` : id; };
+    const block = (c, more) => ({ card: c, keep: JSON.stringify(c).includes('"phone_head":true'), ...more });
+    const cards = (list) => (Array.isArray(list) ? list : []).filter(plain).map((c) => block(c, { id: once(`card:${c.type}:${cardAbout(c)}`), heading: c.type === "heading" }));
+    if (v.type !== "sections") return cards(v.cards);
+    return (Array.isArray(v.sections) ? v.sections : []).filter(plain).map((s) => {
+      const all = cards(s.cards), head = all[0]?.heading ? all.shift() : null; // the heading at its top names the section and stays there
+      return block(s, { id: once(`section:${text1(head?.card.heading, s.title, all[0]?.id)}`), head, inner: all });
+    });
+  };
+  // the page (v: its configuration) as one person has it; the same object when nothing is different
+  const arrangePage = (v, mine, h) => {
+    if (!mine || !PAGES.includes(v.type)) return v;
+    const hidden = new Set(mine.hidden), pins = mine.pins.filter(finder(h).visible), usual = pageBlocks(v);
+    const left = (list) => {
+      const by = new Map(list.map((b) => [b.id, b])), out = inOrder([...by.keys()], mine.order).map((id) => by.get(id)).filter((b) => b.keep || !hidden.has(b.id));
+      if (out.length === list.length) return out;
+      const kept = out.filter((b, i) => !b.heading || (out[i + 1] && !out[i + 1].heading)); return kept.some((b) => !b.heading) ? kept : []; // no heading over nothing
+    };
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    const show = left(usual).flatMap((b) => { if (!b.inner?.length) return [b.card]; const l = left(b.inner);
+      return same(l, b.inner) ? [b.card] : l.length || b.card.sections?.length ? [{ ...b.card, cards: [...(b.head ? [b.head.card] : []), ...l.map((x) => x.card)] }] : []; });
+    if (!pins.length && (!show.length || same(show, usual.map((b) => b.card)))) return v; // an empty page would be of no use
+    const pinned = (columns) => ({ type: "custom:halcyon-devices-card", title: say("arrange.pinned"), entities: pins, tabs: false, search: false, columns, rows: 0 });
+    if (v.type !== "sections") return { ...v, cards: [...(pins.length ? [pinned(2)] : []), ...show] };
+    // as wide as the sections under it are together, so the page doesn't get more columns than it had
+    const span = Math.max(1, Math.min(num(v.max_columns, 4), show.reduce((n, s) => n + num(s.column_span, 1), 0)));
+    return { ...v, sections: [...(pins.length ? [{ type: "grid", column_span: span, cards: [{ ...pinned(Math.min(6, span * 2, Math.max(3, pins.length))), grid_options: { columns: "full", rows: "auto" } }] }] : []), ...show] };
+  };
+  const ownStrategy = (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; };
+  // where a page's arrangement is kept, or "" where there is none: other panels, dashboards that aren't Halcyon's, the ready-made ones
+  const pageKey = (view) => {
+    const root = view.getRootNode?.().host, L = view.lovelace, v = L?.config?.views?.[view.index];
+    if (!v || root?.getRootNode?.().host?.localName !== "ha-panel-lovelace" || ownStrategy(L) || window.__halcyonOwn?.(root) === false) return "";
+    return `${L.urlPath || "lovelace"}/${text1(v.path, v.title) || view.index}`;
+  };
+  const pageAgain = (view) => () => { if (!view.lovelace?.editMode) view._initializeConfig(); };
+  // Home Assistant's page element makes its configuration in _generateConfig, then draws it
+  customElements.whenDefined("hui-view").then((cls) => {
+    const P = (cls || customElements.get("hui-view"))?.prototype, make = P?._generateConfig, will = P?.willUpdate;
+    if (!make || !P._initializeConfig || P.__halcyonArrange) return; // a Home Assistant that does it another way: every page is the usual one
+    P.__halcyonArrange = true;
+    P._generateConfig = async function (raw) {
+      const key = pageKey(this), [v, mine] = await Promise.all([make.call(this, raw), key && !this.lovelace.editMode ? myArrangement(this.hass, key, pageAgain(this), true).catch(() => null) : null]);
+      const now = this.lovelace?.config?.views?.[this.index]; if (now && now !== raw) return this._generateConfig(now); // changed while the answer was on its way
+      this.__halcyonUsual = v; let out = v;
+      if (key && !this.lovelace.editMode) try { out = arrangePage(v, mine, this.hass); } catch (e) { console.warn("Halcyon: this page couldn't be arranged your way.", e); }
+      this.__halcyonMine = out !== v; return out;
+    };
+    P.willUpdate = function (ch) {
+      const was = ch.get("lovelace"), L = this.lovelace; will?.call(this, ch);
+      if (!was || !L || was.editMode === L.editMode || ch.has("index") || was.config.views[this.index] !== L.config.views[this.index]) return;
+      const key = pageKey(this); if (L.editMode ? this.__halcyonMine : key && ARRANGED.get(`${this.hass?.user?.id}|${key}`) !== null) this._initializeConfig();
+    };
+    // a page that was drawn before this file was there
+    const view = arrangeRoot()?.shadowRoot?.querySelector("hui-view"), key = view && !view.__halcyonUsual && pageKey(view);
+    if (key) myArrangement(view.hass, key, pageAgain(view)).then((mine) => { if (mine) pageAgain(view)(); }).catch(() => {});
+  });
+  const blockLabel = (c, h) => text1(c.title, c.name, c.heading, h.states[c.entity]?.attributes.friendly_name, (window.customCards || []).find((x) => `custom:${x.type}` === c.type)?.name?.replace(/^Halcyon | card$/g, ""), h.states[firstOf(c)]?.attributes.friendly_name)
+    || (inCard(c) ? blockLabel(inCard(c), h) : text1(c.type, c.strategy?.type).replace(/^custom:/, "").replace(/[-_]/g, " ").replace(/^./, (x) => x.toUpperCase()));
+  // the blocks of a page for the panel, without what is only for other people
+  const pageList = (v, h) => {
+    const mayShow = (b) => conds(b.card.visibility).every((c) => c.condition !== "user" || meet(c, { h })), icon = (c) => text1(c.icon) || BLOCK_ICON[/^custom:halcyon-([a-z-]+)-card$/.exec(c.type || "")?.[1]?.replace(/-/g, "_")] || (c.type === "heading" ? "mdi:format-title" : "mdi:card-outline");
+    const row = (b) => ({ id: b.id, name: blockLabel(b.card, h), icon: icon(b.card), entity: text1(b.card.icon) || !h.states[b.card.entity] ? "" : b.card.entity, keep: b.keep });
+    return pageBlocks(v).filter(mayShow).map((b) => { if (!b.inner) return row(b); const inner = b.inner.filter(mayShow).map(row);
+      return { ...row(b), name: text1(b.head?.card.heading, b.card.title) || inner.slice(0, 2).map((x) => x.name).join(", ") || blockLabel(b.card, h), icon: "mdi:view-grid-outline", inner }; });
+  };
+  const pinnable = (h, visible) => { const room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
+    return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); };
   window.__halcyonArrange = { say, speak, read: readArranged, save: saveArranged, again: arrangeAgain, usual: usualWhile, inOrder,
-    // the strategy of the dashboard on screen, when it still makes itself; null for one with cards of its own
-    strategy: (lovelace) => { const st = lovelace?.rawConfig?.strategy; return ["custom:halcyon", "custom:halcyon-home"].includes(st?.type) ? st : null; },
+    // what the panel arranges on the dashboard on screen (root: its hui-root): the ready-made page, or the open page of any other.
+    // null where it can't: a page that is one card, or whose layout comes from another add-on
+    page: (root) => {
+      const A = window.__halcyonArrange, st = ownStrategy(root?.lovelace), path = location.pathname.split("/")[1]; if (st) return { key: path, blocks: (h) => A.blocks(st, h), devices: (h) => A.devices(st, h), again: () => arrangeAgain(path) };
+      const view = root?.shadowRoot?.querySelector("hui-view"), key = view?.__halcyonArrange && pageKey(view), v = view?.__halcyonUsual || view?._config;
+      return key && PAGES.includes(v?.type) && pageBlocks(v).length ? { key, own: true, blocks: (h) => pageList(v, h), devices: (h) => pinnable(h, finder(h).visible), again: pageAgain(view) } : null;
+    },
     blocks: (st, h) => HalcyonDashboardStrategy.plan(st.type === "custom:halcyon-home" ? { layout: "home", ...st } : st, h).blocks.map((b) => ({ id: b.id, name: blockName(b, h), icon: b.icon || BLOCK_ICON[b.key] || (b.heading ? "mdi:format-title" : "mdi:card-outline"), keep: b.keep })),
     // every device a person can pin, by name; what the dashboard leaves out isn't offered
-    devices: (st, h) => { const { visible } = HalcyonDashboardStrategy.plan(st, h), room = (id) => h.areas?.[h.entities?.[id]?.area_id || h.devices?.[h.entities?.[id]?.device_id]?.area_id]?.name || "";
-      return Object.keys(h.states).filter((id) => [...DEVICE_DOMAINS, "scene", "script"].includes(id.split(".")[0]) && visible(id)).map((id) => ({ id, name: h.states[id].attributes.friendly_name || id, room: room(id) })).sort((a, b) => a.name.localeCompare(b.name)); } };
+    devices: (st, h) => pinnable(h, HalcyonDashboardStrategy.plan(st, h).visible) };
   // halcyon-strategies.js has usually registered stand-ins already (Home Assistant waits only 5 seconds for a strategy);
   // they wait for these. Without it (the cards added by hand as a resource), these are registered themselves.
   window.__halcyonStrategies = { halcyon: HalcyonDashboardStrategy, "halcyon-home": HalcyonHomeStrategy };
@@ -12060,6 +12243,7 @@
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
+    ["halcyon-shutters-card", ShuttersCard, "Halcyon Shutters", "A room's shutters, blinds or curtains on one dial: up, stop and down for all of them, presets, and a row for each."],
     ["halcyon-media-card", MediaCard, "Halcyon Media", "What's playing, with artwork, progress, controls and volume."],
     ["halcyon-favorites-card", FavoritesCard, "Halcyon Favourites", "Pictures of your favourite playlists, stations and albums; a tap asks which speaker plays it."],
     ["halcyon-modes-card", ModesCard, "Halcyon Modes", "Big one-tap buttons for scenes, scripts and switches."],
@@ -12103,7 +12287,7 @@
   // a page's boxes are the cards inside it, which keep their own Style
   PageCard.noLook = ["tiles", "tiles_ink"];
   // cards with parts that turn on and off: Style groups their colours by state, and the preview can show each state
-  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
+  for (const C of [RoomCard, DevicesCard, LightCard, ClimateCard, ShuttersCard, MediaCard, ModesCard, AdaptiveCard, RemoteCard, VacuumCard, SecurityCard]) C.hasStates = true;
   RoomCard.kindColors = DevicesCard.kindColors = true;
   RoomCard.deviceColors = DevicesCard.deviceColors = true;
   // Ready-made setups: the cards the Home layout and the example pages use, under their own names in Add card. Each is only a

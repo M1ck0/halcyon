@@ -1,4 +1,4 @@
-// Arrange my home: a panel where a person moves and hides the blocks of a ready-made dashboard and pins devices, for their own
+// Arrange my home: a panel where a person moves and hides the blocks of a dashboard's page and pins devices, for their own
 // account only. halcyon-theme-menu.js loads this file when it is opened. What is saved, and how a page is made from it, is in
 // halcyon-cards.js ("Arrange my home"), which hands over what is needed here on window.__halcyonArrange.
 const A = window.__halcyonArrange;
@@ -27,9 +27,12 @@ h2, h3, p { margin:0; } h2 { font-size:20px; line-height:1.3; } header p, .none 
 h3 { font-size:14px; font-weight:600; color:var(--mu); padding:14px 10px 6px; }
 .body { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 12px 12px; }
 .none { padding:2px 10px 8px; }
-ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; }
 li { display:flex; align-items:center; min-height:52px; border-radius:calc(16px * var(--ro)); background:var(--s2); }
-li.off { color:var(--mu); } li.off .nm b { text-decoration:line-through; }
+li.off { color:var(--mu); } li.off > .nm b { text-decoration:line-through; }
+li:has(> ul) { flex-wrap:wrap; } li > ul { flex-basis:100%; padding:0 6px 6px 16px; } .drag > li > ul { display:none; } /* a section moves folded up */
+li li { background:var(--halcyon-dialog, var(--ha-dialog-surface-background, var(--card-background-color))); }
+button.nm { display:flex; align-items:center; min-height:48px; padding-left:10px; border:0; background:none; text-align:left; border-radius:calc(14px * var(--ro)); } button.nm > span { flex:1; min-width:0; }
 li.lift { outline:2px solid var(--ring); outline-offset:-2px; }
 .nm { flex:1; min-width:0; padding:6px 4px; } .nm b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .nm small { display:block; font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ic { flex:none; margin-right:8px; } ha-icon, ha-state-icon { --mdc-icon-size:22px; display:inline-flex; }
@@ -53,8 +56,8 @@ footer { display:flex; align-items:center; justify-content:space-between; flex-w
 
 class HalcyonArrange extends HTMLElement {
   async start(root) {
-    this._root = root; this._h = root.hass; this._path = location.pathname.split("/")[1]; A.speak(this);
-    this._st = A.strategy(root.lovelace); if (!this._st) return this.remove();
+    this._root = root; this._h = root.hass; A.speak(this);
+    this._pg = A.page(root); if (!this._pg) return this.remove(); this._path = this._pg.key; this._open = new Set(); // _open: the sections whose cards are shown
     this.attachShadow({ mode: "open" }).innerHTML = `<style>${CSS}</style><dialog aria-labelledby="t"><header><div><h2 id="t"></h2><p></p></div><button class="b x" data-a="close"><ha-icon icon="mdi:close"></ha-icon></button></header>
       <div class="body"></div><footer><div class="msg" role="status"></div><button class="btn" data-a="reset"></button><button class="btn go" data-a="done"></button></footer><div class="sr" role="status"></div></dialog>`;
     window.__halcyonStyle?.(this);
@@ -66,7 +69,7 @@ class HalcyonArrange extends HTMLElement {
     this._words(); d.showModal();
     try {
       this._was = (await A.read(this._h, this._path)) || { order: [], hidden: [], pins: [] };
-      this._blocks = new Map(A.blocks(this._st, this._h).map((b) => [b.id, b])); this._devs = new Map(A.devices(this._st, this._h).map((x) => [x.id, x]));
+      this._top = this._pg.blocks(this._h); this._blocks = new Map(this._top.flatMap((b) => [b, ...(b.inner || [])]).map((b) => [b.id, b])); this._devs = new Map(this._pg.devices(this._h).map((x) => [x.id, x]));
       this._set(this._was); this._first = this._now();
       const d = draft.get(this._who()); if (d) { this._reset = d.reset; this._set(d); }
       this._draw(); if (d && this._changed()) this._q(".msg").textContent = say("arrange.draft");
@@ -75,14 +78,19 @@ class HalcyonArrange extends HTMLElement {
   _q(s) { return this.shadowRoot.querySelector(s); }
   // the texts around the lists; again when those of another language arrive
   _words() {
-    this._q("h2").textContent = say("arrange.title"); this._q("header p").textContent = say("arrange.note"); this._q(".x").setAttribute("aria-label", say("close"));
+    this._q("h2").textContent = say("arrange.title"); this._q("header p").textContent = say(this._pg.own ? "arrange.note_page" : "arrange.note"); this._q(".x").setAttribute("aria-label", say("close"));
     this._q("[data-a=reset]").textContent = say("arrange.reset"); this._q("[data-a=done]").textContent = say("arrange.done"); this._q(".msg").textContent = this._failed ? say("arrange.read_failed") : "";
     for (const b of this.shadowRoot.querySelectorAll("footer button")) b.disabled = !this._order;
     if (!this._order) this._q(".body").innerHTML = this._failed ? "" : `<p class="none">${say("arrange.loading")}</p>`;
   }
   _redraw() { if (this._d?.open) { this._words(); if (this._order) this._draw(); } }
+  // the lists: the page's blocks ("order"), the pinned devices ("pins"), and each section's cards, by the section's id
+  _list(key) { return key === "order" ? this._order : key === "pins" ? this._pins : this._in.get(key); }
+  _put(key, l) { if (key === "order") this._order = l; else if (key === "pins") this._pins = l; else this._in.set(key, l); }
+  _all() { return [...this._order, ...[...this._in.values()].flat()]; }
   _set(v) {
-    this._order = A.inOrder([...this._blocks.keys()], v.order);
+    const ids = (l) => l.map((b) => b.id);
+    this._order = A.inOrder(ids(this._top), v.order); this._in = new Map(this._top.filter((b) => b.inner?.length).map((b) => [b.id, A.inOrder(ids(b.inner), v.order)]));
     this._hidden = new Set(v.hidden.filter((id) => this._blocks.has(id) && !this._blocks.get(id).keep)); this._pins = v.pins.filter((id) => this._devs.has(id));
   }
   _tell(text) { this._q(".sr").textContent = text; }
@@ -90,20 +98,20 @@ class HalcyonArrange extends HTMLElement {
   _draw() {
     for (const b of this.shadowRoot.querySelectorAll("footer button")) b.disabled = false;
     const body = this._q(".body"), top = body.scrollTop, b = (a, icon, label, more = "") => `<button class="b" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
-    const row = (list, id, i, all) => { const name = this._nameOf(list, id), off = list === "order" && this._hidden.has(id), x = this._blocks.get(id), room = this._devs.get(id)?.room;
-      return `<li data-id="${esc(id)}" class="${off ? "off" : ""}"><span class="b grip" title="${esc(say("arrange.drag", { name }))}"><ha-icon icon="mdi:drag"></ha-icon></span>${list === "order" ? `<ha-icon class="ic" icon="${esc(x.icon)}"></ha-icon>` : `<ha-state-icon class="ic"></ha-state-icon>`}
-        <span class="nm"><b>${esc(name)}</b>${list === "pins" && room ? `<small>${esc(room)}</small>` : ""}</span>
+    const row = (list, id, i, all) => { const name = this._nameOf(list, id), pin = list === "pins", off = !pin && this._hidden.has(id), x = this._blocks.get(id), room = this._devs.get(id)?.room, inner = pin ? null : this._in.get(id), open = !!inner && this._open.has(id);
+      return `<li data-id="${esc(id)}" class="${off ? "off" : ""}"><span class="b grip" title="${esc(say("arrange.drag", { name }))}"><ha-icon icon="mdi:drag"></ha-icon></span>${inner ? `<button class="nm" data-a="open" aria-expanded="${open}"><ha-icon class="ic" icon="mdi:chevron-${open ? "down" : "right"}"></ha-icon><span><b>${esc(name)}</b><small>${esc(say("arrange.cards", { n: inner.length }))}</small></span></button>`
+        : `${pin ? `<ha-state-icon class="ic"></ha-state-icon>` : x.entity ? `<ha-state-icon class="ic" data-of="${esc(x.entity)}"></ha-state-icon>` : `<ha-icon class="ic" icon="${esc(x.icon)}"></ha-icon>`}<span class="nm"><b>${esc(name)}</b>${pin && room ? `<small>${esc(room)}</small>` : ""}</span>`}
         ${b("up", "mdi:chevron-up", say("arrange.up", { name }), i ? "" : 'aria-disabled="true"')}${b("down", "mdi:chevron-down", say("arrange.down", { name }), i < all - 1 ? "" : 'aria-disabled="true"')}
-        ${list === "pins" ? b("unpin", "mdi:pin-off-outline", say("arrange.unpin", { name })) : x.keep ? `<span class="b"></span>` : b("eye", off ? "mdi:eye-off-outline" : "mdi:eye-outline", off ? say("arrange.show", { name }) : say("arrange.hide", { name }))}</li>`; };
-    const list = (key) => `<ul data-list="${key}">${this[`_${key}`].map((id, i, all) => row(key, id, i, all.length)).join("")}</ul>`;
-    body.innerHTML = `<h3>${say("arrange.pinned")}</h3>${this._pins.length ? list("pins") : `<p class="none">${say("arrange.no_pins")}</p>`}
+        ${pin ? b("unpin", "mdi:pin-off-outline", say("arrange.unpin", { name })) : x.keep ? `<span class="b"></span>` : b("eye", off ? "mdi:eye-off-outline" : "mdi:eye-outline", off ? say("arrange.show", { name }) : say("arrange.hide", { name }))}${open ? rows(id) : ""}</li>`; };
+    const rows = (key) => `<ul data-list="${esc(key)}">${this._list(key).map((id, i, all) => row(key, id, i, all.length)).join("")}</ul>`;
+    body.innerHTML = `<h3>${say("arrange.pinned")}</h3>${this._pins.length ? rows("pins") : `<p class="none">${say("arrange.no_pins")}</p>`}
       ${this._find ? `<input type="search" autocomplete="off" aria-label="${say("arrange.search")}" placeholder="${say("arrange.search")}"><ul class="found"></ul>` : `<button class="btn pin" data-a="find"><ha-icon icon="mdi:pin-outline"></ha-icon>${say("arrange.pin")}</button>`}
-      <h3>${say("arrange.blocks")}</h3>${list("order")}`;
+      <h3>${say("arrange.blocks")}</h3>${rows("order")}`;
     this._icons(); if (this._find) { this._q("input").value = this._text || ""; this._found(this._text || ""); }
     body.scrollTop = top;
-    draft.set(this._who(), this._changed() ? { reset: !!this._reset, order: this._order, hidden: [...this._hidden], pins: this._pins } : null);
+    draft.set(this._who(), this._changed() ? { reset: !!this._reset, order: this._all(), hidden: [...this._hidden], pins: this._pins } : null);
   }
-  _icons() { for (const el of this.shadowRoot.querySelectorAll("ha-state-icon")) { el.hass = this._h; el.stateObj = this._h.states[el.closest("[data-id]").dataset.id]; } }
+  _icons() { for (const el of this.shadowRoot.querySelectorAll("ha-state-icon")) { el.hass = this._h; el.stateObj = this._h.states[el.dataset.of || el.closest("[data-id]").dataset.id]; } }
   _found(text) {
     this._text = text; const words = text.toLowerCase().split(/\s+/).filter(Boolean), had = new Set(this._pins);
     const out = [...this._devs.values()].filter((x) => !had.has(x.id) && words.every((w) => `${x.name} ${x.room}`.toLowerCase().includes(w))).slice(0, MOST);
@@ -121,16 +129,18 @@ class HalcyonArrange extends HTMLElement {
     else if (act === "find") { this._find = true; this._text = ""; this._draw(); focus("input"); }
     else if (act === "add") { this._pins.push(id); this._find = false; this._draw(); this._tell(say("arrange.pinned_now", { name: this._nameOf("pins", id) })); focus("[data-a=find]"); }
     else if (act === "unpin") { this._pins = this._pins.filter((x) => x !== id); this._draw(); this._tell(say("arrange.unpinned", { name: this._nameOf("pins", id) })); focus("[data-list=pins] [data-a=unpin]"); }
+    else if (act === "open") { if (!this._open.delete(id)) this._open.add(id); this._draw(); this._at(list, id, "open"); }
     else if (act === "eye") { const off = !this._hidden.delete(id); if (off) this._hidden.add(id); this._draw(); const name = this._nameOf(list, id); this._tell(off ? say("arrange.hidden", { name }) : say("arrange.shown", { name })); this._at(list, id, "eye"); }
-    else if (act === "up" || act === "down") { const l = this[`_${list}`], i = l.indexOf(id), j = i + (act === "up" ? -1 : 1); if (j < 0 || j >= l.length) return; l.splice(i, 1); l.splice(j, 0, id); this._draw(); this._said(list, id); this._at(list, id, act); }
+    else if (act === "up" || act === "down") { const l = this._list(list), i = l.indexOf(id), j = i + (act === "up" ? -1 : 1); if (j < 0 || j >= l.length) return; l.splice(i, 1); l.splice(j, 0, id); this._draw(); this._said(list, id); this._at(list, id, act); }
   }
-  _at(list, id, act) { const li = [...this.shadowRoot.querySelectorAll(`[data-list=${list}] li`)].find((x) => x.dataset.id === id); li?.scrollIntoView({ block: "nearest" }); li?.querySelector(`[data-a=${act}]`)?.focus({ preventScroll: true }); }
-  _said(list, id) { const l = this[`_${list}`]; this._tell(say("arrange.moved", { name: this._nameOf(list, id), n: l.indexOf(id) + 1, all: l.length })); }
+  _at(list, id, act) { const li = [...this.shadowRoot.querySelectorAll("[data-list] > li")].find((x) => x.dataset.id === id && x.parentElement.dataset.list === list); li?.scrollIntoView({ block: "nearest" }); li?.querySelector(`[data-a=${act}]`)?.focus({ preventScroll: true }); }
+  _said(list, id) { const l = this._list(list); this._tell(say("arrange.moved", { name: this._nameOf(list, id), n: l.indexOf(id) + 1, all: l.length })); }
   // Dragging by the handle. The row under the finger stays where it is in the page while its neighbours step over it, so a
   // touch that started on it isn't lost.
   _grab(e) {
     const grip = e.target.closest(".grip"); if (!grip || !e.isPrimary || e.button || this._end) return; e.preventDefault();
     const li = grip.closest("li"), ul = li.parentElement, key = ul.dataset.list, body = this._q(".body"); let y = e.clientY, raf; li.classList.add("lift");
+    const top = li.getBoundingClientRect().top; body.style.minHeight = `${body.offsetHeight}px`; ul.classList.add("drag"); body.scrollTop += li.getBoundingClientRect().top - top; // the open sections fold up, and the row stays under the finger
     const step = () => {
       const r = body.getBoundingClientRect(), pull = y < r.top + 40 ? y - r.top - 40 : y > r.bottom - 40 ? y - r.bottom + 40 : 0; if (pull) body.scrollTop += Math.max(-12, Math.min(12, pull / 3));
       for (let p; (p = li.previousElementSibling) && y < p.getBoundingClientRect().top + p.offsetHeight / 2;) li.after(p);
@@ -138,24 +148,24 @@ class HalcyonArrange extends HTMLElement {
       raf = requestAnimationFrame(step);
     };
     const move = (ev) => { if (ev.pointerId === e.pointerId) y = ev.clientY; }, up = (ev) => { if (ev.pointerId === e.pointerId) { y = ev.clientY || y; end(); } };
-    const end = this._end = () => { cancelAnimationFrame(raf); this._end = null; for (const [n, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.removeEventListener(n, f, true);
-      const was = this[`_${key}`], id = li.dataset.id; this[`_${key}`] = [...ul.children].map((x) => x.dataset.id); if (!this._d.open) return; this._draw(); if (!same(was, this[`_${key}`])) this._said(key, id); };
+    const end = this._end = () => { cancelAnimationFrame(raf); this._end = null; body.style.minHeight = ""; for (const [n, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.removeEventListener(n, f, true);
+      const was = this._list(key), id = li.dataset.id; this._put(key, [...ul.children].map((x) => x.dataset.id)); if (!this._d.open) return; this._draw(); if (!same(was, this._list(key))) this._said(key, id); };
     for (const [n, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.addEventListener(n, f, true);
     raf = requestAnimationFrame(step);
   }
   // only what differs from the usual layout
   _value() {
-    const was = this._reset ? { order: [], hidden: [], pins: [] } : this._was, usual = [...this._blocks.keys()], block = (id) => this._blocks.has(id);
-    return { order: same(this._order, usual) ? [] : keep(this._order, was.order, block), hidden: [...this._hidden, ...was.hidden.filter((id) => !block(id))], pins: keep(this._pins, was.pins, (id) => this._devs.has(id)) };
+    const was = this._reset ? { order: [], hidden: [], pins: [] } : this._was, all = this._all(), usual = [...this._top, ...this._top.flatMap((b) => b.inner || [])].map((b) => b.id), block = (id) => this._blocks.has(id);
+    return { order: same(all, usual) ? [] : keep(all, was.order, block), hidden: [...this._hidden, ...was.hidden.filter((id) => !block(id))], pins: keep(this._pins, was.pins, (id) => this._devs.has(id)) };
   }
   _who() { return `${this._h.user?.id}|${this._path}`; }
-  _now() { return JSON.stringify([this._order, [...this._hidden].sort(), this._pins]); }
+  _now() { return JSON.stringify([this._all(), [...this._hidden].sort(), this._pins]); }
   // whether the person changed something. A block that is new in the home is in the list too, but not a change of theirs
   _changed() { const w = this._was; return !!this._order && (this._now() !== this._first || (!!this._reset && w.order.length + w.hidden.length + w.pins.length > 0)); }
   async _save() {
     if (!this._changed()) return this._d.close();
     const go = this._q("[data-a=done]"); go.disabled = true;
-    try { await A.save(this._h, this._path, this._value()); this._d.close(); A.again(this._path); }
+    try { await A.save(this._h, this._path, this._value()); this._d.close(); this._pg.again(); }
     catch (e) { go.disabled = false; this._q(".msg").textContent = say("arrange.save_failed"); }
   }
 }

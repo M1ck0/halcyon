@@ -65,6 +65,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Get tips to use less energy, or pay less for it | [Energy tips card](cards/energy-tips.md) |
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Put my thermostat, shutters and windows in a room, with up, stop and down | [Climate and shade](cards/room.md#climate-and-shade) |
+| Move all the shutters of a room together, on a card that looks like the thermostat's | [Shutters card](cards/shutters.md) |
 | Give one shutter its own row with up, stop and down | [Shutters and valves](cards/room.md#shutters-and-valves-with-up-stop-and-down) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
@@ -74,6 +75,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Change the order of devices, or of a card's parts | [Drag to change the order](dashboards/visual-editor.md#drag-to-change-the-order) |
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Show scrollbars, or hide them again | [Show or hide scrollbars](reference/integration-options.md#show-or-hide-scrollbars) |
+| Use Halcyon on one dashboard and keep my others as they are | [Keep Halcyon's colours off your other dashboards](reference/integration-options.md#keep-halcyons-colours-off-your-other-dashboards) |
 | Get more themes than the eleven | [More themes to import](themes/gallery.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
@@ -85,6 +87,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |
 | Do something else when I hold a tile | [Hold a tile](cards/devices.md#hold-a-tile) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
+| Show on a mode's button whether an automation is on, or change its icon | [Icons on the Modes card](cards/modes.md#icons-and-a-small-icon-that-shows-whether-something-is-on) |
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |

@@ -22,11 +22,11 @@ Earlier versions of this page gave other times. They were measured another way, 
 
 ## What gets downloaded
 
-| | 1.9.0 | 1.12.0 | 1.13.0 |
-| --- | --- | --- | --- |
-| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB |
-| The same over HTTPS | 260 KB | 325 KB | 260 KB |
-| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS |
+| | 1.9.0 | 1.12.0 | 1.13.0 | 1.13.1 |
+| --- | --- | --- | --- | --- |
+| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB | 345 KB |
+| The same over HTTPS | 260 KB | 325 KB | 260 KB | 265 KB |
+| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS | The same |
 
 A page needs four scripts and a style sheet. The browser keeps them until Halcyon changes. Fonts come on top (20 KB on Home, 105 KB on Showcase, which uses four), and weather pictures and videos when a page has them. The setup wizard and the theme editor are files of their own, loaded only when you open them.
 
