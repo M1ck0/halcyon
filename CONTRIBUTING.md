@@ -269,7 +269,7 @@ A theme for yourself doesn't need any of this: see [the theme editor](docs/theme
 .surface { border-radius: calc(28px * var(--halcyon-round, 1)); }
 ```
 
-`halcyon-ui.js` puts each block into the shadow root of those elements. `/*@ * */` goes into every shadow root and `/*@ *-card */` into every card's. Of `/*@ scrollbars-off */` and `/*@ scrollbars-on */` it uses one, everywhere, as the option **Show scrollbars** says. Every header needs its tag and a closing `*/`, every comment must close, and the braces in a block must match; `check_files.py` checks all three.
+`halcyon-ui.js` puts each block into the shadow root of those elements. `/*@ * */` goes into every shadow root and `/*@ *-card */` into every card's. Of `/*@ scrollbars-off */` and `/*@ scrollbars-on */` it uses one, everywhere, as the option **Show scrollbars** says. `/*@ bottom-bar */` is the part of `hui-root` that draws the bar on phones: it stays when **Style Home Assistant's own pages** is off, and `/*@ bottom-bar-alone */` is used only then. Every header needs its tag and a closing `*/`, every comment must close, and the braces in a block must match; `check_files.py` checks all three.
 
 Rules that only apply in one style go inside `@container style(--halcyon-style: <value>)`. The styling applies only while a Halcyon theme is selected, so with any other theme Home Assistant must look stock.
 

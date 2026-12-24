@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **The bottom bar on phones stays when "Style Home Assistant's own pages" is off.** That option took the bar away too, though it belongs to your dashboard. Now it stays, both the bar of `phone_nav` and the tabs with icons, while Home Assistant's own pages go back to their normal look. See [Turn off the page styling for everyone](docs/reference/integration-options.md#turn-off-the-page-styling-for-everyone).
+
 ## 1.13.2 (2026-12-24)
 
 ### Fixed

@@ -182,14 +182,14 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("pop-ups option reaches the cards", any("halcyon-cards.js" in u and "popups=all" in u for u in urls), str(urls))
 
-    # the option "Style Home Assistant's own pages": off leaves only that script out, on brings it back
+    # the option "Style Home Assistant's own pages": off tells the script so in its address, and it then draws only the bottom bar
     for on in (False, True):
         of = await hass.config_entries.options.async_init(entry.entry_id)
         await hass.config_entries.options.async_configure(of["flow_id"], {"popups_everywhere": True, "restyle_pages": on})
         await hass.async_block_till_done()
         entry = hass.config_entries.async_entries("halcyon")[0]
         urls = [u for u in hass.data["frontend_extra_module_url"].urls]
-        check(f"page styling {'on' if on else 'off'}", any("halcyon-ui.js" in u for u in urls) == on and any("halcyon-cards.js" in u for u in urls), str(urls))
+        check(f"page styling {'on' if on else 'off'}", any("halcyon-ui.js" in u and ("pages=off" in u) != on for u in urls) and any("halcyon-cards.js" in u for u in urls), str(urls))
 
     # the option "Show scrollbars" reaches the page styling through its address
     for on in (True, False):

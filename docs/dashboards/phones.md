@@ -68,7 +68,7 @@ To show a card only on a phone or only on a computer, use Home Assistant's own v
 
 ## When something doesn't work
 
-- **The bar at the bottom doesn't show.** Check that a Halcyon theme is selected, and that `halcyon:` sits next to `views` in the dashboard's configuration, not on a card. With `phone_nav: true`, only views with an icon are in the bar.
+- **The bar at the bottom doesn't show.** Check that a Halcyon theme is selected, and that `halcyon:` sits next to `views` in the dashboard's configuration, not on a card. With `phone_nav: true`, only views with an icon are in the bar. In 1.13.2 and older, **Style Home Assistant's own pages** in the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone) had to be on too.
 - **The top bar is back.** It shows while you edit the dashboard. Press **Done**.
 
 ## Related

@@ -78,11 +78,12 @@ The link **Set up my dashboard** at the top of the options opens [the setup wiza
 
 If a Home Assistant update makes a page look broken, turn off **Style Home Assistant's own pages** and refresh. Home Assistant's pages go back to their own layout on every device, in the theme's colours. Turn it on again after the next Halcyon release.
 
-The themes, cards, pop-ups and theme menu keep working. These stop while it's off, because the same script draws them:
+The themes, cards, pop-ups, theme menu and the bottom bar on [phones](../dashboards/phones.md) keep working. These stop while it's off, because the same script draws them:
 
-- the bottom bar on [phones](../dashboards/phones.md)
 - kiosk mode on [wall tablets](../dashboards/wall-tablets.md)
 - dashboards with a theme of their own
+- Halcyon's look for the dashboard header
+- the bottom bar on the page the Welcome card's bell opens
 - some details of each style on the cards
 
 ## Related
