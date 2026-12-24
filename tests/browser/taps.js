@@ -1,6 +1,7 @@
 // Draws real cards in a made-up home, taps them, and checks which service each tap calls.
 // Run by tests/test_cards.mjs, which prints what this page sends back.
 import { home, SERVICES } from "./home.js";
+import { sweeps } from "./sweeps.js";
 
 const ha = document.createElement("home-assistant");
 document.body.append(ha);
@@ -2793,6 +2794,10 @@ test("Pop-up: a to-do list opens as its card, under its name and what is left", 
   if (getComputedStyle(find(c, ".h")).display !== "none") fail("the card repeats the pop-up's header");
   tap(c, '[data-uid="bread"]'); called(["todo.update_item", on(SHOP, { item: "bread", status: "completed" })]);
 });
+
+// ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
+// screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
+for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);
 
 // ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
 // A test gets LONGEST seconds. One that takes longer fails by name and the next one starts, where the whole run used to end without a result.
