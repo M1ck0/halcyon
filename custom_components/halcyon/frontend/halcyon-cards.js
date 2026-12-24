@@ -12147,6 +12147,8 @@
         const v = DG_DIR[g.d], across = v[0] ? [0, 1] : [1, 0], A = v[0] ? DG_CW : DG_CH, P = v[0] ? DG_CH : DG_CW;
         const pt = (a, q) => [v[0] * a + across[0] * q, v[1] * a + across[1] * q];
         const parts = [], lines = []; let jun, sts;
+        // the bar across, from where the line from this tile meets it out to each end, so the dots on it run away from the tile
+        const spread = (jn, qs, sts2) => { for (const [end, side] of [[Math.min(0, ...qs), (q) => q <= 0], [Math.max(0, ...qs), (q) => q >= 0]]) if (end) lines.push({ a: pt(jn, 0), b: pt(jn, end), st: mood(qs.map((q, i) => (side(q) ? sts2[i] : null)).filter((x) => x != null)) }); };
         const mood = (list) => (list.some((x) => x === "up") ? "up" : list.length && list.every((x) => x === "down") ? "down" : list.length && list.every((x) => x === "off" || x === "down") ? "off" : "");
         if (g.kind === "leaf") {
           // in a grid ahead: lanes side by side, each with a line from the junction through its tiles
@@ -12155,7 +12157,7 @@
           parts.push(...at.map((x) => x.p));
           if (m === 1) jun = A;
           else {
-            jun = A / 2; const qs = at.map((x) => x.q); lines.push({ a: pt(jun, Math.min(...qs)), b: pt(jun, Math.max(...qs)), st: mood(at.map((x) => x.st)) });
+            jun = A / 2; spread(jun, at.map((x) => x.q), at.map((x) => x.st));
             const last = new Map(); for (const x of at) { lines.push({ a: pt(last.get(x.q) ?? jun, x.q), b: pt(x.a, x.q), st: x.st }); last.set(x.q, x.a); }
           }
           sts = at.map((x) => x.st);
@@ -12167,7 +12169,7 @@
           subs.forEach((p, i) => parts.push(dgShift(p, ...pt(dist[i], offs[i] - mid))));
           if (subs.length === 1) jun = dist[0];
           else {
-            jun = A / 2 + DG_GAP / 2; lines.push({ a: pt(jun, offs[0] - mid), b: pt(jun, offs.at(-1) - mid), st: mood(subs.map((p) => p.tiles[0].st)) });
+            jun = A / 2 + DG_GAP / 2; spread(jun, offs.map((q) => q - mid), subs.map((p) => p.tiles[0].st));
             subs.forEach((p, i) => lines.push({ a: pt(jun, offs[i] - mid), b: pt(dist[i], offs[i] - mid), st: p.tiles[0].st }));
           }
           sts = subs.map((p) => p.tiles[0].st);
