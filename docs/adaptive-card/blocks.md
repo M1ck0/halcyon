@@ -96,6 +96,29 @@ bars:                                  # min and max set the ends of the bar (0 
   - { entity: sensor.wifi_signal_kitchen, name: Kitchen, min: -90, max: -30, warn_below: -75 }
 ```
 
+### Ad blocking with Pi-hole
+
+Pick the Pi-hole as the device (or its switch as the main control) and the **Blocks** list in the editor offers the ad blocking blocks, next to the usual ones. Add the ones you want and put them in order. In YAML they go under `sections`:
+
+| Block | What it shows |
+| --- | --- |
+| `pi_head` | Status and today's numbers in the head |
+| `pi_hint` | A note while blocking is paused |
+| `pi_tiles` | Queries, ads blocked, share blocked, cached and domains on the list |
+| `pi_chart` | Queries by hour, over the last 24 hours |
+| `pi_lists` | The sites blocked most and asked for most |
+| `pi_devices` | The busiest devices, and the ones blocked most |
+| `pi_answers` | Where answers came from |
+| `pi_types` | The kinds of lookups made |
+
+```yaml
+type: custom:halcyon-adaptive-card
+entity: switch.pi_hole
+sections: [pi_hint, pi_tiles, pi_chart, pi_lists]
+```
+
+The lists need Pi-hole 6. Halcyon reads them from your Pi-hole with the address and app password the Pi-hole integration saved: see [what Halcyon reads from Pi-hole](../reference/privacy-and-data.md#pi-hole-the-lists-the-integration-doesnt-have). If you only want the top lists in a panel of your own blocks, use the `lists` block above with `source: pihole`.
+
 A home server, with its load, its disks and a button that asks before it restarts:
 
 ```yaml

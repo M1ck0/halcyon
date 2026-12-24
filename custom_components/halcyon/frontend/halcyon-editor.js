@@ -805,13 +805,13 @@
     .seg button:hover { background:color-mix(in srgb, currentColor 7%, transparent); }
     .seg button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 24%, var(--cd)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent); font-weight:600; }
     .crumb { display:flex; align-items:center; gap:12px; padding:8px 16px; background:color-mix(in srgb, var(--ac) 12%, var(--cd)); border-bottom:1px solid var(--ln); } .crumb .b { flex:none; background:var(--cd); } .where { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .main { grid-row:3; display:grid; grid-template-columns:232px minmax(0, 1fr) 344px; min-height:0; }
+    .main { grid-row:3; display:grid; grid-template-columns:256px minmax(0, 1fr) 344px; min-height:0; }
     .pal, .props { background:var(--cd); overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tx) 25%, transparent) transparent; } .pal { border-right:1px solid var(--ln); padding:16px; } .props { border-left:1px solid var(--ln); }
     /* the left side: what can be added, and what is on the card */
     .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
-    .kinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .kinds { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
     .multi { display:grid; gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
-    .t { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 10px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
+    .t { display:flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; min-height:44px; padding:6px 8px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
     .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
     .rows { display:flex; flex-direction:column; gap:2px; margin:0 -8px; }
     .r { display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 8px; border:0; border-radius:10px; background:none; text-align:left; cursor:pointer; --mdc-icon-size:18px; min-width:0; transition:background .15s; }
