@@ -3218,6 +3218,25 @@ test("Fluid cards: the player stands up once it is narrow, and lies down again w
   const c = sized(card("media", { entity: "media_player.speaker", fluid: true, css: "ha-card { display:block; }" }), 180), way = () => getComputedStyle(c.shadowRoot.querySelector(".wrap")).flexDirection;
   await comes("the narrow layout", () => way() === "column"); c.style.width = "420px"; await wait(60); if (way() !== "row") fail(`wide it is a ${way()}`);
 });
+test("Canvas card: a text shows the values of any device in it, follows them, and leaves everything else alone", async () => {
+  const c = canvas([{ type: "text", text: "Desk {light.desk}, set to {climate.living_room.temperature:1}, {climate.living_room.name}.\n{no.such} {light.desk.nothing} <b>{light.desk.name}</b>" }]);
+  const el = await comes("the values", () => { const x = c.shadowRoot.querySelector(".p0 .tx"); return x && !x.textContent.includes("{light") && x; }), st = home().states;
+  if (!el.textContent.includes(`set to ${st["climate.living_room"].attributes.temperature.toFixed(1)}, Living room.`)) fail(el.textContent);
+  if (!el.textContent.includes("{no.such} – <b>Desk</b>") || el.querySelector("b")) fail(el.textContent);
+  if (!["light.desk", "climate.living_room"].every((id) => c._deps().includes(id))) fail("it does not follow the devices in it");
+  c.hass = { ...c._h, states: { ...c._h.states, "climate.living_room": { ...c._h.states["climate.living_room"], attributes: { ...c._h.states["climate.living_room"].attributes, temperature: 25 }, last_updated: new Date().toISOString() } } }; await wait(60);
+  if (!c.shadowRoot.querySelector(".p0 .tx").textContent.includes("set to 25")) fail(`it stayed at ${c.shadowRoot.querySelector(".p0 .tx").textContent}`);
+});
+test("Canvas editor: a device picked for a text puts its value in, and what it shows of it can be changed", async () => {
+  const st = studio({ pieces: [{ type: "text", text: "Your text", at: [0, 0, 12, 2] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, pick = async (id) => { r.querySelector(".props .pick .cur").click(); await wait(20); [...r.querySelectorAll(".props .pick .o")].find((b) => b.textContent.includes(id)).click(); await wait(40); };
+    st._pick(0); await wait(40); await pick("climate.living_room"); if (st._c.pieces[0].text !== "{climate.living_room}") fail(st._c.pieces[0].text);
+    const sel = r.querySelector(".props select"); sel.value = "temperature"; sel.onchange(); await wait(40); if (st._c.pieces[0].text !== "{climate.living_room.temperature}") fail(st._c.pieces[0].text);
+    [...r.querySelectorAll(".props .seg button")].find((b) => b.textContent === "1").click(); await wait(40); if (st._c.pieces[0].text !== "{climate.living_room.temperature:1}") fail(st._c.pieces[0].text);
+    await pick("light.desk"); if (st._c.pieces[0].text !== "{climate.living_room.temperature:1} {light.desk}") fail(st._c.pieces[0].text);
+  } finally { st.remove(); }
+});
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });

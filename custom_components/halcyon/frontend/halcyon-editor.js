@@ -1068,7 +1068,7 @@
     _sameFor() { return (this._sel != null || !!this._many) && this._aboutWas === this._about(); }
     _numbers() { const i = this._sel, box = this.shadowRoot.querySelector(".props .xy"); if (!box || i == null || !this._c.pieces[i]) return; const q = this._unitsOf(this._c).of(this._places()[i]); for (const n of box.querySelectorAll("input")) n.value = Math.round(q[n.dataset.k]); }
     // what a piece is called in the list and above it
-    _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : "") || (p.type === "room" ? cvRoom(this._h, p).name : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
+    _called(p) { const own = p.name || (p.text && !/\{[{%]/.test(p.text) ? String(p.text).replace(/\{([a-z_]+\.\w+)[^{}]*\}/g, (all, id) => this._h?.states[id]?.attributes.friendly_name || all) : "") || (p.type === "room" ? cvRoom(this._h, p).name : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
     // ----- everything on the card, top to bottom, with the pieces on a picture under it
     _rows() {
       const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
@@ -2019,7 +2019,8 @@
       const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined }));
       const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v ? (def ? undefined : true) : def ? false : undefined }));
       const what = pane("what"), own = (el) => { if (dev) el.placeholder = dev; return el; }; // an empty name is the device's own
-      if (t === "name" || t === "text") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i }), t === "text"))));
+      if (t === "name") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i })))));
+      if (t === "text") what(...this._words(p, i, set));
       const lines = t === "graph" && Array.isArray(p.entities) && p.entities.length > 0;
       if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
@@ -2326,6 +2327,24 @@
         box.setAttribute("aria-label", `Words for ${this._fmtState(s, k)}`); return row; }))];
     }
     _fmtState(s, v) { try { return this._h.formatEntityState(s, v); } catch { return v; } }
+    // ----- a text: words, with the values of any device in them as {sensor.x}, {sensor.x.attribute} or {sensor.x:1} (decimals)
+    _words(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), text = String(p.text ?? ""), st = this._h?.states || {}, note = (s) => Object.assign(document.createElement("small"), { textContent: s });
+      const box = this._text(text, (v) => set({ text: v }, { panel: false, group: "text" + i }), true); box.onchange = () => { if (this._sel === i) this._panel(); };
+      const add = this._entity("", null, (id) => { if (!id) return; const v = box.value === "Your text" ? "" : box.value, at = v ? box.selectionStart ?? v.length : 0, a = v.slice(0, at), b = v.slice(at);
+        set({ text: `${a}${a && !/\s$/.test(a) ? " " : ""}{${id}}${b && !/^[\s.,!?]/.test(b) ? " " : ""}${b}` }); }, false, "Pick any device or sensor", "mdi:plus");
+      box.setSelectionRange?.(text.length, text.length);
+      // each value in it, to choose what of the device it shows
+      const seen = [...text.matchAll(/(?<!\{)\{([a-z_]+\.\w+)(?:\.([^{}:]+))?(?::(\d))?\}(?!\})/g)].filter((m) => st[m[1]]);
+      const rows = seen.map((m) => {
+        const [all, id, key = "", dec = ""] = m, s = st[id], a = s.attributes, put = (k, d) => set({ text: text.slice(0, m.index) + `{${id}${k ? `.${k}` : ""}${d ? `:${d}` : ""}}` + text.slice(m.index + all.length) });
+        const say = (k) => { try { return this._h.formatEntityAttributeValue(s, k); } catch { return String(a[k]); } }, nice = (k) => { let n = ""; try { n = this._h.formatEntityAttributeName(s, k); } catch { n = ""; } return n || k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()); };
+        const plain = Object.keys(a).filter((k) => !/[{}:]/.test(k) && !["friendly_name", "icon", "entity_picture", "supported_features", "attribution", "restored", "editable"].includes(k) && a[k] != null && (!isObj(a[k]) && !(Array.isArray(a[k]) && a[k].some(isObj))));
+        const which = this._select([["", `State: ${this._fmtState(s)}`], ...plain.map((k) => [k, `${nice(k)}: ${String(say(k)).slice(0, 40)}`]), ["name", "Its name"], ["last_changed", "When it last changed"], ...(key && !plain.includes(key) && !["name", "last_changed"].includes(key) ? [[key, key]] : [])], key, (v) => put(v, ""));
+        const n = key ? a[key] : s.state, num = n !== "" && typeof n !== "boolean" && Number.isFinite(Number(n)), f = [F(a.friendly_name || id, which)];
+        if (num) f.push(F(`Decimals of ${a.friendly_name || id}`, this._seg([["", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"]], dec, (v) => put(key, v)))); return f; }).flat();
+      return [F("Text", box, note("Words, and the values of your devices. A template works too.")), F("Add a value", add), ...rows];
+    }
     // ----- the basic elements: what each one shows, and how it looks
     _basicWhat(p, i, set) {
       const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), t = p.type, note = (s) => Object.assign(document.createElement("small"), { textContent: s });

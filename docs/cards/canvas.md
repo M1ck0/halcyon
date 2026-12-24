@@ -150,7 +150,7 @@ pieces:
 | **Icon** | `icon` | Just an icon, in the device's colour |
 | **Graph** | `graph` | A reading over the last hours or days, several readings as lines in one graph, or bars by hour, day, week or month. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
 | **Bars** | `bars` | Readings side by side as bars across, such as the power of each device, or one meter such as a CPU at 45%. See [Graphs with several lines, and bars](#graphs-with-several-lines-and-bars) |
-| **Text** | `text` | Your own words. [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
+| **Text** | `text` | Your own words, with the value of any device in them. See [Text with the values of your devices](#text-with-the-values-of-your-devices). [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
 | **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
@@ -207,6 +207,30 @@ pieces:
 ```
 
 A shape and a progress piece can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+
+### Text with the values of your devices
+
+A text can say what any device, sensor or helper in your home says, in the middle of your own words. In the editor, pick a **Text**, select **Add a value** and choose the device. Its value goes where your cursor is. Then choose what to show of it: its state, any of its details, its name or when it last changed, and how many decimals.
+
+<img src="../screenshots/canvas-text-values.webp" width="820" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: text, text: "It is {sensor.living_room_temperature:0} inside, set to {climate.living_room.temperature:1}", at: [0, 0, 12, 1] }
+  - { type: text, text: "{light.chandelier.name} is at {light.chandelier.brightness}", at: [0, 1, 12, 1] }
+  - { type: text, text: "{sensor.phone_battery}", size: xl, bold: true, align: center, at: [0, 2, 12, 2] }
+```
+
+| Write | It shows |
+| --- | --- |
+| `{sensor.phone_battery}` | The state, with its unit |
+| `{climate.living_room.temperature}` | One of its details (an attribute) |
+| `{sensor.phone_battery.name}` | Its name |
+| `{light.chandelier.last_changed}` | When it last changed |
+| `{sensor.living_room_temperature:1}` | A number with that many decimals, 0 to 9. After a detail it works too: `{climate.living_room.temperature:1}` |
+
+The text follows the devices, and every setting in **Look** works on it: size, colour, font, weight, a box or a pill. Something in braces that isn't a device stays as you wrote it. For sums or "if this, then that", use a [template](https://www.home-assistant.io/docs/configuration/templating/) in double braces, also in the same text.
 
 ### Shapes
 
@@ -1020,7 +1044,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 
 | Piece | Option | What it does |
 | --- | --- | --- |
-| Name, text | `text` | What it says. A text piece can hold a template |
+| Name, text | `text` | What it says. A text piece can hold a template, and the value of any device as `{sensor.x}`, `{sensor.x.attribute}` or `{sensor.x:1}` for decimals. See [Text with the values of your devices](#text-with-the-values-of-your-devices) |
 | Reading | `attribute` | Shows an attribute instead of the state |
 | Reading | `precision` | Decimals |
 | Reading | `unit` | `false` hides the unit; a text replaces it |

@@ -105,6 +105,20 @@ function table(p, s, x) {
   return `<div class="tbw"${x._studio ? "" : ' tabindex="-1"'}><table class="tb l-${lines}${p.stripes ? " str" : ""}${all ? " fix" : ""}">${all ? `<colgroup>${all.map((w) => `<col style="width:${two((w / sum) * 100)}%">`).join("")}</colgroup>` : ""}${head ? `<thead><tr>${full(head).map(one("th")).join("")}</tr></thead>` : ""}<tbody>${list.map((r) => `<tr>${full(r).map(one("td")).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
+// ---------- Values in a text ----------
+// "Sofa is {sensor.sofa_temperature:0}, set to {climate.sofa.temperature}": a device's state, one of its attributes, its name or
+// when it last changed, with the decimals after a colon. What isn't a device stays as it is, and {{ }} is a template's own
+const LIVE = /(?<!\{)\{([a-z_]+\.\w+)(?:\.([^{}:]+))?(?::(\d))?\}(?!\})/g;
+const words = (t, x) => String(t).replace(LIVE, (all, id, key, dec) => {
+  const s = x._s(id), a = s?.attributes || {}; if (!s) return all;
+  const read = (q) => { const r = x._readNow(q, s), u = String(r.u || "").trim(); return `${r.v}${!u || /^[°%]/.test(u) ? u : ` ${u}`}`; }, time = (v) => read({ value: v, format: "time" });
+  if (!key) return a.device_class === "timestamp" && Number.isFinite(Date.parse(s.state)) ? time(s.state) : read({ precision: dec });
+  if (a[key] == null) return key === "name" ? x._name(id) : key === "last_changed" || key === "last_updated" ? time(s[key]) : "–";
+  let t = ""; try { t = x._h.formatEntityAttributeValue(s, key); } catch { t = ""; } t ||= String(a[key]);
+  // (its own decimals and Home Assistant's unit, but not for a number it says in another way, such as a brightness in percent)
+  return dec != null && Math.abs(parseFloat(t.replace(",", ".")) - a[key]) < 1 ? t.replace(/-?\d+([.,]\d+)?/, () => read({ attribute: key, precision: dec })) : t;
+});
+
 // ---------- One step up or down ----------
 // tap_action: { action: step, by: 0.5 }. Taps that follow each other quickly add up, without waiting for the device to answer
 const asked = new Map();
@@ -224,4 +238,4 @@ const fluid = {
   "halcyon-welcome-card": narrow(".chips { flex-direction:column; align-items:stretch; } .chips .chip { max-width:100%; min-width:0; box-sizing:border-box; } .chips .chip > :first-child { flex:none; } .chips .chip span { min-width:0; } .chips .chip :is(b, small) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }", 260),
   "halcyon-network-totals": narrow(".th { flex-direction:column; align-items:flex-start; gap:8px; } .th .nowc { max-width:100%; box-sizing:border-box; padding-inline:8px; } .tg { grid-template-columns:minmax(0, 1fr) !important; } .tt { min-width:0; max-width:100%; box-sizing:border-box; } .th .nowc i { flex:none; }"),
 };
-export default { shape, progress, loader, table, step, part, fluid };
+export default { shape, progress, loader, table, words, step, part, fluid };
