@@ -11,3 +11,6 @@ __pycache__/
 # Internal notes, kept locally and never committed
 docs/improvements.md
 docs/low-power.md
+
+# The picture tests/looks.mjs makes
+/looks*.png
