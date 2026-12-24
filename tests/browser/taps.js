@@ -3276,6 +3276,25 @@ test("Canvas editor: a piece can show only while a device says one of a few thin
     const b = [...r.querySelectorAll(".props .sev button")]; b.find((x) => x.getAttribute("aria-pressed") === "false").click(); await wait(40); if (st._c.pieces[0].visibility[0].state.length !== 2) fail(vis());
   } finally { st.remove(); }
 });
+test("Canvas card: a piece changes its looks with a device, and moves while it is told to", async () => {
+  const on = [{ condition: "state", entity: "light.hall", state: "on" }], c = canvas([{ type: "text", text: "Closed", entity: "light.hall", motion: "spin", motion_while: "on", changes: [{ when: on, text: "Open", color: "#ff0000", type: "clock", at: [5, 5, 1, 1] }, { when: [{ condition: "state", entity: "light.hall", state: "blue" }], text: "Blue" }] }, { type: "shape", motion: "nothing" }]);
+  const p = () => c.shadowRoot.querySelector(".p0"), say = async (state) => { c.hass = { ...c._h, states: { ...c._h.states, "light.hall": { ...c._h.states["light.hall"], state, last_updated: state } } }; await wait(40); };
+  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb")); if (c.shadowRoot.querySelector(".p1").style.animation) fail("an unknown movement moves");
+  await say("off"); if (p().textContent.trim() !== "Closed" || p().style.animation || p().style.color) fail(`off: ${p().outerHTML}`);
+  await say("on"); if (p().textContent.trim() !== "Open" || p().style.color !== "rgb(255, 0, 0)" || !p().style.animation.includes("hx-mv-spin") || !p().matches(".k-text")) fail(`on: ${p().outerHTML}`);
+  await say("blue"); if (p().textContent.trim() !== "Blue" || p().style.color) fail(`blue: ${p().outerHTML}`);
+  if (canvas([{ type: "text", text: "a", changes: [{ when: on }] }])._deps()[0] !== "light.hall") fail("it does not follow the device in its rule");
+});
+test("Canvas editor: a change is added, tried and removed, and trying it changes nothing on the card itself", async () => {
+  const st = studio({ pieces: [{ type: "text", text: "Hi", entity: "light.hall", at: [0, 0, 12, 1] }, { type: "clock", at: [0, 1, 12, 1] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, press = async (t) => { const b = [...r.querySelectorAll(".props button")].find((x) => x.textContent.trim() === t); if (!b) fail(`no ${t}`); b.click(); await wait(40); }, says = () => st._card.shadowRoot.querySelector(".p0").textContent.trim();
+    st._pick(0); st._tab = "look"; st._panel(); await wait(30); await press("Add a change"); if (st._c.pieces[0].changes?.[0].when[0].entity !== "light.hall") fail(JSON.stringify(st._c.pieces[0]));
+    const w = r.querySelector(".props .stg textarea"); w.value = "Bye"; w.oninput(); await comes("the words", () => st._c.pieces[0].changes[0].text === "Bye"); await wait(300);
+    st._pick(0); st._panel(); await press("Try it"); await comes("the change", () => says() === "Bye"); const kept = JSON.stringify(st._c); st._pick(1); await wait(40); if (says() !== "Hi" || JSON.stringify(st._c) !== kept) fail("trying it stayed");
+    st._pick(0); await wait(30); await press("Remove"); if (st._c.pieces[0].changes) fail("the change stayed");
+  } finally { st.remove(); }
+});
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });

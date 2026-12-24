@@ -10871,10 +10871,11 @@
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
-      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.type === "table" || p?.type === "text" ? (JSON.stringify([p.rows, p.text]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
+      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.type === "table" || p?.type === "text" || p?.changes ? (JSON.stringify([p.rows, p.text, p.changes]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
-    _basic() { return (this._c.pieces || []).some((p) => p?.fluid || p?.edges || p?.icons || p?.layout === "rows" || p?.text?.includes?.("{") || CV_BASIC.includes(p?.type)); }
+    _now(p, i) { return p?.changes && cvB ? cvB.now(p, i, this) : p; }
+    _basic() { return (this._c.pieces || []).some((p) => ["fluid", "edges", "icons", "motion", "changes"].some((k) => p?.[k]) || p?.layout === "rows" || p?.text?.includes?.("{") || CV_BASIC.includes(p?.type)); }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline") ? new Date().toTimeString().slice(0, 5) : "";
       return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
@@ -11248,7 +11249,7 @@
           + (c.outline === false ? " ha-card { border-color:transparent; box-shadow:none; }" : "");
       const style = (grad && !mixed ? `background:${grad};` : bg && !mixed ? `background:${bg};` : "") + (gink ? `color:${gink}; --halcyon-text:${gink}; --primary-text-color:${gink};` : "") + (grad ? `--halcyon-muted:${gradMuted(gink)}; --secondary-text-color:${gradMuted(gink)};` : "") + (acc ? `--halcyon-accent:${acc}; --halcyon-on:${acc};${cvInk(c.accent) ? ` --halcyon-on-ink:${cvInk(c.accent)};` : ""}` : "");
       // a picture set as the card's background lies under everything, across the whole card
-      const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = bgo || (studio ? all.find(cvBack) : undefined), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
+      const bgo = all.find((p) => cvBack(p) && this._ok(p)), bgp = this._now(bgo || (studio ? all.find(cvBack) : undefined)), bgs = bgp && (bgp.image || this._s(bgp.entity)?.attributes?.entity_picture);
       // it can fade into the card, be fainter, and take a colour that mixes with it
       const to = ({ bottom: "to bottom", top: "to top", left: "to left", right: "to right" })[bgp?.fade], tint = bgp && cvColor(bgp.tint);
       const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
@@ -11259,6 +11260,7 @@
         ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
     _piece(p, i, off) {
+      p = this._now(p, i);
       const t = p.type || "text", s = this._s(p.entity), k = CV_SIZE[p.size] || 1, col = cvColor(p.color), bgc = p.background && !["tile", "none", "chip", "chip_light"].includes(p.background) ? cvColor(p.background) : "";
       const n = (v, lo, hi) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, x)); };
       const rad = n(p.corners, 0, 200), op = n(p.opacity, 5, 100), pad = n(p.padding, 0, 60), bw = ({ thin: 1, medium: 2, thick: 4 })[p.border];
@@ -11273,7 +11275,7 @@
         bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
         CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", n(p.weight, 100, 900) ? `--w:${n(p.weight, 100, 900)}` : p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", n(p.letter_spacing, -5, 30) ? `letter-spacing:${+p.letter_spacing}px` : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
-        p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
+        p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : "", p.motion && cvB?.motion(p, s, this)].filter(Boolean).join("; ");
       const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice", "switcher", "player"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
       let body = "";

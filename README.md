@@ -76,6 +76,8 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](docs/cards/canvas.md#moving-weather) |
 | Put my own drawing from Figma on a card | [Your own drawing](docs/cards/canvas.md#your-own-drawing) |
+| Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](docs/cards/canvas.md#pieces-that-change-with-a-device) |
+| Make a piece spin, float or pulse | [Pieces that move](docs/cards/canvas.md#pieces-that-move) |
 | Write a text with the value of any device in it | [Text with values](docs/cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](docs/cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down) |

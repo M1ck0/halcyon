@@ -342,6 +342,64 @@ pieces:
 
 A drawing keeps its own colours, or takes one of yours from **Look**. Animations inside the SVG play. A [template](https://www.home-assistant.io/docs/configuration/templating/) in the code can change it with your home. It is shown as a picture, so scripts in it never run and it can't load anything from elsewhere.
 
+### Pieces that change with a device
+
+Any piece can look different when something happens: a shape turns red while a door is open, a text says something else, a picture changes with the weather. In the piece's **Look** tab, open **Change it with a device** and choose **Add a change**. Pick when, then only what should be different. **Try it** shows it in the editor right away, whatever the device says now.
+
+<img src="../screenshots/canvas-changes.webp" width="820" alt="Four Canvas cards: a washing machine with its drum and progress, a green card that says All locked, the same card in red saying Front door is open, and a fan in a white circle">
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: shape
+    color: green
+    color_2: teal
+    edges: true
+    at: [0, 0, 12, 6]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        color: "#e5484d"
+        color_2: "#8f1d33"
+  - type: icon
+    icon: mdi:shield-check
+    color: white
+    at: [4, 0, 4, 3]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        icon: mdi:lock-open-alert
+        motion: shake
+  - type: text
+    text: All locked
+    color: white
+    align: center
+    at: [0, 3, 12, 2]
+    changes:
+      - when: [{ condition: state, entity: lock.front_door, state: unlocked }]
+        text: "{lock.front_door.name} is open"
+```
+
+- **When** takes the same conditions as [Show a piece only sometimes](#show-a-piece-only-sometimes).
+- **Several changes** can hold at once. The later one in the list wins where they set the same thing.
+- **In YAML** a change can hold any option of the piece's looks. Its type, device, place, visibility and what a tap does stay the same. For those, use two pieces that take turns with **Visibility**.
+
+### Pieces that move
+
+In the **Look** tab, under **Movement**, a piece can spin, swing, float, slide, pulse, shake now and then or fade in and out. A piece with a device can move only while that is on, so a fan you drew turns while the fan runs:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: drawing
+    svg: '<svg viewBox="0 0 24 24"><path fill="#4aa3a2" d="M12 11a3 3 0 1 1 0-9v9zm0 2a3 3 0 1 1 0 9v-9z"/></svg>'
+    entity: fan.bedroom
+    motion: spin
+    motion_speed: fast
+    motion_while: "on"
+    at: [3, 0, 6, 5]
+```
+
+Nothing moves for someone who asked their device for less movement.
+
 ### Buttons that go up or down
 
 **Step up or down** under **Tap** turns any piece into a plus or a minus. It moves what a slider would: a thermostat's target, a light's brightness, a player's volume, a fan's speed, a blind or a number helper. Leave **By how much** empty for the device's own step up, or type `0.5`, `10` or `-0.5`. Quick taps add up.
@@ -1097,6 +1155,10 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `fluid` | true/false | Changes its layout with its size, or never does, whatever the card says. See [Cards that change with their size](#cards-that-change-with-their-size) |
 | `rotate` | -180 to 180 | Turns it, in degrees |
 | `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, drawings and whole cards |
+| `changes` | list | Other looks while something holds. Each has `when`, a list of conditions, and any looks of the piece. See [Pieces that change with a device](#pieces-that-change-with-a-device) |
+| `motion` | `spin`, `swing`, `float`, `slide`, `pulse`, `shake` or `blink` | How it moves. In a change, `none` stops it. See [Pieces that move](#pieces-that-move) |
+| `motion_speed` | `slow` or `fast` | Empty: normal |
+| `motion_while` | `"on"` | Moves only while its `entity` is on |
 
 ### Options for one kind of piece
 

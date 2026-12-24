@@ -785,6 +785,7 @@
   const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["step", "Step up or down"], ["perform-action", "Do something else…"]];
   const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"], ["is", "Only while a device says…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
+  const CV_MOVES = [["spin", "Spins"], ["swing", "Swings"], ["float", "Floats up and down"], ["slide", "Slides from side to side"], ["pulse", "Pulses"], ["shake", "Shakes now and then"], ["blink", "Fades in and out"]];
   const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
   const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
   // "Show it" from Home Assistant's conditions, when they are one of the simple kinds the studio offers
@@ -1058,7 +1059,7 @@
     // to their new places, and pictures, graphs and panels stay as they are. True when that was enough
     _patch() {
       const c = this._c, card = this._card, cv = card.shadowRoot?.querySelector(".cv"), key = JSON.stringify([this._path, this._mode, { ...c, groups: undefined, pieces: c.pieces.map((p) => ({ ...p, at: undefined, phone: undefined, group: undefined, locked: undefined, rotate: undefined })) }]), same = key === this._drawn && !!cv; this._drawn = key;
-      if (!same) return false; const at = this._placesOf(c), free = cvFree(c), els = c.pieces.map((p, i) => this._pc(i));
+      if (!same || c.pieces.some((p) => p.edges)) return false; const at = this._placesOf(c), free = cvFree(c), els = c.pieces.map((p, i) => this._pc(i));
       if (c.pieces.some((p, i) => !cvBack(p) && !els[i])) return false;
       const on = c.pieces.map((_, i) => { const k = cvOn(c.pieces, at, i), q = c.pieces[k]; return k >= 0 && (!free || k < i) && q.type === "picture" && q.shape !== "cutout" && !Array.isArray(q.shape); }); if (String(on) !== String(card._on)) return false; // (text on a picture has a look of its own)
       const cols = cvCols(c), G = "var(--cvg)", rows = cvRows(c, at); cv.style.gridTemplateRows = free ? `calc(${rows} * (var(--row) + ${G}) - ${G})` : `repeat(${rows}, var(--row))`;
@@ -1972,6 +1973,7 @@
       // the background picture is part of the whole card: its settings are there
       if (cvBack(this._c.pieces[this._sel])) { this._sel = null; this._whole = true; }
       const p = this._c.pieces[this._sel], i = this._sel, many = this._many;
+      if (this._card._try && this._card._try.split(":")[0] !== String(i)) { this._card._try = null; this._card._redraw(); }
       if (p || many) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
       this._open1(); this._rows(); this._aboutWas = this._about(); const key = `${this._path}|${this._sel}|${many || ""}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
       // a heading that stays in view, with the settings in tabs under it
@@ -2239,6 +2241,11 @@
         more(F("Italic", yesNo("italic")), F("All capitals", yesNo("caps")));
       }
       more(F("Turn", R("rotate", -180, 180, 1, "°", "Straight")));
+      if (t !== "part") {
+        const mv = group("Movement", "mdi:motion-outline", !!p.motion, look); mv(...this._moveFields(p, set, S));
+        if (p.motion && p.entity) mv(F("When", S([["", "Always"], ["on", "While its device is on"]], p.motion_while || "", (v) => set({ motion_while: v || undefined }))));
+      }
+      group("Change it with a device", "mdi:swap-horizontal", !!p.changes, look)(...this._changeFields(p, i, set));
       if (taps) pane("tap")(this._tapField(p, set));
       pane("show")(this._showField(p, set));
     }
@@ -2644,22 +2651,56 @@
       return f;
     }
     _showField(p, set) {
-      const s = cvShowOf(p.visibility), opts = [...CV_SHOW, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])];
-      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") {
+      const f = this._when("Show it", p.visibility, p, (v, o) => set({ visibility: v }, o), CV_SHOW);
+      if (cvShowOf(p.visibility).k !== "always") f.append(Object.assign(document.createElement("small"), { textContent: "While it's hidden, the editor shows it faint." }));
+      return f;
+    }
+    // when something holds: a device that is on, a reading above a number, a device that says something, or a phone
+    _when(label, now, p, put, list) {
+      const s = cvShowOf(now), opts = [...list, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])], S = this._h?.states || {};
+      const f = this._field(label, this._select(opts, s.k, (v) => { if (v !== "custom") {
         const above = v === "above" || v === "below", num1 = ["sensor", "number", "input_number", "climate"], e = [s.e, p.entity].find((x) => x && (!above || num1.includes(x.split(".")[0])));
-        set({ visibility: cvShowTo(v, e, above ? (Array.isArray(s.n) ? 20 : s.n ?? 20) : v === "is" ? this._h?.states[e]?.state : undefined) }); } }));
+        put(cvShowTo(v, e, above ? (Array.isArray(s.n) ? 20 : s.n ?? 20) : v === "is" ? S[e]?.state : undefined)); } }));
       if (s.k === "is") {
-        const st = this._h?.states[s.e], known = st && this._known(st), put = (n) => set({ visibility: cvShowTo("is", s.e, n) });
-        f.append(this._entity(s.e, null, (v) => set({ visibility: cvShowTo("is", v, this._h?.states[v]?.state) }), false));
-        if (Array.isArray(known)) f.append(this._several([...new Set([...known, ...s.n])].map((k) => [k, this._fmtState(st, k)]), s.n, (_, all) => put(all)));
-        else if (st) f.append(Object.assign(this._text(s.n.join(", "), (v) => set({ visibility: cvShowTo("is", s.e, v.split(",").map((q) => q.trim()).filter(Boolean)) }, { panel: false, group: "is" })), { ariaLabel: "What it says", placeholder: st.state }));
+        const st = S[s.e], known = st && this._known(st);
+        f.append(this._entity(s.e, null, (v) => put(cvShowTo("is", v, S[v]?.state)), false));
+        if (Array.isArray(known)) f.append(this._several([...new Set([...known, ...s.n])].map((k) => [k, this._fmtState(st, k)]), s.n, (_, all) => put(cvShowTo("is", s.e, all))));
+        else if (st) f.append(Object.assign(this._text(s.n.join(", "), (v) => put(cvShowTo("is", s.e, v.split(",").map((q) => q.trim()).filter(Boolean)), { panel: false, group: "is" })), { ariaLabel: "What it says", placeholder: st.state }));
       }
       if (["on", "off", "above", "below"].includes(s.k)) {
-        f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
-        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }
+        f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => put(cvShowTo(s.k, v, s.n))));
+        if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.setAttribute("aria-label", "Number"); n.oninput = () => put(cvShowTo(s.k, s.e, n.value), { panel: false, group: "num" }); f.append(n); }
       }
-      if (s.k !== "always") f.append(Object.assign(document.createElement("small"), { textContent: "While it's hidden, the editor shows it faint." }));
       return f;
+    }
+    // how a piece moves
+    _moveFields(p, set, S, extra) {
+      const F = (l, ...e) => this._field(l, ...e);
+      return [F("Movement", this._select([["", extra ? "As it was" : "Stands still"], ...(extra ? [["none", "Stands still"]] : []), ...CV_MOVES], p.motion || "", (v) => set({ motion: v || undefined, ...(v ? {} : { motion_speed: undefined, motion_while: undefined }) }))),
+        p.motion && p.motion !== "none" ? F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.motion_speed || "", (v) => set({ motion_speed: v || undefined }))) : null];
+    }
+    // what a piece changes with a device: a list of rules, each with its own looks. Try it shows one now, whatever the device says
+    _changeFields(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), t = p.type, list = Array.isArray(p.changes) ? p.changes : [], out = [], has = (...k) => k.includes(t);
+      const save = (l, o) => set({ changes: l.length ? l : undefined }, o), look = (v) => { this._card._try = v; this._card._redraw(); this._panel(); };
+      list.forEach((c, n) => {
+        const put = (patch, o) => save(list.map((x, k) => (k === n ? Object.fromEntries(Object.entries({ ...x, ...patch }).filter(([, v]) => v !== undefined && v !== "")) : x)), o), words = (k) => (v) => put({ [k]: v || undefined }, { panel: false, group: `ch${k}${i}-${n}` });
+        const box = document.createElement("div"), key = `${i}:${n}`, on = this._card._try === key; box.className = "stg";
+        box.append(this._when(`Change ${n + 1}`, c.when, p, (v, o) => put({ when: v }, o), CV_SHOW.slice(1).map(([k, l]) => [k, l.replace(/^Only (.)/, (_, a) => a.toUpperCase())])),
+          ...[has("part", "card", "picture", "table") && !c.color ? null : F("Colour", this._swatches(c.color, (v) => put({ color: v || undefined }))),
+            has("slider", "picture", "room", "spot", "line", "choice", "callout", "shape", "effect", "card") ? null : F("Background", this._swatches(c.background, (v) => put({ background: v || undefined }))),
+            has("text", "name") ? F("Words", Object.assign(this._text(c.text, words("text"), t === "text"), { placeholder: "As they were" })) : has("reading", "button", "switch", "slider") ? F("Name", Object.assign(this._text(c.name, words("name")), { placeholder: "As it was" })) : null,
+            has("icon", "button") || (p.with_icon && has("reading", "switch")) ? F("Icon", this._icon(c.icon, (v) => put({ icon: v || undefined }))) : null,
+            has("picture") ? F("Picture", this._upload((v) => put({ image: v })), Object.assign(this._text(c.image, words("image")), { placeholder: "As it was" })) : null,
+            has("drawing") ? F("Drawing", Object.assign(this._text(c.svg, words("svg"), true), { placeholder: "As it was, or the code of another" })) : null,
+            F("See-through", this._range(c.opacity == null ? null : 100 - c.opacity, 0, 95, 5, "%", "As it was", (v) => put({ opacity: 100 - v }, { panel: false, group: `cho${i}-${n}` }), () => put({ opacity: undefined }))),
+            F("Turn", this._range(c.rotate ?? null, -180, 180, 1, "°", "As it was", (v) => put({ rotate: v }, { panel: false, group: `chr${i}-${n}` }), () => put({ rotate: undefined }))),
+            ...this._moveFields(c, put, S, true)].filter(Boolean));
+        const row = document.createElement("div"); row.className = "acts f"; row.innerHTML = `<button type="button" class="b" aria-pressed="${on}"><ha-icon icon="mdi:${on ? "eye-off-outline" : "eye-outline"}"></ha-icon>${on ? "Stop trying it" : "Try it"}</button><button type="button" class="b red"><ha-icon icon="mdi:delete-outline"></ha-icon>Remove</button>`;
+        row.children[0].onclick = () => look(on ? null : key); row.children[1].onclick = () => { this._card._try = null; save(list.filter((_, k) => k !== n)); }; box.append(row); out.push(box);
+      });
+      const add = document.createElement("div"); add.className = "f"; add.innerHTML = `<button type="button" class="b"><ha-icon icon="mdi:plus"></ha-icon>Add a change</button><small>Such as red while the door is open, another picture while it rains, or spinning while the fan is on.</small>`;
+      add.firstChild.onclick = () => save([...list, { when: cvShowTo("on", p.entity) }]); out.push(add); return out;
     }
   }
   if (!customElements.get("halcyon-canvas-studio")) customElements.define("halcyon-canvas-studio", CanvasStudio);

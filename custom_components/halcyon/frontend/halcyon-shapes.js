@@ -128,6 +128,23 @@ function drawing(p, s, x, name) {
   const m = `url("${src}") center / ${fill ? "cover" : "contain"} no-repeat`; return `<span class="drw" style="${esc(`background:currentColor; -webkit-mask:${m}; mask:${m}`)}"${own ? ` role="img" aria-label="${own}"` : ' aria-hidden="true"'}></span>`;
 }
 
+// ---------- Any piece can move, and change with a device ----------
+// motion: how it moves; motion_while: on lets it move only while its device is on. Each new drawing carries on where it was
+const MOVES = { spin: [6, "linear"], swing: [3], float: [4], slide: [5], pulse: [2.4], shake: [2.5, "linear"], blink: [2] };
+function motion(p, s, x) {
+  const m = Object.hasOwn(MOVES, p.motion) && MOVES[p.motion]; if (!m || (p.motion_while === "on" && !(s && x._isOn(s)))) return "";
+  const t = two(m[0] * (({ slow: 2, fast: 0.45 })[p.motion_speed] || 1)); return `animation:hx-mv-${p.motion} ${t}s ${m[1] || "ease-in-out"} -${two((Date.now() / 1000) % t)}s infinite`;
+}
+// changes: a list of { when: conditions, and any looks }. Each one whose conditions hold lays its looks over the piece's own,
+// the later in the list on top. What the piece is, where it goes and what a tap does stay the same
+const FIXED = ["when", "type", "entity", "at", "phone", "visibility", "changes", "tap_action", "popup", "group", "locked"];
+function now(p, i, x) {
+  let out = p;
+  (Array.isArray(p.changes) ? p.changes : []).forEach((c, n) => { if (!isObj(c) || !(x._studio && x._try ? x._try === `${i}:${n}` : c.when != null && x._ok({ entity: p.entity, visibility: c.when }))) return;
+    out = { ...out, ...Object.fromEntries(Object.entries(c).filter(([k]) => !FIXED.includes(k))) }; });
+  return out;
+}
+
 // ---------- Up to the card's edges ----------
 // edges: true. A piece that lies along a side of the card's space reaches over the empty border, up to the card's own edge
 const edges = ([x, y, w, h], cols, rows, free, p) => {
@@ -273,6 +290,10 @@ const css = `
   .fx.own > span { color:inherit; }
   @keyframes hx-fx-rain { from { transform:translateY(-30cqh); } to { transform:translateY(115cqh); } } @keyframes hx-fx-snow { from { transform:translate(0, -10px); } 50% { transform:translate(var(--x), 52cqh); } to { transform:translate(0, 106cqh); } }
   @keyframes hx-fx-star { 0%, 100% { opacity:.25; } 50% { opacity:1; } } @keyframes hx-fx-drift { from { transform:translateX(-9%); } to { transform:translateX(9%); } } @keyframes hx-fx-flash { 0%, 91%, 100% { opacity:0; } 93%, 95% { opacity:var(--o, 1); } }
+  @keyframes hx-mv-spin { to { transform:rotate(360deg); } } @keyframes hx-mv-swing { 0%, 100% { transform:rotate(-8deg); } 50% { transform:rotate(8deg); } } @keyframes hx-mv-float { 0%, 100% { transform:translateY(5%); } 50% { transform:translateY(-5%); } }
+  @keyframes hx-mv-slide { 0%, 100% { transform:translateX(-6%); } 50% { transform:translateX(6%); } } @keyframes hx-mv-pulse { 0%, 100% { transform:none; } 50% { transform:scale(1.07); } } @keyframes hx-mv-blink { 0%, 100% { opacity:1; } 50% { opacity:.25; } }
+  @keyframes hx-mv-shake { 0%, 76%, 100% { transform:none; } 80%, 88%, 96% { transform:translateX(-2.5%) rotate(-2deg); } 84%, 92% { transform:translateX(2.5%) rotate(2deg); } }
+  @media (prefers-reduced-motion: reduce) { .pc { animation:none !important; } }
   .ldr { display:flex; align-items:center; justify-content:center; gap:8%; width:100%; height:100%; } .ldr :is(svg, i) { animation:var(--t) linear var(--d) infinite; } .ldr i { background:currentColor; }
   .ldr.spinner svg { width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); animation-name:hx-ld-turn; } .ldr path { fill:none; stroke:currentColor; }
   .ldr.dots i { width:min(22cqw, 60cqh); height:min(22cqw, 60cqh); border-radius:50%; animation-name:hx-ld-dot; animation-timing-function:ease-in-out; }
@@ -313,4 +334,4 @@ const fluid = {
   "halcyon-welcome-card": narrow(".chips { flex-direction:column; align-items:stretch; } .chips .chip { max-width:100%; min-width:0; box-sizing:border-box; } .chips .chip > :first-child { flex:none; } .chips .chip span { min-width:0; } .chips .chip :is(b, small) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }", 260),
   "halcyon-network-totals": narrow(".th { flex-direction:column; align-items:flex-start; gap:8px; } .th .nowc { max-width:100%; box-sizing:border-box; padding-inline:8px; } .tg { grid-template-columns:minmax(0, 1fr) !important; } .tt { min-width:0; max-width:100%; box-sizing:border-box; } .th .nowc i { flex:none; }"),
 };
-export default { shape, progress, loader, table, callout, effect, drawing, edges, words, step, part, fluid };
+export default { shape, progress, loader, table, callout, effect, drawing, edges, motion, now, words, step, part, fluid };

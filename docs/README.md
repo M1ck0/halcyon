@@ -39,6 +39,8 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
 | Put my own drawing from Figma on a card | [Your own drawing](cards/canvas.md#your-own-drawing) |
+| Turn a shape red, or change a text or picture, when something happens | [Pieces that change with a device](cards/canvas.md#pieces-that-change-with-a-device) |
+| Make a piece spin, float or pulse | [Pieces that move](cards/canvas.md#pieces-that-move) |
 | Write a text with the value of any device in it | [Text with values](cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](cards/canvas.md#buttons-that-go-up-or-down) |
