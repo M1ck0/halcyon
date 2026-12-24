@@ -3330,6 +3330,70 @@ test("Canvas editor: a progress bar offers the device's own details, other readi
     await choose("Its state"); if ("value" in piece()) fail(JSON.stringify(piece()));
   } finally { st.remove(); }
 });
+// ----- the editor's shortcuts: a menu, words on the card, looks, the search, saved pieces, styles and trying the card
+const comfy = async (pieces, more) => { const st = studio({ pieces, ...more }); await wait(80); return { st, r: st.shadowRoot, P: () => st._c.pieces, item: (n) => [...st.shadowRoot.querySelectorAll(".menu button")].find((b) => b.querySelector("span").textContent === n) || fail(`no ${n} in the menu: ${[...st.shadowRoot.querySelectorAll(".menu button")].map((b) => b.textContent)}`),
+  right: (el) => { const q = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, pointerType: "mouse", button: 2, clientX: q.x + 10, clientY: q.y + 10 })); }, key: (el, key, m = {}) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true, ...m })) }; };
+const PAIR = () => [{ type: "button", entity: "light.desk", name: "Desk", color: "orange", look: "outline", corners: 4, tap_action: { action: "toggle" }, at: [0, 0, 6, 2] }, { type: "button", entity: "light.desk", at: [6, 0, 6, 2] }, { type: "text", text: "Hello", at: [0, 2, 12, 1] }];
+test("Canvas editor: a right-click opens a menu that works with the keys, and a piece changes into another kind", async () => {
+  const { st, r, P, item, right, key } = await comfy(PAIR());
+  try {
+    right(st._els[0]); if (st._sel !== 0) fail("the piece isn't picked"); const m = r.querySelector(".menu"); if (!m || r.activeElement !== m.querySelector("button")) fail("the menu has no focus");
+    key(r.activeElement, "ArrowUp"); if (!/Remove/.test(r.activeElement.textContent)) fail(r.activeElement.textContent); key(r.activeElement, "Tab"); if (r.querySelector(".menu")) fail("still open"); if (P().length !== 3) fail("a key went to the card");
+    right(st._els[0]); item("Change into").click(); item("Slider").click(); await wait(60); const p = P()[0]; if (p.type !== "slider" || p.entity !== "light.desk" || p.name !== "Desk" || p.color !== "orange" || p.corners !== 4 || p.look || p.tap_action || String(p.at) !== "0,0,6,2") fail(JSON.stringify(p));
+    st._undoIt(); if (P()[0].type !== "button") fail("Undo"); right(st._els[2]); if ([...r.querySelectorAll(".menu span")].some((x) => x.textContent === "Change into")) fail("a text has nothing to change into"); window.dispatchEvent(new PointerEvent("pointerdown")); if (r.querySelector(".menu")) fail("a tap beside it leaves it open");
+  } finally { st.remove(); }
+});
+test("Canvas editor: words are written right on the card, Enter keeps them and Esc doesn't", async () => {
+  const { st, r, P, key } = await comfy(PAIR());
+  try {
+    const write = (i, text, k) => { st._pick(i); st._stage.focus(); key(st._stage, "Enter"); const b = r.querySelector(".inl"); if (!b) fail("nowhere to write"); b.value = text; key(b, k); if (r.querySelector(".inl")) fail("still there"); };
+    write(2, "Good morning", "Enter"); if (P()[2].text !== "Good morning") fail(P()[2].text); write(2, "No", "Escape"); if (P()[2].text !== "Good morning") fail("Esc kept it");
+    write(1, "Lamp", "Enter"); if (P()[1].name !== "Lamp") fail(JSON.stringify(P()[1])); write(1, "", "Enter"); if ("name" in P()[1]) fail("an empty name is the device's own"); st._undoIt(); if (P()[1].name !== "Lamp") fail("one step to undo");
+    st._pick(2); st._ov.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); if (!r.querySelector(".inl")) fail("a double-click"); key(r.querySelector(".inl"), "Escape");
+  } finally { st.remove(); }
+});
+test("Canvas editor: a look goes from one piece to others, and several change at once", async () => {
+  const { st, r, P, key } = await comfy(PAIR());
+  try {
+    st._pick(0); key(st._stage, "c", { code: "KeyC", ctrlKey: true, altKey: true }); st._pickMany([1, 2]); key(st._stage, "v", { code: "KeyV", ctrlKey: true, altKey: true });
+    const [, b, t] = P(); if (b.color !== "orange" || b.look !== "outline" || b.name || t.color !== "orange" || t.look || t.text !== "Hello") fail(JSON.stringify([b, t]));
+    st._pickMany([0, 1, 2]); st._tabM = "look"; st._panel(); const f = (n) => [...r.querySelectorAll(".pane:not([hidden]) .f")].find((x) => x.querySelector(".lab").textContent === n); [...f("Weight").querySelectorAll("button")].find((x) => x.textContent === "Bold").click(); if (!P().every((p) => p.bold === true)) fail(JSON.stringify(P()));
+    st._undoIt(); if (P().some((p) => p.bold)) fail("one step to undo");
+  } finally { st.remove(); }
+});
+test("Canvas editor: the search finds pieces and devices, and adds them", async () => {
+  const { st, r, P, key } = await comfy([]);
+  try {
+    key(st._stage, "/"); const q = r.querySelector(".find input"); if (r.activeElement !== q) fail("/ goes to it"); const type = (v) => { q.value = v; q.dispatchEvent(new Event("input")); return [...r.querySelectorAll(".found .o b")].map((x) => x.textContent); };
+    if (type("gaug")[0] !== "Gauge") fail(type("gaug").join()); if (r.querySelectorAll(".kinds:not([hidden])").length) fail("the kinds are still there"); key(q, "Enter"); await wait(60); if (P()[0]?.type !== "progress" || P()[0].look !== "gauge") fail(JSON.stringify(P()));
+    type("climate.living"); key(q, "Enter"); await wait(60); if (P()[1]?.type !== "part" || P()[1].entity !== "climate.living_room") fail(JSON.stringify(P())); type("light.desk"); key(q, "Enter"); await wait(60); if (P()[2]?.type !== "button" || P()[2].entity !== "light.desk") fail(JSON.stringify(P()));
+    if (type("zzqq").length || !/Nothing found/.test(r.querySelector(".found").textContent)) fail("nothing to find"); st._find(""); if (r.querySelectorAll(".kinds:not([hidden])").length !== 1) fail("the kinds are gone");
+  } finally { st.remove(); }
+});
+test("Canvas editor: pieces are saved to use again, next to what another window saved", async () => {
+  const S = customElements.get("halcyon-canvas-studio"), was = S._kept; let kept = null, down = false; const { st, r, P, right, item } = await comfy(PAIR());
+  try {
+    st._h = { ...st._h, callWS: async (m) => { if (down) throw new Error("no answer"); if (m.type === "frontend/get_user_data") return { value: kept }; if (m.type === "frontend/set_user_data") { if (m.key !== "halcyon_pieces") fail(m.key); kept = JSON.parse(JSON.stringify(m.value)); return null; } return {}; } }; S._kept = undefined; await st._mine();
+    kept = [{ id: "a", name: "From elsewhere", clip: st._clipOf([2]) }]; st._pickMany([0, 1]); right(st._els[0]); item("Save to use again").click(); const f = r.querySelector(".ask form"); f.querySelector("input").value = "Two <b>lamps"; f.requestSubmit(); await wait(60);
+    if (kept.length !== 2 || kept[1].name !== "Two <b>lamps") fail(JSON.stringify(kept)); const row = [...r.querySelectorAll(".mine:not([hidden]) .kept")][1]; if (!row || row.querySelector("b").textContent !== "Two <b>lamps") fail("not under Saved"); row.querySelector(".o").click(); await wait(60); if (P().length !== 5 || P()[3].name !== "Desk") fail(JSON.stringify(P()));
+    [...r.querySelectorAll(".kept .ic")][0].click(); r.querySelector(".ask .red").click(); await wait(60); if (kept.length !== 1 || kept[0].name !== "Two <b>lamps") fail(JSON.stringify(kept)); down = true; await st._store1(() => []); if (kept.length !== 1 || !/couldn't be saved/.test(r.querySelector(".toast").textContent)) fail("a failure isn't told");
+  } finally { S._kept = was; st.remove(); }
+});
+test("Canvas editor: a style is one tap, and its words stay readable", async () => {
+  const { st, r } = await comfy(PAIR(), { see_through: 50, accent: "red" });
+  try {
+    const go = async (n) => { [...r.querySelectorAll(".stl button")].find((b) => b.textContent === n).click(); await wait(60); if (r.querySelector('.stl [aria-pressed="true"]')?.textContent !== n) fail(`${n} isn't marked`); return getComputedStyle(st._card.shadowRoot.querySelector(".cv")).color; };
+    if ((await go("Night")) !== "rgb(255, 255, 255)" || st._c.see_through != null || st._c.accent !== "red") fail(JSON.stringify(st._c)); const c = (await go("Paper")).match(/\d+/g).map(Number); if (Math.max(...c) > 80) fail(`Paper with ${c}`); await go("Theme's"); if (st._c.gradient || st._c.background) fail(JSON.stringify(st._c));
+  } finally { st.remove(); }
+});
+test("Canvas editor: Try it makes the card real, and editing goes on where it was", async () => {
+  const { st, r, P, key } = await comfy([...PAIR(), { type: "button", entity: "light.desk", tap_action: { action: "navigate", navigation_path: "/elsewhere" }, at: [0, 3, 6, 2] }]);
+  try {
+    const b = (i) => st._card.shadowRoot.querySelector(`.p${i} button, button.p${i}, .p${i}`), at = location.href, had = JSON.stringify(P()); b(0).click(); called(); r.querySelector('[data-do="try"]').click(); await wait(60); if (getComputedStyle(st._ov).display !== "none") fail("the outlines are in the way");
+    find(st._card, ".p0 .k-button, .k-button.p0, .k-button").click(); called(["light.toggle", on("light.desk")]); [...st._card.shadowRoot.querySelectorAll(".k-button")].at(-1).click(); await wait(30); if (location.href !== at || !/\/elsewhere/.test(r.querySelector(".toast")?.textContent)) fail("it left the page");
+    key(st._stage, "Delete"); if (JSON.stringify(P()) !== had) fail("a key changed the card"); r.querySelector('[data-do="untry"]').click(); await wait(60); if (st._trying || !st._card._studio || Object.hasOwn(st._card, "_hassAction") || getComputedStyle(st._ov).display === "none") fail("editing isn't back");
+  } finally { st.remove(); }
+});
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });

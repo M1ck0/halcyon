@@ -36,6 +36,8 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](cards/canvas.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](cards/canvas.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](cards/canvas.md#a-style-in-one-tap) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](cards/canvas.md#moving-weather) |
 | Put my own photo, video, GIF or Figma drawing on a card | [Your own file](cards/canvas.md#your-own-file) |

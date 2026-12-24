@@ -29,10 +29,10 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 
 <img src="../screenshots/canvas-editor.webp" width="820" alt="The Canvas editor: pieces to add and a list of what is on the card on the left, the card in the middle with a lamp button picked, and the button's settings in four tabs on the right">
 
-- **On the left** are the pieces you can add, in two lists: **Pieces**, which show and control your home, and **Basic elements**, such as shapes, lines and tables ([Build a card from basic elements](#build-a-card-from-basic-elements)). There is also a list of everything on the card. Select a name in the list to pick that piece.
+- **On the left** are the pieces you can add, in two lists: **Pieces**, which show and control your home, and **Basic elements**, such as shapes, lines and tables ([Build a card from basic elements](#build-a-card-from-basic-elements)). **Saved** holds [pieces of your own](#save-pieces-to-use-again), and the search finds any piece or device. There is also a list of everything on the card. Select a name in the list to pick that piece.
 - **In the middle** is your card with live values. It looks as it will on your dashboard.
 - **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Layout**.
-- **At the top** you switch between **Big screens** and **Phones**, choose **Grid** or **Free** ([Place pieces freely](#place-pieces-freely)), and undo or redo. On a phone, **Grid** and **Free** are under **Whole card**, in **Layout**.
+- **At the top** you switch between **Big screens** and **Phones**, choose **Grid** or **Free** ([Place pieces freely](#place-pieces-freely)), undo or redo, and [try the card](#try-the-card-while-you-edit). On a phone, **Grid** and **Free** are under **Whole card**, in **Layout**.
 
 An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
 
@@ -41,6 +41,14 @@ Nothing on your dashboard changes until you save. If you close the editor with c
 ### Start with a whole card
 
 An empty card offers six that are finished, filled with your own devices: **The weather, on video** (see [The weather on video](#the-weather-on-video)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+
+### Find a piece or a device
+
+Type in the search on the left, or press **/** first. It finds pieces, your saved ones, and devices by name, room or ID. Tap one to add it, drag it to its place, or press Enter for the first. A device comes as the piece that fits it: a light as a button, a sensor as a reading, a thermostat as its panel. **Change into** in its [menu](#the-menu-of-a-piece) turns it into another kind.
+
+### Try the card while you edit
+
+**Try it** at the top makes the card work as it does on your dashboard: buttons switch, sliders set and pop-ups open. These are your real devices. A button that opens another page only says where it goes, so you don't lose your changes. **Keep editing** or Esc brings the editor back.
 
 ## Move and resize
 
@@ -60,7 +68,11 @@ An empty card offers six that are finished, filled with your own devices: **The 
 | Ctrl while dragging | With **Free**: doesn't line up with other pieces, and stays out of layouts |
 | Shift on a corner | With **Free**: keeps the piece's shape |
 | Delete | Removes it |
+| Enter, or a double-click | Writes its words right on the card |
+| Right-click | Opens its menu |
+| / | Finds a piece or a device |
 | Ctrl + D | Makes a copy |
+| Ctrl + Alt + C, Ctrl + Alt + V | Copies its look, gives that look to the pieces you picked |
 | Ctrl + C, Ctrl + X, Ctrl + V | Copy, cut and paste, also into another card until you load the page again |
 | Shift + tap | Picks several pieces. So does dragging a box around them |
 | Ctrl + A | Picks everything that isn't locked |
@@ -73,6 +85,23 @@ An empty card offers six that are finished, filled with your own devices: **The 
 | ? | Shows these keys |
 
 On a Mac, use ⌘ for Ctrl.
+
+### The menu of a piece
+
+<img src="../screenshots/canvas-menu.webp" width="820" alt="The menu of a button on the card, with Write its words, Change into, Copy its look and Save to use again">
+
+Right-click a piece, on the card or in the list, or select the three dots in the small bar above it. On a phone, use the three dots.
+
+- **Write its words** opens a box right on the card. Enter keeps what you wrote, Esc leaves it as it was. An empty name is the device's own name again.
+- **Change into** turns it into another kind of piece for the same device, such as a button into a slider. It keeps its place, name and colours.
+- **Copy its look** takes its colours, background, corners, text and shadow. Pick one or more other pieces and choose **Give it the copied look**. Their words and devices stay. What only one kind has, such as a button's style, goes only to pieces of that kind.
+- **Pick all of this kind** picks every button, or every reading, to change them together.
+
+With several pieces picked, the **Look** tab on the right changes the colour, background, size, font, corners and shadow of all of them at once.
+
+### Save pieces to use again
+
+Choose **Save to use again** in the menu of one piece, or of several, and give it a name. It is then under **Saved** on the left, on every card you edit, with its look, its devices and its pop-up. Home Assistant keeps saved pieces with your user, so you have them on your phone too, and other people in your home don't see them. The cross forgets one. Cards that use it stay as they are.
 
 ### Place pieces freely
 
@@ -845,6 +874,12 @@ pieces:
   - { type: room, layout: row, area: bedroom, icon: mdi:bed-outline, at: [0, 3, 12, 2] }
   - { type: button, look: pill, name: All rooms, icon: mdi:plus, tap_action: { action: navigate, navigation_path: /dashboard-home/rooms }, at: [0, 5, 12, 2] }
 ```
+
+## A style in one tap
+
+With nothing picked, **Look** starts with ten styles for the whole card. **Glow**, **Ocean**, **Forest**, **Berry** and **Sunset** use your theme's own colours, so they fit every theme, light and dark. **Night**, **Dusk** and **Paper** look the same in every theme, and the words on them stay readable. **Glass** lets the page show through. A style only sets the background, gradient, `see_through` and `glass`, so you can change any of it after.
+
+Colours of your own that are on the card already are next to the theme's wherever you pick a colour.
 
 ## A gradient behind the card
 

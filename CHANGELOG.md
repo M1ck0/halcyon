@@ -18,6 +18,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Canvas card: pieces up to the card's edges, and a forecast in rows with icons in colour.** `edges: true` on a shape, picture, file of yours or moving weather, and `layout: rows` and `icons: color` on a Weather piece.
 - **Canvas card editor: show a piece only while a device says something**, such as rainy or pouring. See [Show a piece only sometimes](docs/cards/canvas.md#show-a-piece-only-sometimes).
 - **Canvas card editor: pick a device's values instead of typing them.** Progress, Reading, Callout, Graph and Ring list the device's details and its other sensors with what each one says now, and the numbers for empty, full and goal come from the device too. See [Progress](docs/cards/canvas.md#progress).
+- **Canvas card editor: a menu for every piece.** Right-click a piece, or select its three dots, to change it into another kind, pick all of its kind and more. See [The menu of a piece](docs/cards/canvas.md#the-menu-of-a-piece).
+- **Canvas card editor: write right on the card.** Double-click a text or a name, or press Enter.
+- **Canvas card editor: copy a look, and change several pieces at once.** Give one piece's colours, corners and text to others, or use the new **Look** tab with several pieces picked.
+- **Canvas card editor: find anything, and save your own pieces.** One search for pieces and devices, and **Saved** keeps pieces you made for your other cards. See [Save pieces to use again](docs/cards/canvas.md#save-pieces-to-use-again).
+- **Canvas card editor: try the card without leaving the editor.** See [Try the card while you edit](docs/cards/canvas.md#try-the-card-while-you-edit).
+- **Canvas card editor: ten styles for the whole card**, and the colours you already used wherever you pick a colour. See [A style in one tap](docs/cards/canvas.md#a-style-in-one-tap).
 - **Canvas card: Step up or down as a tap**, to make your own plus and minus for a temperature, brightness, volume or number. See [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down).
 - **Canvas card: finer text settings.** An exact weight, space between letters, and the size of the small text.
 - **Canvas card: place pieces freely.** Choose **Free** at the top of the editor and pieces go exactly where you drop them, also on top of each other, with soft lines when edges meet and a handle to turn a piece. The arrangement keeps its shape at every width. In YAML it is `layout: free`. **Grid** works as before and stays the default. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
@@ -40,6 +46,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Canvas card: words stay readable on a background colour of your own**, in light and dark themes, and so does the number on a slider over a dark gradient.
 - **Canvas card editor: space between fields that touched**, such as those under Visibility, and a camera is no longer offered as a reading to compare.
 - **Canvas card: a forecast shows right away.** A Weather piece could say "No forecast yet" until its weather entity next changed.
 - **Diagram card canvas: the dots on the bar between tiles move away from the box.** On the line that joins a row or column of tiles, the dots all ran one way along it, so some seemed to flow towards the box. They now run out from where the box's own line meets the bar, to both ends.

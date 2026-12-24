@@ -73,6 +73,8 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](docs/cards/canvas.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](docs/cards/canvas.md#a-style-in-one-tap) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](docs/cards/canvas.md#moving-weather) |
 | Put my own photo, video, GIF or Figma drawing on a card | [Your own file](docs/cards/canvas.md#your-own-file) |
