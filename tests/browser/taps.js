@@ -500,6 +500,17 @@ test("Editors say what a card reads from Pi-hole or asks other sites, in What th
   });
 });
 
+test("Adaptive card editor: the Pi-hole blocks are in the Blocks list for a Pi-hole, and only then", async () => {
+  const blocks = (c, h) => { const f = customElements.get("halcyon-adaptive-card").getConfigForm(c, h); const sec = JSON.stringify(f.schema).match(/"name":"sections"[^]*?"options":(\[[^\]]*\])/); return sec ? JSON.parse(sec[1]).map((o) => o.value) : []; };
+  await dashboard({ config: { views: [] } }, () => {
+    const h = { ...ha.hass, states: { ...ha.hass.states, "switch.pi_hole": { entity_id: "switch.pi_hole", state: "on", attributes: { friendly_name: "Pi-hole" } } }, entities: { ...ha.hass.entities, "switch.pi_hole": { entity_id: "switch.pi_hole", platform: "pi_hole" } } };
+    const withPi = blocks({ entity: "switch.pi_hole" }, h), without = blocks({ entity: Object.keys(ha.hass.states).find((id) => id.startsWith("light.")) }, h);
+    for (const x of ["pi_head", "pi_tiles", "pi_lists", "pi_devices"]) if (!withPi.includes(x)) fail(`a Pi-hole is missing ${x}: ${show(withPi)}`);
+    if (without.some((x) => x.startsWith("pi_"))) fail(`a lamp offers Pi-hole blocks: ${show(without)}`);
+    if (!blocks({ sections: ["pi_lists"] }, h).includes("pi_lists")) fail("a card that already has pi_lists loses it from the list");
+  });
+});
+
 // ---------- Adaptive card: power right now
 // sensors of a home with solar, a battery and a grid meter, in watts unless a unit says otherwise
 const watts = (list) => Object.fromEntries(Object.entries(list).map(([id, v]) => [`sensor.${id}`, { entity_id: `sensor.${id}`, state: String(Array.isArray(v) ? v[0] : v), attributes: { friendly_name: id, device_class: id === "level" ? "battery" : "power", unit_of_measurement: Array.isArray(v) ? v[1] : id === "level" ? "%" : "W" } }]));

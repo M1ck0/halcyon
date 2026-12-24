@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Adaptive card editor: the Pi-hole blocks were missing from the Blocks list.** With a Pi-hole as the device, the list now offers the ad blocking blocks (status, numbers, queries by hour, top lists, busiest devices, answers and lookups) with names, and keeps the ones a card already has. They are listed on the Blocks page.
+
 ## 1.14.1 (2026-12-24)
 
 ### Fixed
