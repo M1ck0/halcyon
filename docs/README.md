@@ -85,6 +85,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Turn the power on before I pause or resume, from one button | [Another entity first](adaptive-card/buttons-and-actions.md#another-entity-first) |
 | Do something else when I hold a tile | [Hold a tile](cards/devices.md#hold-a-tile) |
 | Make it feel like an app on my phone | [Phones](dashboards/phones.md) |
+| Show on a mode's button whether an automation is on, or change its icon | [Icons on the Modes card](cards/modes.md#icons-and-a-small-icon-that-shows-whether-something-is-on) |
 | Make the Modes card smaller on my phone | [Slim buttons](cards/modes.md#slim-buttons-for-a-phone) |
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |

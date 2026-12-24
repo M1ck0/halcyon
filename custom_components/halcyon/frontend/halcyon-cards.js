@@ -4063,18 +4063,41 @@
   const MODE_ICONS = [[/home|welcome|arriv/i, "mdi:home-heart"], [/movie|cinema|tv|film/i, "mdi:movie-open-outline"], [/night|sleep|bed/i, "mdi:weather-night"],
     [/away|leav|out/i, "mdi:door-open"], [/morning|wake/i, "mdi:weather-sunset-up"], [/dinner|eat|cook/i, "mdi:silverware-fork-knife"], [/relax|chill|read/i, "mdi:sofa-outline"],
     [/party/i, "mdi:party-popper"], [/work|focus/i, "mdi:laptop"], [/clean/i, "mdi:broom"], [/off|all off/i, "mdi:power"]];
+  // what a button can say about its icons: its own, the one while it is on, and a small one that shows whether something else is on
+  const MODE_LOOK = [["icon", "Icon", "Empty: the device's own, or one that fits the name."], ["icon_on", "Icon while on", "While the button is lit, or what it watches is on. Empty: the same icon."],
+    ["indicator", "Show whether this is on", "A small icon on the button, such as for the automation a script turns on and off.", { entity: {} }],
+    ["indicator_icon", "Small icon while that is on", "Empty: a tick."], ["indicator_icon_off", "Small icon while that is off", "Empty: an empty circle."]];
   // ---------- Modes: big buttons for scenes, scripts and switches, or for each option of a dropdown helper
   class ModesCard extends HalcyonCard {
     static getStubConfig(hass) {
       const sel = stub(hass, ["input_select", "select"], (s) => /mode/i.test(s.entity_id))[0];
       return sel ? { type: "custom:halcyon-modes-card", title: "Modes", entity: sel, columns: 2 } : { type: "custom:halcyon-modes-card", entities: stub(hass, ["scene", "script"]).slice(0, 4) };
     }
-    static getConfigForm() {
+    // Icons in the editor: a fold-out for each button, or for each option of the dropdown, read from and saved into that item
+    static iconRows(c, h) {
+      if (c?.entities?.length) return (Array.isArray(c.entities) ? c.entities : []).map(item).map((x) => ({ of: x, name: x.name || h?.states[x.entity]?.attributes.friendly_name || x.entity || "" }));
+      return (h?.states[c?.entity]?.attributes.options || []).map((o) => { const v = c.options?.[o], x = typeof v === "string" ? { name: v } : v || {}; return { of: x, key: o, name: x.name || o }; });
+    }
+    static editorData(c, h) { return Object.fromEntries(this.iconRows(c, h).map((x, i) => [`ed_icons_${i}`, Object.fromEntries(MODE_LOOK.filter(([k]) => x.of[k] != null).map(([k]) => [k, x.of[k]]))])); }
+    static editorSave(config, old, h) {
+      const rows = this.iconRows(old, h), was = this.editorData(old, h), same = JSON.stringify(ids(config.entities)) === JSON.stringify(ids(old?.entities));
+      rows.forEach((x, i) => {
+        const key = `ed_icons_${i}`, v = config[key]; delete config[key];
+        if (!v || !same || !MODE_LOOK.some(([k]) => (v[k] || "") !== (was[key][k] || ""))) return;
+        const o = { ...x.of }; for (const [k] of MODE_LOOK) if (v[k]) o[k] = v[k]; else delete o[k];
+        if (x.key === undefined) config.entities = config.entities.map((e, n) => (n !== i ? e : Object.keys(o).length === 1 ? o.entity : o));
+        else { const { [x.key]: gone, ...rest } = config.options || {}, n = Object.keys(o); config.options = n.length ? { ...rest, [x.key]: n.join() === "name" ? o.name : o } : rest; if (!Object.keys(config.options).length) delete config.options; }
+      });
+    }
+    static getConfigForm(c, h) {
+      const rows = c ? this.iconRows(c, h) : [], data = c ? this.editorData(c, h) : {}, set = (i) => Object.keys(data[`ed_icons_${i}`]).length;
       return { schema: [{ name: "title", selector: { text: {} } },
         { name: "entities", selector: { entity: { multiple: true, domain: ["scene", "script", "input_boolean", "switch", "automation", "button", "input_button"] } } },
         { name: "entity", selector: { entity: { domain: ["input_select", "select"] } } },
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "panel", label: "Buttons in a panel" }, { value: "compact", label: "Slim buttons in a panel" }, { value: "chips", label: "One row of pills" }] } } },
         { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
+        ...(rows.length ? [{ type: "expandable", name: "", title: "Icons", icon: "mdi:emoticon-outline", count: rows.reduce((n, x, i) => n + set(i), 0), schema: rows.map((x, i) => ({ type: "expandable", name: `ed_icons_${i}`, title: x.name, count: set(i),
+          schema: MODE_LOOK.map(([name, label, helper, selector = { icon: {} }]) => ({ name, label, helper, selector })) })) }] : []),
         { type: "expandable", name: "", title: "Text on the buttons", icon: "mdi:format-text", schema: [
           { name: "subtitles", selector: { text: { multiline: true } } },
           { name: "options", selector: { object: {} } },
@@ -4085,7 +4108,7 @@
           subtitles: "One line per button, in order.", columns: "Empty: all in one row, or as many as fit with slim buttons.", style: "Empty: buttons in a panel.", options: "Such as All Record: 24/7." })[s.name] };
     }
     getGridOptions() { return this._c?.style === "compact" ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 2, min_columns: 6, min_rows: 2 }; }
-    _deps() { return [this._c.entity, ...ids(this._c.entities), ...(this._c.entities || []).map((x) => x?.when_entity)].filter(Boolean); }
+    _deps() { return [this._c.entity, ...ids(this._c.entities), ...[...(this._c.entities || []), ...Object.values(this._c.options || {})].flatMap((x) => [x?.when_entity, x?.indicator])].filter(Boolean); }
     // after, before: "HH:MM"; after later than before goes past midnight. YAML can read an unquoted 10:00 as 600, which is its minutes
     _mins(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? "")); return typeof t === "number" ? t : m ? +m[1] * 60 + +m[2] : null; }
     _timed() { return (this._c.entities || []).some((x) => this._mins(x?.after) != null || this._mins(x?.before) != null); }
@@ -4109,19 +4132,24 @@
     _html() {
       const subs = String(this._c.subtitles || "").split("\n").map((x) => x.trim());
       const guess = (n) => MODE_ICONS.find(([k]) => k.test(n))?.[1];
-      const btn = (on, attrs, icon, name, sub) => `<button class="m ${on ? "on" : ""}" ${attrs}><span class="bubble">${icon}</span><span class="mt"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+      // x: the button's own settings. indicator: a small icon that shows whether another device is on
+      const btn = (on, attrs, x, icon, name, sub) => {
+        const w = this._s(x.indicator), lit = !!w && this._isOn(w), ic = ((on || lit) && x.icon_on) || icon;
+        const ind = !w ? "" : `<ha-icon class="ind${lit ? " lit" : ""}" role="img" aria-label="${esc(`${this._name(x.indicator)}: ${this._state(w)}`)}" icon="${esc(lit ? x.indicator_icon || "mdi:check-circle" : x.indicator_icon_off || "mdi:circle-outline")}"></ha-icon>`;
+        return `<button class="m ${on ? "on" : ""}" ${attrs}><span class="bubble">${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity)}</span><span class="mt"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${ind}</button>`;
+      };
       const sel = this._s(this._c.entity), own = this._c.options || {};
       // options: { "All Record": "24/7" } or { "All Record": { name: "24/7", icon: "mdi:record" } }
       const opt = (o) => (typeof own[o] === "string" ? { name: own[o] } : own[o] || {});
       // a dropdown and scripts together: the scripts run, and the one named like the dropdown's state is lit
       const buttons = sel && !this._c.entities?.length
-        ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, `<ha-icon icon="${esc(opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium")}"></ha-icon>`, opt(o).name || o, subs[i]))
+        ? (sel.attributes.options || []).map((o, i) => btn(sel.state === o, `data-act="opt" data-o="${esc(o)}"`, opt(o), opt(o).icon || guess(opt(o).name || o) || "mdi:circle-medium", opt(o).name || o, subs[i]))
         : (this._c.entities || []).map(item).filter((x) => x.entity).map((x, i) => {
           if (!this._when(x) || !this._due(x)) return "";
           const s = this._s(x.entity), name = this._name(x.entity, x.name);
           const on = this._hxState === "off" ? false : sel ? sel.state === (x.option || name) : ["switch", "input_boolean", "automation"].includes(x.entity.split(".")[0]) && s?.state === "on";
           const ic = x.icon || s?.attributes.icon || guess(this._name(x.entity, x.name));
-          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : this._icon(x.entity), name, x.secondary ?? subs[i]); }).filter(Boolean);
+          return btn(on, `data-act="toggle" data-e="${esc(x.entity)}"`, x, ic, name, x.secondary ?? subs[i]); }).filter(Boolean);
       // (also when visibility took them all out: this._given has them all)
       const none = !buttons.length && ids(this._given?.entities ?? this._c.entities).length > 0;
       this._away(none && !this._pv && !this._pk && !inPreview(this));
@@ -4152,6 +4180,9 @@
     .row.cols .m { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:48px; padding:10px 16px; }
     .row.cols .bubble { width:auto; height:auto; background:none; color:inherit; }
     .mt { display:flex; flex-direction:column; min-width:0; line-height:1.25; }
+    /* indicator: in the corner of a tall button, at the end of a flat one */
+    .m { position:relative; } .ind { flex:none; --mdc-icon-size:18px; color:var(--halcyon-muted, var(--secondary-text-color)); } .ind.lit { color:var(--halcyon-accent, var(--primary-color)); } .m.on .ind { color:inherit; }
+    .row:not(.cols, .chips, .slim) .ind { position:absolute; top:12px; inset-inline-end:12px; } .row.cols .ind, .slim .ind { margin-inline-start:auto; }
     .mt b { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .mt small { font-size:12.5px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .m.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); box-shadow:var(--halcyon-on-shadow, none); } .m.on .bubble { background:rgba(255,255,255,.22); color:inherit; }
