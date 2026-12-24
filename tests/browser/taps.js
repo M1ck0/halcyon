@@ -3163,6 +3163,79 @@ test("Pop-up: a to-do list opens as its card, under its name and what is left", 
   tap(c, '[data-uid="bread"]'); called(["todo.update_item", on(SHOP, { item: "bread", status: "completed" })]);
 });
 
+// ---------- Basic elements, and cards that change their layout with their size (halcyon-shapes.js, read when a card needs it)
+const comes = async (what, ok) => { for (let i = 0; i < 100; i++) { const v = ok(); if (v) return v; await wait(30); } fail(`${what} never came`); };
+const sized = (c, w, h) => { c.style.display = "block"; c.style.width = `${w}px`; if (h) c.style.height = `${h}px`; return c; };
+test("Canvas card: every shape is drawn, a rectangle with its corners and the others as a drawing", async () => {
+  const kinds = ["box", "circle", "half_circle", "quarter_circle", "ring", "arc", "triangle", "diamond", "pentagon", "hexagon", "octagon", "star", "arrow", [[0, 0], [100, 0], [50, 100]]];
+  const c = canvas(kinds.map((shape, i) => ({ type: "shape", shape, at: [(i % 6) * 2, Math.floor(i / 6) * 2, 2, 2], color: "red", outline: 2 })));
+  await comes("the shapes", () => c.shadowRoot.querySelector(".shb"));
+  kinds.forEach((k, i) => { const el = c.shadowRoot.querySelector(`.p${i} :is(.shb, .shp)`); if (!el) fail(`no ${k}`); if (/NaN|undefined/.test(el.outerHTML)) fail(`${k}: ${el.outerHTML}`); });
+});
+test("Canvas card: a shape follows its device, and its number picks the colour", async () => {
+  const c = canvas([{ type: "shape", entity: "light.desk", color: "red", color_off: "blue" }, { type: "shape", entity: "light.hall", color: "red", color_off: "blue" }]);
+  const got = await comes("the shapes", () => { const l = [...c.shadowRoot.querySelectorAll(".shb i")]; return l.length === 2 && l.map((x) => x.getAttribute("style")); });
+  const on = (id) => document.querySelector("home-assistant").hass.states[id].state === "on";
+  ["light.desk", "light.hall"].forEach((id, i) => { if (got[i].includes("blue") === on(id)) fail(`${id} is ${on(id) ? "on" : "off"} and drawn as ${got[i]}`); });
+});
+test("Canvas card: progress shows how far a number is, in every look, and says it to screen readers", async () => {
+  const looks = ["bar", "steps", "ring", "half", "gauge"], c = canvas(looks.map((look, i) => ({ type: "progress", look, value: 30, min: 0, max: 60, show_value: true, at: [0, i * 2, 12, 2] })));
+  await comes("the progress", () => c.shadowRoot.querySelectorAll("[role=progressbar]").length === 5);
+  for (const el of c.shadowRoot.querySelectorAll("[role=progressbar]")) if (el.getAttribute("aria-valuenow") !== "30" || !el.textContent.includes("30") || !el.getAttribute("aria-label")) fail(el.outerHTML);
+  const bar = c.shadowRoot.querySelector(".pgt i").getBoundingClientRect(), all = c.shadowRoot.querySelector(".pgt").getBoundingClientRect(); near("the bar", (bar.width / all.width) * 100, 50, 2);
+  if ([...c.shadowRoot.querySelectorAll(".pgs i")].filter((x) => !x.style.background.includes("14%")).length !== 5) fail("half of ten steps are not five");
+});
+test("Canvas card: a loader stands still while its device is off, or goes away", async () => {
+  const off = Object.values(document.querySelector("home-assistant").hass.states).find((s) => s.state === "off").entity_id;
+  const c = canvas([{ type: "loader" }, { type: "loader", look: "dots", entity: off }, { type: "loader", look: "bars", entity: off, when_off: "hide" }]);
+  await comes("the loaders", () => c.shadowRoot.querySelector(".ldr"));
+  if (c.shadowRoot.querySelector(".p0 .still") || !c.shadowRoot.querySelector(".p1 .still") || c.shadowRoot.querySelector(".p2 .ldr")) fail("a loader does not follow its device");
+});
+test("Canvas card: a table shows words, readings and templates, and nothing in it is read as HTML", async () => {
+  const c = canvas([{ type: "table", columns: ["Room", "Now"], rows: ["Desk | light.desk", "Sum | {{ 2 | int }}", ["<img src=x>", { entity: "climate.living_room", attribute: "temperature", unit: false }]] }]);
+  const t = await comes("the table", () => c.shadowRoot.querySelector("table")), text = [...t.rows].map((r) => [...r.cells].map((x) => x.textContent));
+  if (t.querySelector("img") || text[3][0] !== "<img src=x>") fail("a cell was read as HTML");
+  if (text[0].join() !== "Room,Now" || text[1][1] === "light.desk" || !text[1][1] || text[2][1].includes("{") || !/^\d/.test(text[3][1])) fail(JSON.stringify(text));
+  if (!c._deps().includes("light.desk")) fail("the table does not follow the devices in it");
+});
+test("Canvas card: Step up or down moves the device by its own step or yours, and quick taps add up", async () => {
+  const st = document.querySelector("home-assistant").hass.states["climate.living_room"], t = st.attributes.temperature, by = st.attributes.target_temp_step || 0.5;
+  const c = canvas([{ type: "icon", entity: "climate.living_room", icon: "mdi:plus", tap_action: { action: "step" }, at: [0, 0, 6, 2] }, { type: "icon", entity: "climate.living_room", icon: "mdi:minus", tap_action: { action: "step", by: -1 }, at: [6, 0, 6, 2] }]);
+  await customElements.whenDefined("halcyon-canvas-card"); const set = (v) => ["climate.set_temperature", on("climate.living_room", { temperature: v })];
+  tap(c, ".p0"); await wait(150); tap(c, ".p0"); await wait(50); tap(c, ".p1"); await wait(50); called(set(t + by), set(t + 2 * by), set(t + 2 * by - 1));
+});
+test("Canvas card: fluid pieces stand up in a tall space and lie down in a wide one; without it nothing changes", async () => {
+  for (const fluid of [true, false]) {
+    const c = sized(canvas([{ type: "button", entity: "light.desk", at: [0, 0, 3, 4] }, { type: "button", entity: "light.desk", at: [3, 0, 9, 1] }, { type: "slider", entity: "light.desk", at: [0, 4, 2, 4] }, { type: "button", entity: "light.desk", at: [2, 4, 3, 4], fluid: !fluid }], { fluid }), 560);
+    await comes("the fluid layout", () => [...c.shadowRoot.adoptedStyleSheets].some((x) => [...x.cssRules].some((r) => r.cssText.includes(".fld"))));
+    const way = (i) => getComputedStyle(c.shadowRoot.querySelector(`.p${i} .bt`)).flexDirection, want = fluid ? "column,row,row" : "row,row,column", got = [way(0), way(1), way(3)].join();
+    if (got !== want) fail(`fluid ${fluid}: ${got}`);
+    if (getComputedStyle(c.shadowRoot.querySelector(".p2 input")).writingMode.startsWith("vertical") !== fluid) fail(`fluid ${fluid}: the slider`);
+  }
+});
+test("Fluid cards: the player stands up once it is narrow, and lies down again when there is room", async () => {
+  // (Home Assistant's own ha-card is a block; here it is an unknown element)
+  const c = sized(card("media", { entity: "media_player.speaker", fluid: true, css: "ha-card { display:block; }" }), 180), way = () => getComputedStyle(c.shadowRoot.querySelector(".wrap")).flexDirection;
+  await comes("the narrow layout", () => way() === "column"); c.style.width = "420px"; await wait(60); if (way() !== "row") fail(`wide it is a ${way()}`);
+});
+test("Canvas card: a device panel's part takes text sizes, a scale and colours of its own", async () => {
+  const c = canvas([{ type: "part", entity: "climate.living_room", part: "target", text_size: 90, small_size: 22, scale: 120, color: "#ff0000", at: [0, 0, 12, 5] }]);
+  const inner = await comes("the panel", () => c.shadowRoot.querySelector("halcyon-adaptive-card")?.shadowRoot?.querySelector(".big b"));
+  if (getComputedStyle(inner).fontSize !== "90px") fail(`the number is ${getComputedStyle(inner).fontSize}`);
+  if (inner.getRootNode().host._c.look.scale !== 120) fail("no scale");
+});
+test("Canvas editor: a basic element is added as itself, and the target temperature comes apart into pieces", async () => {
+  const st = studio({ pieces: [{ type: "part", entity: "climate.living_room", part: "target", at: [0, 0, 12, 4] }] }); await wait(80);
+  try {
+    st.shadowRoot.querySelector('[data-pal="1"]').click(); if (st.shadowRoot.querySelectorAll(".kinds")[0].hidden !== true) fail("the pieces are still there");
+    st._pick(0); st._do("apart"); await wait(60); const l = st._c.pieces;
+    if (l.map((p) => p.type).join() !== "shape,icon,reading,icon,text" || new Set(l.map((p) => p.group)).size !== 1 || l[1].tap_action.by !== "down") fail(JSON.stringify(l));
+    for (const k of [...st.shadowRoot.querySelectorAll(".kinds")[1].children].map((b) => b.dataset.kind)) { st._add(k); await wait(20); for (const t of ["what", "look", "tap", "show"]) { st._tab = t; st._panel(); } }
+    const made = st._c.pieces.map((p) => p.type + (p.shape || p.look || "")); for (const k of ["shapecircle", "shapearc", "progressring", "progressgauge", "loader", "table", "line", "text"]) if (!made.includes(k)) fail(`no ${k} in ${made}`);
+    if (st._c.pieces.some((p) => p.type.includes(":"))) fail("a piece kept the name of its button");
+  } finally { st.remove(); }
+});
+
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
 // screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
 for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);

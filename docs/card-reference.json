@@ -509,6 +509,7 @@
    ],
    "example": {
     "type": "custom:halcyon-canvas-card",
+    "fluid": true,
     "pieces": [
      {
       "type": "name",
