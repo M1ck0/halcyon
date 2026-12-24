@@ -2782,12 +2782,24 @@ test("Pop-up: a to-do list opens as its card, under its name and what is left", 
 });
 
 // ---------- Every test above runs here, in the order it was written. Nothing goes below this: a test added after it would never run
-const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase();
-for (const [name, run] of Object.entries(tests)) {
-  if (only && !name.toLowerCase().includes(only)) continue;
-  errors.length = 0; let problem = "";
+// A test gets LONGEST seconds. One that takes longer fails by name and the next one starts, where the whole run used to end without a result.
+// After GIVE_UP of those the run stops: by then something every test needs is broken, and each of the others would wait as long.
+const LONGEST = 30, GIVE_UP = 3, later = window.setTimeout.bind(window), unset = window.clearTimeout.bind(window);
+// what tests change on the page for a while. A test that was given up on never puts it back, so the run does
+const theirs = Object.fromEntries(["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "matchMedia", "loadCardHelpers"].map((k) => [k, window[k]])), pushState = history.pushState;
+const results = [], only = new URLSearchParams(location.search).get("only")?.toLowerCase(), mine = Object.entries(tests).filter(([name]) => !only || name.toLowerCase().includes(only));
+let late = 0;
+for (const [name, run] of mine) {
+  if (late >= GIVE_UP) break;
+  errors.length = 0; let problem = "", timer, over = false;
   await fetch("/now", { method: "POST", body: name }).catch(() => {});
-  try { await run(); await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`; } catch (e) { problem = e.message; }
-  results.push({ name, problem });
+  const began = performance.now(), going = Promise.resolve().then(run);
+  going.catch(() => {}); // a test that was given up on can still fail later, and that is no other test's error
+  try {
+    await Promise.race([going, new Promise((_, no) => { timer = later(() => { over = true; no(new Error(`did not end in ${LONGEST} seconds`)); }, LONGEST * 1000); })]);
+    await wait(0); if (errors.length) problem = `error on the page: ${errors.join("; ")}`;
+  } catch (e) { problem = e.message; if (over) { late++; Object.assign(window, theirs); history.pushState = pushState; } }
+  unset(timer);
+  results.push({ name, problem, seconds: (performance.now() - began) / 1000 });
 }
-await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons }) });
+await fetch("/results", { method: "POST", body: JSON.stringify({ results, buttons, longest: LONGEST, left: mine.length - results.length }) });
