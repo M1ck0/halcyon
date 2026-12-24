@@ -40,7 +40,7 @@ Nothing on your dashboard changes until you save. If you close the editor with c
 
 ### Start with a whole card
 
-An empty card offers five that are finished, filled with your own devices: **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
+An empty card offers six that are finished, filled with your own devices: **The weather, moving** (see [Moving weather](#moving-weather)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
 
 ## Move and resize
 
@@ -153,7 +153,7 @@ pieces:
 | **Text** | `text` | Your own words, with the value of any device in them. See [Text with the values of your devices](#text-with-the-values-of-your-devices). [Templates](https://www.home-assistant.io/docs/configuration/templating/) work too |
 | **Picture** | `picture` | A camera, a person, what a player plays, or your own picture |
 | **Clock** | `clock` | The time, the date or both |
-| **Weather** | `weather` | The weather now with today's high and low, or a strip of the next hours or days. See [Weather](#weather) |
+| **Weather** | `weather` | The weather now with today's high and low, or the next hours or days, beside or under each other. See [Weather](#weather) |
 | **Ring** | `ring` | Progress toward a goal: a number, or a timer since something started. See [Rings and stages](#rings-and-stages) |
 | **Stages** | `stages` | Words that change as a number or a timer moves on, with a bar of all the stages. See [Rings and stages](#rings-and-stages) |
 | **Days** | `days` | A bar a day of how long something was on, or of a number such as calories eaten, with a goal line, streak, average and longest. See [Beside a ring, and the days before](#beside-a-ring-and-the-days-before) |
@@ -178,6 +178,8 @@ These are the **Basic elements**, to build a card from nothing. See [Build a car
 | **Progress** | `progress` | How far a number is, as a bar, steps, a ring, a half circle or a gauge |
 | **Loader** | `loader` | Something that moves: a spinner, dots, bars, a pulse or a line, always or while a device is on |
 | **Table** | `table` | Rows and columns of words, readings and templates |
+| **Moving weather** | `effect` | Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather. See [Moving weather](#moving-weather) |
+| **Own drawing** | `drawing` | An SVG drawing of your own, from a file or from Figma. See [Your own drawing](#your-own-drawing) |
 
 **Text** and **Line** from the table above are under **Basic elements** in the editor too.
 
@@ -206,7 +208,7 @@ pieces:
     at: [0, 4, 12, 3]
 ```
 
-A shape and a progress piece can have others on them: drop a text or a reading on one and it stays there, on the grid too.
+A shape, a progress piece, moving weather and a drawing can have others on them: drop a text or a reading on one and it stays there, on the grid too.
 
 ### Text with the values of your devices
 
@@ -298,6 +300,47 @@ pieces:
 - **Add a row for a device** in the editor writes the row for you.
 - **`template`** makes the rows from a template instead: a line for each row, or a JSON list of rows.
 - A table with more rows than its space scrolls.
+
+### Moving weather
+
+Rain, snow, clouds, sun, stars, lightning and fog that move. Give it your `weather` entity and it shows what the weather is now. Lay it over a colour, a photo or a drawing and put your words on top.
+
+<img src="../screenshots/canvas-moving-weather.webp" width="820" alt="The same Canvas card in three kinds of weather: a sun over a skyline by day, clouds, rain and an umbrella, and snow at night. Each has the weather in words, the temperature, and the next three days under each other with icons in colour">
+
+The card in the picture is ready to use: on an empty card, pick **The weather, moving**. Then swap the skyline and the umbrella for your own picture or drawing. This is a smaller one in YAML:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - { type: shape, color: "#8fb0c2", color_2: "#c9dbe3", edges: true, at: [0, 0, 12, 6] }
+  - { type: effect, entity: weather.home, edges: true, at: [0, 0, 12, 6] }
+  - { type: text, text: "{weather.home}", color: white, bold: true, align: center, at: [0, 1, 12, 2] }
+  - { type: reading, entity: weather.home, attribute: temperature, precision: 0, unit: "°", label: false, color: white, bold: true, align: center, at: [3, 3, 6, 3] }
+  - { type: weather, entity: weather.home, show: days, layout: rows, icons: color, count: 3, at: [0, 6, 12, 5] }
+```
+
+- **Show** picks what moves yourself, one or several together, such as `look: [clouds, snow]`. Good to see how each one looks, or for a card that always snows.
+- **With a rain sensor** or anything else that turns on and off, it shows only while that is on. It is rain unless you pick another.
+- **How much** and **Speed** are under **Look**, and a colour there paints all of it.
+- **Reach the card's edges** (`edges: true`) takes it over the empty border of the card. Shapes, pictures, drawings and whole cards have it too.
+- To change something else with the weather, such as a picture for each kind, see [Show a piece only sometimes](#show-a-piece-only-sometimes).
+
+It takes no taps, so what is under it still works. It stands still when your device asks for less motion.
+
+### Your own drawing
+
+An **Own drawing** shows an SVG: a logo, a floor, an illustration or an icon that isn't in the list. Pick a file, or paste its code. In Figma, right-click what you drew and choose **Copy as SVG**. A photo or a PNG goes in a [Picture](#pictures).
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: drawing
+    name: Umbrella
+    svg: '<svg viewBox="0 0 24 24"><path d="M12 2a10 9 0 0 1 10 10H13v7a3 3 0 0 1-6 0h2a1 1 0 0 0 2 0v-7H2A10 9 0 0 1 12 2z" fill="#17b3c1"/></svg>'
+    at: [0, 0, 4, 4]
+```
+
+A drawing keeps its own colours, or takes one of yours from **Look**. Animations inside the SVG play. A [template](https://www.home-assistant.io/docs/configuration/templating/) in the code can change it with your home. It is shown as a picture, so scripts in it never run and it can't load anything from elsewhere.
 
 ### Buttons that go up or down
 
@@ -857,6 +900,8 @@ pieces:
   - { type: weather, entity: weather.home, show: days, count: 7, at: [0, 4, 12, 3] }
 ```
 
+With `layout: rows` (**Under each other** in the editor) the hours or days are a list instead of a strip, with the whole name of the day. `icons: color` gives the icons colours: blue for rain, yellow for sun.
+
 A tap shows more about the weather. Not every weather integration has a forecast by the hour; when it has none, the strip says so.
 
 ## Pictures
@@ -945,7 +990,7 @@ A piece in a pop-up can open a pop-up of its own.
 
 ## Show a piece only sometimes
 
-The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
+The **Visibility** tab shows a piece always, only while a device is on or off, only while a reading is above or below a number, only while a device says one of a few things, or only on phones or bigger screens. While a piece is hidden, the editor draws it faint so you can still change it.
 
 In YAML, a piece takes the same `visibility` conditions as [any other item](shared-options.md#show-an-item-only-sometimes), such as a time, a person or a template. The editor keeps a rule it has no words for.
 
@@ -960,6 +1005,18 @@ pieces:
     at: [0, 1, 12, 1]
     visibility:
       - { condition: state, entity: cover.garage_door, state: open }
+```
+
+**Only while a device says…** is for anything with more than on and off: an umbrella only while it rains, a picture for each mode of your home, a note while the washing machine is done. Pick the device, then everything it may say:
+
+```yaml
+type: custom:halcyon-canvas-card
+pieces:
+  - type: text
+    text: Take an umbrella
+    at: [0, 0, 12, 1]
+    visibility:
+      - { condition: state, entity: weather.home, state: [rainy, pouring, lightning-rainy] }
 ```
 
 ## On a phone
@@ -1039,6 +1096,7 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `letter_spacing` | -5 to 30 | Space between letters, in pixels |
 | `fluid` | true/false | Changes its layout with its size, or never does, whatever the card says. See [Cards that change with their size](#cards-that-change-with-their-size) |
 | `rotate` | -180 to 180 | Turns it, in degrees |
+| `edges` | true/false | A piece along a side of the card reaches over the empty border, up to the card's own edge. For shapes, pictures, moving weather, drawings and whole cards |
 
 ### Options for one kind of piece
 
@@ -1090,8 +1148,16 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | Bars | `max` | What a full bar is: a number or an entity. Empty: the largest, 100 for %, or for one number helper its own maximum |
 | Bars | `count` | How many rows at most |
 | Bars | `label` | `false` leaves out the names |
+| Moving weather | `entity` | A `weather` entity to follow, or anything that turns on and off, to show it only while that is on |
+| Moving weather | `look` | `rain`, `snow`, `clouds`, `sun`, `stars`, `lightning` or `fog`, or a list of them. Empty: what the weather is, or rain without a weather entity |
+| Moving weather | `amount` | `light` or `heavy`. Empty: normal |
+| Moving weather | `speed` | `slow` or `fast`. Empty: normal |
+| Own drawing | `svg` | The code of an SVG drawing. It can hold a template |
+| Own drawing | `fit` | `fill` fills the space and may cut off its sides. Empty: shown whole |
 | Weather | `entity` | A `weather` entity |
 | Weather | `show` | `hours` or `days`: a strip of the forecast. Empty: the weather now |
+| Weather | `layout` | `rows`: the hours or days under each other. Empty: beside each other |
+| Weather | `icons` | `color`: icons in colour. Empty: the theme's |
 | Weather | `count` | How many hours (2 to 24) or days (2 to 10). Empty: 6 hours, 5 days |
 | Weather | `high_low` | `false` leaves today's high and low out of the weather now |
 | Weather | `rain` | `false` leaves out the chance of rain |

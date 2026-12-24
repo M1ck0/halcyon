@@ -746,7 +746,11 @@
   // the basic elements: shapes, progress, loaders, tables, words and lines, to build a card from nothing. "kind:look" is a kind
   // that starts with that look, so a circle is one tap away and still a shape that can become anything else
   const CV_ELEMENTS = [["text", "Text", "mdi:text"], ["line", "Line", "mdi:vector-line"], ["shape", "Rectangle", "mdi:rectangle-outline"], ["shape:circle", "Circle", "mdi:circle-outline"], ["shape:half_circle", "Half circle", "mdi:circle-half"], ["shape:arc", "Arc", "mdi:vector-radius"],
-    ["shape:triangle", "Triangle", "mdi:triangle-outline"], ["shape:star", "Star", "mdi:star-outline"], ["progress", "Progress bar", "mdi:minus-thick"], ["progress:ring", "Progress ring", "mdi:progress-helper"], ["progress:gauge", "Gauge", "mdi:gauge"], ["loader", "Loader", "mdi:loading"], ["table", "Table", "mdi:table"]];
+    ["shape:triangle", "Triangle", "mdi:triangle-outline"], ["shape:star", "Star", "mdi:star-outline"], ["progress", "Progress bar", "mdi:minus-thick"], ["progress:ring", "Progress ring", "mdi:progress-helper"], ["progress:gauge", "Gauge", "mdi:gauge"], ["loader", "Loader", "mdi:loading"], ["table", "Table", "mdi:table"], ["effect", "Moving weather", "mdi:weather-pouring"], ["drawing", "Own drawing", "mdi:draw"]];
+  // the weather an effect can show, and a skyline and an umbrella for the weather card to start from
+  const CV_FX = [["rain", "Rain"], ["snow", "Snow"], ["clouds", "Clouds"], ["sun", "Sun"], ["stars", "Stars"], ["lightning", "Lightning"], ["fog", "Fog"]], CV_WET = ["rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail"];
+  const CV_SKYLINE = '<svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice"><g fill="#9fb6c1"><path d="M20 60h34v100H20zM86 30h22l8 10v120H86zM150 52h40v108h-40zM214 20h10l4-14 4 14h10v140h-28zM276 46h36v114h-36zM338 34h26v126h-26z"/></g><g fill="#7f9aa7"><path d="M0 92h40v68H0zM52 76h26v84H52zM112 88h46v72h-46zM180 70h28v90h-28zM232 84l22-20 22 20v76h-44zM300 78h30v82h-30zM352 66h48v94h-48z"/></g><path fill="#65818e" d="M0 126h64v34H0zM74 112h40v48H74zM128 124h76v36h-76zM214 116h34v44h-34zM258 128h90v32h-90zM338 114h62v46h-62z"/></svg>';
+  const CV_UMBRELLA = '<svg viewBox="0 0 120 120"><path d="M60 8v6M60 52v50a10 10 0 0 1-20 0" fill="none" stroke="#0e6f7c" stroke-width="5" stroke-linecap="round"/><path d="M8 60a52 48 0 0 1 104 0q-13-11-26 0-13-11-26 0-13-11-26 0-13-11-26 0z" fill="#17b3c1"/><path d="M34 60q2-36 26-48 24 12 26 48-13-11-26 0-13-11-26 0z" fill="#3fd0da"/></svg>';
   const CV_START = { "shape:circle": { shape: "circle" }, "shape:half_circle": { shape: "half_circle" }, "shape:arc": { shape: "arc" }, "shape:triangle": { shape: "triangle" }, "shape:star": { shape: "star" }, "progress:ring": { look: "ring" }, "progress:gauge": { look: "gauge" },
     table: { columns: ["Room", "Now"], rows: ["Living room | 21 °C", "Bedroom | 19 °C"] } };
   const CV_SHAPES = [["box", "Rectangle"], ["circle", "Circle"], ["half_circle", "Half circle"], ["quarter_circle", "Quarter circle"], ["ring", "Ring"], ["arc", "Arc"], ["triangle", "Triangle"], ["diamond", "Diamond"], ["pentagon", "Pentagon"], ["hexagon", "Hexagon"], ["octagon", "Octagon"], ["star", "Star"], ["arrow", "Arrow"]];
@@ -756,17 +760,17 @@
   const FLUID = ["media-card", "modes-card", "energy-card", "energy-tips-card", "security-card", "vacuum-card", "light-card", "weather-card", "compact-weather", "welcome-card", "network-totals"].map((n) => "halcyon-" + n);
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries([...CV_ELEMENTS, ["shape", "Shape", "mdi:shape-outline"], ["progress", "Progress", "mdi:progress-helper"], ...CV_KINDS].map(([k, n, i]) => [k, { n, i }]));
-  const CV_ABOUT = { shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
+  const CV_ABOUT = { effect: "Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather", drawing: "An SVG drawing of your own, from a file or from Figma", shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
     text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", timeline: "Every stretch of time something was on, such as a fast or the heating, from its start to its end over the days", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
     switch: "A track and a knob, for anything that turns on and off", player: "What plays, its artwork in a ring that shows how far it is", switcher: "Arrows and a list to pick which device the card shows", callout: "A label with a thin line to a point on a picture",
     room: "A room on your home map or in a list, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
-  const CV_SIZEOF = { shape: [6, 3], "shape:circle": [4, 3], "shape:half_circle": [6, 2], "shape:arc": [4, 3], "shape:triangle": [4, 3], "shape:star": [4, 3], progress: [12, 1], "progress:ring": [4, 3], "progress:gauge": [4, 3], loader: [3, 2], table: [12, 4], name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
+  const CV_SIZEOF = { shape: [6, 3], "shape:circle": [4, 3], "shape:half_circle": [6, 2], "shape:arc": [4, 3], "shape:triangle": [4, 3], "shape:star": [4, 3], progress: [12, 1], "progress:ring": [4, 3], "progress:gauge": [4, 3], loader: [3, 2], effect: [12, 5], drawing: [4, 3], table: [12, 4], name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
     { from: 100, name: "Done", icon: "mdi:flag-checkered", text: "What happens once it is done." }];
   // which devices fit each kind of piece, for its picker and for a good first pick
-  const CV_FOR = { shape: null, loader: null, progress: ["sensor", "number", "input_number", "light", "cover", "media_player", "fan", "climate", "humidifier", "valve", "counter"], reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
+  const CV_FOR = { shape: null, loader: null, effect: null, progress: ["sensor", "number", "input_number", "light", "cover", "media_player", "fan", "climate", "humidifier", "valve", "counter"], reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
     part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null,
     switch: ["light", "switch", "input_boolean", "fan", "automation", "siren", "humidifier", "cover", "valve", "climate", "media_player", "lock"], player: ["media_player"], callout: ["sensor", "binary_sensor", "vacuum", "light", "climate", "media_player", "number", "input_number"],
@@ -779,7 +783,7 @@
     "washing-machine", "dishwasher", "stove", "coffee", "kettle", "fridge", "flower", "leaf", "sprinkler", "pool", "car", "ev-station", "solar-power", "flash", "battery", "weather-sunny",
     "weather-night", "weather-rainy", "clock-outline", "calendar", "account", "account-group", "heart", "star", "alert", "information-outline", "check-circle", "cog", "gamepad-variant"];
   const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["step", "Step up or down"], ["perform-action", "Do something else…"]];
-  const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
+  const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"], ["is", "Only while a device says…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
   const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
   const CV_PHONE_Q = "(max-width: 767px)", CV_BIG_Q = "(min-width: 768px)";
@@ -792,10 +796,11 @@
     if ((c.condition === "state" || c.condition == null) && c.state === "off") return { k: "off", e: c.entity };
     if (c.condition === "numeric_state" && c.above != null && c.below == null) return { k: "above", e: c.entity, n: c.above };
     if (c.condition === "numeric_state" && c.below != null && c.above == null) return { k: "below", e: c.entity, n: c.below };
+    if ((c.condition === "state" || c.condition == null) && c.state != null && c.state_not == null && c.attribute == null && c.for == null) return { k: "is", e: c.entity, n: [].concat(c.state).map(String) };
     return { k: "custom" };
   };
   const cvShowTo = (k, e, n) => k === "always" ? undefined : k === "phone" ? [{ condition: "screen", media_query: CV_PHONE_Q }] : k === "big" ? [{ condition: "screen", media_query: CV_BIG_Q }]
-    : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF] }] : k === "off" ? [{ condition: "state", entity: e || "", state: "off" }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
+    : k === "on" ? [{ condition: "state", entity: e || "", state_not: [...CV_OFF] }] : k === "off" ? [{ condition: "state", entity: e || "", state: "off" }] : k === "is" ? [{ condition: "state", entity: e || "", state: [].concat(n ?? []) }] : [{ condition: "numeric_state", entity: e || "", [k]: num(n, 0) }];
   const CV_STUDIO_CSS = `
     :host { all:initial; } dialog { --ac:var(--halcyon-accent, var(--primary-color)); --rd:color-mix(in srgb, var(--halcyon-red, var(--error-color, #d33)) 84%, var(--tx)); --cd:var(--ha-card-background, var(--card-background-color, #fff)); --ln:var(--halcyon-line, var(--divider-color, #e2e6ec));
       --mu:var(--halcyon-muted, var(--secondary-text-color)); --s2:var(--halcyon-surface-2, rgba(127,127,127,.12)); --tx:var(--halcyon-text, var(--primary-text-color, #1c2430)); --bg:var(--halcyon-bg, var(--primary-background-color, #f2f4f7));
@@ -880,19 +885,20 @@
     .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tabs { display:flex; gap:4px; margin:4px -8px 0; } .tabs button { flex:1; border:0; background:none; min-height:40px; padding:0 6px; cursor:pointer; color:var(--mu); border-radius:8px 8px 0 0; box-shadow:inset 0 0 0 var(--ac); transition:color .15s, box-shadow .15s; }
     .tabs button:hover { color:inherit; } .tabs button[aria-selected="true"] { color:inherit; font-weight:650; box-shadow:inset 0 -2px 0 var(--ac); }
-    .cho { display:flex; align-items:center; gap:10px; margin-top:6px; } .cho input { flex:1; min-width:0; } .swk { flex:none; width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mu); }
+    .cho { display:flex; align-items:center; gap:10px; } .cho input { flex:1; min-width:0; } .swk { flex:none; width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mu); }
     .stg { margin:0 0 16px; padding:14px 14px 0; border:1px solid var(--ln); border-radius:14px; } .stg textarea { min-height:72px; }
     .pane { padding:16px 16px 24px; } .f { margin:0 0 16px; } .f > .lab { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
     .f.line { display:flex; align-items:center; gap:12px; min-height:36px; margin-bottom:8px; } .f.line > .lab { flex:1; margin:0; } .f.line + .f:not(.line) { margin-top:16px; }
     .swt { position:relative; width:44px; height:26px; flex:none; border:0; padding:0; border-radius:999px; background:color-mix(in srgb, var(--tx) 24%, transparent); cursor:pointer; transition:background .15s; } .swt::before { content:""; position:absolute; inset:-9px 0; }
     .swt::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgb(0 0 0 / .35); transition:transform .15s; } .swt[aria-checked="true"] { background:var(--ac); } .swt[aria-checked="true"]::after { transform:translateX(18px); }
     .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { width:100%; box-sizing:border-box; min-height:42px; padding:8px 12px; border-radius:10px; border:1px solid var(--ln); background:var(--cd); } ::placeholder { color:var(--mu); opacity:1; }
-    .f textarea { min-height:70px; resize:vertical; } .f small { display:block; color:var(--mu); margin-top:6px; font-size:12.5px; }
+    .f:not(.line) > :not(.lab, small, dialog) + :not(small) { margin-top:8px; } .f textarea { min-height:70px; resize:vertical; } .f small { display:block; color:var(--mu); margin-top:6px; font-size:12.5px; }
     .sws { display:grid; grid-template-columns:repeat(auto-fill, minmax(28px, 1fr)); gap:8px 0; align-items:center; }
     .sw { width:24px; height:24px; border-radius:50%; border:0; cursor:pointer; background:var(--c); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tx) 22%, transparent); padding:0; display:grid; place-items:center; --mdc-icon-size:14px; transition:transform .12s; } .sw:hover { transform:scale(1.12); }
     .sw[aria-pressed="true"] { outline:2px solid var(--ac); outline-offset:2px; }
     .sw.none { background:repeating-linear-gradient(45deg, transparent 0 5px, rgb(127 127 127 / .25) 5px 7px); }
     .sw.own { position:relative; overflow:hidden; background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red); } .sw.own input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .sev .b { min-height:36px; padding:0 12px; font-size:13px; } .sev .b[aria-pressed="true"] { border-color:var(--ac); background:color-mix(in srgb, var(--ac) 20%, var(--cd)); font-weight:600; } .f > .lab + .sev { margin-top:0; }
     .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
     .grp { border-top:1px solid var(--ln); } .grp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; font-weight:600; min-height:48px; --mdc-icon-size:18px; border-radius:8px; }
     .grp > summary::-webkit-details-marker { display:none; } .grp > summary ha-icon:last-child { margin-left:auto; color:var(--mu); transition:transform .15s; } .grp[open] > summary ha-icon:last-child { transform:rotate(180deg); }
@@ -905,7 +911,7 @@
     .focus button { border:0; background:none; cursor:pointer; display:grid; place-items:center; padding:0; } .focus button:focus-visible { outline-offset:-3px; border-radius:10px; }
     .focus button::after { content:""; width:9px; height:9px; border-radius:50%; background:color-mix(in srgb, currentColor 35%, transparent); transition:transform .12s; }
     .focus button:hover::after { transform:scale(1.4); } .focus button[aria-pressed="true"]::after { width:16px; height:16px; background:var(--ac); box-shadow:0 0 0 3px var(--cd); }
-    .f > .b.up { display:flex; margin-bottom:8px; } .pick { position:relative; }
+    .f > .b.up { display:flex; } .pick { position:relative; }
     .cur, .o { width:100%; display:flex; align-items:center; gap:10px; text-align:left; min-height:46px; padding:6px 12px; box-sizing:border-box; cursor:pointer; --mdc-icon-size:20px; border:1px solid var(--ln); border-radius:10px; background:var(--cd); transition:background .15s; } .cur:hover { background:var(--s2); }
     .cur > span, .o > span { flex:1; min-width:0; display:flex; flex-direction:column; } .cur b, .o b { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .cur small, .o small { font-size:12px; margin:0; color:var(--mu); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1105,7 +1111,7 @@
         .filter(([d]) => !d || has(d)).map(([d, n, i]) => `<button class="b" data-with="${d}" aria-pressed="false"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>${Object.keys(this._h?.areas || {}).length && !this._path.length
           ? `<p>Or start a home map: a room for each of your areas, lit with its lights. Then drag them to where they are in your home.</p><div class="acts"><button class="b" data-map><ha-icon icon="mdi:floor-plan"></ha-icon>A map of my rooms</button></div>` : ""}`;
       // whole cards to start from, for what this home has
-      const cards = [["photo", "A room with its photo", "mdi:image-text", Object.keys(this._h?.areas || {}).length], ["rooms", "A list of rooms", "mdi:format-list-bulleted-square", Object.keys(this._h?.areas || {}).length], ["vacuum", "A robot vacuum", "mdi:robot-vacuum", has("vacuum")], ["lamp", "Lamps", "mdi:lamps-outline", has("light")], ["speaker", "A speaker", "mdi:speaker", has("media_player")]].filter((x) => x[3]);
+      const cards = [["weather", "The weather, moving", "mdi:weather-pouring", has("weather") && !cvFree(this._c)], ["photo", "A room with its photo", "mdi:image-text", Object.keys(this._h?.areas || {}).length], ["rooms", "A list of rooms", "mdi:format-list-bulleted-square", Object.keys(this._h?.areas || {}).length], ["vacuum", "A robot vacuum", "mdi:robot-vacuum", has("vacuum")], ["lamp", "Lamps", "mdi:lamps-outline", has("light")], ["speaker", "A speaker", "mdi:speaker", has("media_player")]].filter((x) => x[3]);
       if (cards.length && !this._path.length) { const box = document.createElement("div"); box.innerHTML = `<p>Or start with a whole card, made for your devices.</p><div class="acts">${cards.map(([k, n, i]) => `<button class="b" data-ready="${k}"><ha-icon icon="${i}"></ha-icon>${n}</button>`).join("")}</div>`; h.append(box);
         for (const b of box.querySelectorAll("[data-ready]")) b.onclick = () => this._ready(b.dataset.ready); }
       const mb = h.querySelector("[data-map]"); if (mb) mb.onclick = () => this._map();
@@ -1135,6 +1141,15 @@
       } else if (kind === "speaker") {
         const l = [...of("media_player")].sort((a, b) => (st[b].state === "playing") - (st[a].state === "playing")).slice(0, 5), id = l[0]; if (!id) return;
         P = [...(l.length > 1 ? [{ type: "switcher", entities: l, at: [0, 0, 12, 1] }] : [{ type: "name", entity: id, bold: true, at: [0, 0, 12, 1] }]), { type: "player", entity: id, controls: true, at: [0, 1, 12, 8] }, { type: "slider", entity: id, look: "solid", icon: "mdi:volume-high", at: [0, 10, 12, 1] }];
+      }
+      if (kind === "weather") {
+        const id = of("weather")[0]; if (!id) return; const wet = [{ condition: "state", entity: id, state: [...CV_WET] }], white = { color: "#ffffff", align: "center" }; card.outline = false;
+        P = [{ type: "shape", name: "Sky", color: "#8fb0c2", color_2: "#c9dbe3", edges: true, at: [0, 0, 12, 9] }, ...(st["sun.sun"] ? [{ type: "shape", name: "Night sky", color: "#1f2c4a", color_2: "#5a7096", edges: true, visibility: [{ condition: "state", entity: "sun.sun", state: "below_horizon" }], at: [0, 0, 12, 9] }] : []),
+          { type: "drawing", name: "Skyline", svg: CV_SKYLINE, fit: "fill", opacity: 80, edges: true, at: [0, 4, 12, 5] }, { type: "effect", name: "Moving weather", entity: id, edges: true, at: [0, 0, 12, 9] },
+          { type: "drawing", name: "Umbrella", svg: CV_UMBRELLA, visibility: wet, at: [8, 5, 3, 4] },
+          { type: "text", text: `{${id}}`, ...white, bold: true, shadow: "soft", at: [0, 1, 12, 2] }, { type: "reading", entity: id, attribute: "temperature", precision: 0, unit: "°", label: false, ...white, size: "xl", bold: true, shadow: "soft", at: [3, 3, 6, 4] },
+          { type: "weather", entity: id, show: "days", layout: "rows", icons: "color", count: 3, at: [0, 9, 12, 5] }];
+        const place = this._h?.config?.location_name; if (place) P.splice(-3, 0, { type: "text", text: place, ...white, size: "s", bold: true, shadow: "strong", at: [0, 0, 12, 1] });
       }
       if (!P.length) return; this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sel = null; if (pic) { this._tabC = "pic"; this._sheet = true; }
       this._edit((c) => { Object.assign(c, card); delete c.row_height; c.pieces.push(...P); }); this._toast(say, true);
@@ -1802,9 +1817,10 @@
     }
     _add(kind, at) {
       const [w, h] = this._sizeOf(kind), start = CV_START[kind], called = CV_KIND[kind].n; kind = cvBase(kind);
-      const p = { type: kind, ...JSON.parse(JSON.stringify(start || {})) }, e = ["line", "shape", "loader"].includes(kind) ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      const p = { type: kind, ...JSON.parse(JSON.stringify(start || {})) }, e = ["line", "shape", "loader", "effect", "drawing"].includes(kind) ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
+      if (kind === "effect") { const w = Object.keys(this._h?.states || {}).find((x) => x.startsWith("weather.")); if (w) p.entity = w; else p.look = "rain"; }
       if (kind === "part") p.part = this._firstPart(e);
       if (kind === "callout" && !e) p.text = "Label";
       if (kind === "switcher") p.entities = this._likeFirst();
@@ -2022,10 +2038,10 @@
       if (t === "name") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i })))));
       if (t === "text") what(...this._words(p, i, set));
       const lines = t === "graph" && Array.isArray(p.entities) && p.entities.length > 0;
-      if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
+      if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "effect" ? "Follow your weather, or a rain sensor (optional)" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
-      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress", "drawing"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
         what(this._picOwn(p, i, set));
         what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
@@ -2161,16 +2177,18 @@
       if (t === "weather") {
         what(F("Show", S([["", "Now"], ["hours", "Hours"], ["days", "Days"]], p.show || "", (v) => set({ show: v || undefined, count: undefined }))));
         if (p.show === "hours" || p.show === "days") { what(F(p.show === "hours" ? "Hours" : "Days", this._range(p.count ?? null, 2, p.show === "hours" ? 24 : 10, 1, "", p.show === "hours" ? "6" : "5", (v) => set({ count: v }, { panel: false, group: "wxn" + i }), () => set({ count: undefined }))));
-          what(F("Chance of rain, from 30%", yesNo("rain", true))); }
+          what(F("Lie", S([["", "Beside each other"], ["rows", "Under each other"]], p.layout === "rows" ? "rows" : "", (v) => set({ layout: v || undefined }))));
+          if (p.layout !== "rows") what(F("Chance of rain, from 30%", yesNo("rain", true))); }
         else what(F("Today's high and low", yesNo("high_low", true)));
         what(F("Name above it", this._switch(p.label === true, (v) => set({ label: v ? true : undefined }))));
       }
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
       if (t === "part" && p.part === "target" && this._apartOf(p)) what(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="apart"><ha-icon icon="mdi:puzzle-outline"></ha-icon>Take it apart</button><small>Turns it into pieces of its own: minus, the number, its name and plus. Then change, move or remove each one.</small>` }));
-      if (["shape", "progress", "loader", "table"].includes(t)) what(...this._basicWhat(p, i, set));
+      if (["shape", "progress", "loader", "table", "effect", "drawing"].includes(t)) what(...this._basicWhat(p, i, set));
       const look = pane("look");
-      if (["shape", "progress", "loader", "table"].includes(t)) look(...this._basicLook(p, i, set));
+      if (t === "weather") look(F("Icons in colour", this._switch(p.icons === "color", (v) => set({ icons: v ? "color" : undefined }))));
+      if (["shape", "progress", "loader", "table", "effect", "drawing"].includes(t)) look(...this._basicLook(p, i, set));
       if (t === "part") look(F("Size of everything", R("scale", 50, 200, 5, "%", "100%")), F("Size of the big text", R("text_size", 8, 120, 1, "px", "Normal")), F("Size of the small text", R("small_size", 8, 40, 1, "px", "Normal")),
         F("Main colour", this._swatches(p.color, (v) => set({ color: v || undefined }))), F("Colour of buttons and boxes", this._swatches(p.box_color, (v) => set({ box_color: v || undefined }))));
       if (CV_FLUID.includes(t)) look(F("Change layout with its size", S([["", this._c.fluid ? "As the card (yes)" : "As the card (no)"], ["1", "Yes"], ["0", "No"]], p.fluid == null ? "" : p.fluid ? "1" : "0", (v) => set({ fluid: v === "" ? undefined : v === "1" }))));
@@ -2195,17 +2213,18 @@
       if (t === "graph" && p.style !== "bars") { if (!(Array.isArray(p.entities) && p.entities.length)) look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); look(F("Colour of the stage it is in", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined })))); }
-      if (!["part", "picture", "line", "shape", "loader"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
-      if (!["part", "picture", "icon", "days", "line", "shape", "loader"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 200, 1, "px", "Grows with the piece")));
+      if (!["part", "picture", "line", "shape", "loader", "effect", "drawing"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (!["part", "picture", "icon", "days", "line", "shape", "loader", "effect", "drawing"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 200, 1, "px", "Grows with the piece")));
       if (["reading", "clock", "weather", "progress"].includes(t)) look(F("Size of the small text", R("label_size", 8, 60, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon", "weather"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
       if (!["part", "picture", "table"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" || t === "switch" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" || t === "player" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
-      if (!["slider", "picture", "room", "spot", "line", "choice", "callout", "shape"].includes(t)) {
+      if (!["slider", "picture", "room", "spot", "line", "choice", "callout", "shape", "effect"].includes(t)) {
         const chips = ["name", "text", "reading", "button", "clock"].includes(t);
         look(F("Background", S([["", "None"], ["tile", "Soft box"], ...(chips ? [["chip", "Chip"], ["chip_light", "Light chip"]] : []), ["colour", "A colour"]], ["tile", "chip", "chip_light"].includes(p.background) ? p.background : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
         if (p.background && !["tile", "chip", "chip_light"].includes(p.background)) { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
       if (cvFree(this._c)) look(F("Place and size", this._xy(i)));
+      if (["shape", "picture", "effect", "drawing", "card"].includes(t)) look(F("Reach the card's edges", yesNo("edges")));
       const more = group("More looks", "mdi:tune-variant", false, look);
       more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
       more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
@@ -2213,7 +2232,7 @@
       more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
       if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
       more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
-      if (!["picture", "slider", "graph", "line", "shape", "loader"].includes(t)) {
+      if (!["picture", "slider", "graph", "line", "shape", "loader", "effect", "drawing"].includes(t)) {
         more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
         more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined, weight: undefined }))));
         if (t !== "part") more(F("Exact weight", R("weight", 100, 900, 50, "", "From the choice above")), F("Space between letters", R("letter_spacing", -3, 20, 0.5, "px", "Normal")));
@@ -2316,11 +2335,13 @@
       out.push(F("Name above it", this._switch(p.label === true, (v) => set({ label: v ? true : undefined }))));
       return out;
     }
+    // what a device can say, for the kinds that say one of a few things
+    _known(s) { return { light: ["on", "off"], switch: ["on", "off"], fan: ["on", "off"], input_boolean: ["on", "off"], binary_sensor: ["on", "off"], lock: ["locked", "unlocked"], cover: ["open", "closed"],
+        media_player: ["playing", "paused", "off"], person: ["home", "not_home"], climate: s.attributes.hvac_modes, select: s.attributes.options, input_select: s.attributes.options, vacuum: ["cleaning", "docked", "returning"], weather: Object.keys(window.Halcyon.WX_ICON) }[s.entity_id.split(".")[0]]; }
     // your own words for a state, such as "Camera on" for on
     _stateWords(p, i, set) {
       const s = this._h?.states[p.entity]; if (!s || (p.type === "reading" && (p.attribute || p.value != null || Number.isFinite(parseFloat(s.state))))) return [];
-      const d = s.entity_id.split(".")[0], known = { light: ["on", "off"], switch: ["on", "off"], fan: ["on", "off"], input_boolean: ["on", "off"], binary_sensor: ["on", "off"], lock: ["locked", "unlocked"], cover: ["open", "closed"],
-        media_player: ["playing", "paused", "off"], person: ["home", "not_home"], climate: s.attributes.hvac_modes, select: s.attributes.options, input_select: s.attributes.options, vacuum: ["cleaning", "docked", "returning"] }[d];
+      const known = this._known(s);
       const words = isObj(p.states) ? p.states : {}, keys = [...new Set([...(Array.isArray(known) ? known : [s.state]), ...Object.keys(words)])].slice(0, 12);
       return [this._field("Your own words for the state", ...keys.map((k, n) => { const box = Object.assign(this._text(words[k], (v) => { const next = { ...words }; if (v) next[k] = v; else delete next[k]; set({ states: Object.keys(next).length ? next : undefined }, { panel: false, group: "sw" + i + "-" + n }); }), { placeholder: this._fmtState(s, k) });
         const row = document.createElement("div"), key = Object.assign(document.createElement("span"), { className: "swk", textContent: this._fmtState(s, k) }); row.className = "cho"; row.append(key, box);
@@ -2360,6 +2381,13 @@
         F("Empty at", num1("min", "The device's lowest, or 0")), F("Full at", num1("max", "The device's highest, or 100")),
         F("Show the number", this._switch(p.show_value ?? ["ring", "half", "gauge"].includes(p.look), (v) => set({ show_value: v }))), F("Show the name", this._switch(p.label === true, (v) => set({ label: v || undefined })))];
       if (t === "loader") return [p.entity ? F("While the device is off", S([["", "Stand still"], ["hide", "Hide"]], p.when_off || "", (v) => set({ when_off: v || undefined }))) : note("Pick a device and it only moves while that device is on.")];
+      if (t === "effect") { const wx = String(p.entity || "").startsWith("weather."), on = [].concat(p.look ?? []).filter((k) => k !== "weather");
+        return [F("Show", this._several([...(p.entity && wx ? [["", "What the weather is"]] : []), ...CV_FX], on.length ? on : [wx ? "" : "rain"], (v, all) => set({ look: !v || !all.filter(Boolean).length ? undefined : ((l) => (l.length === 1 ? l[0] : l))(all.filter(Boolean)) })),
+          note(wx && !on.length ? `It follows the weather, which is ${this._fmtState(this._h?.states[p.entity]).toLowerCase()} now. Pick others to see them, or to always show them.` : p.entity && !wx ? "It only shows while that device is on." : "Pick one or more."))]; }
+      if (t === "drawing") { const file = Object.assign(document.createElement("input"), { type: "file", accept: ".svg,image/svg+xml", hidden: true }), l = document.createElement("label"); l.className = "b up"; l.innerHTML = `<ha-icon icon="mdi:upload"></ha-icon><span>Pick an SVG file</span>`; l.append(file);
+        file.onchange = async () => { const f = file.files?.[0]; if (!f) return; const code = await f.text(); if (!/<svg[\s>]/i.test(code)) this._toast("That isn't an SVG drawing. For a photo, add a Picture."); else if (code.length > 150000) this._toast("That drawing is too big. Make it simpler, or upload it as a Picture."); else set({ svg: code.slice(code.search(/<svg[\s>]/i)).trim() }); };
+        const code = this._text(p.svg, (v) => set({ svg: v || undefined }, { panel: false, group: "svg" + i }), true); code.rows = 6; code.placeholder = "<svg viewBox=…"; code.spellcheck = false;
+        return [F("Drawing", l, code, note("Pick a file, or paste its code. In Figma: right-click, Copy as SVG. It can move by itself, and a template can change it."))]; }
       // a table: a line a row, with | between the cells
       const rows = Array.isArray(p.rows) ? p.rows : [], cell = (q) => (isObj(q) ? null : String(q ?? "")), line = (r) => (Array.isArray(r) ? (r.some((q) => cell(q) == null) ? null : r.map(cell).join(" | ")) : cell(r)), lines = rows.map(line), plain = !lines.includes(null);
       const cols = this._text(Array.isArray(p.columns) ? p.columns.join(" | ") : p.columns, (v) => set({ columns: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cols" + i })); cols.placeholder = "Room | Now | Light";
@@ -2385,6 +2413,8 @@
           F("Thickness", round ? R("thickness", 1, 50, 1, "", "12") : R("thickness", 2, 100, 1, "px", "14 px")), F("Round ends", yesNo("rounded", true)), F("Second colour, for a gradient", C("color_2")), F("Colour of the empty part", C("track")), from()]; }
       if (t === "loader") return [F("Look", S([["", "Spinner"], ["dots", "Dots"], ["bars", "Bars"], ["pulse", "Pulse"], ["line", "Line"]], p.look && p.look !== "spinner" ? p.look : "", (v) => set({ look: v || undefined }))), F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.speed || "", (v) => set({ speed: v || undefined }))),
         !p.look || p.look === "spinner" ? F("Thickness", R("thickness", 2, 40, 1, "", "12")) : null, p.entity ? F("Colour when off", C("color_off")) : null];
+      if (t === "effect") return [F("How much", S([["light", "A little"], ["", "Normal"], ["heavy", "A lot"]], p.amount || "", (v) => set({ amount: v || undefined }))), F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.speed || "", (v) => set({ speed: v || undefined })))];
+      if (t === "drawing") return [F("Fit", S([["", "Show it whole"], ["fill", "Fill the space"]], p.fit || "", (v) => set({ fit: v || undefined }))), note("A colour below paints the whole drawing in it. Without one it keeps its own.")];
       const w = this._text(Array.isArray(p.widths) ? p.widths.join(" | ") : p.widths, (v) => set({ widths: v.trim() ? v.split("|").map((q) => num(q.trim(), 1)) : undefined }, { panel: false, group: "wid" + i })); w.placeholder = "2 | 1 | 1";
       const al = this._text(Array.isArray(p.column_align) ? p.column_align.join(" | ") : p.column_align, (v) => set({ column_align: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cal" + i })); al.placeholder = "left | center | right";
       return [F("Lines", S([["", "Between rows"], ["grid", "All"], ["none", "None"]], p.lines || "", (v) => set({ lines: v || undefined }))), F("Every other row shaded", yesNo("stripes")), F("Column widths", w, note("Shares of the width. Empty: as wide as the words need.")), F("Line up the columns", al)];
@@ -2488,6 +2518,12 @@
     _field(label, ...els) { const f = document.createElement("div"); f.className = "f"; const l = document.createElement("span"); l.className = "lab"; l.textContent = label; els = els.filter(Boolean); f.append(l, ...els);
       if (els[0]?.classList.contains("swt")) f.classList.add("line"); const c = els[0]?.matches("input, select, textarea, .swt, .seg") ? els[0] : els[0]?.matches(".rng, .row.icon") ? els[0].querySelector("input") : null; c?.setAttribute("aria-label", label); return f; }
     _switch(now, on) { const b = document.createElement("button"); b.type = "button"; b.className = "swt"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!now)); b.onclick = () => on(!now); return b; }
+    // buttons to pick several from; on(the one tapped, all that are picked then)
+    _several(opts, now, on) {
+      const s = document.createElement("div"); s.className = "acts sev"; s.setAttribute("role", "group");
+      for (const [v, l] of opts) { const b = document.createElement("button"), is = now.includes(v); b.type = "button"; b.className = "b"; b.textContent = l; b.setAttribute("aria-pressed", String(is)); b.onclick = () => on(v, is ? now.filter((x) => x !== v) : [...now, v]); s.append(b); }
+      return s;
+    }
     _seg(opts, now, on) {
       const s = document.createElement("div"); s.className = opts.length > 4 ? "seg many" : opts.length === 4 && opts.some(([, l]) => l.length > 10) ? "seg two" : "seg"; s.setAttribute("role", "group");
       for (const [v, l] of opts) { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.setAttribute("aria-pressed", String(v === now)); b.onclick = () => on(v); s.append(b); }
@@ -2609,7 +2645,15 @@
     }
     _showField(p, set) {
       const s = cvShowOf(p.visibility), opts = [...CV_SHOW, ...(s.k === "custom" ? [["custom", "A rule of its own (kept as it is)"]] : [])];
-      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") set({ visibility: cvShowTo(v, s.e || p.entity, s.n ?? (v === "above" || v === "below" ? 20 : undefined)) }); }));
+      const f = this._field("Show it", this._select(opts, s.k, (v) => { if (v !== "custom") {
+        const above = v === "above" || v === "below", num1 = ["sensor", "number", "input_number", "climate"], e = [s.e, p.entity].find((x) => x && (!above || num1.includes(x.split(".")[0])));
+        set({ visibility: cvShowTo(v, e, above ? (Array.isArray(s.n) ? 20 : s.n ?? 20) : v === "is" ? this._h?.states[e]?.state : undefined) }); } }));
+      if (s.k === "is") {
+        const st = this._h?.states[s.e], known = st && this._known(st), put = (n) => set({ visibility: cvShowTo("is", s.e, n) });
+        f.append(this._entity(s.e, null, (v) => set({ visibility: cvShowTo("is", v, this._h?.states[v]?.state) }), false));
+        if (Array.isArray(known)) f.append(this._several([...new Set([...known, ...s.n])].map((k) => [k, this._fmtState(st, k)]), s.n, (_, all) => put(all)));
+        else if (st) f.append(Object.assign(this._text(s.n.join(", "), (v) => set({ visibility: cvShowTo("is", s.e, v.split(",").map((q) => q.trim()).filter(Boolean)) }, { panel: false, group: "is" })), { ariaLabel: "What it says", placeholder: st.state }));
+      }
       if (["on", "off", "above", "below"].includes(s.k)) {
         f.append(this._entity(s.e, ["on", "off"].includes(s.k) ? null : ["sensor", "number", "input_number", "climate"], (v) => set({ visibility: cvShowTo(s.k, v, s.n) })));
         if (s.k === "above" || s.k === "below") { const n = document.createElement("input"); n.type = "number"; n.value = s.n ?? ""; n.oninput = () => set({ visibility: cvShowTo(s.k, s.e, n.value) }, { panel: false, group: "num" }); f.append(n); }

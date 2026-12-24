@@ -3237,6 +3237,45 @@ test("Canvas editor: a device picked for a text puts its value in, and what it s
     await pick("light.desk"); if (st._c.pieces[0].text !== "{climate.living_room.temperature:1} {light.desk}") fail(st._c.pieces[0].text);
   } finally { st.remove(); }
 });
+test("Canvas card: moving weather follows the weather, or shows what it is told, and only while its sensor is on", async () => {
+  const at = async (piece, ok) => { const c = canvas([piece, { type: "shape" }]); return comes(JSON.stringify(piece), () => { const x = c.shadowRoot.querySelector(".p0"); return c.shadowRoot.querySelector(".p1 .shb") && ok(x) && x; }); };
+  const has = (x) => [...x.querySelectorAll(".fx > span")].map((q) => q.className).join();
+  await at({ type: "effect" }, (x) => has(x) === "fx-rain"); await at({ type: "effect", look: ["snow", "clouds"] }, (x) => has(x) === "fx-clouds,fx-snow");
+  await at({ type: "effect", entity: "light.desk", look: "rain" }, (x) => has(x) === "fx-rain"); await at({ type: "effect", entity: "light.hall", look: "rain" }, (x) => !has(x));
+  const c = canvas([{ type: "effect", entity: "weather.home" }, { type: "shape" }]), say = async (state) => { c.hass = { ...c._h, states: { ...c._h.states, "weather.home": { ...c._h.states["weather.home"], entity_id: "weather.home", state, attributes: {}, last_updated: state } } }; await wait(40); return has(c.shadowRoot.querySelector(".p0")); };
+  await comes("the file", () => c.shadowRoot.querySelector(".p1 .shb"));
+  for (const [state, want] of [["pouring", "fx-clouds,fx-rain"], ["snowy", "fx-clouds,fx-snow"], ["fog", "fx-fog"], ["unavailable", ""]]) { const got = await say(state); if (got !== want) fail(`${state}: ${got}`); }
+});
+test("Canvas card: an own drawing is a picture, so nothing in it runs, and a colour paints it", async () => {
+  window.hxRan = 0; const svg = '<svg viewBox="0 0 10 10" onload="parent.hxRan=1"><script>parent.hxRan=1</script><circle cx="5" cy="5" r="5"/></svg>', c = canvas([{ type: "drawing", svg, name: "Dot" }, { type: "drawing", svg, color: "red" }, { type: "drawing", svg: "no drawing" }]);
+  const img = await comes("the drawing", () => { const x = c.shadowRoot.querySelector(".p0 img"); return x?.naturalWidth && x; });
+  if (img.alt !== "Dot" || !img.src.includes("xmlns")) fail(img.outerHTML); if (c.shadowRoot.querySelector(".p1 img") || !c.shadowRoot.querySelector(".p1 .drw")?.style.background) fail("the colour did not paint it");
+  if (c.shadowRoot.querySelector(".p2").textContent.trim() || c.shadowRoot.querySelector("svg, script") || window.hxRan) fail("something of it got onto the page");
+});
+test("Canvas card: a piece reaches the card's edges, on a grid and placed freely, and what lies on it stays on it on a phone", async () => {
+  for (const layout of [undefined, "free"]) {
+    const c = canvas([{ type: "shape", edges: true, at: [0, 0, 12, 4] }, { type: "effect", look: "rain", edges: true, at: [0, 0, 12, 4] }, { type: "text", text: "Hi", at: [0, 5, 12, 1] }], layout ? { layout } : {}); await sized(c, 400);
+    await comes("the edges", () => c.shadowRoot.querySelector("style")?.textContent.includes("--pd"));
+    const card = c.shadowRoot.querySelector(".cv").getBoundingClientRect(); for (const k of [0, 1]) { const r = c.shadowRoot.querySelector(`.p${k}`).getBoundingClientRect(); for (const s of ["left", "right", "top"]) if (Math.abs(r[s] - card[s]) > 1.5) fail(`${layout} ${k}: ${s} is ${Math.round(r[s] - card[s])} px off`); if (r.bottom > card.bottom - 40) fail("it reached down too"); }
+  }
+});
+test("Canvas card: the days of a forecast can lie under each other, with icons in colour", async () => {
+  const c = canvas([{ type: "weather", entity: "weather.home", show: "days", layout: "rows", icons: "color", count: 3, at: [0, 0, 12, 4] }]); await sized(c, 400);
+  c._fcs = { "weather.home|daily": [["sunny", 20], ["rainy", 18], ["cloudy", 16]].map(([condition, temperature], n) => ({ datetime: new Date(Date.UTC(2026, 0, 5 + n, 12)).toISOString(), condition, temperature, templow: 9 })) }; c._redraw();
+  const l = await comes("the rows", () => { const x = [...c.shadowRoot.querySelectorAll(".wxd")]; return x.length === 3 && x[1].getBoundingClientRect().top >= x[0].getBoundingClientRect().bottom - 1 && x; });
+  const [sun, rain] = l.map((x) => getComputedStyle(x.querySelector("ha-icon")).color); if (sun === rain) fail("the icons have one colour"); if (l[0].firstElementChild.textContent.length < 5) fail("the day's name is short");
+});
+test("Canvas editor: a piece can show only while a device says one of a few things, and fields stand apart", async () => {
+  const st = studio({ pieces: [{ type: "picture", entity: "camera.door", at: [0, 0, 12, 3] }] }); await wait(60);
+  try {
+    const r = st.shadowRoot, showing = () => r.querySelector(".props select[aria-label='Show it']"); st._pick(0); st._tab = "show"; st._panel(); await wait(30);
+    const put = async (v) => { const s = showing(); s.value = v; s.onchange(); await wait(40); }, vis = () => JSON.stringify(st._c.pieces[0].visibility);
+    await put("above"); if (st._c.pieces[0].visibility[0].entity) fail("a camera is no reading");
+    const f = showing().closest(".f"), kids = [...f.children].filter((x) => !x.matches(".lab, small")).map((x) => x.getBoundingClientRect()); for (let k = 1; k < kids.length; k++) if (kids[k].top - kids[k - 1].bottom < 6) fail(`${kids[k].top - kids[k - 1].bottom} px between two fields`);
+    st._c.pieces[0].visibility = [{ condition: "state", entity: "light.desk", state: "docked" }]; st._panel(); await wait(30); if (showing().value !== "is") fail("it is not read as 'a device says'");
+    const b = [...r.querySelectorAll(".props .sev button")]; b.find((x) => x.getAttribute("aria-pressed") === "false").click(); await wait(40); if (st._c.pieces[0].visibility[0].state.length !== 2) fail(vis());
+  } finally { st.remove(); }
+});
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
   el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });

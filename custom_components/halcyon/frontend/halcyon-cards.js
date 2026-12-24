@@ -10649,10 +10649,10 @@
   // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
   // pictures may lie over other pieces without pushing them away
   const cvRowRoom = (p) => p?.type === "room" && p.layout === "row"; // a room as a row of a list, not a shape on a map
-  const cvHolds = (p) => ["picture", "room", "shape", "progress"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
+  const cvHolds = (p) => ["picture", "room", "shape", "progress", "effect", "drawing"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
     if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
-      && (!cvHolds(pieces[i]) || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
+      && (!cvHolds(pieces[i]) || size(b) + (k < i) / 99 > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
     return best; };
   // how many rows a card has: what its pieces need, or more when it is asked to be taller (min_rows). Only a picture: five
   const cvRows = (c, at) => { const n = at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), least = Math.max(1, Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
@@ -10833,7 +10833,7 @@
     return out;
   };
 
-  const CV_BASIC = ["shape", "progress", "loader", "table"];
+  const CV_BASIC = ["shape", "progress", "loader", "table", "callout", "effect", "drawing"];
   class CanvasCard extends HalcyonCard {
     static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
@@ -10874,7 +10874,7 @@
       ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.type === "table" || p?.type === "text" ? (JSON.stringify([p.rows, p.text]).match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
-    _basic() { return (this._c.pieces || []).some((p) => p?.fluid || p?.text?.includes?.("{") || CV_BASIC.includes(p?.type)); }
+    _basic() { return (this._c.pieces || []).some((p) => p?.fluid || p?.edges || p?.icons || p?.layout === "rows" || p?.text?.includes?.("{") || CV_BASIC.includes(p?.type)); }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline") ? new Date().toTimeString().slice(0, 5) : "";
       return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
@@ -11231,10 +11231,10 @@
       const c = this._c, cols = cvCols(c), row = cvRow(c), all = c.pieces || [];
       const free = cvFree(c), wide = cvWide(all, cols, free), phone = cvPhone(all, wide, cols, free), studio = !!this._studio;
       // (placed freely, a piece lies in the whole grid as its box, at the same spot its cells would have)
-      const area = ([x, y, w, h]) => (free ? `left:calc(${x / cols} * (100% + var(--cvg))); top:calc(${y} * (var(--row) + var(--cvg))); width:calc(${w / cols} * (100% + var(--cvg)) - var(--cvg)); height:calc(${h} * (var(--row) + var(--cvg)) - var(--cvg))`
-        : `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`);
+      const area = ([x, y, w, h], i, at) => (free ? `left:calc(${x / cols} * (100% + var(--cvg))); top:calc(${y} * (var(--row) + var(--cvg))); width:calc(${w / cols} * (100% + var(--cvg)) - var(--cvg)); height:calc(${h} * (var(--row) + var(--cvg)) - var(--cvg))`
+        : `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`) + (all[i]?.edges && cvB?.edges([x, y, w, h], cols, cvRows(c, at), free, all[i]) || "");
       const sel = free ? ".cv.free > .p" : ".p", rowsOf = (at) => (free ? `calc(${cvRows(c, at)} * (var(--row) + var(--cvg)) - var(--cvg))` : `repeat(${cvRows(c, at)}, var(--row))`);
-      const pos = all.map((_, i) => `${sel}${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:${rowsOf(phone)}; } ` + all.map((_, i) => `${sel}${i} { ${area(phone[i])}; }`).join(" ");
+      const pos = all.map((_, i) => `${sel}${i} { ${area(wide[i], i, wide)}; }`).join(" "), pph = `.cv { grid-template-rows:${rowsOf(phone)}; } ` + all.map((_, i) => `${sel}${i} { ${area(phone[i], i, phone)}; }`).join(" ");
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
       const css = `.cv { --cols:${cols}; --row:${free ? `calc(${row} * var(--cvu))` : `${row}px`}; grid-template-rows:${rowsOf(wide)}; } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${!free && cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
       const off = (p) => !this._ok(p);
@@ -11331,7 +11331,6 @@
       else if (t === "choice") body = this._choiceBox(p, i, s, name);
       else if (t === "room") body = cvRowRoom(p) ? this._roomRow(p, s) : this._room(p, s);
       else if (t === "switch") body = this._switch(p, s, name);
-      else if (t === "callout") body = this._callout(p, s, name);
       else if (t === "player") body = this._player(p, i, s, name);
       else if (t === "switcher") body = this._switcher(p, i);
       else if (t === "spot") body = this._spot(p, s, name);
@@ -11354,15 +11353,6 @@
     _switch(p, s, name) {
       const on = this._isOn(s);
       return `<span class="tw">${p.with_icon ? `<span class="twi">${p.icon ? `<ha-icon icon="${esc(p.icon)}"></ha-icon>` : p.entity ? this._icon(p.entity) : `<ha-icon icon="mdi:power"></ha-icon>`}</span>` : ""}${p.label === false ? "" : `<span class="twn"><b>${name || esc(say("canvas.button"))}</b>${p.state === true && s ? `<small class="muted">${esc(this._stateWord(p, s))}</small>` : ""}</span>`}<span class="tk${on ? " on" : ""}"><i></i></span></span>`;
-    }
-    // a callout: a small label, and a thin line from it to a point. Both are inside the piece's own space, so they keep their
-    // places when the card gets narrower. place: where the label sits (one of nine spots); point: [across, down] in percent
-    _callout(p, s, name) {
-      const at = CV_FOCUS.includes(p.place) ? p.place : "top left", y = at.includes("top") ? 0 : at.includes("bottom") ? 1 : 0.5, x = at.includes("left") ? 0 : at.includes("right") ? 1 : 0.5;
-      const q = Array.isArray(p.point) && p.point.length === 2 && p.point.every((n) => Number.isFinite(+n)) ? p.point.map((n) => Math.min(100, Math.max(0, +n))) : [x === 1 ? 5 : 95, y === 1 ? 5 : 95];
-      const r = p.entity || p.value != null ? this._readNow(p, s) : { v: this._text(p.text ?? "Label"), u: "" }, from = [12 + x * 76, 10 + y * 80];
-      return `<svg class="cll" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${from[0]}" y1="${from[1]}" x2="${q[0]}" y2="${q[1]}"/></svg><i class="cld" style="left:${q[0]}%; top:${q[1]}%"></i>
-        <span class="clb" style="left:${x * 100}%; top:${y * 100}%; translate:${-x * 100}% ${-y * 100}%"><b>${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || !name || (!p.entity && !p.name) ? "" : `<span class="muted">${name}</span>`}</span>`;
     }
     // where a player is in what it plays: seconds, the whole length (0 when it doesn't say), and percent
     _playNow(s) {
@@ -11465,14 +11455,14 @@
         if (!list.length) return `<div class="wxw">${lab}<span class="muted gw">${esc(say("canvas.no_forecast"))}</span></div>`;
         // every column has the same lines, so they line up: a low and a chance of rain where any has one
         const rainy = p.rain !== false && list.some((f) => num(f.precipitation_probability, 0) >= 30), lows = !hours && list.some((f) => f.templow != null);
-        return `<div class="wxw">${lab}<div class="wxs" style="--n:${list.length}">${list.map((f) => {
+        return `<div class="wxw">${lab}<div class="wxs ${esc(p.layout)} ${esc(p.icons)}" style="--n:${list.length}">${list.map((f) => {
           const when = hours ? new Date(f.datetime).toLocaleTimeString(lang, { hour: "numeric", ...(this._h?.locale?.time_format === "24" ? { hourCycle: "h23" } : this._h?.locale?.time_format === "12" ? { hour12: true } : {}) })
-            : new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }), rain = num(f.precipitation_probability, NaN);
+            : new Date(f.datetime).toLocaleDateString(lang, { weekday: p.layout === "rows" ? "long" : "short" }), rain = num(f.precipitation_probability, NaN);
           return `<div class="wxd" title="${esc(wx(f.condition))}"><small class="muted">${esc(when)}</small><ha-icon class="${sun(f.condition, hours ? f.datetime : null).trim()}" icon="${icon(f.condition, hours ? f.datetime : null)}"></ha-icon><b>${t(f.temperature)}</b>${lows ? `<small class="muted">${f.templow != null ? t(f.templow) : "&nbsp;"}</small>` : ""}${rainy ? (rain >= 30 ? `<small class="wxr" title="${esc(say("canvas.rain_chance", { n: Math.round(rain) }))}">${Math.round(rain)}%</small>` : `<small class="wxr" aria-hidden="true">&nbsp;</small>`) : ""}</div>`; }).join("")}</div></div>`;
       }
       const today = this._fcs?.[`${p.entity}|daily`]?.[0], hl = p.high_low !== false && today?.temperature != null ? (today.templow != null ? say("weather.hi_lo", { hi: fmt(num(today.temperature), 0), lo: fmt(num(today.templow), 0) }) : say("weather.hi", { hi: fmt(num(today.temperature), 0) })) : "";
       const bad = ["unavailable", "unknown"].includes(s.state);
-      return `<div class="wx">${bad ? "" : `<ha-icon class="wxi${sun(s.state)}" icon="${icon(s.state)}"></ha-icon>`}<div class="wxt">${lab}<b class="v">${bad ? "–" : t(a.temperature)}</b><span class="l">${esc(bad ? say("offline") : wx(s.state))}${hl ? ` · ${esc(hl)}` : ""}</span></div></div>`;
+      return `<div class="wx ${esc(p.icons)}">${bad ? "" : `<ha-icon class="wxi${sun(s.state)}" icon="${icon(s.state)}"></ha-icon>`}<div class="wxt">${lab}<b class="v">${bad ? "–" : t(a.temperature)}</b><span class="l">${esc(bad ? say("offline") : wx(s.state))}${hl ? ` · ${esc(hl)}` : ""}</span></div></div>`;
     }
     // a room: its shape, coloured by its lights, its temperature or a state, with its name, temperature, lights on and motion
     _room(p, s) {
@@ -11910,12 +11900,6 @@
     .k-picture.circle { justify-content:center; background:none; } .k-picture.circle img, .k-picture.circle .pic { flex:none; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); margin:auto; border-radius:50%; }
     .k-picture.cutout { overflow:visible; border-radius:0; } .k-picture.cutout:not([style*="filter:"]) { filter:drop-shadow(0 14px 12px color-mix(in srgb, var(--halcyon-lo, #000) 70%, transparent)); } .k-picture.cutout img { border-radius:0; } .k-picture.cutout .pic { background:none; }
     .k-picture img, .cbg img { transition:filter .3s; } .shd { position:absolute; inset:0; border-radius:inherit; pointer-events:none; } .k-picture.circle .shd { inset:auto; width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); border-radius:50%; }
-    /* a callout: a label, a thin line and the point it is about */
-    .k-callout { overflow:visible; color:var(--halcyon-text, var(--primary-text-color)); } .cll { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; filter:drop-shadow(0 0 1px var(--primary-background-color, #fff)) drop-shadow(0 0 1px var(--primary-background-color, #fff)); } .cll line { stroke:var(--clc, var(--halcyon-text, var(--primary-text-color))); stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.7; }
-    .cld { position:absolute; width:9px; height:9px; translate:-50% -50%; border-radius:50%; box-sizing:border-box; background:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 0 0 3px color-mix(in srgb, var(--primary-background-color, #fff) 75%, transparent); }
-    :is(.cv.hasbg .pc, .pc.onpic).k-callout { --clc:#fff; } :is(.cv.hasbg .pc, .pc.onpic).k-callout :is(.cll, .cld) { filter:drop-shadow(0 0 2px rgb(0 0 0 / .7)); } :is(.cv.hasbg .pc, .pc.onpic).k-callout .cld { background:#fff; box-shadow:0 0 0 3px rgb(0 0 0 / .45); }
-    .clb { position:absolute; display:flex; flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:calc(8px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border-radius:calc(14px * var(--halcyon-round, 1)); background:linear-gradient(var(--halcyon-surface-2, transparent), var(--halcyon-surface-2, transparent)), var(--primary-background-color, #fff); box-shadow:0 2px 10px rgb(0 0 0 / .16); text-align:left; }
-    .clb b::first-letter { text-transform:uppercase; } .clb b { display:block; font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* a player: its artwork in a circle, with a ring for how far it is */
     .k-player { justify-content:center; } .ply { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; min-width:0; }
     .pa { --d:max(48px, min(100cqw, 100cqh - var(--ft, 0px))); position:relative; flex:none; display:grid; place-items:center; width:var(--d); height:var(--d); padding:0; border:0; border-radius:50%; background:none; color:inherit; } button.pa { cursor:pointer; }

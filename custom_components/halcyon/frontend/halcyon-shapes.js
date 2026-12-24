@@ -1,6 +1,6 @@
 // The basic elements of the Canvas card (shapes, progress, loaders and tables), a device panel's own text sizes, and how fluid
 // cards change their layout. halcyon-cards.js loads this file the first time a card needs it, so other pages never do.
-const { esc, num, isObj, cvColor, cvPoly, cvSlide, CV_FONTS } = window.__halcyonShared, { fmt } = window.Halcyon;
+const { esc, num, isObj, cvColor, cvPoly, cvSlide, CV_FONTS, CV_FOCUS, CV } = window.__halcyonShared, { fmt } = window.Halcyon;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), two = (n) => Math.round(n * 100) / 100;
 const ACCENT = "var(--halcyon-accent, var(--primary-color))", FAINT = "color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 14%, transparent)";
@@ -84,6 +84,58 @@ function loader(p, s, x, name) {
   const inner = look === "spinner" ? `<svg viewBox="0 0 100 100"><path d="${arc(50 - th / 2, 0, 360)}" style="stroke-width:${th}; opacity:.18"/><path d="${arc(50 - th / 2, 0, 100)}" style="stroke-width:${th}; stroke-linecap:round"/></svg>` : look === "line" || look === "pulse" ? "<i></i>" : "<i></i>".repeat(look === "bars" ? 4 : 3);
   return `<span class="ldr ${look}${on ? "" : " still"}" style="${at}"${name ? ` role="img" aria-label="${name}"` : ' aria-hidden="true"'}>${inner}</span>`;
 }
+
+// a callout: a small label, and a thin line from it to a point. Both are inside the piece's own space, so they keep their
+// places when the card gets narrower. place: where the label sits (one of nine spots); point: [across, down] in percent
+function callout(p, s, x, name) {
+  const at = CV_FOCUS.includes(p.place) ? p.place : "top left", y = at.includes("top") ? 0 : at.includes("bottom") ? 1 : 0.5, ax = at.includes("left") ? 0 : at.includes("right") ? 1 : 0.5;
+  const q = Array.isArray(p.point) && p.point.length === 2 && p.point.every((n) => Number.isFinite(+n)) ? p.point.map((n) => Math.min(100, Math.max(0, +n))) : [ax === 1 ? 5 : 95, y === 1 ? 5 : 95];
+  const r = p.entity || p.value != null ? x._readNow(p, s) : { v: x._text(p.text ?? "Label"), u: "" }, from = [12 + ax * 76, 10 + y * 80];
+  return `<svg class="cll" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${from[0]}" y1="${from[1]}" x2="${q[0]}" y2="${q[1]}"/></svg><i class="cld" style="left:${q[0]}%; top:${q[1]}%"></i>
+    <span class="clb" style="left:${ax * 100}%; top:${y * 100}%; translate:${-ax * 100}% ${-y * 100}%"><b>${esc(r.v)}${r.u && p.unit !== false ? `<small>${esc(r.u.trim())}</small>` : ""}</b>${p.label === false || !name || (!p.entity && !p.name) ? "" : `<span class="muted">${name}</span>`}</span>`;
+}
+
+// ---------- Weather that moves ----------
+// look: rain, snow, clouds, sun, stars, lightning or fog, or a list of them. With a weather device and no look it shows what
+// the weather is now. With another device, such as a rain sensor, it shows only while that is on
+const SKY = { sunny: ["sun"], "clear-night": ["stars"], partlycloudy: ["sun", "clouds"], cloudy: ["clouds"], windy: ["clouds"], "windy-variant": ["clouds"], fog: ["fog"], rainy: ["clouds", "rain"], pouring: ["clouds", "rain"],
+  lightning: ["clouds", "lightning"], "lightning-rainy": ["clouds", "rain", "lightning"], snowy: ["clouds", "snow"], "snowy-rainy": ["clouds", "rain", "snow"], hail: ["clouds", "snow"] };
+const CLOUD = `<svg viewBox="0 0 100 50"><path d="M20 48a17 17 0 0 1-2-33.900A24 24 0 0 1 62 9a18 18 0 0 1 21 17a11 11 0 0 1-1 22z"/></svg>`;
+function effect(p, s, x, name) {
+  const wx = String(p.entity || "").startsWith("weather."), dark = x._s("sun.sun")?.state === "below_horizon", list = [].concat(p.look ?? []).filter((k) => k && k !== "weather");
+  if (p.entity && !wx && !x._studio && !(s && x._isOn(s))) return "";
+  const kinds = list.length ? list : wx ? (SKY[s?.state] || []).map((k) => (k === "sun" && dark ? "stars" : k)) : ["rain"], much = p.amount || (wx && !list.length && s?.state === "pouring" ? "heavy" : ""), many = ({ light: 0.5, heavy: 1.8 })[much] || 1, fast = ({ slow: 1.7, fast: 0.6 })[p.speed] || (/^windy/.test(s?.state || "") && !list.length ? 0.4 : 1);
+  // spread evenly but not in a pattern, and always the same way, and each new drawing carries on where the last one was
+  const now = Date.now() / 1000, at = (n, k) => (n * k + 0.13) % 1, one = (n, sec, more, inner = "") => { const t = two(sec * fast); return `<i style="--t:${t}s; --d:-${two((now + at(n, 0.618) * t * 7) % (t * 2))}s; ${more}">${inner}</i>`; }, some = (n, f) => Array.from({ length: Math.max(1, Math.round(n * many)) }, (_, k) => f(k + 1)).join("");
+  const draw = { rain: () => some(34, (n) => one(n, 0.7 + at(n, 0.37) * 0.6, `left:${two(at(n, 0.7548) * 108 - 4)}%; opacity:${two(0.5 + at(n, 0.29) * 0.5)}; height:${two(9 + at(n, 0.53) * 11)}%; --y:${two(at(n, 0.5698) * 92)}%`)),
+    snow: () => some(24, (n) => { const d = two(3 + at(n, 0.41) * 5); return one(n, 5 + at(n, 0.37) * 6, `left:${two(at(n, 0.7548) * 100)}%; width:${d}px; height:${d}px; opacity:${two(0.5 + at(n, 0.29) * 0.5)}; --x:${two(at(n, 0.83) * 40 - 20)}px; --y:${two(at(n, 0.5698) * 92)}%`); }),
+    stars: () => some(26, (n) => { const d = two(1.5 + at(n, 0.41) * 2); return one(n, 2.5 + at(n, 0.37) * 4, `left:${two(at(n, 0.7548) * 98)}%; top:${two(at(n, 0.5698) * 58)}%; width:${d}px; height:${d}px`); }),
+    clouds: () => some(5, (n) => one(n, 16 + at(n, 0.37) * 12, `left:${two(((n - 1) / Math.max(1, Math.round(5 * many) - 1)) * 84 - 14)}%; top:${two(at(n, 0.618) * 16 - 7)}%; opacity:${two(0.65 + at(n, 0.29) * 0.35)}`, CLOUD)),
+    fog: () => some(5, (n) => one(n, 14 + at(n, 0.37) * 10, `top:${two(at(n, 0.618) * 85)}%; opacity:${two(0.4 + at(n, 0.29) * 0.4)}`)),
+    sun: () => one(1, 40, "", `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="24"/>${Array.from({ length: 12 }, (_, k) => `<path d="M50 ${k % 2 ? 17 : 13}V6" transform="rotate(${k * 30} 50 50)"/>`).join("")}</svg>`),
+    lightning: () => one(1, 7, "") + one(1, 7, "", `<svg viewBox="0 0 40 100"><path d="M24 0L4 54H18L12 100L38 38H23L34 0Z"/></svg>`) };
+  return `<span class="fx${cvColor(p.color) ? " own" : ""}"${name && p.name ? ` role="img" aria-label="${name}"` : ' aria-hidden="true"'}>${["stars", "sun", "lightning", "clouds", "fog", "rain", "snow"].filter((k) => kinds.includes(k)).map((k) => `<span class="fx-${k}">${draw[k]()}</span>`).join("")}</span>`;
+}
+
+// ---------- Your own drawing ----------
+// svg: the code of an SVG drawing. It is shown as a picture, so nothing in it can run or reach the page. A colour paints all of it
+function drawing(p, s, x, name) {
+  let t = String(p.svg ?? ""); if (/\{[{%]/.test(t)) t = x._text(t);
+  const from = t.search(/<svg[\s>]/i); if (from < 0) return x._studio ? '<span class="muted pic"><ha-icon icon="mdi:draw"></ha-icon><small>Add a drawing in its settings</small></span>' : "";
+  t = t.slice(from); if (!/^<svg[^>]*\sxmlns=/i.test(t)) t = t.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const src = `data:image/svg+xml,${encodeURIComponent(t)}`, fill = p.fit === "fill", own = p.name ? name : "";
+  if (!cvColor(p.color)) return `<img class="drw${fill ? " fill" : ""}" src="${esc(src)}" alt="${own}" draggable="false">`;
+  const m = `url("${src}") center / ${fill ? "cover" : "contain"} no-repeat`; return `<span class="drw" style="${esc(`background:currentColor; -webkit-mask:${m}; mask:${m}`)}"${own ? ` role="img" aria-label="${own}"` : ' aria-hidden="true"'}></span>`;
+}
+
+// ---------- Up to the card's edges ----------
+// edges: true. A piece that lies along a side of the card's space reaches over the empty border, up to the card's own edge
+const edges = ([x, y, w, h], cols, rows, free, p) => {
+  const l = +(x <= 0.05), r = +(x + w >= cols - 0.05), t = +(y <= 0.05), b = +(y + h >= rows - 0.05), pd = (n) => `calc(var(--pd) * ${-n})`;
+  // (the card rounds its own corners, so the piece has none of its own there unless it is asked for)
+  const flat = p.corners == null ? "; border-radius:0 !important" : "";
+  return flat + (free ? `; margin:${pd(t)} 0 0 ${pd(l)}; width:calc(${w / cols} * (100% + var(--cvg)) - var(--cvg) + var(--pd) * ${l + r}); height:calc(${h} * (var(--row) + var(--cvg)) - var(--cvg) + var(--pd) * ${t + b})` : `; margin:${pd(t)} ${pd(r)} ${pd(b)} ${pd(l)}`);
+};
 
 // ---------- Tables ----------
 // rows: a list of rows, each a list of cells or "a | b | c". A cell is words, a template, a device, or { entity, attribute, ... }
@@ -198,6 +250,29 @@ const css = `
   .pg2.line .pgv { position:static; flex:none; flex-direction:row; gap:6px; max-width:60%; } .pg2.line .pgl { max-width:100%; font-size:var(--ls, min(13px, 70cqh)); } .pg2.line .pgv b { font-size:var(--fs, calc(min(16px, 70cqh) * var(--k))); }
   .pg2.line.up { flex-direction:column-reverse; --ga:0deg; } .pg2.up .pgt i { width:100%; height:var(--p); } .pg2.up .pgt { width:var(--th); height:auto; } .pg2.up .pgv { flex-direction:column; gap:0; max-width:100%; }
   .pgs { flex:1; display:flex; gap:3px; height:var(--th); } .pgs i { flex:1; border-radius:999px; } .pg2.up .pgs { flex-direction:column-reverse; width:var(--th); height:auto; } .pg2.sq :is(.pgt, .pgs i) { border-radius:0; }
+  .cv { --pd:calc(${CV.pad}px * var(--halcyon-pad, 1)); } .cv.free { --pd:calc(${CV.pad} * var(--cvu) * var(--halcyon-pad, 1)); } :host([in-pop]) .cv { --pd:calc(${CV.popPad}px * var(--halcyon-pad, 1)); }
+  /* a callout: a label, a thin line and the point it is about */
+  .k-callout { overflow:visible; color:var(--halcyon-text, var(--primary-text-color)); } .cll { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; filter:drop-shadow(0 0 1px var(--primary-background-color, #fff)) drop-shadow(0 0 1px var(--primary-background-color, #fff)); } .cll line { stroke:var(--clc, var(--halcyon-text, var(--primary-text-color))); stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.7; }
+  .cld { position:absolute; width:9px; height:9px; translate:-50% -50%; border-radius:50%; box-sizing:border-box; background:var(--halcyon-text, var(--primary-text-color)); box-shadow:0 0 0 3px color-mix(in srgb, var(--primary-background-color, #fff) 75%, transparent); }
+  :is(.cv.hasbg .pc, .pc.onpic).k-callout { --clc:#fff; } :is(.cv.hasbg .pc, .pc.onpic).k-callout :is(.cll, .cld) { filter:drop-shadow(0 0 2px rgb(0 0 0 / .7)); } :is(.cv.hasbg .pc, .pc.onpic).k-callout .cld { background:#fff; box-shadow:0 0 0 3px rgb(0 0 0 / .45); }
+  .clb { position:absolute; display:flex; flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:calc(8px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border-radius:calc(14px * var(--halcyon-round, 1)); background:linear-gradient(var(--halcyon-surface-2, transparent), var(--halcyon-surface-2, transparent)), var(--primary-background-color, #fff); box-shadow:0 2px 10px rgb(0 0 0 / .16); text-align:left; }
+  .clb b::first-letter { text-transform:uppercase; } .clb b { display:block; font-size:var(--fs, calc(17px * var(--k))); line-height:1.15; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .clb b small { font-size:.7em; margin-left:1px; } .clb span { font-size:calc(12.5px * var(--k)); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wxs.rows { grid-template-columns:minmax(0, 1fr); grid-auto-rows:minmax(0, 1fr); gap:0; } .wxs.rows .wxd { display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, max-content); align-items:center; gap:10px; }
+  .wxs.rows .wxd > * { font-size:var(--fs, calc(min(16px, 52cqh) * var(--k))); text-align:left; } .wxs.rows .wxd ha-icon { --mdc-icon-size:calc(min(28px, 84cqh) * var(--k)); } .wxs.rows .wxd b { text-align:right; } .wxs.rows .wxd small + small, .wxs.rows .wxd b + small { min-width:2.2em; text-align:right; } .wxs.rows .wxr { display:none; }
+  .wxs.rows .wxd > small:first-child { font-size:var(--fs, calc(min(16px, 52cqh) * var(--k))); } .wxs.rows .wxd:first-child > small:first-child { color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+  :is(.wx, .wxs).color ha-icon { color:#8fa3b0; } :is(.wx, .wxs).color ha-icon:is([icon*="rainy"], [icon*="pouring"]) { color:#4a9fe0; } :is(.wx, .wxs).color ha-icon:is([icon*="sunny"], [icon*="partly-cloudy"], [icon*="lightning"]) { color:#f2b632; } :is(.wx, .wxs).color ha-icon[icon*="night"] { color:#8a93d6; } :is(.wx, .wxs).color ha-icon:is([icon*="snow"], [icon*="hail"]) { color:#6fb9dc; }
+  .k-effect, .k-drawing { overflow:hidden; } .k-effect:not([data-act]) { pointer-events:none; } .drw { display:block; width:100%; height:100%; object-fit:contain; } .drw.fill { object-fit:cover; }
+  .fx, .fx > span { position:absolute; inset:0; overflow:hidden; border-radius:inherit; } .fx i { position:absolute; animation:var(--t) linear var(--d) infinite; } .fx svg { display:block; overflow:visible; width:100%; height:100%; fill:currentColor; }
+  .fx-rain { rotate:7deg; scale:1.15; color:#e4f0fa; } .fx-rain i { top:0; width:2px; border-radius:2px; background:linear-gradient(transparent, currentColor 60%); box-shadow:0 0 1.5px rgb(50 95 140 / .45); animation-name:hx-fx-rain; }
+  .fx-snow { color:#fff; } .fx-snow i { top:0; border-radius:50%; background:currentColor; box-shadow:0 0 3px rgb(70 100 130 / .4); animation-name:hx-fx-snow; }
+  .fx-stars { color:#ffe9a8; } .fx-stars i { border-radius:50%; background:currentColor; box-shadow:0 0 4px currentColor; animation-name:hx-fx-star; animation-timing-function:ease-in-out; }
+  .fx-clouds { color:#c3d1da; } .fx-clouds i { width:max(34%, 30cqh); aspect-ratio:2; animation-name:hx-fx-drift; animation-direction:alternate; animation-timing-function:ease-in-out; }
+  .fx-fog { color:#c9d3da; } .fx-fog i { left:-20%; width:140%; height:16%; border-radius:999px; background:linear-gradient(90deg, transparent, currentColor 30%, currentColor 70%, transparent); filter:blur(6px); animation-name:hx-fx-drift; animation-direction:alternate; animation-timing-function:ease-in-out; }
+  .fx-sun { color:#f7b928; } .fx-sun i { right:4%; top:4%; width:min(46cqh, 34cqw); aspect-ratio:1; animation-name:hx-ld-turn; } .fx-sun path { stroke:currentColor; stroke-width:4; stroke-linecap:round; }
+  .fx-lightning { color:#ffd84d; } .fx-lightning i { animation-name:hx-fx-flash; opacity:0; } .fx-lightning i:first-child { inset:0; background:#fff; --o:.28; } .fx-lightning i:last-child { left:62%; top:12%; height:52%; aspect-ratio:.4; }
+  .fx.own > span { color:inherit; }
+  @keyframes hx-fx-rain { from { transform:translateY(-30cqh); } to { transform:translateY(115cqh); } } @keyframes hx-fx-snow { from { transform:translate(0, -10px); } 50% { transform:translate(var(--x), 52cqh); } to { transform:translate(0, 106cqh); } }
+  @keyframes hx-fx-star { 0%, 100% { opacity:.25; } 50% { opacity:1; } } @keyframes hx-fx-drift { from { transform:translateX(-9%); } to { transform:translateX(9%); } } @keyframes hx-fx-flash { 0%, 91%, 100% { opacity:0; } 93%, 95% { opacity:var(--o, 1); } }
   .ldr { display:flex; align-items:center; justify-content:center; gap:8%; width:100%; height:100%; } .ldr :is(svg, i) { animation:var(--t) linear var(--d) infinite; } .ldr i { background:currentColor; }
   .ldr.spinner svg { width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); animation-name:hx-ld-turn; } .ldr path { fill:none; stroke:currentColor; }
   .ldr.dots i { width:min(22cqw, 60cqh); height:min(22cqw, 60cqh); border-radius:50%; animation-name:hx-ld-dot; animation-timing-function:ease-in-out; }
@@ -208,7 +283,7 @@ const css = `
   .ldr.still :is(svg, i) { animation:none; }
   @keyframes hx-ld-turn { to { transform:rotate(360deg); } } @keyframes hx-ld-dot { 0%, 60%, 100% { opacity:.3; transform:scale(.7); } 30% { opacity:1; transform:none; } } @keyframes hx-ld-bar { 0%, 100% { transform:scaleY(.35); } 50% { transform:none; } }
   @keyframes hx-ld-pulse { from { transform:scale(.3); opacity:1; } to { transform:none; opacity:0; } } @keyframes hx-ld-line { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
-  @media (prefers-reduced-motion: reduce) { .ldr :is(svg, i) { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .ldr :is(svg, i) { animation:none; } .fx i { animation:none; } .fx :is(.fx-rain, .fx-snow) i { top:var(--y); } .fx-lightning i:last-child { opacity:1; } }
   .tbw { width:100%; height:100%; overflow:auto; scrollbar-width:none; display:grid; align-content:safe center; } .tb { width:100%; border-collapse:collapse; font-size:var(--fs, calc(14px * var(--k))); line-height:1.35; font-variant-numeric:tabular-nums; } .tb.fix { table-layout:fixed; }
   .tb :is(th, td) { padding:.45em .5em; font-weight:var(--w, calc(450 + var(--halcyon-weight-shift, 0))); overflow-wrap:anywhere; } .tb th { font-size:.86em; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); } .tb ha-icon { --mdc-icon-size:1.25em; margin-right:.35em; vertical-align:-.2em; }
   .tb:is(.l-rows, .l-grid) tr + tr > *, .tb:is(.l-rows, .l-grid) thead + tbody tr:first-child > * { border-top:1px solid var(--halcyon-line, var(--divider-color, rgba(127,127,127,.25))); } .tb.l-grid :is(th, td) + :is(th, td) { border-left:1px solid var(--halcyon-line, var(--divider-color, rgba(127,127,127,.25))); }
@@ -238,4 +313,4 @@ const fluid = {
   "halcyon-welcome-card": narrow(".chips { flex-direction:column; align-items:stretch; } .chips .chip { max-width:100%; min-width:0; box-sizing:border-box; } .chips .chip > :first-child { flex:none; } .chips .chip span { min-width:0; } .chips .chip :is(b, small) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }", 260),
   "halcyon-network-totals": narrow(".th { flex-direction:column; align-items:flex-start; gap:8px; } .th .nowc { max-width:100%; box-sizing:border-box; padding-inline:8px; } .tg { grid-template-columns:minmax(0, 1fr) !important; } .tt { min-width:0; max-width:100%; box-sizing:border-box; } .th .nowc i { flex:none; }"),
 };
-export default { shape, progress, loader, table, words, step, part, fluid };
+export default { shape, progress, loader, table, callout, effect, drawing, edges, words, step, part, fluid };
