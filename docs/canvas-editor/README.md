@@ -23,7 +23,7 @@ To see a card built from start to finish, [watch the video](../videos/canvas.mp4
 
 ## Find your way around
 
-<img src="../screenshots/canvas-editor.webp" width="1000" alt="The Canvas editor with a number on each part: 1 the search and the pieces on the left, 2 the list of what is on the card below it, 3 the card in the middle, 4 the small bar above the picked button, 5 the button's settings on the right, 6 the switches for the screen size and for Grid or Free at the top, 7 Try it at the top right">
+<img src="../screenshots/canvas-editor-parts.webp" width="1000" alt="The Canvas editor with a number on each part: 1 the search and the pieces on the left, 2 the list of what is on the card below it, 3 the card in the middle, 4 the small bar above the picked button, 5 the button's settings on the right, 6 the switches for the screen size and for Grid or Free at the top, 7 Try it at the top right">
 
 1. **What you can add.** Search for a device, or pick from three lists: **Pieces** show and control your home, **Basic elements** are shapes, lines and tables, and **Saved** holds pieces of your own.
 2. **What is on the card.** Select a name to pick that piece, also when another one covers it.
