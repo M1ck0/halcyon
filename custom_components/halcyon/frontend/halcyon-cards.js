@@ -3510,6 +3510,9 @@
     .sh .dial, .sh .td { flex:1 0 auto; min-height:170px; } .sh .td svg { height:auto; max-width:250px; } .sh .tt b span { font-size:.55em; color:inherit; }
     .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
     .each { margin-top:6px; }
+    /* two cards side by side in a narrow column: the buttons get smaller and stay round, and the words stay inside theirs */
+    ha-card { container:card / inline-size; } .sh .pm2 button { flex:0 1 44px; height:auto; aspect-ratio:1; }
+    @container card (max-width:230px) { .sh .pm2 { gap:8px; } .sh .hv { gap:4px; } .sh .hv button { font-size:12.5px; padding:0 2px; } }
     .wrap .pm2 { margin-top:-34px; } .wrap .pm2 button { border:0; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     @media (prefers-reduced-motion: reduce) { .chev { transition:none; } }
   `;
