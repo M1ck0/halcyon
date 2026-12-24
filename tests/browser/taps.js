@@ -1363,6 +1363,23 @@ test("Diagram card: items show their address, a list leaves out what it is told 
   find(el, ".it.off"); if (el.shadowRoot.querySelector(".it.down")) fail("a device that is away is down");
   if (card("diagram", { addresses: false, nodes: [{ name: "Server", items: [{ name: "Photos", url: "http://192.168.1.10:2283" }] }] }).shadowRoot.querySelector(".list small")) fail("addresses: false still shows it");
 });
+test("Diagram card: uptime says how long a device has been up, from a sensor, from the entity's own state or from a list, and never for one that is down", () => {
+  dgFresh();
+  const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const put = (el, extra) => { el.hass = { ...el._h, states: { ...el._h.states, ...extra } }; return el; };
+  const st = (id, state, attributes = {}, changed = ago(0)) => ({ entity_id: id, state, attributes, last_changed: changed, last_updated: changed });
+  const el = card("diagram", { uptime: true, nodes: [
+    { name: "Router", entity: "binary_sensor.router", uptime: "sensor.router_boot", children: [{ name: "Server", entity: "binary_sensor.server", info: [] }, { name: "Gone", entity: "binary_sensor.gone" }, { name: "Ping", entity: "sensor.ping" }, { name: "Plain", icon: "mdi:server" }] },
+    { name: "Devices", items: ["binary_sensor.server", { name: "Seconds", entity: "binary_sensor.server", uptime: { entity: "sensor.secs" } }], items_from: { entity: "sensor.map", attribute: "devices" } }] });
+  put(el, { "binary_sensor.router": st("binary_sensor.router", "on"), "sensor.router_boot": st("sensor.router_boot", ago(3 * 1440 + 4 * 60), { device_class: "timestamp" }),
+    "binary_sensor.server": st("binary_sensor.server", "on", {}, ago(125)), "binary_sensor.gone": st("binary_sensor.gone", "unavailable", {}, ago(500)), "sensor.ping": st("sensor.ping", "12", {}, ago(500)),
+    "sensor.secs": st("sensor.secs", "7200", { unit_of_measurement: "s" }),
+    "sensor.map": st("sensor.map", "2", { devices: [{ name: "Laptop", ip: "10.0.0.5", online: true, uptime: 90 * 60 }, { name: "Phone", online: true }, { name: "Old", online: false, uptime: 5000 }] }) });
+  const text = el.shadowRoot.textContent;
+  for (const w of ["Up 3 d 4 h", "Up 2 h 5 min", "Up 2 h", "Up 1 h 30 min"]) if (!text.includes(w)) fail(`no "${w}" in: ${text.slice(0, 600)}`);
+  if ((text.match(/Up \d/g) || []).length !== 5) fail(`expected 5 uptimes, got ${(text.match(/Up \d/g) || []).length}: ${text.slice(0, 600)}`);
+  if (card("diagram", { nodes: [{ name: "A", entity: "light.desk" }] }).shadowRoot.textContent.includes("Up ")) fail("uptime shows without being asked for");
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);

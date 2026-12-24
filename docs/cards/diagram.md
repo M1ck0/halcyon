@@ -78,15 +78,40 @@ nodes:
 
 A box or an item with an `entity` has a dot: green while it is up, grey while it is off, and red while it is down. Down means unavailable, a connectivity sensor that is off, or a problem sensor that is on. A box that is down gets a red outline, and the line to it turns red and dashed. The line under the title counts them, such as "All 12 up" or "2 of 12 down".
 
+### How long it has been up
+
+`uptime: true` on the card puts "Up 3 d 4 h" under every box and item that says whether its device is up. A box or an item can also take its own `uptime`:
+
+```yaml
+nodes:
+  - name: Router
+    entity: binary_sensor.router
+    uptime: sensor.router_uptime        # a sensor of when it started, or of seconds
+    children:
+      - name: Server
+        entity: binary_sensor.server    # up since it last turned on
+        uptime: true
+```
+
+Where the time comes from decides how much it is worth:
+
+- **A sensor of when it started** (a timestamp such as `sensor.router_uptime`, from the Uptime integration, a router, ESPHome or System Monitor) or **of seconds** (a number with the unit `s`, `min`, `h` or `d`). This is the real uptime. `uptime: { entity: sensor.x, attribute: uptime }` reads an attribute instead.
+- **`uptime: true`** counts from when Home Assistant last saw the box's own entity turn on, home or connected. It is how long the device has been up since Home Assistant last noticed a change, and it starts again when Home Assistant restarts, so it is not the device's own uptime. A box whose entity is a number, such as a ping time, has nothing to count from and shows no uptime.
+- **A list from an entity** takes it from each entry's `uptime` (seconds, or the time it started), `uptime_seconds`, `up_since` or `online_since`. `uptime_key` names another key. Entries without one show none.
+- A box or item with no entity and no sensor shows none, as does a device that is off or down. `uptime: false` on a box or item leaves it out.
+
+The minutes count on by themselves.
+
 ### A list from an entity
 
-`items_from` takes an entity and the `attribute` that holds the list. Each entry can be a name, or an object with keys such as `name` or `hostname`, `ip`, and `online`, `up` or `state`. `name_key`, `text_key` and `state_key` choose other keys. A network name such as `Alex-s-iPhone` reads as "Alex's iPhone", and the icon follows the name: a phone, a laptop, a TV. A device that isn't online is faded, as off, and comes last, unless `sort: false`. `offline: down` shows it red and counts it as down instead, for a list of things that should always be on. `exclude` leaves out entries by name or address, such as devices that already have their own box.
+`items_from` takes an entity and the `attribute` that holds the list. Each entry can be a name, or an object with keys such as `name` or `hostname`, `ip`, and `online`, `up` or `state`. `name_key`, `text_key`, `state_key` and `uptime_key` choose other keys. A network name such as `Alex-s-iPhone` reads as "Alex's iPhone", and the icon follows the name: a phone, a laptop, a TV. A device that isn't online is faded, as off, and comes last, unless `sort: false`. `offline: down` shows it red and counts it as down instead, for a list of things that should always be on. `exclude` leaves out entries by name or address, such as devices that already have their own box.
 
 ```yaml
 items_from:
   entity: sensor.network_devices
   attribute: devices
   state_key: online        # true or "on": up
+  uptime_key: uptime       # seconds up, or when it started; see "How long it has been up"
   only: up                 # leave out the ones that aren't online
   exclude: [Router, 192.168.1.2]
   max: 30
@@ -171,6 +196,7 @@ On a narrow card the tree becomes a list: each level sits under the one before, 
 | `toggle` | true/false | `false` hides the Canvas and List switch. Empty: shown |
 | `height` | number | The canvas's height in pixels. Empty: as tall as the map needs, up to 680 |
 | `addresses` | true/false | `false` hides the address from a `url` under items and boxes that have no other text. Empty: shown |
+| `uptime` | true/false | `true` shows how long each box and item has been up. See [How long it has been up](#how-long-it-has-been-up). Empty: off |
 
 It also takes the [options every card shares](shared-options.md).
 
@@ -187,7 +213,8 @@ It also takes the [options every card shares](shared-options.md).
 | `inside` | list of boxes | Boxes in it, such as the machines on a server |
 | `columns` | 1 to 6 | How many boxes inside go side by side. Empty: as many as fit |
 | `items` | list of entities or `{ name, icon, entity, text, show_state, url, navigation_path, tap_action }` | Small tiles in it, such as services. `show_state: true` puts the entity's state under the name |
-| `items_from` | `{ entity, attribute, name_key, text_key, state_key, icon, only, sort, max, exclude, offline }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
+| `items_from` | `{ entity, attribute, name_key, text_key, state_key, uptime_key, icon, only, sort, max, exclude, offline }` | Tiles from a list an entity holds. See [A list from an entity](#a-list-from-an-entity) |
+| `uptime` | entity, `{ entity, attribute }`, true/false | How long it has been up: a sensor of when it started or of seconds, `true` for how long its own entity has been up, `false` for none. Empty: the card's |
 | `wide` | true/false | It takes more room in its row, and inside a box the whole row |
 | `side` | `up`, `down`, `left` or `right` | On the canvas: the side of the box above it where it goes. Empty: worked out |
 | `lanes` | number | On the canvas: how many of the things under it go side by side. Empty: 5 |
@@ -200,6 +227,7 @@ It also takes the [options every card shares](shared-options.md).
 
 - **A box has no dot.** Only a box with an `entity` has one. Give it the sensor that says whether it is up, such as a ping or connectivity sensor.
 - **The list from an entity is empty.** Check the attribute's name in Developer tools > States, and that it holds a list. If its entries use other keys, set `name_key` and `state_key`.
+- **No uptime shows.** The box or item needs an `entity` that is up (or a sensor in `uptime`), and an entity whose state is a number, such as a ping, has nothing to count from. Give it a sensor of when the device started, such as one from the Uptime integration.
 - **The lines don't meet the boxes.** They are drawn after the boxes. If a picture or font loads late, they follow as soon as the card changes size. Reload the page if they stay off.
 
 ## Related

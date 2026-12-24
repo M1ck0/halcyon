@@ -54,6 +54,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put cards side by side with different widths | [Cards side by side](cards/page.md#cards-side-by-side) |
 | Build a map of my home: rooms that light up, or my network with what is down | [A home map](cards/canvas.md#a-home-map) |
 | Draw my network or my house as boxes joined by lines, or as a map to drag and zoom, with what is up and what is down | [Diagram card](cards/diagram.md) |
+| See how long every device on my home map has been up | [How long it has been up](cards/diagram.md#how-long-it-has-been-up) |
 | See only what matters now: a door left open, the washing machine, the lights that are on | [Right now card](cards/right-now.md) |
 | Know whether everything still works: devices that are offline, batteries that run low, a backup that failed, repairs | [Health card](cards/health.md) |
 | See what happened at home today: who came home, doors that opened, a washing machine that finished | [Today card](cards/today.md) |

@@ -751,6 +751,7 @@
     "canvas.device_after": "Next: {name}",
     "canvas.played": "{at} of {all}",
     "diagram.all_up": "All {n} up",
+    "diagram.up_for": "Up {time}",
     "diagram.down": "{n} of {all} down",
     "diagram.empty": "Add boxes under nodes in the card's YAML",
     "diagram.canvas": "Canvas",
@@ -11937,9 +11938,17 @@
     let name = String(pick([o.name_key, "name", "friendly_name", "hostname", "host", "title", "ip", "mac"].filter(Boolean)) ?? "");
     if (!/\s/.test(name) && !/^[\d.:]+$/.test(name)) name = name.replace(/-s-/g, "'s ").replace(/[-_]+/g, " ");
     const up = pick([o.state_key, "online", "up", "connected", "state", "status"].filter(Boolean));
-    return { name, text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
+    return { name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
       st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : o.offline === "down" ? "down" : "off" };
   };
+  // how long a device has been up: a number of seconds (or minutes, hours or days, from the unit) or the time it started, as seconds, else null
+  const dgSecs = (raw, s, now) => {
+    if (raw == null || raw === "" || raw === "unknown" || raw === "unavailable") return null;
+    const n = typeof raw === "number" ? raw : /^\s*\d+(\.\d+)?\s*$/.test(String(raw)) ? Number(raw) : NaN;
+    if (Number.isFinite(n)) { const k = { s: 1, min: 60, h: 3600, d: 86400, ms: 0.001 }[s?.attributes?.unit_of_measurement] ?? 1; return n >= 0 ? n * k : null; }
+    const t = Date.parse(raw); return Number.isFinite(t) && t <= now + 60000 ? Math.max(0, (now - t) / 1000) : null;
+  };
+  const dgDur = (sec) => { const m = Math.floor(sec / 60), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? `${d} d${h ? ` ${h} h` : ""}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : m ? `${m} min` : "<1 min"; };
   // where a link goes, short: 192.168.1.116:8789 or vault.example.com
   const dgHost = (u) => String(u || "").replace(/^[a-z]+:\/\//i, "").replace(/\/$/, "");
   // how many tiles a box brings with it, so small parts are placed first and big ones move out of their way
@@ -11957,7 +11966,7 @@
   // a part laid out around its own tile at 0,0: tiles { o, key, x, y, hub }, lines { a: [x, y], b: [x, y], st } and its bounds
   const dgShift = (p, dx, dy) => ({ tiles: p.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), lines: p.lines.map((l) => ({ ...l, a: [l.a[0] + dx, l.a[1] + dy], b: [l.b[0] + dx, l.b[1] + dy] })), bb: dgMove(p.bb, dx, dy) });
   class DiagramCard extends HalcyonCard {
-    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses"];
+    static options = ["title", "subtitle", "icon", "nodes", "summary", "line_color", "view", "toggle", "height", "addresses", "uptime"];
     // an item's or box's link, shown under its name when nothing else is
     _addr(o) { return this._c.addresses === false || !/^https?:\/\//.test(o.url || "") ? "" : dgHost(o.url); }
     static getStubConfig(hass) {
@@ -11968,8 +11977,8 @@
     static getConfigForm() {
       return { schema: [{ type: "grid", name: "", schema: [{ name: "title", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] }, { name: "subtitle", selector: { text: {} } },
         { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "list", label: "List: boxes in rows" }, { value: "canvas", label: "Canvas: tiles on a board to drag and zoom" }] } } },
-        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
-        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", nodes: "Boxes (YAML)" })[s.name],
+        { name: "toggle", selector: { boolean: {} } }, { name: "summary", selector: { boolean: {} } }, { name: "uptime", selector: { boolean: {} } }, { name: "nodes", selector: { object: {} } }],
+        computeLabel: (s) => ({ title: "Title", icon: "Icon", subtitle: "Line under the title", view: "Starts as", toggle: "Canvas and List switch (default on)", summary: "Say how many are up or down (default on)", uptime: "Show how long each device has been up (default off)", nodes: "Boxes (YAML)" })[s.name],
         computeHelper: (s) => (s.name === "nodes" ? "Each box: name, icon, entity, info, items, inside, children. See the Diagram card's page for examples." : undefined) };
     }
     _check(c) { if (c.nodes != null && !Array.isArray(c.nodes)) throw new Error("nodes: a list of boxes"); if (c.view != null && !["list", "canvas"].includes(c.view)) throw new Error("view: list or canvas"); }
@@ -11980,9 +11989,26 @@
       return own === "canvas" || own === "list" ? own : this._c.view === "canvas" ? "canvas" : "list";
     }
     _vk() { return `halcyon-diagram:${location.pathname}:${this._c.title || ""}`; }
-    _extra() { return this._kind; }
+    // the look, and while any box or item shows an uptime, the minute, so "Up 5 min" counts on
+    _extra() {
+      if (this._upC !== this._c) { this._upC = this._c; this._upOn = JSON.stringify(this._c || {}).includes('"uptime'); }
+      return this._kind + (this._upOn ? "|" + Math.floor(Date.now() / 60000) : "");
+    }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
     getCardSize() { return 8; }
+    // How long a box or an item has been up, as "Up 3 d 4 h", or "" when nothing real says. o.uptime: an entity (a sensor of when
+    // it started, or of seconds), { entity, attribute }, true for how long its own entity has been up (on, home, connected), or
+    // false for none. Without it the card's uptime applies. row: the value a list from an entity holds. A device that is off or
+    // down has no uptime. A number as a state (a ping) changes all the time, so it says nothing about how long.
+    _uptime(o, ent, row) {
+      const u = o.uptime !== undefined ? o.uptime : this._c.uptime, now = Date.now(); if (u === false || (!u && row == null)) return "";
+      const own = ent ? this._s(ent) : null; if (ent && (!own || this._st(ent) !== "up")) return "";
+      let sec = null;
+      if (typeof u === "string" || isObj(u)) { const id = isObj(u) ? u.entity : u, s = this._s(id); if (s) sec = dgSecs(isObj(u) && u.attribute ? s.attributes?.[u.attribute] : s.state, s, now); }
+      else if (row != null && row !== "") sec = dgSecs(row, null, now);
+      else if (own && !Number.isFinite(parseFloat(own.state))) sec = dgSecs(own.last_changed, null, now);
+      return sec == null ? "" : say("diagram.up_for", { time: dgDur(sec) });
+    }
     // every box, in order, with a key for taps: n0, n0.1, n0.1i2 (inside) and the items under it
     _walk(fn) {
       const go = (list, key, depth) => dgList(list).forEach((n, i) => { if (!isObj(n)) return; const k = `${key}${i}`; fn(n, k, depth); go(n.inside, k + "i", depth + 1); go(n.children, k + ".", depth + 1); });
@@ -11990,20 +12016,24 @@
     }
     _deps() {
       const out = [];
-      this._walk((n) => { out.push(n.entity, ...dgList(n.info).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map((x) => (isObj(x) ? x.entity : x)), n.items_from?.entity); });
+      const up = (x) => (isObj(x?.uptime) ? x.uptime.entity : x?.uptime);
+      this._walk((n) => { out.push(n.entity, up(n), ...dgList(n.info).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map((x) => (isObj(x) ? x.entity : x)), ...dgList(n.items).map(up), n.items_from?.entity); });
       return [...new Set(out.filter((x) => typeof x === "string" && x.includes(".")))];
     }
     // up, down, off, or "" when nothing says
     _st(id) { if (!id) return ""; const s = this._s(id); return dgBad(s) ? "down" : DG_ON.includes(s.state) || Number.isFinite(parseFloat(s.state)) ? "up" : "off"; }
     _items(n) {
+      const inh = typeof n.uptime === "boolean" ? n.uptime : undefined;
       const own = dgList(n.items).map((x) => {
-        if (!isObj(x)) { const s = this._s(x); return s ? { entity: x, name: this._name(x), st: this._st(x) } : { name: String(x) }; }
-        return { ...x, name: x.name ?? (x.entity ? this._name(x.entity) : ""), st: x.entity ? this._st(x.entity) : "", text: x.text != null ? this._text(x.text) : x.entity && x.show_state ? this._state(this._s(x.entity)) : "" };
+        if (!isObj(x)) { const s = this._s(x); return s ? { entity: x, name: this._name(x), st: this._st(x), upt: this._uptime({ uptime: inh }, x) } : { name: String(x) }; }
+        return { ...x, upt: this._uptime(x.uptime === undefined && inh !== undefined ? { ...x, uptime: inh } : x, x.entity), name: x.name ?? (x.entity ? this._name(x.entity) : ""), st: x.entity ? this._st(x.entity) : "", text: x.text != null ? this._text(x.text) : x.entity && x.show_state ? this._state(this._s(x.entity)) : "" };
       });
       const f = n.items_from; if (!isObj(f) || !f.entity) return own;
       const s = this._s(f.entity), raw = f.attribute ? s?.attributes?.[f.attribute] : s?.state;
       let list = Array.isArray(raw) ? raw : isObj(raw) ? Object.entries(raw).map(([k, v]) => (isObj(v) ? { name: k, ...v } : { name: k, state: v })) : [];
       list = list.map((x) => dgRow(x, f)).filter((x) => x.name);
+      const on = n.uptime !== false && (f.uptime_key || n.uptime === true || this._c.uptime === true);
+      for (const x of list) x.upt = on && x.st !== "down" && x.st !== "off" ? this._uptime({ uptime: true }, null, x.upv ?? "") : "";
       const skip = dgList(f.exclude).map((x) => String(x).toLowerCase()); if (skip.length) list = list.filter((x) => !skip.includes(x.name.toLowerCase()) && !skip.includes(String(x.text).toLowerCase()));
       if (f.only === "up") list = list.filter((x) => x.st !== "down" && x.st !== "off");
       const rank = { off: 1, down: 2 }; if (f.sort !== false) list.sort((a, b) => (rank[a.st] || 0) - (rank[b.st] || 0) || a.name.localeCompare(b.name));
@@ -12013,12 +12043,15 @@
       const out = dgList(n.info).map((x) => { const o = isObj(x) ? x : { entity: x }, s = this._s(o.entity); if (!s) return "";
         const v = this._value(s, o); return `${o.name ? o.name + " " : ""}${v.v}${v.u && o.unit !== false ? (v.u === "%" ? "%" : " " + v.u.trim()) : ""}`; }).filter(Boolean);
       if (n.text != null) out.unshift(this._text(n.text));
+      out.push(this._uptime(n, n.entity));
       return out.filter(Boolean).join(" · ");
     }
     _tap(o, key) { return o.tap_action || o.url || o.navigation_path || o.entity ? ` data-act="dg" data-k="${esc(key)}" role="button" tabindex="0"` : ""; }
+    // the line under an item's name: its text or address, then how long it has been up
+    _sub(x) { return [x.text || this._addr(x), x.upt].filter(Boolean).join(" · "); }
     _item(x, key) {
       return `<li><div class="it${x.st ? " " + x.st : ""}"${this._tap(x, key)}><span class="ic">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : x.entity ? this._icon(x.entity) : `<ha-icon icon="mdi:circle-small"></ha-icon>`}</span>
-        <span class="t"><b>${esc(x.name)}</b>${x.text || this._addr(x) ? `<small>${esc(x.text || this._addr(x))}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
+        <span class="t"><b>${esc(x.name)}</b>${this._sub(x) ? `<small>${esc(this._sub(x))}</small>` : ""}</span>${x.st ? `<i class="dot ${x.st}" aria-label="${esc(say(x.st === "down" ? "offline" : x.st === "up" ? "on" : "off"))}"></i>` : ""}</div></li>`;
     }
     _box(n, key, nested) {
       const st = this._st(n.entity), items = this._items(n), info = this._info(n), inside = dgList(n.inside).filter(isObj);
@@ -12157,7 +12190,7 @@
       const lines = all.lines.filter((l) => l.a[0] !== l.b[0] || l.a[1] !== l.b[1]);
       const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines.map((l) => `<path class="${cls[l.st] || ""}" d="${d(l)}"/>`).join("")}${lines.filter((l) => l.st === "up").map((l) => `<path class="fl" d="${d(l)}"/>`).join("")}</svg>`;
       const tile = (t) => {
-        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = (t.box ? this._info(o) : o.text) || this._addr(o);
+        const o = t.o, name = t.box ? o.name ?? (o.entity ? this._name(o.entity) : "") : o.name, text = t.box ? this._info(o) || this._addr(o) : this._sub(o);
         const icon = o.icon ? `<ha-icon icon="${esc(o.icon)}"></ha-icon>` : o.entity ? this._icon(o.entity) : `<ha-icon icon="${t.hub ? "mdi:shape-outline" : "mdi:circle-small"}"></ha-icon>`;
         const sd = t.st ? ` aria-label="${esc(name)}, ${esc(say(t.st === "down" ? "offline" : t.st === "up" ? "on" : "off"))}"` : "";
         return `<div class="nd${t.hub ? " hub" : ""}${t.st ? " " + t.st : ""}" style="left:${Math.round(t.x + ox)}px;top:${Math.round(t.y + oy)}px"${this._tap(o, t.key)}${sd}><span class="sq">${icon}</span><span class="lb"><b>${esc(name)}</b>${text ? `<small>${esc(text)}</small>` : ""}</span></div>`;
