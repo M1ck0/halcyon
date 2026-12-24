@@ -18,6 +18,14 @@ Home Assistant's Pi-hole integration gives counters, such as queries and ads blo
 
 Without the Pi-hole integration, or when Pi-hole refuses, the cards show the reason and fall back to the integration's sensors. The code is [pihole.py](../../custom_components/halcyon/pihole.py).
 
+## Trust and custom integrations
+
+Home Assistant doesn't sandbox its integrations. Any custom integration, Halcyon included, runs as Python inside Home Assistant with the same rights as Home Assistant itself: it can read every saved login, such as the Pi-hole app password, and it can reach the network. That is true of every custom integration you install, not only this one.
+
+- Install custom integrations only from authors you trust, or whose code you have read. Halcyon's is short and open, see [Check it yourself](#check-it-yourself).
+- Give each service its own login. Pi-hole 6 lets you create a separate app password just for Home Assistant, which you can revoke without touching your main one.
+- Halcyon only uses the Pi-hole login as described above.
+
 ## What Halcyon stores in Home Assistant
 
 Everything is in Home Assistant's own `.storage` folder, so it is in your backups. Removing the integration removes the first, second and fourth file below; the themes you made stay, so they are back when Halcyon is. Your `configuration.yaml` and your theme files are never written to.
