@@ -1738,6 +1738,28 @@ test("Theme editor: every setting changes something in the preview", async () =>
   } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
 });
 
+// ---------- Home Assistant's own energy distribution card: its flow lines lie in a layer of their own, placed for its own padding, and the ring
+// around Home is a drawing as wide as a circle that has no border. The parts below have the names and sizes Home Assistant gives them
+test("Page styles: the energy distribution card keeps its ring whole and its flow lines on the circles", async () => {
+  const el = document.createElement("hui-energy-distribution-card"), root = el.attachShadow({ mode: "open" }), sheet = (css) => { const c = new CSSStyleSheet(); c.replaceSync(css); return c; };
+  root.innerHTML = '<ha-card><div class="card-content"><div class="row"><div class="circle-container grid"><div class="circle"></div><span class="label">Grid</span></div><div class="circle-container home"><div class="circle"><svg></svg></div><span class="label">Home</span></div></div><div class="lines"><div class="flow"></div></div></div></ha-card>';
+  const stock = sheet(`.card-content { position:relative; padding:0 16px 16px; } .row { display:flex; justify-content:space-between; max-width:500px; margin:0 auto; } .circle-container { display:flex; flex-direction:column; align-items:center; } .label { height:20px; }
+    .circle { box-sizing:border-box; position:relative; width:80px; height:80px; border:2px solid; } .circle svg { position:absolute; top:0; left:0; width:100%; height:100%; } .home .circle { border-width:0; } .home .circle.border { border-width:2px; }
+    .lines { box-sizing:border-box; position:absolute; bottom:0; left:0; width:100%; height:116px; padding:0 16px 36px; display:flex; justify-content:center; } .flow { width:calc(100% - 160px); }`);
+  const ours = (await (await fetch("/halcyon_static/halcyon-ui.css")).text()).split("/*@").slice(1).map((b) => b.slice(b.indexOf("*/") + 2)).filter((b) => /hui-energy-distribution-card|\.circle-container/.test(b)).map(sheet);
+  if (!ours.length) fail("no styles for the card");
+  root.adoptedStyleSheets = [stock, ...ours]; el.style.cssText = "display:block; width:480px"; document.body.append(el);
+  try {
+    const box = (s) => root.querySelector(s).getBoundingClientRect(), same = (what, a, b) => { if (Math.abs(a - b) > .5) fail(`${what}: ${a}, not ${b}`); };
+    for (const style of ["modern", "condensed"]) { // Condensed makes the gaps in every .grid smaller, and the grid's circle has that name too
+      el.style.setProperty("--halcyon-style", style); const ring = box("svg"), at = box(".home .circle"), grid = box(".grid .circle"), flow = box(".flow");
+      for (const k of ["left", "top", "right", "bottom"]) same(`${style}: the ring's ${k}`, ring[k], at[k]);
+      same(`${style}: the lines' left end`, flow.left, grid.right); same(`${style}: the lines' right end`, flow.right, at.left); same(`${style}: the lines' bottom`, flow.bottom, at.bottom);
+    }
+    root.querySelector(".home .circle").classList.add("border"); if (getComputedStyle(root.querySelector(".home .circle")).borderTopWidth !== "2px") fail("Home without a ring has no border");
+  } finally { el.remove(); }
+});
+
 // ---------- Safari lays a section out empty while a card in it is drawn again, and cuts the page's scroll position to the shorter page
 test("Any card: its section keeps its height during a redraw, and lets go after it", async () => {
   const el = card("devices", { entities: ["light.desk", "switch.kettle"] }), box = document.createElement("hui-grid-section");

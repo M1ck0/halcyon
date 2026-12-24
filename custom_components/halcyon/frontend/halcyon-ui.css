@@ -154,9 +154,10 @@ ha-card {
 /* Energy page, Home-card details: bold titles everywhere, quiet table, pill chips */
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card { --ha-font-weight-normal: 620; --ha-card-header-color: var(--halcyon-text); }
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) ha-card > * { --ha-font-weight-normal: 400; }
-:host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-content { padding: 4px 24px 22px !important; }
+/* Not the distribution card: its flow lines are placed for the stock padding, and its home circle has no border while it shows its ring */
+:host(:is(hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-content { padding: 4px 24px 22px !important; }
 :host(:is(hui-energy-distribution-card, hui-energy-sources-table-card, hui-energy-usage-graph-card, hui-power-sources-graph-card, hui-energy-devices-graph-card, hui-energy-devices-detail-graph-card, hui-energy-sankey-card, hui-energy-carbon-consumed-gauge-card)) .card-header { padding: 22px 24px 10px !important; }
-:host(hui-energy-distribution-card) .circle { background: var(--halcyon-surface-2) !important; border-width: 2px !important; color: var(--halcyon-text) !important; }
+:host(hui-energy-distribution-card) .circle { background: var(--halcyon-surface-2) !important; color: var(--halcyon-text) !important; }
 :host(hui-energy-distribution-card) .circle .consumption { font-weight: calc(620 + var(--halcyon-weight-shift, 0)); font-size: 13px; }
 :host(hui-energy-distribution-card) .label { color: var(--halcyon-muted) !important; font-size: 13px; }
 :host(hui-energy-sources-table-card) .mdc-data-table { background: transparent !important; border: 0 !important; padding: 0 12px 14px; }
@@ -1005,7 +1006,8 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
 /* Condensed: less padding, spacing and rounding inside every Halcyon card, the welcome card's badges included */
 @container style(--halcyon-style: condensed) {
   .wrap, .tk, .fr, .rm, .ctl, .page, .large { gap: 8px !important; }
-  .row, .grid, .large .grid, .chips, .dd { gap: 6px !important; }
+  /* .circle-container.grid is the grid's circle in Home Assistant's energy distribution card, and a gap there moves it off its flow lines */
+  .row, .grid:where(:not(.circle-container)), .large .grid, .chips, .dd { gap: 6px !important; }
   .m, .row.cols .m { gap: 8px !important; padding: 8px 10px !important; min-height: 48px !important; }
   .dev, .tog, .more, .panel { padding: 10px !important; }
   .dn { margin-top: 6px !important; } .dd { margin-top: 8px !important; }

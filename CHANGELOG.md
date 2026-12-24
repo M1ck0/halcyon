@@ -2,6 +2,12 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## 1.14.1 (2026-12-24)
+
+### Fixed
+
+- **Energy distribution card: the ring around Home is whole again.** With Halcyon's look on, Home Assistant's own energy distribution card, on the Energy page and on dashboards, drew the coloured ring around Home shifted and cut off, and the flow lines didn't meet the circles. Both sit where they should now.
+
 ## 1.14.0 (2026-12-24)
 
 ### Documentation
