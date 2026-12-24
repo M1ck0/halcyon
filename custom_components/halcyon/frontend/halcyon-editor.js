@@ -2532,7 +2532,8 @@
         if (/^image\/(png|jpeg|gif)$/.test(file.type) && mb <= 10) return { src: await this._send(file) };
         if (mb > 20) no(`That file is ${Math.round(mb)} MB. Home Assistant takes up to 20 MB: make it shorter or smaller.`);
         const fd = new FormData(), ext = (/\.\w+$/.exec(file.name || "") || [`.${file.type.split("/")[1].replace(/\W.*/, "")}`])[0]; fd.append("media_content_id", "media-source://media_source/local/."); fd.append("file", file, `halcyon-${Date.now()}${ext.toLowerCase()}`);
-        return { src: (await this._post("/api/media_source/local_source/upload", fd)).media_content_id };
+        // (its answer has the folder as "/./", and the link Home Assistant signs for that is refused)
+        return { src: (await this._post("/api/media_source/local_source/upload", fd)).media_content_id.replace("/./", "/") };
       } catch (err) { if (err?.say) throw err; return no("That file couldn't be uploaded. You need to be an administrator, and Home Assistant needs a media folder. Or put it in the www folder and use /local/ and its name."); }
     }
     // files dropped or pasted: each becomes a piece, or fills the empty one it lands on
