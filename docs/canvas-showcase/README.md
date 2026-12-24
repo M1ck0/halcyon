@@ -4,13 +4,13 @@
 
 Seven cards made with the [Canvas card](../cards/canvas.md), without any `css`. Copy one, put in your own devices and photos, and change it in the [editor](../canvas-editor/README.md).
 
-<img src="../screenshots/canvas-showcase.webp" width="1000" alt="Seven Canvas cards in use: a living room, a car charging over a night photo, weather on film that goes from sun to rain to snow, a record that turns with the album cover, a front door that turns red when it is unlocked and green when it is locked again, three energy rings, and a sauna whose temperature is turned up">
+<img src="../screenshots/canvas-showcase.webp" width="810" alt="Seven Canvas cards in use: a living room, a car charging over a night photo, weather on film that goes from sun to rain to snow, a record that turns with the album cover, a front door that turns red when it is unlocked and green when it is locked again, three energy rings, and a sauna whose temperature is turned up">
 
 ## How a card is made
 
 This is the living room card, from empty to finished:
 
-<img src="../screenshots/canvas-build.webp" width="1000" alt="The Canvas editor in eight steps: an empty card, devices dragged in, a reading changed into a ring, a slider and a graph added, the title written on the card, two buttons and the slider coloured orange together, a style picked, and the lamp switched and dimmed on the finished card">
+<img src="../screenshots/canvas-build.webp" width="810" alt="The Canvas editor in eight steps: an empty card, devices dragged in, a reading changed into a ring, a slider and a graph added, the title written on the card, two buttons and the slider coloured orange together, a style picked, and the lamp switched and dimmed on the finished card">
 
 1. **Start with an empty card.**
 2. **Drag in your devices.** Search for a room and drag what you find to its place. The grid lines it up.

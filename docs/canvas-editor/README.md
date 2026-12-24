@@ -23,7 +23,7 @@ To see a card built from start to finish, [watch the video](../videos/canvas.mp4
 
 ## Find your way around
 
-<img src="../screenshots/canvas-editor-parts.webp" width="1000" alt="The Canvas editor with a number on each part: 1 the search and the pieces on the left, 2 the list of what is on the card below it, 3 the card in the middle, 4 the small bar above the picked button, 5 the button's settings on the right, 6 the switches for the screen size and for Grid or Free at the top, 7 Try it at the top right">
+<img src="../screenshots/canvas-editor-parts.webp" width="760" alt="The Canvas editor with a number on each part: 1 the search and the pieces on the left, 2 the list of what is on the card below it, 3 the card in the middle, 4 the small bar above the picked button, 5 the button's settings on the right, 6 the switches for the screen size and for Grid or Free at the top, 7 Try it at the top right">
 
 1. **What you can add.** Search for a device, or pick from three lists: **Pieces** show and control your home, **Basic elements** are shapes, lines and tables, and **Saved** holds pieces of your own.
 2. **What is on the card.** Select a name to pick that piece, also when another one covers it.
@@ -37,7 +37,7 @@ To see a card built from start to finish, [watch the video](../videos/canvas.mp4
 
 Type a name or a room in the search and drag what you find to its place. A device comes as the piece that fits it: a light as a button, a sensor as a reading, a thermostat as its panel.
 
-<img src="../screenshots/canvas-editor-find.webp" width="820" alt="Typing living in the search, then dragging the chandelier and the floor lamp from the list onto the card, where they land side by side">
+<img src="../screenshots/canvas-editor-find.webp" width="740" alt="Typing living in the search, then dragging the chandelier and the floor lamp from the list onto the card, where they land side by side">
 
 - Press **/** to search, and Enter to add the first one found.
 - A tap adds a piece in the first free spot.
@@ -47,7 +47,7 @@ Type a name or a room in the search and drag what you find to its place. A devic
 
 Drag a piece and the others make room. Pull a round corner to make it bigger, and its text grows with it.
 
-<img src="../screenshots/canvas-editor-move.webp" width="700" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
+<img src="../screenshots/canvas-editor-move.webp" width="500" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
 
 **Undo** at the top takes back anything. A locked piece stays where it is.
 
@@ -75,13 +75,13 @@ The same menu has:
 
 Hold **Shift** and tap a few pieces, or drag a box around them. Then open **Look**: a colour, background, size, font, corners or shadow goes to all of them.
 
-<img src="../screenshots/canvas-editor-looks.webp" width="820" alt="Two buttons and a slider picked together, turning teal and then orange with one tap each in the Look tab">
+<img src="../screenshots/canvas-editor-looks.webp" width="760" alt="Two buttons and a slider picked together, turning teal and then orange with one tap each in the Look tab">
 
 ## Save pieces to use again
 
 Pick one piece or several and choose **Save to use again** in the menu. They are then under **Saved**, on every card you edit, with their look and devices.
 
-<img src="../screenshots/canvas-editor-saved.webp" width="820" alt="A button and a slider picked together, saved under the name Lamp and slider, and then listed under Saved on the left">
+<img src="../screenshots/canvas-editor-saved.webp" width="700" alt="A button and a slider picked together, saved under the name Lamp and slider, and then listed under Saved on the left">
 
 Home Assistant keeps them with your user, so you have them on your phone too, and other people in your home don't see them. The cross forgets one. Cards that use it stay as they are.
 
@@ -89,7 +89,7 @@ Home Assistant keeps them with your user, so you have them on your phone too, an
 
 With nothing picked, **Look** starts with ten styles for the whole card.
 
-<img src="../screenshots/canvas-editor-styles.webp" width="820" alt="The same card in the styles Ocean, Forest, Sunset, Paper and Dusk, one after the other">
+<img src="../screenshots/canvas-editor-styles.webp" width="760" alt="The same card in the styles Ocean, Forest, Sunset, Paper and Dusk, one after the other">
 
 - **Glow**, **Ocean**, **Forest**, **Berry** and **Sunset** use your theme's own colours, light and dark.
 - **Night**, **Dusk** and **Paper** look the same in every theme.
@@ -101,7 +101,7 @@ A style only sets the background, so you can change any part of it after. See [A
 
 On the **Grid**, pieces take whole cells. Choose **Free** at the top and they go exactly where you drop them, also on top of each other.
 
-<img src="../screenshots/canvas-editor-free.webp" width="700" alt="With Free chosen, a purple Chandelier button is dragged over an orange Lamp button while a pink line shows what it lines up with, then a sofa icon is turned by its round handle">
+<img src="../screenshots/canvas-editor-free.webp" width="630" alt="With Free chosen, a purple Chandelier button is dragged over an orange Lamp button while a pink line shows what it lines up with, then a sofa icon is turned by its round handle">
 
 - A pink line shows when a piece lines up with another. Hold **Ctrl** to place it without that.
 - Turn a piece with the round handle under it. It catches at every 45°. Hold **Shift** for steps of 15°.
@@ -138,7 +138,7 @@ A row that gets wider than the card makes its pieces narrower, so they fit. For 
 
 On a narrow card the pieces stack by themselves. To arrange them yourself, select **Phones** and move a piece. The big screen keeps its own layout.
 
-<img src="../screenshots/canvas-editor-phones.webp" width="820" alt="Selecting Phones, where the two lamp buttons stack, dragging the floor lamp above the chandelier, and going back to Big screens, where nothing has moved">
+<img src="../screenshots/canvas-editor-phones.webp" width="630" alt="Selecting Phones, where the two lamp buttons stack, dragging the floor lamp above the chandelier, and going back to Big screens, where nothing has moved">
 
 **Let pieces stack by themselves** goes back. You can also [edit on the phone itself](../cards/canvas.md#on-a-phone).
 
@@ -146,7 +146,7 @@ On a narrow card the pieces stack by themselves. To arrange them yourself, selec
 
 **Try it** makes the card work as it does on your dashboard: buttons switch, sliders set and pop-ups open. These are your real devices.
 
-<img src="../screenshots/canvas-editor-tryit.webp" width="820" alt="After selecting Try it, a tap turns the chandelier off and a drag sets the floor lamp from 39 to 85 percent, then Keep editing brings the editor back">
+<img src="../screenshots/canvas-editor-tryit.webp" width="630" alt="After selecting Try it, a tap turns the chandelier off and a drag sets the floor lamp from 39 to 85 percent, then Keep editing brings the editor back">
 
 A button that opens another page only says where it goes, so you don't lose your changes. **Keep editing** or Esc brings the editor back.
 

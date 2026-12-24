@@ -29,7 +29,7 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 2. Select **Arrange the card**. The editor fills the screen. You can also tap a piece in the preview.
 3. Arrange your card, select **Done**, then **Save**.
 
-<img src="../screenshots/canvas-editor-move.webp" width="700" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
+<img src="../screenshots/canvas-editor-move.webp" width="500" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
 
 **[The Canvas editor](../canvas-editor/README.md)** shows everything it can do, one short clip at a time: finding a device, writing on the card, changing a piece into another, styles, free placement, phones and every key.
 
@@ -148,7 +148,7 @@ A shape, a progress piece, moving weather and your own file can have others on t
 
 A text can say what any device, sensor or helper in your home says, in the middle of your own words. In the editor, pick a **Text**, select **Add a value** and choose the device. Its value goes where your cursor is. Then choose what to show of it: its state, any of its details, its name or when it last changed, and how many decimals.
 
-<img src="../screenshots/canvas-text-values.webp" width="820" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
+<img src="../screenshots/canvas-text-values.webp" width="730" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -876,7 +876,7 @@ With `style: bars` a graph draws a bar for each hour, day, week or month (`perio
 
 A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
 
-<img src="../screenshots/canvas-graphs.webp" width="820" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
+<img src="../screenshots/canvas-graphs.webp" width="640" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -922,7 +922,7 @@ With nothing picked, open the **Picture** tab and select **Put a picture behind 
 
 The background takes no room, so your pieces can go anywhere on it. Text turns white and boxes turn to dark glass, so both stay readable.
 
-<img src="../screenshots/canvas-picture.webp" width="820" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
+<img src="../screenshots/canvas-picture.webp" width="730" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
 
 ```yaml
 type: custom:halcyon-canvas-card
