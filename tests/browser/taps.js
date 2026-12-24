@@ -1490,6 +1490,25 @@ test("Canvas editor: moving a piece keeps the card's pieces instead of drawing t
     } finally { st.remove(); }
   }
 });
+test("Canvas editor: going from Grid to Free keeps the card's height, also in a theme with other spacing", async () => {
+  for (const gap of ["1", "0.35", "1.4"]) {
+    const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 2, 4, 2], [8, 6, 4, 2]) }); st._card.style.setProperty("--halcyon-gap", gap); st._card.style.setProperty("width", "560px"); await wait(80);
+    try {
+      const tall = () => find(st._card, ".cv").getBoundingClientRect().height, was = tall(); st._wantFree(true); await wait(80); if (st._c.layout !== "free") fail("it isn't free"); near(`the height with spacing ${gap}`, tall(), was);
+      st._boxes(); await wait(350); st._els.forEach((el, i) => { const a = el.getBoundingClientRect(), b = st._pc(i).getBoundingClientRect(); near(`the outline of piece ${i}`, a.top, b.top); near(`the width of outline ${i}`, a.width, b.width); });
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: going back to the grid asks first when a free arrangement would be lost", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 4, 2], [2.4, 1.3, 4, 2]) }); await wait(80);
+  const ask = () => st.shadowRoot.querySelector(".ask"), press = (n) => ask().querySelectorAll("button")[n].click(), grid = () => st.shadowRoot.querySelector('.top [data-lay="grid"]').click();
+  try {
+    grid(); if (!ask()) fail("it doesn't ask"); if (st._c.layout !== "free") fail("it switched before the answer");
+    press(0); if (ask() || st._c.layout !== "free" || String(places(st)) !== "0,0,4,2,2.4,1.3,4,2") fail("staying in Free changed something");
+    grid(); press(1); await wait(60); if (st._c.layout) fail("it didn't switch");
+    st._setFree(true); await wait(60); grid(); if (ask()) fail("it asks although nothing would be lost"); if (st._c.layout) fail("it didn't switch when nothing would be lost");
+  } finally { st.remove(); }
+});
 test("Canvas editor: a reading that changes during a drag is drawn after it", async () => {
   const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2]) }); await wait(80); const h = st._h, id = st._c.pieces[1].entity, s = h.states[id];
   try {

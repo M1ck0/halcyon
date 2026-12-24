@@ -1158,7 +1158,7 @@
     _geo() {
       const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
       const z = this._z, by = (q) => ({ left: q.left / z, top: q.top / z, width: q.width / z }), fr = by(this._frame.getBoundingClientRect()), b = by(cv.getBoundingClientRect()), cs = getComputedStyle(cv);
-      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), free = cvFree(this._c), u = free ? (b.width ? b.width / CV_FULL : this._g?.u || 1) : 1, row = cvRow(this._c) * u, gap = free ? CV.gap * u : parseFloat(cs.columnGap) || CV.gap; // (a theme with tighter spacing has a smaller gap on the grid; placed freely, everything grows with the card)
+      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), free = cvFree(this._c), u = free ? (b.width ? b.width / CV_FULL : this._g?.u || 1) : 1, row = cvRow(this._c) * u, gap = parseFloat(cs.columnGap) || CV.gap * u; // (a theme can have tighter or wider spacing; placed freely, everything grows with the card)
       // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
       // were still holds then, and it is measured again on the next frame
       if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); if (!this._g) return null; const cw = (this._g.w - (cols - 1) * gap) / cols; return { ...this._g, cols, row, gap, free, u, cw, sx: cw + gap, sy: row + gap }; }
@@ -1681,13 +1681,23 @@
       if (on === cvFree(this._c)) return;
       this._edit((c) => {
         if (on) { const at = cvWide(c.pieces, cvCols(c)); c.pieces.forEach((p, i) => { if (!cvBack(p)) p.at = at[i]; }); c.layout = "free"; return; }
+        this._toGrid(c);
+      });
+      this._toast(on ? "Pieces go anywhere now, also on top of each other." : "Back on the grid. Pieces that covered each other made room.", true);
+    }
+    // back to the grid takes the free arrangement apart, so it asks first, unless every piece already sits where the grid would put it
+    _wantFree(on) {
+      if (on || !cvFree(this._c)) { this._setFree(on); return; }
+      const c = JSON.parse(this._snap()), modes = c.pieces.some((p) => cvAt(p.phone)) ? ["wide", "phone"] : ["wide"], all = (x) => String(modes.map((m) => this._with(m, () => this._placesOf(x)))), was = all(c), lays = Object.values(c.groups || {}).some((L) => L?.layout);
+      this._toGrid(c); if (!lays && all(c) === was) { this._setFree(false); return; }
+      this._ask(`Switch to Grid? The layout you made in Free will be lost: pieces go to whole cells and move apart where they overlap${lays ? ", and rows, columns and grids no longer keep in line" : ""}.`, "Switch to Grid", () => this._setFree(false), "Stay in Free");
+    }
+    _toGrid(c) {
         delete c.layout; const mode = this._mode;
         for (const m of c.pieces.some((p) => cvAt(p.phone)) ? ["wide", "phone"] : ["wide"]) { this._mode = m; const at = this._placesOf(c); let top = -1;
           c.pieces.forEach((p, i) => { if (cvBack(p)) return; p[m === "phone" ? "phone" : "at"] = at[i]; if (!cvLayer(p) && (top < 0 || at[i][1] < at[top][1])) top = i; });
           if (top >= 0) this._place(c, top, at[top], []); }
         this._mode = mode;
-      });
-      this._toast(on ? "Pieces go anywhere now, also on top of each other." : "Back on the grid. Pieces that covered each other made room.", true);
     }
     // pink lines where the piece's edges or middle line up with another piece's
     _guides(i, at) {
@@ -1807,7 +1817,7 @@
     // the settings of a small screen are a sheet, open or not
     _open1() { const on = !!this._sheet && (this._sel != null || !!this._many || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
     _click(e) {
-      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.lay) { this._setFree(b.dataset.lay === "free"); return; }
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
       if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else if (k.startsWith("g:")) { this._inside = null; this._pickMany(this._members(k.slice(2))); } else if (e.shiftKey) { const had = this._many || (this._sel != null ? [this._sel] : []); this._pickMany(had.includes(+k) ? had.filter((x) => x !== +k) : [...had, +k]); } else { this._inside = this._c.pieces[k].group || null; this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
       if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
       this._do(b.dataset.do);
@@ -1867,8 +1877,8 @@
       const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-do="undo">Undo</button>` : ""}`;
       app.append(t); this._tt = setTimeout(() => t.remove(), 4000);
     }
-    _ask(msg, yes, then) {
-      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">Keep editing</button><button class="b red">${esc(yes)}</button></div></div>`;
+    _ask(msg, yes, then, stay = "Keep editing") {
+      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">${esc(stay)}</button><button class="b red">${esc(yes)}</button></div></div>`;
       const [no, ok] = a.querySelectorAll("button"); no.onclick = () => a.remove(); ok.onclick = () => { a.remove(); then(); };
       this.shadowRoot.querySelector(".app").append(a); no.focus();
     }
@@ -1945,7 +1955,7 @@
           if (kind !== "none") add(this._field("Outline and shadow", this._seg([["", "Theme's"], ["off", "None"]], wc.outline === false ? "off" : "", (v) => this._edit((c) => { if (v) c.outline = false; else delete c.outline; }))));
         }
         add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
-        { const free = cvFree(wc); size(this._field("Placement", this._seg([["", "On a grid"], ["free", "Free"]], free ? "free" : "", (v) => this._setFree(v === "free")),
+        { const free = cvFree(wc); size(this._field("Placement", this._seg([["", "On a grid"], ["free", "Free"]], free ? "free" : "", (v) => this._wantFree(v === "free")),
           Object.assign(document.createElement("small"), { textContent: free ? "Pieces go anywhere, also on top of each other. The card keeps its proportions at any width." : "Pieces sit in cells and make room for each other." }))); }
         size(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
         { const r = this._range(wc.min_rows ?? null, 1, 20, 1, " rows", "As needed", (v) => this._edit((c) => { c.min_rows = v; }, { panel: false, group: "tall" }), () => this._edit((c) => { delete c.min_rows; }));

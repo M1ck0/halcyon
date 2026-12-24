@@ -85,7 +85,7 @@ On the **Grid**, pieces take whole cells and make room for each other. Choose **
 - **What is on top:** a tap picks the piece on top. The small bar puts the picked one to the front or the back, or drag it up or down in the list on the left, where the top one comes first. In YAML, a piece later in the list lies on top.
 - **On a phone** the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own.
 - **Exact numbers** for a piece's place and size are in its **Look** tab.
-- **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other. **Undo** brings the free arrangement back.
+- **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other, so the free arrangement is lost. The editor asks first. **Undo** brings it back while the editor is open.
 
 In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
 
