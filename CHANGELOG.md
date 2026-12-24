@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Canvas card editor: no sideways scroll in the left column.** With a wide font, as in the Mission and Dot themes, the piece buttons under **Add to the card** were wider than the column and it scrolled sideways. The column is a little wider and the buttons now fit in every theme, light and dark.
+
 ## 1.14.1 (2026-12-24)
 
 ### Fixed
