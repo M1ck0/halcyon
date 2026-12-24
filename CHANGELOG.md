@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.15.0 (2026-12-25)
+
 ### Added
 
 - **Canvas card: build a card from basic elements.** Shapes (circle, half circle, triangle, arc, star and more), progress as a bar, steps, ring, half circle or gauge, loaders and tables, next to text and lines. They take your colours, gradients and outlines, and can follow a device. See [Build a card from basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements).
@@ -39,7 +41,6 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Canvas card editor: a piece's outline follows its own corners**, and opening a device list no longer makes the settings scroll sideways.
 - **Diagram card: a tap on a device shows what is known about it.** A device from a list opens a window with its status, uptime or when it was last seen, IP and MAC address, host name and maker, and an **Open** button when it has a page. `url: "http://{ip}"` in `items_from` gives every device the address of its own page, and `details: true` on the card does the same for services such as Pi-hole, with **More about it** for their entity. See [What a tap shows](docs/cards/diagram.md#what-a-tap-shows).
 - **Diagram card: when an away device was last seen.** With `uptime: true`, a device in a list from an entity that is offline shows "Seen 3 h ago" from its `seen`, `last_seen` or `last_online` time. A list entry's state can also be called `on`. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
-
 - **Diagram card: how long each device has been up.** `uptime: true` puts "Up 3 d 4 h" under every box and item whose device is up. A box or item can take its own sensor (a time it started or a number of seconds, such as the router's uptime), count from when its own entity turned on, or read it from a list from an entity (`uptime_key`). A device that is off or down, or that has no real uptime to read, shows none. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
 
 ### Changed
