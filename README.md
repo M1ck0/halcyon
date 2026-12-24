@@ -72,6 +72,11 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
+| Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
+| Let a card change its layout when it gets narrow | [Fluid cards](docs/cards/canvas.md#cards-that-change-with-their-size) |
+| Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down) |
+| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](docs/cards/canvas.md#rows-columns-and-grids-that-keep-in-line) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |

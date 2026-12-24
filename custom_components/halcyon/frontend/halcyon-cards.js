@@ -1369,6 +1369,9 @@
   const gradInk = (g) => { const o = gradOf(g); if (!o || o.list.some((v) => v === "card" || CV_COLORS.includes(v) || !hexOf(v))) return ""; const inks = new Set(o.list.map(inkFor)); return inks.size === 1 ? [...inks][0] : ""; };
   // the quieter text on a gradient: a little stronger than the theme's own, as the colour behind it is
   const gradMuted = (ink) => `color-mix(in srgb, ${ink || "var(--halcyon-text, var(--primary-text-color))"} 84%, transparent)`;
+  // what a fluid card, or a Canvas card with shapes, progress, loaders or tables, needs is in halcyon-shapes.js, read by the first one
+  let cvB = null, cvBL = null;
+  const cvBasic = () => cvBL ||= import(new URL("halcyon-shapes.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => (cvB = m.default)).catch((err) => { cvBL = null; throw err; });
   const lookCss = (c, C) => {
     const k = c.look && typeof c.look === "object" ? c.look : {}, v = [], card = [];
     const set = (names, val) => { if (val != null && val !== "") for (const n of names) v.push(`${n}:${val}`); };
@@ -1557,7 +1560,7 @@
   // "Halcyon Weather card" from halcyon-weather-card, for messages
   const cardName = (tag) => "Halcyon " + tag.replace(/^halcyon-/, "").replace(/-card$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) + " card";
   // Options every card takes, besides the ones in its editor
-  const SHARED = ["type", "look", "color", "color_ink", "colors", "css", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
+  const SHARED = ["type", "look", "color", "color_ink", "colors", "css", "fluid", "more_info", "popups", "grid_options", "view_layout", "layout_options", "visibility", "card_mod"];
   const schemaFields = (schema, out = []) => {
     for (const f of schema || []) { if (f.name) out.push(f); if (f.schema) schemaFields(f.schema, out); }
     return out;
@@ -2133,7 +2136,8 @@
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
-      const own = lookCss(this._c, this.constructor) + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      const fl = this._c.fluid || this._basic?.(); if (fl && !cvB) cvBasic().then(() => this._redraw(), () => {});
+      const own = lookCss(this._c, this.constructor) + (fl && cvB?.fluid[this.localName] || "") + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
       if (this._relight(html, own, fresh)) return;
       holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
@@ -10630,7 +10634,14 @@
   // goes to its own place there (phone: [...]), or without one, the pieces stack in reading order. The editor is a full
   // screen studio (halcyon-canvas-studio, below): drag, resize, undo, and plain settings for every piece.
   const CV = { cols: 12, row: 40, gap: 8, pad: 22, popPad: 12, narrow: 480 }; // pad: the same space inside as the Energy and other cards; popPad: in a pop-up, which has its own
-  const cvAt = (a) => { if (!Array.isArray(a) || a.length !== 4) return null; const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
+  // layout: free: places are counted the same, in parts of a cell too, and pieces may lie over each other (the later in the
+  // list on top). The whole arrangement grows and shrinks with the card's width, like a picture, so nothing in it shifts.
+  // A piece may reach over the card's inner space, up to its edge
+  const cvFree = (c) => c?.layout === "free", CV_FULL = 560, CV_SPAN = CV_FULL - 2 * CV.pad + CV.gap; // the width at which a cell is as big as on the grid
+  const cvAt = (a, free) => { if (!Array.isArray(a) || a.length !== 4) return null;
+    if (free) { const v = a.map((n) => Math.round((+n || 0) * 100) / 100); return [v[0], Math.max(-1, v[1]), Math.max(0.3, v[2]), Math.max(0.3, v[3])]; }
+    const v = a.map((n) => Math.max(0, Math.round(+n || 0))); v[2] = Math.max(1, v[2]); v[3] = Math.max(1, v[3]); return v; };
+  const cvInside = (a, cols, free) => { const e = free ? (cols * CV.pad) / CV_SPAN : 0; a[2] = Math.min(a[2], cols + 2 * e); a[0] = Math.max(-e, Math.min(a[0], cols + e - a[2])); return a; };
   const cvCols = (c) => Math.min(24, Math.max(4, Math.round(num(c?.columns, CV.cols))));
   const cvRow = (c) => ({ compact: 32, normal: 40, roomy: 52 })[c?.rows] || Math.min(120, Math.max(20, num(c?.row_height, CV.row)));
   // a picture used as the card's background lies under the whole card: it takes no cells, so pieces can go anywhere on it
@@ -10638,24 +10649,24 @@
   // a picture or a room holds the pieces lying on it: they move with it, and on a phone they stay on it. Lines, rooms and
   // pictures may lie over other pieces without pushing them away
   const cvRowRoom = (p) => p?.type === "room" && p.layout === "row"; // a room as a row of a list, not a shape on a map
-  const cvHolds = (p) => (p?.type === "picture" || p?.type === "room") && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
+  const cvHolds = (p) => ["picture", "room", "shape", "progress"].includes(p?.type) && !cvBack(p) && !cvRowRoom(p), cvLayer = (p) => cvHolds(p) || p?.type === "line" || p?.type === "callout";
   const cvOn = (pieces, at, i) => { const a = at[i], x = a[0] + a[2] / 2, y = a[1] + a[3] / 2, size = (b) => b[2] * b[3]; let best = -1;
     if (!cvBack(pieces[i])) pieces.forEach((p, k) => { const b = at[k]; if (k !== i && cvHolds(p) && b && b[2] && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]
       && (!cvHolds(pieces[i]) || size(b) > size(a)) && (best < 0 || size(b) < size(at[best]))) best = k; });
     return best; };
   // how many rows a card has: what its pieces need, or more when it is asked to be taller (min_rows). Only a picture: five
-  const cvRows = (c, at) => Math.max(1, at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
+  const cvRows = (c, at) => { const n = at.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), least = Math.max(1, Math.min(60, Math.round(num(c?.min_rows, (c?.pieces || []).length && c.pieces.every(cvBack) ? 5 : 1))));
+    return cvFree(c) && c.min_rows != null && n <= least + CV.pad / (cvRow(c) + CV.gap) ? least : Math.max(n, least); }; // (placed freely, one may reach the bottom edge as well)
   // where each piece goes on a wide card, filling the first free spot for a piece with no place yet
-  const cvWide = (pieces, cols) => {
+  const cvWide = (pieces, cols, loose) => {
     const out = [], taken = [];
     const free = (x, y, w, h) => !taken.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
     for (const p of pieces) {
       if (cvBack(p)) { out.push([...CV_NONE]); continue; }
-      let at = cvAt(p?.at);
-      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, switch: cols, switcher: cols, room: cvRowRoom(p) ? cols : cols / 2, picture: cols / 2 })[p?.type] || cols / 2), h = ({ player: 6, callout: 3, room: cvRowRoom(p) ? 2 : 1, graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
+      let at = cvAt(p?.at, loose);
+      if (!at) { const w = Math.min(cols, ({ name: cols, text: cols, slider: cols, graph: cols, part: cols, card: cols, choice: cols, bars: cols, switch: cols, switcher: cols, room: cvRowRoom(p) ? cols : cols / 2, picture: cols / 2 })[p?.type] || cols / 2), h = ({ player: 6, callout: 3, room: cvRowRoom(p) ? 2 : 1, shape: 4, table: 4, progress: 2, loader: 2, graph: 3, part: 4, card: 4, picture: 4, reading: 2, button: 2, clock: 2, weather: 3, bars: 3 })[p?.type] || 1;
         let y = 0, x = 0; for (;; y++) { for (x = 0; x + w <= cols && !free(x, y, w, h); x++); if (x + w <= cols) break; } at = [x, y, w, h]; }
-      at[2] = Math.min(at[2], cols); at[0] = Math.min(at[0], cols - at[2]);
-      out.push(at); taken.push(at);
+      cvInside(at, cols, loose); out.push(at); taken.push(at);
     }
     return out;
   };
@@ -10663,10 +10674,10 @@
   const cvMap = (pieces) => (pieces || []).some((p) => (p?.type === "room" && !cvRowRoom(p)) || p?.type === "line");
   // a callout points at something in the picture beside it, so a card with one keeps its arrangement too, at its full height
   const cvStays = (pieces) => cvMap(pieces) || (pieces || []).some((p) => p?.type === "callout");
-  const cvPhone = (pieces, wide, cols) => {
-    // a home map keeps its shape on a phone, smaller, until you arrange it for phones yourself
-    if (cvStays(pieces) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
-    const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone); if (a) { a[2] = Math.min(a[2], cols); a[0] = Math.min(a[0], cols - a[2]); } return a; });
+  const cvPhone = (pieces, wide, cols, free) => {
+    // a home map, and pieces placed freely, keep their shape on a phone, smaller, until you arrange them for phones yourself
+    if ((free || cvStays(pieces)) && !pieces.some((p) => cvAt(p?.phone))) return wide.map((a) => [...a]);
+    const out = pieces.map((p) => { if (cvBack(p)) return [...CV_NONE]; const a = cvAt(p?.phone, free); return a && cvInside(a, cols, free); });
     let y = out.reduce((m, a) => (a ? Math.max(m, a[1] + a[3]) : m), 0), x = 0, rowH = 0;
     // a piece on a picture stays on it, in the same spot, and takes no room of its own
     const on = pieces.map((_, i) => (out[i] ? -1 : cvOn(pieces, wide, i)));
@@ -10822,18 +10833,19 @@
     return out;
   };
 
+  const CV_BASIC = ["shape", "progress", "loader", "table"];
   class CanvasCard extends HalcyonCard {
-    static options = ["pieces", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
+    static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
     static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
     static getStubConfig(hass) {
       const light = stub(hass, ["light"])[0], temp = stub(hass, ["sensor"], isTemp)[0], pieces = [{ type: "name", text: "My card", at: [0, 0, 12, 1] }];
       if (temp) pieces.push({ type: "reading", entity: temp, at: [0, 1, light ? 6 : 12, 2], size: "l" });
       if (light) pieces.push({ type: "button", entity: light, at: [temp ? 6 : 0, 1, temp ? 6 : 12, 2] }, { type: "slider", entity: light, at: [0, 3, 12, 1] });
-      return { type: "custom:halcyon-canvas-card", pieces };
+      return { type: "custom:halcyon-canvas-card", fluid: true, pieces };
     }
     _check(c) { if (c.pieces != null && !Array.isArray(c.pieces)) throw new Error("pieces: a list of pieces"); }
     getGridOptions() { return { columns: 12, rows: "auto", min_columns: 3 }; }
-    getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
+    getCardSize() { const p = this._c?.pieces || [], rows = cvRows(this._c, cvWide(p, cvCols(this._c), cvFree(this._c))); return Math.max(1, Math.ceil((rows * (cvRow(this._c) + CV.gap)) / 50)); }
     // Pieces with "Show it" conditions: the card works them out itself, so the list keeps its order (a tap knows its piece)
     // and the studio can draw a hidden piece faint instead of leaving it out. Returns what showed, so a change draws again
     // A switcher shows one of several devices: every piece about the first device in its list shows the one picked instead,
@@ -10859,9 +10871,10 @@
       try { return meets(v, { h: this._h, tpl: (t) => this._text(t), mq: (q) => this._mq(q), own: typeof p.entity === "string" ? p.entity : undefined }); } catch { return true; }
     }
     _ids() { return (this._c.pieces || []).flatMap((p) => [p?.entity, p?.since, p?.running, ...(p?.type === "room" ? (({ lights, motion, temp }) => [...lights, ...motion, temp])(cvRoom(this._h, p)) : []), ...[p?.goal, p?.min].filter((x) => typeof x === "string" && /^[a-z_]+\.\w+$/.test(x)), ...(Array.isArray(p?.visibility) ? p.visibility.map((v) => v?.entity) : []),
-      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []),
+      ...((p?.type === "graph" || p?.type === "bars" || p?.type === "switcher") ? cvSeries(p).map((x) => x.entity) : []), ...(p?.type === "bars" && typeof p.max === "string" ? [p.max] : []), ...(p?.type === "table" ? (JSON.stringify(p.rows || "").match(/\b[a-z_]+\.\w+/g) || []).filter((x) => this._s(x)) : []),
       ...(p?.type === "choice" && Array.isArray(p.options) ? p.options.flatMap((o) => [o?.entity, ...(Array.isArray(o?.active) ? o.active : [o?.active]).map((c) => c?.entity)]) : [])]).filter((x) => typeof x === "string"); }
     _deps() { return [...new Set(this._ids())]; }
+    _basic() { return (this._c.pieces || []).some((p) => p?.fluid || CV_BASIC.includes(p?.type)); }
     _extra() {
       const clock = (this._c.pieces || []).some((p) => p?.type === "clock" || p?.type === "days" || p?.type === "timeline") ? new Date().toTimeString().slice(0, 5) : "";
       return clock + "|" + JSON.stringify(this._picked || {}) + "|" + this._coarse() + "|" + JSON.stringify(this._spick || {}) + "|" + this._armed + "|" + Object.entries(this._hist || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._pts || {}).map(([k, v]) => k + v.length).join() + "|" + Object.entries(this._ser || {}).map(([k, v]) => k + v.length + (v.at(-1)?.[0] || "")).join() + "|" + Object.entries(this._stats || {}).map(([k, v]) => k + JSON.stringify(v).length).join() + "|" + Object.entries(this._fcs || {}).map(([k, v]) => k + (v[0]?.datetime || "") + JSON.stringify(v.slice(0, 12).map((f) => [f.temperature, f.condition]))).join() + "|" + (this._studio ? this.getAttribute("force-phone") + JSON.stringify(this._c.pieces) : "");
@@ -10915,6 +10928,8 @@
       catch { (this._stats ||= {})[k] = {}; }
       this._paint();
     }
+    // (its first hass can come before it is on the page, and leaving the page stops its clocks and forecasts)
+    connectedCallback() { if (this._h) this.hass = this._realH || this._h; }
     disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearInterval(this._tk); clearTimeout(this._armT); this._tick = this._tk = null; this._armed = null;
       for (const u of this._wxs?.values() || []) Promise.resolve(u).then((f) => f?.()).catch(() => {}); this._wxs = null; }
     // the forecasts the weather pieces need, as "entity|daily" or "entity|hourly"
@@ -11214,13 +11229,16 @@
     _dragDown() {} // pieces are moved in the studio, not by the list dragging of other cards
     _html() {
       const c = this._c, cols = cvCols(c), row = cvRow(c), all = c.pieces || [];
-      const wide = cvWide(all, cols), phone = cvPhone(all, wide, cols), studio = !!this._studio;
-      const area = ([x, y, w, h]) => `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`;
-      const pos = all.map((_, i) => `.p${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:repeat(${cvRows(c, phone)}, var(--row)); } ` + all.map((_, i) => `.p${i} { ${area(phone[i])}; }`).join(" ");
+      const free = cvFree(c), wide = cvWide(all, cols, free), phone = cvPhone(all, wide, cols, free), studio = !!this._studio;
+      // (placed freely, a piece lies in the whole grid as its box, at the same spot its cells would have)
+      const area = ([x, y, w, h]) => (free ? `left:calc(${x / cols} * (100% + var(--cvg))); top:calc(${y} * (var(--row) + var(--cvg))); width:calc(${w / cols} * (100% + var(--cvg)) - var(--cvg)); height:calc(${h} * (var(--row) + var(--cvg)) - var(--cvg))`
+        : `grid-area:${y + 1} / ${x + 1} / span ${h} / span ${w}`);
+      const sel = free ? ".cv.free > .p" : ".p", rowsOf = (at) => (free ? `calc(${cvRows(c, at)} * (var(--row) + var(--cvg)) - var(--cvg))` : `repeat(${cvRows(c, at)}, var(--row))`);
+      const pos = all.map((_, i) => `${sel}${i} { ${area(wide[i])}; }`).join(" "), pph = `.cv { grid-template-rows:${rowsOf(phone)}; } ` + all.map((_, i) => `${sel}${i} { ${area(phone[i])}; }`).join(" ");
       // in the studio the card shows the arrangement being edited, whatever its width; on a dashboard, the phone one on a narrow card
-      const css = `.cv { --cols:${cols}; --row:${row}px; grid-template-rows:repeat(${cvRows(c, wide)}, var(--row)); } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
+      const css = `.cv { --cols:${cols}; --row:${free ? `calc(${row} * var(--cvu))` : `${row}px`}; grid-template-rows:${rowsOf(wide)}; } ${pos} ${this.hasAttribute("force-phone") ? pph : studio ? "" : `@container cv (max-width:${CV.narrow}px) { ${pph}${!free && cvMap(all) && !all.some((p) => cvAt(p?.phone)) ? ` .cv { --row:max(${Math.round(row * 0.45)}px, calc(100cqw * ${(row / 640).toFixed(4)})); gap:${CV.gap / 2}px; }` : ""} }`}`;
       const off = (p) => !this._ok(p);
-      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && all[k].type === "picture" && all[k].shape !== "cutout" && !Array.isArray(all[k].shape); }); }
+      { const here = studio && this.hasAttribute("force-phone") ? phone : wide; this._on = all.map((_, i) => { const k = cvOn(all, here, i); return k >= 0 && (!free || k < i) && all[k].type === "picture" && all[k].shape !== "cutout" && !Array.isArray(all[k].shape); }); }
       const bare = c.background === "none", bg = bare ? "" : cvColor(c.background), acc = cvColor(c.accent);
       // the card can let the page behind it show: see-through, frosted glass, no card at all, or only without its outline and shadow
       const clear = Math.min(95, Math.max(0, num(c.see_through, c.glass ? 40 : 0))), blur = c.glass ? `blur(${c.glass === "strong" ? 28 : 14}px) saturate(1.3)` : "none", mixed = !bare && (clear > 0 || !!c.glass);
@@ -11236,7 +11254,7 @@
       const mask = bgp?.fade === "edges" ? "radial-gradient(closest-side, #000 55%, transparent)" : to ? `linear-gradient(${to}, #000 35%, transparent 95%)` : "";
       const mix = tint ? (CV_MIX.some(([k]) => k === bgp.blend) ? bgp.blend : "multiply") : "";
       const back = bgs ? `<div class="cbg" style="${esc([tint ? `background:${tint}` : "", mask ? `-webkit-mask-image:${mask}; mask-image:${mask}` : ""].filter(Boolean).join("; "))}">${this._img({ ...bgp, shape: undefined, mix, op: bgo ? bgp.opacity : 30 }, bgs, "")}</div>` : "";
-      return `<style>${css} ${box}</style><div class="cv${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
+      return `<style>${css} ${box}</style><div class="cv${free ? " free" : ""}${bare ? " bare" : ""}${back ? " hasbg" : ""}${back && (mask || num(bgp.opacity, 100) < 60) ? " faint" : ""}"${style ? ` style="${esc(style)}"` : ""}>${back}${all.map((p, i) => { const hide = off(p); if (cvBack(p) || (hide && !studio)) return "";
           try { return this._piece(p || {}, i, hide); } catch (err) { return `<div class="pc p${i} bad" data-i="${i}"><span class="muted">${esc(say("canvas.bad", { error: err?.message || err }))}</span></div>`; } }).join("")}
         ${!all.length || (studio && all.every(cvBack)) ? `<div class="none muted">${studio ? "Your pieces go here" : say("canvas.empty")}</div>` : ""}</div>`;
     }
@@ -11249,11 +11267,12 @@
         bgc ? (t === "button" ? `--pbg:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)${(n(p.background_strength, 5, 100) ?? 22) >= 60 && cvInk(p.background) ? `; --pink:${cvInk(p.background)}` : ""}`
           : `background:color-mix(in srgb, ${bgc} ${n(p.background_strength, 5, 100) ?? 22}%, transparent)`) : "",
         n(p.text_size, 6, 200) != null ? `--fs:${n(p.text_size, 6, 200)}px` : "",
+        n(p.label_size, 6, 100) ? `--ls:${n(p.label_size, 6, 100)}px` : "",
         p.align ? `--al:${({ left: "flex-start", center: "center", right: "flex-end" })[p.align] || "flex-start"}; --ta:${esc(p.align)}` : "",
         rad != null ? `border-radius:${rad}px` : "", op != null ? `opacity:${op / 100}` : "", pad != null ? `padding:${pad}px` : "",
         bw ? `--bd:inset 0 0 0 ${bw}px ${cvColor(p.border_color) || "var(--halcyon-line, var(--divider-color, rgba(127,127,127,.35)))"}` : "",
         p.shadow ? `filter:drop-shadow(${p.shadow === "strong" ? "0 10px 24px rgb(0 0 0 / .35)" : "0 3px 10px rgb(0 0 0 / .18)"})` : "",
-        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
+        CV_FONTS[p.font] ? `font-family:${CV_FONTS[p.font]}` : "", n(p.weight, 100, 900) ? `--w:${n(p.weight, 100, 900)}` : p.bold === true ? "--w:750" : p.bold === false ? "--w:400" : "", p.italic ? "font-style:italic" : "", n(p.letter_spacing, -5, 30) ? `letter-spacing:${+p.letter_spacing}px` : "", p.caps ? "text-transform:uppercase; letter-spacing:.04em" : "",
         p.rotate ? `rotate:${n(p.rotate, -180, 180)}deg` : ""].filter(Boolean).join("; ");
       const tap = p.tap_action?.action || (p.entity || (t === "ring" && p.since) || (t === "graph" && cvSeries(p).length) || (t === "room" && (p.area || p.lights)) ? (t === "spot" ? cvSpotTap(p) : CV_TAP[t]) : "") || "none", acts = tap !== "none" && !["slider", "part", "card", "stages", "field", "choice", "switcher", "player"].includes(t);
       const name = esc(t === "room" ? cvRoom(this._h, p).name : p.name || (p.entity ? this._name(p.entity) : ""));
@@ -11317,9 +11336,10 @@
       else if (t === "switcher") body = this._switcher(p, i);
       else if (t === "spot") body = this._spot(p, s, name);
       else if (t === "line") body = this._line(p, s);
+      else if (CV_BASIC.includes(t)) body = cvB?.[t](p, s, this, name) || "";
       else if (t === "part" || t === "card") body = `<div class="slot" data-slot="${i}"></div>`;
       if (this._armed === i) body = `<div class="arm" role="status">${esc(p.confirm_text ? this._text(p.confirm_text) : say("canvas.tap_again"))}</div>`;
-      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}`;
+      const cls = `pc p${i} k-${esc(t)}${p.background === "tile" ? " tile" : p.background === "chip" ? " chip" : p.background === "chip_light" ? " chip lite" : ""}${cvRowRoom(p) ? " row" : ""}${t === "picture" ? (p.shape === "circle" ? " circle" : p.shape === "cutout" || cvPoly(p.shape) ? " cutout" : "") : ""}${off ? " off" : ""}${this._on?.[i] ? " onpic" : ""}${p.fluid ?? this._c.fluid ? " fld" : ""}`;
       return `<div class="${cls}" data-i="${i}"${st ? ` style="${esc(st)}"` : ""}${acts ? ` data-act="piece" ${t === "switch" && tap === "toggle" ? `role="switch" aria-checked="${this._isOn(s)}"` : `role="button"`} tabindex="0" aria-label="${[name || esc(t), t !== "switch" && s && !["scene", "script", "button", "input_button"].includes(s.entity_id.split(".")[0]) ? esc(this._state(s)) : ""].filter(Boolean).join(", ")}"` : ""}>${body}</div>`;
     }
     // what a reading says now, as { v, u }. value: a template instead of the state; format: time says a moment as "Tomorrow 1:00 PM"
@@ -11534,6 +11554,7 @@
       if (a.action === "popup") { const pop = isObj(p.popup) ? p.popup : p.type === "room" ? this._roomPop(p) : null;
         if (!pop) { if (p.type === "room" && p.entity) this._hassAction({ action: "more-info", entity: p.entity }); return; }
         this._fire("haptic", "light"); const el = document.createElement("halcyon-popup"); popupHost().append(el); el.openCanvas(pop, cvPopTitle(pop === p.popup ? p : { ...p, name: pop.title }, this._h)); return; }
+      if (a.action === "step") { cvBasic().then((m) => m.step(this, p, a)); return; }
       if (a.action === "navigate" && this.hasAttribute("in-pop")) cvPops().forEach((x) => x.shadowRoot?.querySelector("dialog")?.close());
       this._hassAction({ ...a, entity: a.entity || p.entity || p.since || cvSeries(p)[0]?.entity });
     }
@@ -11577,8 +11598,9 @@
       const want = new Set();
       for (const [i, p] of all.entries()) {
         if (p?.type !== "part" && p?.type !== "card") continue;
-        const cfg = p.type === "part" ? (p.entity ? { type: "custom:halcyon-adaptive-card", entity: p.entity, sections: [p.part || "head"] } : null) : p.card;
+        let cfg = p.type === "part" ? (p.entity ? { type: "custom:halcyon-adaptive-card", entity: p.entity, sections: [p.part || "head"] } : null) : p.card;
         if (!cfg) continue;
+        if (p.type === "part" && ["scale", "text_size", "small_size", "look", "css", "color", "box_color", "font", "bold"].some((k) => p[k] != null)) try { cfg = (await cvBasic()).part(p, cfg); } catch { /* without its own sizes */ }
         const key = JSON.stringify(cfg); want.add(key);
         let kid = this._kids.get(key);
         if (!kid) {
@@ -11600,6 +11622,8 @@
     :host([in-pop]) ha-card { background:none !important; box-shadow:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
     .cv { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:var(--row); gap:${CV.gap}px; padding:calc(${CV.pad}px * var(--halcyon-pad, 1)); border-radius:inherit; min-height:var(--row); }
     .cv.bare { background:none; }
+    .cv.free { --cvu:calc(100cqw / ${CV_FULL}); --cvg:calc(${CV.gap} * var(--cvu) * var(--halcyon-gap, 1)); gap:var(--cvg); padding:calc(${CV.pad} * var(--cvu) * var(--halcyon-pad, 1)); }
+    .cv.free > .pc { grid-area:1 / 1 / -1 / -1; position:absolute; }
     :host([in-pop]) .cv { padding:calc(${CV.popPad}px * var(--halcyon-pad, 1)); }
     .none { grid-column:1 / -1; grid-row:1 / span 2; display:grid; place-items:center; font-size:14px; }
     .pc { position:relative; min-width:0; min-height:0; container-type:size; display:flex; align-items:center; justify-content:var(--al, flex-start); text-align:var(--ta, left); border-radius:calc(14px * var(--halcyon-round, 1)); box-sizing:border-box; }
@@ -11612,7 +11636,7 @@
     .rd, .ck { display:flex; flex-direction:column; justify-content:center; align-items:var(--al, flex-start); width:100%; height:100%; min-width:0; }
     .rd .v, .ck .v { font-size:calc(min(52cqh, 24cqw) * var(--k)); line-height:1; font-weight:calc(400 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .rd .v small { font-size:.5em; margin-left:2px; opacity:.7; vertical-align:top; }
-    .l { font-size:calc(min(18cqh, 9cqw, 15px) * max(var(--k), 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; margin-top:4px; }
+    .l { font-size:var(--ls, calc(min(18cqh, 9cqw, 15px) * max(var(--k), 1))); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; margin-top:4px; }
     .ic { display:grid; place-items:center; width:100%; height:100%; --mdc-icon-size:calc(min(70cqh, 70cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .ic.on { color:var(--halcyon-accent, var(--primary-color)); }
     .k-icon[style*="color:"] .ic { color:inherit; }
@@ -11921,8 +11945,8 @@
 
   // What halcyon-editor.js uses of this file
   window.__halcyonShared = { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf };
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
+    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf, cvSlide, CV_FONTS };
 
   // Building blocks for your own cards: class MyCard extends Halcyon.Card { _deps() { ... } _html() { ... } }
   window.Halcyon = { ...(window.Halcyon || {}), Card: HalcyonCard, popup, glance, report, strings, BASE, SKY, esc, fmt, num, partOfDay, WX_TEXT, WX_ICON, energyTips: ENERGY_TIPS,

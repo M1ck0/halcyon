@@ -1396,6 +1396,151 @@ test("Diagram card: a tap on a device from a list opens what is known about it, 
     tap(el, '.bh[data-k="n1"]'); find(el, "dialog.sheet"); find(el, '[data-act="dm"]'); find(el, '[data-act="do"]'); tap(el, '[data-act="dx"]');
   } finally { window.open = w; }
 });
+// where a piece of a Canvas card is, in pixels from the card's own corner
+const spot = (el, i) => { const r = find(el, `.p${i}`).getBoundingClientRect(), c = find(el, ".cv").getBoundingClientRect(); return { x: r.x - c.x, y: r.y - c.y, w: r.width, h: r.height, all: c.width }; };
+const near = (what, is, want, by = 1.5) => { if (Math.abs(is - want) > by) fail(`${what} is ${is.toFixed(1)}, expected about ${want.toFixed(1)}`); };
+test("Canvas card, layout: free: pieces lie where they are put, over each other, and grow with the card", () => {
+  const pieces = [{ type: "button", entity: "light.desk", at: [0, 0, 6, 2] }, { type: "button", entity: "light.hall", at: [1.5, 0.25, 6, 2] }], el = canvas(pieces, { layout: "free" }), box = el.parentElement;
+  const a = spot(el, 0), b = spot(el, 1), u = a.all / 560; // on a card 560 wide a cell is as big as on the grid
+  near("the first piece's left", a.x, 22 * u); near("the second piece's left", b.x, (22 + 1.5 * 43.67) * u); near("its top", b.y, (22 + 0.25 * 48) * u); near("its height", b.h, 88 * u);
+  const r = find(el, ".p1").getBoundingClientRect(), top = el.shadowRoot.elementFromPoint(r.x + 8 * u, r.y + r.height / 2); if (!top?.closest(".p1")) fail("the piece later in the list isn't on top");
+  tap(el, ".p1"); called(["light.toggle", on("light.hall")]);
+  if (spot(canvas(pieces), 1).x === b.x) fail("without layout: free it has the same place, so parts of a cell count on the grid");
+});
+test("Canvas card, layout: free: a phone keeps the arrangement, or takes its own", () => {
+  const P = [{ type: "name", text: "A", at: [0.5, 0, 6, 1] }, { type: "name", text: "B", at: [6.5, 0.5, 5, 1], phone: [0.5, 2.5, 8, 1] }];
+  const same = card("canvas", { layout: "free", pieces: [P[0], { ...P[1], phone: undefined }] }), own = card("canvas", { layout: "free", pieces: P });
+  for (const el of [same, own]) el.setAttribute("force-phone", ""), el.setConfig({ ...el._c, type: "custom:halcyon-canvas-card" });
+  const s = spot(same, 1), o = spot(own, 1); if (s.x < s.all / 2) fail("without a phone place it moved"); if (o.x > o.all / 4 || o.y < s.y) fail("its phone place isn't used");
+});
+// the full screen editor with a card in it. No animations, so what is measured is where things end up
+const studio = (cfg) => { const st = document.createElement("halcyon-canvas-studio"); st.hass = document.querySelector("home-assistant").hass; st.open({ type: "custom:halcyon-canvas-card", ...cfg }, null, () => {}); return st; };
+const drags = async (el, dx, dy, more = {}) => {
+  const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, go = (t, on, k) => on.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === "pointerup" ? 0 : 1, clientX: x + dx * k, clientY: y + dy * k, ...more }));
+  go("pointerdown", el, 0); for (const k of [0.3, 0.7, 1]) { go("pointermove", el, k); await wait(20); } go("pointerup", el, 1); await wait(60);
+};
+test("Canvas editor: a drag on the grid takes whole cells and the others make room, Undo puts them back", async () => {
+  const st = studio({ pieces: [{ type: "name", text: "A", at: [0, 0, 12, 1] }, { type: "button", entity: "light.desk", at: [0, 1, 12, 2] }] }); await wait(80);
+  try {
+    const drawn = st._card.shadowRoot.querySelector(".p1"); await drags(st._els[1], 0, -60);
+    const [a, b] = st._c.pieces.map((p) => p.at); if (String(b) !== "0,0,12,2" || a[1] < 2) fail(`after the drag they are at ${a} and ${b}`);
+    if (!drawn) fail("the card isn't drawn in the editor");
+    st._do("undo"); await wait(60); if (String(st._c.pieces.map((p) => p.at)) !== "0,0,12,1,0,1,12,2") fail(`Undo left ${st._c.pieces.map((p) => p.at)}`);
+  } finally { st.remove(); }
+});
+test("Canvas editor: placed freely, a piece goes over another and stays there, and back on the grid they make room", async () => {
+  const st = studio({ pieces: [{ type: "button", entity: "light.desk", at: [0, 0, 6, 2] }, { type: "button", entity: "light.hall", at: [6, 0, 6, 2] }] }); await wait(80);
+  try {
+    st._setFree(true); await wait(60); if (st._c.layout !== "free") fail("layout: free isn't set");
+    await drags(st._els[1], -71, 13, { ctrlKey: true }); const [a, b] = st._c.pieces.map((p) => p.at); // Ctrl: no snapping
+    if (String(a) !== "0,0,6,2") fail(`the piece under it moved to ${a}`);
+    if (b[0] >= 6 || b[0] <= 0 || Number.isInteger(b[0]) || b[2] !== 6) fail(`the dragged piece is at ${b}`);
+    st._setFree(false); await wait(60); const [c, d] = st._c.pieces.map((p) => p.at);
+    if (st._c.layout) fail("layout is still set"); if (![...c, ...d].every(Number.isInteger)) fail(`not whole cells: ${c} and ${d}`);
+    if (c[0] < d[0] + d[2] && d[0] < c[0] + c[2] && c[1] < d[1] + d[3] && d[1] < c[1] + c[3]) fail(`they still cover each other: ${c} and ${d}`);
+  } finally { st.remove(); }
+});
+const lamps = (...at) => at.map((a, i) => ({ type: "button", entity: i % 2 ? "light.hall" : "light.desk", name: `Lamp ${i + 1}`, at: a })), places = (st) => st._c.pieces.map((p) => p.at);
+test("Canvas editor: several picked pieces move together and keep their distance, on the grid and freely", async () => {
+  for (const layout of [undefined, "free"]) {
+    const st = studio({ ...(layout ? { layout } : {}), pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2], [8, 6, 4, 2]) }); await wait(80);
+    try {
+      st._pickMany([0, 1]); await drags(st._els[0], 0, 96, { ctrlKey: true }); const [a, b, c] = places(st), by = a[1];
+      if (by < 1 || Math.abs(b[1] - by - 1) > 0.02 || b[0] !== 4 || String(c) !== "8,6,4,2") fail(`${layout || "grid"}: they are at ${places(st).join(" | ")}`);
+      if (String(st._many) !== "0,1") fail(`after the drag ${st._many} are picked`);
+      st._do("undo"); await wait(60); if (String(places(st)) !== "0,0,4,2,4,1,4,2,8,6,4,2") fail(`Undo left ${places(st)}`);
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: a row keeps itself in line when a piece in it is dragged, resized, removed or added", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 3, 2], [3.7, 0.4, 3, 2], [7.5, 0.2, 3, 2], [1, 6, 3, 2]) }); await wait(80);
+  const row = (want, what) => { const p = st._c.pieces.filter((x) => x.group === "a").sort((x, y) => x.at[0] - y.at[0]), got = p.map((x) => x.name.slice(-1)).join(""); if (got !== want) fail(`${what}: the row is ${got}, expected ${want}`);
+    p.forEach((x, i) => { if (x.at[1] !== p[0].at[1]) fail(`${what}: ${x.name} isn't level`); if (i) near(`${what}: where ${x.name} starts`, x.at[0], p[i - 1].at[0] + p[i - 1].at[2], 0.03); }); };
+  try {
+    st._pickMany([0, 1, 2]); st._layout("row"); await wait(60); row("123", "made"); if (st._c.groups?.a?.layout !== "row") fail("the layout isn't kept with the card");
+    const w = st._els[1].getBoundingClientRect().width; st._pick(null); st._inside = "a"; await drags(st._els[0], w * 1.2, 4); row("213", "dragged");
+    st._edit((c) => st._setAt(c, 1, [c.pieces[1].at[0], c.pieces[1].at[1], 2, 2])); await wait(60); row("213", "resized");
+    const to = st._els[2].getBoundingClientRect(), from = st._els[3].getBoundingClientRect(); st._pick(null); await drags(st._els[3], to.x - from.x, to.y - from.y); if (st._c.pieces[3].group !== "a") fail("a piece dropped on the row didn't join it"); if (st._c.pieces.filter((p) => p.group === "a").length !== 4) fail("the row lost a piece");
+    st._pick(0); st._do("remove"); await wait(60); if (st._c.pieces.length !== 3) fail("it wasn't removed"); const left = st._c.pieces.map((p) => p.name.slice(-1)).sort((x, y) => st._c.pieces.find((p) => p.name.endsWith(x)).at[0] - st._c.pieces.find((p) => p.name.endsWith(y)).at[0]).join(""); row(left, "removed");
+    const drawn = canvas(st._c.pieces, { layout: "free", groups: st._c.groups }); if (drawn.shadowRoot.querySelectorAll(".k-button").length !== 3) fail("the card doesn't draw a card with groups");
+  } finally { st.remove(); }
+});
+test("Canvas editor: lining up, a group of one is no group, and a copy of a group is a group of its own", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 3, 2], [3.7, 1.4, 3, 2], [8, 0.6, 3, 2]) }); await wait(80);
+  try {
+    st._pickMany([0, 1, 2]); st._align("top"); st._align("across"); await wait(40); const at = places(st); if (at.some((a) => a[1] !== 0)) fail(`not level: ${at.join(" | ")}`); near("the space left and right of the middle one", at[1][0] - 3, at[2][0] - at[1][0] - 3, 0.03);
+    st._doMany("group"); st._doMany("copy"); await wait(40); const ids = st._c.pieces.map((p) => p.group); if (ids.length !== 6 || ids[0] === ids[3] || new Set(ids).size !== 2) fail(`the groups are ${ids}`);
+    st._pickMany([0, 1]); st._doMany("remove"); await wait(40); if (st._c.pieces[0].group) fail("one piece alone is still a group");
+  } finally { st.remove(); }
+});
+test("Canvas editor: closer up, a dragged piece still stays under the pointer", async () => {
+  const st = studio({ layout: "free", pieces: lamps([1, 1, 4, 2]) }); await wait(80);
+  try {
+    const one = st._g.sx; st._zoomTo(2); await wait(40); if (st._small) return; await drags(st._els[0], 100, 0, { ctrlKey: true }); near("how far it moved, in cells", st._c.pieces[0].at[0] - 1, 50 / one, 0.05);
+  } finally { st.remove(); }
+});
+test("Canvas editor: moving a piece keeps the card's pieces instead of drawing them again, and they end up in the same place", async () => {
+  for (const layout of [undefined, "free"]) {
+    const st = studio({ ...(layout ? { layout } : {}), pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2], [8, 6, 4, 2]) }); await wait(80);
+    try {
+      const pcs = () => [...st._card.shadowRoot.querySelectorAll(".cv > .pc")], spots = () => pcs().map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(" | "), was = pcs();
+      await drags(st._els[0], 60, 96, { ctrlKey: true }); await wait(400); if (pcs().some((x, i) => x !== was[i])) fail(`${layout || "grid"}: the card was drawn again`);
+      const now = spots(); st._drawn = ""; st._sync(); await wait(80); if (pcs()[0] === was[0]) fail("this should have drawn it again"); if (spots() !== now) fail(`${layout || "grid"}: moved to ${now}, but drawn at ${spots()}`);
+      st._edit((c) => { c.pieces[0].name = "Other"; }); await wait(60); if (!pcs()[0].textContent.includes("Other")) fail("a new name isn't drawn");
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: going from Grid to Free keeps the card's height, also in a theme with other spacing", async () => {
+  for (const gap of ["1", "0.35", "1.4"]) {
+    const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 2, 4, 2], [8, 6, 4, 2]) }); st._card.style.setProperty("--halcyon-gap", gap); st._card.style.setProperty("width", "560px"); await wait(80);
+    try {
+      const tall = () => find(st._card, ".cv").getBoundingClientRect().height, was = tall(); st._wantFree(true); await wait(80); if (st._c.layout !== "free") fail("it isn't free"); near(`the height with spacing ${gap}`, tall(), was);
+      st._boxes(); await wait(350); st._els.forEach((el, i) => { const a = el.getBoundingClientRect(), b = st._pc(i).getBoundingClientRect(); near(`the outline of piece ${i}`, a.top, b.top); near(`the width of outline ${i}`, a.width, b.width); });
+    } finally { st.remove(); }
+  }
+});
+test("Canvas editor: going back to the grid asks first when a free arrangement would be lost", async () => {
+  const st = studio({ layout: "free", pieces: lamps([0, 0, 4, 2], [2.4, 1.3, 4, 2]) }); await wait(80);
+  const ask = () => st.shadowRoot.querySelector(".ask"), press = (n) => ask().querySelectorAll("button")[n].click(), grid = () => st.shadowRoot.querySelector('.top [data-lay="grid"]').click();
+  try {
+    grid(); if (!ask()) fail("it doesn't ask"); if (st._c.layout !== "free") fail("it switched before the answer");
+    press(0); if (ask() || st._c.layout !== "free" || String(places(st)) !== "0,0,4,2,2.4,1.3,4,2") fail("staying in Free changed something");
+    grid(); press(1); await wait(60); if (st._c.layout) fail("it didn't switch");
+    st._setFree(true); await wait(60); grid(); if (ask()) fail("it asks although nothing would be lost"); if (st._c.layout) fail("it didn't switch when nothing would be lost");
+  } finally { st.remove(); }
+});
+test("Canvas editor: on the grid, rooms of a home map make room for each other", async () => {
+  const room = (at, more) => ({ type: "room", name: "Study", at, ...more }), MAP = () => [room([0, 0, 8, 4]), room([8, 0, 8, 4]), room([0, 4, 8, 4]), { type: "spot", entity: "light.desk", at: [13, 1, 2, 2] }];
+  const go = (pieces, i, at, more = {}) => { const st = studio({ columns: 24, pieces, ...more }); try { st._edit((c) => st._place(c, i, at)); return st._c.pieces.map((p) => String(p.at)).join(" | "); } finally { st.remove(); } };
+  const is = (what, got, want) => { if (got !== want) fail(`${what}: ${got}, not ${want}`); };
+  is("made wider, the next room gets narrower", go(MAP(), 0, [0, 0, 10, 4]), "0,0,10,4 | 10,0,6,4 | 0,4,8,4 | 13,1,2,2");
+  is("made taller, the room below gets lower", go(MAP(), 0, [0, 0, 8, 6]), "0,0,8,6 | 8,0,8,4 | 0,6,8,2 | 13,1,2,2");
+  is("with too little left, the next room goes below, with what lies on it", go(MAP(), 0, [0, 0, 14, 4]), "0,0,14,4 | 8,4,8,4 | 0,4,8,4 | 13,5,2,2");
+  is("moved onto a room, the two trade places", go(MAP(), 0, [8, 0, 8, 4]), "8,0,8,4 | 0,0,8,4 | 0,4,8,4 | 5,1,2,2");
+  is("moved over part of a room, that one goes below", go(MAP(), 0, [5, 0, 8, 4]), "5,0,8,4 | 8,4,8,4 | 0,4,8,4 | 13,5,2,2");
+  is("a room in a room stays", go([room([0, 0, 12, 8]), room([0, 0, 4, 4])], 1, [2, 2, 4, 4]), "0,0,12,8 | 2,2,4,4");
+  is("a room with its own shape may reach into another", go([room([0, 0, 8, 8], { shape: [[0, 0], [100, 0], [100, 50], [50, 50], [50, 100], [0, 100]] }), room([8, 0, 8, 4])], 1, [4, 4, 8, 4]), "0,0,8,8 | 4,4,8,4");
+  is("placed freely, rooms may overlap", go(MAP(), 0, [5, 0, 8, 4], { layout: "free" }), "5,0,8,4 | 8,0,8,4 | 0,4,8,4 | 13,1,2,2");
+  const st = studio({ columns: 24, layout: "free", pieces: [room([0, 0, 8, 4]), room([4, 2, 8, 4])] });
+  try { st._setFree(false); is("back on the grid, overlapping rooms move apart", st._c.pieces.map((p) => String(p.at)).join(" | "), "0,0,8,4 | 4,4,8,4"); } finally { st.remove(); }
+});
+test("Canvas editor: a piece's outline has the piece's corners, and an open device list stays inside the settings", async () => {
+  const st = studio({ pieces: [{ type: "room", name: "Study", corners: 0, at: [0, 0, 6, 3] }, { type: "room", name: "Hall", shape: "round", at: [6, 0, 6, 3] }, { type: "button", entity: "light.desk", corners: 20, at: [0, 3, 6, 2] }] }); await wait(80);
+  try {
+    const got = st._els.map((e) => getComputedStyle(e).borderTopLeftRadius).join(" "); if (got !== "0px 50% 20px") fail(`corners ${got}`);
+    st._edit((c) => { c.pieces[0].corners = 9; }); await wait(80); const now = getComputedStyle(st._els[0]).borderTopLeftRadius; if (now !== "9px") fail(`after a change: ${now}`);
+    st._pick(0); await wait(60); const panel = st.shadowRoot.querySelector(".props"); for (const b of panel.querySelectorAll(".multi .cur")) b.click(); await wait(60);
+    if (!panel.querySelector(".multi .list")) fail("no list opened"); if (panel.scrollWidth > panel.clientWidth) fail(`the settings are ${panel.scrollWidth - panel.clientWidth}px too wide`);
+  } finally { st.remove(); }
+});
+test("Canvas editor: a reading that changes during a drag is drawn after it", async () => {
+  const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2]) }); await wait(80); const h = st._h, id = st._c.pieces[1].entity, s = h.states[id];
+  try {
+    const name = () => st._card.shadowRoot.querySelector('.cv > .pc[data-i="1"] .bt').classList.contains("on"), was = name(); st._quiet(true);
+    st.hass = { ...h, states: { ...h.states, [id]: { ...s, state: s.state === "on" ? "off" : "on" } } }; await wait(30); if (name() !== was) fail("the card was drawn during the drag");
+    st._quiet(false); st._edit((c) => st._setAt(c, 0, [0, 4, 4, 2])); await wait(550); if (name() === was) fail("the new state is never drawn");
+  } finally { st.remove(); }
+});
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
   const pieces = [{ type: "text", text: "Hidden", visibility: [{ condition: "state", entity: "light.hall", state: "on" }] }, { type: "button", entity: "light.desk" }], el = canvas(pieces);
@@ -3016,6 +3161,85 @@ test("Pop-up: a to-do list opens as its card, under its name and what is left", 
   reads(p, "header .st", "2 left"); shows(c, ".open", "Milk", "Bread");
   if (getComputedStyle(find(c, ".h")).display !== "none") fail("the card repeats the pop-up's header");
   tap(c, '[data-uid="bread"]'); called(["todo.update_item", on(SHOP, { item: "bread", status: "completed" })]);
+});
+
+// ---------- Basic elements, and cards that change their layout with their size (halcyon-shapes.js, read when a card needs it)
+const comes = async (what, ok) => { for (let i = 0; i < 100; i++) { const v = ok(); if (v) return v; await wait(30); } fail(`${what} never came`); };
+const sized = (c, w, h) => { c.style.display = "block"; c.style.width = `${w}px`; if (h) c.style.height = `${h}px`; return c; };
+test("Canvas card: every shape is drawn, a rectangle with its corners and the others as a drawing", async () => {
+  const kinds = ["box", "circle", "half_circle", "quarter_circle", "ring", "arc", "triangle", "diamond", "pentagon", "hexagon", "octagon", "star", "arrow", [[0, 0], [100, 0], [50, 100]]];
+  const c = canvas(kinds.map((shape, i) => ({ type: "shape", shape, at: [(i % 6) * 2, Math.floor(i / 6) * 2, 2, 2], color: "red", outline: 2 })));
+  await comes("the shapes", () => c.shadowRoot.querySelector(".shb"));
+  kinds.forEach((k, i) => { const el = c.shadowRoot.querySelector(`.p${i} :is(.shb, .shp)`); if (!el) fail(`no ${k}`); if (/NaN|undefined/.test(el.outerHTML)) fail(`${k}: ${el.outerHTML}`); });
+});
+test("Canvas card: a shape follows its device, and its number picks the colour", async () => {
+  const c = canvas([{ type: "shape", entity: "light.desk", color: "red", color_off: "blue" }, { type: "shape", entity: "light.hall", color: "red", color_off: "blue" }]);
+  const got = await comes("the shapes", () => { const l = [...c.shadowRoot.querySelectorAll(".shb i")]; return l.length === 2 && l.map((x) => x.getAttribute("style")); });
+  const on = (id) => document.querySelector("home-assistant").hass.states[id].state === "on";
+  ["light.desk", "light.hall"].forEach((id, i) => { if (got[i].includes("blue") === on(id)) fail(`${id} is ${on(id) ? "on" : "off"} and drawn as ${got[i]}`); });
+});
+test("Canvas card: progress shows how far a number is, in every look, and says it to screen readers", async () => {
+  const looks = ["bar", "steps", "ring", "half", "gauge"], c = canvas(looks.map((look, i) => ({ type: "progress", look, value: 30, min: 0, max: 60, show_value: true, at: [0, i * 2, 12, 2] })));
+  await comes("the progress", () => c.shadowRoot.querySelectorAll("[role=progressbar]").length === 5);
+  for (const el of c.shadowRoot.querySelectorAll("[role=progressbar]")) if (el.getAttribute("aria-valuenow") !== "30" || !el.textContent.includes("30") || !el.getAttribute("aria-label")) fail(el.outerHTML);
+  const bar = c.shadowRoot.querySelector(".pgt i").getBoundingClientRect(), all = c.shadowRoot.querySelector(".pgt").getBoundingClientRect(); near("the bar", (bar.width / all.width) * 100, 50, 2);
+  if ([...c.shadowRoot.querySelectorAll(".pgs i")].filter((x) => !x.style.background.includes("14%")).length !== 5) fail("half of ten steps are not five");
+});
+test("Canvas card: a loader stands still while its device is off, or goes away", async () => {
+  const off = Object.values(document.querySelector("home-assistant").hass.states).find((s) => s.state === "off").entity_id;
+  const c = canvas([{ type: "loader" }, { type: "loader", look: "dots", entity: off }, { type: "loader", look: "bars", entity: off, when_off: "hide" }]);
+  await comes("the loaders", () => c.shadowRoot.querySelector(".ldr"));
+  if (c.shadowRoot.querySelector(".p0 .still") || !c.shadowRoot.querySelector(".p1 .still") || c.shadowRoot.querySelector(".p2 .ldr")) fail("a loader does not follow its device");
+});
+test("Canvas card: a table shows words, readings and templates, and nothing in it is read as HTML", async () => {
+  const c = canvas([{ type: "table", columns: ["Room", "Now"], rows: ["Desk | light.desk", "Sum | {{ 2 | int }}", ["<img src=x>", { entity: "climate.living_room", attribute: "temperature", unit: false }]] }]);
+  const t = await comes("the table", () => c.shadowRoot.querySelector("table")), text = [...t.rows].map((r) => [...r.cells].map((x) => x.textContent));
+  if (t.querySelector("img") || text[3][0] !== "<img src=x>") fail("a cell was read as HTML");
+  if (text[0].join() !== "Room,Now" || text[1][1] === "light.desk" || !text[1][1] || text[2][1].includes("{") || !/^\d/.test(text[3][1])) fail(JSON.stringify(text));
+  if (!c._deps().includes("light.desk")) fail("the table does not follow the devices in it");
+});
+test("Canvas card: Step up or down moves the device by its own step or yours, and quick taps add up", async () => {
+  const st = document.querySelector("home-assistant").hass.states["climate.living_room"], t = st.attributes.temperature, by = st.attributes.target_temp_step || 0.5;
+  const c = canvas([{ type: "icon", entity: "climate.living_room", icon: "mdi:plus", tap_action: { action: "step" }, at: [0, 0, 6, 2] }, { type: "icon", entity: "climate.living_room", icon: "mdi:minus", tap_action: { action: "step", by: -1 }, at: [6, 0, 6, 2] }]);
+  await customElements.whenDefined("halcyon-canvas-card"); const set = (v) => ["climate.set_temperature", on("climate.living_room", { temperature: v })];
+  tap(c, ".p0"); await wait(150); tap(c, ".p0"); await wait(50); tap(c, ".p1"); await wait(50); called(set(t + by), set(t + 2 * by), set(t + 2 * by - 1));
+});
+test("Canvas card: fluid pieces stand up in a tall space and lie down in a wide one; without it nothing changes", async () => {
+  for (const fluid of [true, false]) {
+    const c = sized(canvas([{ type: "button", entity: "light.desk", at: [0, 0, 3, 4] }, { type: "button", entity: "light.desk", at: [3, 0, 9, 1] }, { type: "slider", entity: "light.desk", at: [0, 4, 2, 4] }, { type: "button", entity: "light.desk", at: [2, 4, 3, 4], fluid: !fluid }], { fluid }), 560);
+    await comes("the fluid layout", () => [...c.shadowRoot.adoptedStyleSheets].some((x) => [...x.cssRules].some((r) => r.cssText.includes(".fld"))));
+    const way = (i) => getComputedStyle(c.shadowRoot.querySelector(`.p${i} .bt`)).flexDirection, want = fluid ? "column,row,row" : "row,row,column", got = [way(0), way(1), way(3)].join();
+    if (got !== want) fail(`fluid ${fluid}: ${got}`);
+    if (getComputedStyle(c.shadowRoot.querySelector(".p2 input")).writingMode.startsWith("vertical") !== fluid) fail(`fluid ${fluid}: the slider`);
+  }
+});
+test("Fluid cards: the player stands up once it is narrow, and lies down again when there is room", async () => {
+  // (Home Assistant's own ha-card is a block; here it is an unknown element)
+  const c = sized(card("media", { entity: "media_player.speaker", fluid: true, css: "ha-card { display:block; }" }), 180), way = () => getComputedStyle(c.shadowRoot.querySelector(".wrap")).flexDirection;
+  await comes("the narrow layout", () => way() === "column"); c.style.width = "420px"; await wait(60); if (way() !== "row") fail(`wide it is a ${way()}`);
+});
+test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
+  const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "weather", entity: "weather.home", show: "days" }] });
+  el.hass = { ...h, states: { ...h.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 20 } } }, connection: { ...h.connection, subscribeMessage: (cb, q) => { if (q.type === "weather/subscribe_forecast") { asked++; setTimeout(() => cb({ forecast: [{ datetime: new Date().toISOString(), condition: "sunny", temperature: 21 }] }), 0); } return Promise.resolve(() => {}); } } };
+  document.body.append(el); await comes("the forecast", () => el.shadowRoot.querySelector(".wxd")); el.remove(); document.body.append(el); if (asked !== 2) fail(`asked ${asked} times`); el.remove();
+});
+test("Canvas card: a device panel's part takes text sizes, a scale and colours of its own", async () => {
+  const c = canvas([{ type: "part", entity: "climate.living_room", part: "target", text_size: 90, small_size: 22, scale: 120, color: "#ff0000", at: [0, 0, 12, 5] }]);
+  const inner = await comes("the panel", () => c.shadowRoot.querySelector("halcyon-adaptive-card")?.shadowRoot?.querySelector(".big b"));
+  if (getComputedStyle(inner).fontSize !== "90px") fail(`the number is ${getComputedStyle(inner).fontSize}`);
+  if (inner.getRootNode().host._c.look.scale !== 120) fail("no scale");
+});
+test("Canvas editor: a basic element is added as itself, and the target temperature comes apart into pieces", async () => {
+  const st = studio({ pieces: [{ type: "part", entity: "climate.living_room", part: "target", at: [0, 0, 12, 4] }] }); await wait(80);
+  try {
+    st.shadowRoot.querySelector('[data-pal="1"]').click(); if (st.shadowRoot.querySelectorAll(".kinds")[0].hidden !== true) fail("the pieces are still there");
+    st._pick(0); st._do("apart"); await wait(60); const l = st._c.pieces;
+    if (l.map((p) => p.type).join() !== "shape,icon,reading,icon,text" || new Set(l.map((p) => p.group)).size !== 1 || l[1].tap_action.by !== "down") fail(JSON.stringify(l));
+    for (const k of [...st.shadowRoot.querySelectorAll(".kinds")[1].children].map((b) => b.dataset.kind)) { st._add(k); await wait(20); for (const t of ["what", "look", "tap", "show"]) { st._tab = t; st._panel(); } }
+    const made = st._c.pieces.map((p) => p.type + (p.shape || p.look || "")); for (const k of ["shapecircle", "shapearc", "progressring", "progressgauge", "loader", "table", "line", "text"]) if (!made.includes(k)) fail(`no ${k} in ${made}`);
+    if (st._c.pieces.some((p) => p.type.includes(":"))) fail("a piece kept the name of its button");
+  } finally { st.remove(); }
 });
 
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for

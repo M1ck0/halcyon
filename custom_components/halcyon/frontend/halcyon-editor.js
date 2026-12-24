@@ -5,7 +5,7 @@
   if (window.__halcyonEditor) return;
   window.__halcyonEditor = true;
   const { esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone,
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf } = window.__halcyonShared;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
@@ -29,6 +29,7 @@
   };
   const KEY_NAMES = { up: "Up", down: "Down", left: "Left", right: "Right", ok: "OK", back: "Back", home: "Home", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", play_pause: "Play and pause" };
   const OPT = {
+    fluid: ["Fluid layout", BOOL, "In a narrow space the card stands up instead of squeezing what is side by side."],
     color: ["Colour", TXT, "Any colour, for example #7cc4ff. Empty: the theme's accent."],
     color_ink: ["Text on that colour", TXT, "The colour of text and icons on it. Empty: picked to stay readable."],
     css: ["Your own styles (CSS)", { text: { multiline: true } }, "Styles added inside this card, for example ha-card { min-height: 240px; }"],
@@ -343,6 +344,7 @@
       data.look = look;
       // Style options this card has no part for are left out (unless one is already set, so it can be cleared)
       const noLook = (typeof this.card.noLook === "function" ? this.card.noLook(c) : this.card.noLook) || [];
+      if (FLUID.includes(String(c.type).replace("custom:", ""))) { this._fields.fluid = { name: "fluid" }; schema.push({ name: "fluid", selector: { boolean: {} } }); }
       schema.push({ type: "expandable", name: "look", title: "Style", icon: "mdi:brush-variant", schema: [
         // colours two to a row (Home Assistant's grid wraps them to one on a narrow screen)
         { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Keep as it is" }, ...Object.entries(PRESETS).map(([value, [label]]) => ({ value, label }))] } } },
@@ -738,22 +740,33 @@
   // Settings for the picked piece are plain choices on the right (a sheet from the bottom on a phone). Undo and redo keep
   // every step. Nothing is saved until Done, which hands the new config back to Home Assistant's dialog (and its Save).
   const CV_KINDS = [["name", "Name", "mdi:format-title"], ["reading", "Reading", "mdi:numeric"], ["button", "Button", "mdi:gesture-tap-button"], ["switch", "Switch", "mdi:toggle-switch-outline"], ["slider", "Slider", "mdi:tune-variant"],
-    ["weather", "Weather", "mdi:weather-partly-cloudy"], ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["bars", "Bars", "mdi:align-horizontal-left"], ["text", "Text", "mdi:text"], ["picture", "Picture", "mdi:image-outline"],
+    ["weather", "Weather", "mdi:weather-partly-cloudy"], ["icon", "Icon", "mdi:emoticon-outline"], ["graph", "Graph", "mdi:chart-bell-curve-cumulative"], ["bars", "Bars", "mdi:align-horizontal-left"], ["picture", "Picture", "mdi:image-outline"],
     ["clock", "Clock", "mdi:clock-outline"], ["ring", "Ring", "mdi:circle-slice-5"], ["stages", "Stages", "mdi:format-list-numbered"], ["days", "Days", "mdi:chart-bar"], ["timeline", "Timeline", "mdi:chart-gantt"], ["field", "Field", "mdi:form-textbox"], ["list", "List", "mdi:format-list-bulleted"], ["choice", "Choice", "mdi:format-list-checks"], ["player", "Player", "mdi:music-circle-outline"], ["switcher", "Device switcher", "mdi:arrow-left-right"], ["callout", "Callout", "mdi:tooltip-text-outline"], ["part", "Device panel", "mdi:view-dashboard-outline"],
-    ["room", "Room", "mdi:floor-plan"], ["spot", "Spot", "mdi:map-marker-radius-outline"], ["line", "Line", "mdi:vector-line"]];
+    ["room", "Room", "mdi:floor-plan"], ["spot", "Spot", "mdi:map-marker-radius-outline"]];
+  // the basic elements: shapes, progress, loaders, tables, words and lines, to build a card from nothing. "kind:look" is a kind
+  // that starts with that look, so a circle is one tap away and still a shape that can become anything else
+  const CV_ELEMENTS = [["text", "Text", "mdi:text"], ["line", "Line", "mdi:vector-line"], ["shape", "Rectangle", "mdi:rectangle-outline"], ["shape:circle", "Circle", "mdi:circle-outline"], ["shape:half_circle", "Half circle", "mdi:circle-half"], ["shape:arc", "Arc", "mdi:vector-radius"],
+    ["shape:triangle", "Triangle", "mdi:triangle-outline"], ["shape:star", "Star", "mdi:star-outline"], ["progress", "Progress bar", "mdi:minus-thick"], ["progress:ring", "Progress ring", "mdi:progress-helper"], ["progress:gauge", "Gauge", "mdi:gauge"], ["loader", "Loader", "mdi:loading"], ["table", "Table", "mdi:table"]];
+  const CV_START = { "shape:circle": { shape: "circle" }, "shape:half_circle": { shape: "half_circle" }, "shape:arc": { shape: "arc" }, "shape:triangle": { shape: "triangle" }, "shape:star": { shape: "star" }, "progress:ring": { look: "ring" }, "progress:gauge": { look: "gauge" },
+    table: { columns: ["Room", "Now"], rows: ["Living room | 21 °C", "Bedroom | 19 °C"] } };
+  const CV_SHAPES = [["box", "Rectangle"], ["circle", "Circle"], ["half_circle", "Half circle"], ["quarter_circle", "Quarter circle"], ["ring", "Ring"], ["arc", "Arc"], ["triangle", "Triangle"], ["diamond", "Diamond"], ["pentagon", "Pentagon"], ["hexagon", "Hexagon"], ["octagon", "Octagon"], ["star", "Star"], ["arrow", "Arrow"]];
+  const cvBase = (kind) => kind.split(":")[0];
+  // the pieces that change their layout with their size, and the cards that can (halcyon-shapes.js has how)
+  const CV_FLUID = ["button", "switch", "slider", "reading", "clock", "weather", "choice", "progress", "player", "switcher", "name", "text"];
+  const FLUID = ["media-card", "modes-card", "energy-card", "energy-tips-card", "security-card", "vacuum-card", "light-card", "weather-card", "compact-weather", "welcome-card", "network-totals"].map((n) => "halcyon-" + n);
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
-  const CV_KIND = Object.fromEntries(CV_KINDS.map(([k, n, i]) => [k, { n, i }]));
-  const CV_ABOUT = { name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
+  const CV_KIND = Object.fromEntries([...CV_ELEMENTS, ["shape", "Shape", "mdi:shape-outline"], ["progress", "Progress", "mdi:progress-helper"], ...CV_KINDS].map(([k, n, i]) => [k, { n, i }]));
+  const CV_ABOUT = { shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
     text: "Your own words", picture: "A camera, a person or your own picture", clock: "The time and date", ring: "Progress toward a goal, or a timer since something started", stages: "Words that change as a number or a timer moves on", days: "A bar a day of how long something was on, or of a number", timeline: "Every stretch of time something was on, such as a fast or the heating, from its start to its end over the days", field: "A box to type a number or words into", list: "Rows of words, with a value on the right", weather: "The weather now, or the next hours or days", choice: "Pills to pick a mode, a preset or an option", part: "A ready-made block for a device, such as a thermostat dial",
     switch: "A track and a knob, for anything that turns on and off", player: "What plays, its artwork in a ring that shows how far it is", switcher: "Arrows and a list to pick which device the card shows", callout: "A label with a thin line to a point on a picture",
     room: "A room on your home map or in a list, lit with its lights", spot: "One device on your home map", line: "Joins pieces, or draws a wall" };
-  const CV_SIZEOF = { name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
+  const CV_SIZEOF = { shape: [6, 3], "shape:circle": [4, 3], "shape:half_circle": [6, 2], "shape:arc": [4, 3], "shape:triangle": [4, 3], "shape:star": [4, 3], progress: [12, 1], "progress:ring": [4, 3], "progress:gauge": [4, 3], loader: [3, 2], table: [12, 4], name: [12, 1], text: [12, 1], reading: [4, 2], button: [6, 2], slider: [12, 1], icon: [2, 2], graph: [12, 3], picture: [6, 4], clock: [6, 2], ring: [6, 5], stages: [12, 5], days: [12, 4], timeline: [12, 5], field: [6, 2], list: [6, 4], choice: [12, 1], weather: [6, 3], bars: [6, 3], part: [12, 5], room: [6, 4], spot: [2, 2], line: [6, 1], switch: [12, 1], player: [6, 6], switcher: [12, 1], callout: [6, 3] };
   // what a ring or stages piece can count: a number, or the time since something started
   const CV_COUNTS = ["sensor", "number", "input_number", "counter"], CV_SINCE = ["input_datetime", "sensor", "input_boolean", "switch", "binary_sensor", "timer", "light", "media_player", "vacuum"];
   const CV_STAGES = [{ from: 0, name: "Getting started", icon: "mdi:sprout", text: "What happens at the start." }, { from: 50, name: "Halfway", icon: "mdi:run", text: "What happens from halfway." },
     { from: 100, name: "Done", icon: "mdi:flag-checkered", text: "What happens once it is done." }];
   // which devices fit each kind of piece, for its picker and for a good first pick
-  const CV_FOR = { reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
+  const CV_FOR = { shape: null, loader: null, progress: ["sensor", "number", "input_number", "light", "cover", "media_player", "fan", "climate", "humidifier", "valve", "counter"], reading: ["sensor", "climate", "weather", "binary_sensor", "number", "input_number", "input_datetime"], graph: ["sensor"], button: ["light", "switch", "fan", "input_boolean", "cover", "lock", "scene", "script", "media_player", "climate", "button", "vacuum"],
     slider: ["light", "cover", "media_player", "fan", "number", "input_number", "climate", "humidifier", "valve", "water_heater"], icon: ["light", "switch", "binary_sensor", "lock", "cover", "sensor"],
     part: ["climate", "media_player", "fan", "vacuum", "cover", "light", "humidifier", "water_heater", "lock", "remote", "sensor"], picture: ["camera", "image", "person", "media_player"], field: ["input_number", "input_text", "number", "text"], name: null,
     switch: ["light", "switch", "input_boolean", "fan", "automation", "siren", "humidifier", "cover", "valve", "climate", "media_player", "lock"], player: ["media_player"], callout: ["sensor", "binary_sensor", "vacuum", "light", "climate", "media_player", "number", "input_number"],
@@ -765,7 +778,7 @@
     "television", "speaker", "music", "play", "pause", "power", "home", "door", "door-open", "garage", "window-open", "blinds", "lock", "lock-open", "shield-home", "cctv", "bell", "robot-vacuum",
     "washing-machine", "dishwasher", "stove", "coffee", "kettle", "fridge", "flower", "leaf", "sprinkler", "pool", "car", "ev-station", "solar-power", "flash", "battery", "weather-sunny",
     "weather-night", "weather-rainy", "clock-outline", "calendar", "account", "account-group", "heart", "star", "alert", "information-outline", "check-circle", "cog", "gamepad-variant"];
-  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["perform-action", "Do something else…"]];
+  const CV_TAPS = [["none", "Do nothing"], ["toggle", "Switch it on or off"], ["more-info", "Show more about it"], ["popup", "Open a pop-up you design"], ["navigate", "Open another page"], ["url", "Open a website"], ["step", "Step up or down"], ["perform-action", "Do something else…"]];
   const CV_SHOW = [["always", "Always"], ["on", "Only while a device is on"], ["off", "Only while a device is off"], ["above", "Only while a reading is above…"], ["below", "Only while a reading is below…"],
     ["phone", "Only on phones"], ["big", "Only on bigger screens"]];
   const CV_OFF = ["off", "unavailable", "unknown"]; // "on" is anything but these, so a heating that heats counts too
@@ -800,7 +813,7 @@
     .b:hover { background:color-mix(in srgb, currentColor 8%, transparent); } .b:active { background:color-mix(in srgb, currentColor 14%, transparent); } .b:disabled { opacity:.35; cursor:default; background:none; }
     .b.ic { width:40px; padding:0; border-color:transparent; --mdc-icon-size:20px; flex:none; }
     .b.p { background:var(--ac); border-color:transparent; color:var(--ink, #fff); font-weight:600; } .b.p:hover { background:color-mix(in srgb, var(--ac) 88%, var(--tx)); } .b.red { color:var(--rd); }
-    .seg { display:inline-flex; background:var(--s2); border-radius:999px; padding:3px; gap:2px; }
+    .mid { gap:12px !important; } .seg { display:inline-flex; background:var(--s2); border-radius:999px; padding:3px; gap:2px; }
     .seg button { border:0; background:none; border-radius:999px; min-height:34px; padding:0 14px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; justify-content:center; --mdc-icon-size:18px; transition:background .15s; }
     .seg button:hover { background:color-mix(in srgb, currentColor 7%, transparent); }
     .seg button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 24%, var(--cd)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent); font-weight:600; }
@@ -809,17 +822,19 @@
     .pal, .props { background:var(--cd); overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tx) 25%, transparent) transparent; } .pal { border-right:1px solid var(--ln); padding:16px; } .props { border-left:1px solid var(--ln); }
     /* the left side: what can be added, and what is on the card */
     .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
+    .pal .which { display:flex; margin-bottom:10px; } .pal .which button { flex:1 1 auto; white-space:nowrap; padding-inline:8px; } .kinds[hidden] { display:none; }
     .kinds { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-    .multi { display:grid; gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+    .multi { display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
     .t { display:flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; min-height:44px; padding:6px 8px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
     .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
+    @media (min-width:901px) { .pal { display:grid; grid-template-rows:minmax(160px, 1fr) fit-content(45%); padding:0; overflow:hidden; } .pal section { overflow:auto; padding:16px; min-height:0; scrollbar-width:thin; scrollbar-color:inherit; } .pal section + section { margin:0; border-top:1px solid var(--ln); max-height:calc((100dvh - 60px) * .45); box-sizing:border-box; } }
     .rows { display:flex; flex-direction:column; gap:2px; margin:0 -8px; }
     .r { display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 8px; border:0; border-radius:10px; background:none; text-align:left; cursor:pointer; --mdc-icon-size:18px; min-width:0; transition:background .15s; }
     .r.in { margin-left:20px; } .r ha-icon { flex:none; color:var(--mu); } .r span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r ha-icon.lk { --mdc-icon-size:15px; }
     .r:hover { background:var(--s2); } .r[aria-current="true"] { background:color-mix(in srgb, var(--ac) 20%, transparent); font-weight:600; } .r[aria-current="true"] ha-icon { color:inherit; }
     /* the middle: the card as it will look; lines and outlines only show when they help */
-    .stage { position:relative; overflow:auto; padding:72px 24px 96px; display:flex; justify-content:center; align-items:flex-start; background-image:radial-gradient(circle, color-mix(in srgb, var(--tx) 11%, transparent) 1px, transparent 1.5px); background-size:20px 20px; }
-    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; }
+    .stage { position:relative; overflow:auto; padding:72px 24px 96px; display:flex; justify-content:safe center; align-items:flex-start; background-image:radial-gradient(circle, color-mix(in srgb, var(--tx) 11%, transparent) 1px, transparent 1.5px); background-size:20px 20px; }
+    .frame { position:relative; width:var(--fw, 560px); max-width:100%; flex:none; transition:width .2s; transform-origin:0 0; }
     .ph { display:none; } .frame.pop { border-radius:28px; box-shadow:0 16px 50px rgb(0 0 0 / .22); background:var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, #fff)))); }
     .pop .host { padding:4px 8px; } .pop .ph { display:flex; align-items:center; gap:12px; padding:16px 16px 4px 20px; min-height:40px; font-size:18px; } .ph b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .px { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--s2); --mdc-icon-size:20px; opacity:.6; }
@@ -830,21 +845,36 @@
     .ov.grid::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:4px; opacity:0; transition:opacity .15s;
       background-image:linear-gradient(to right, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--cw), transparent var(--cw)), linear-gradient(to bottom, color-mix(in srgb, var(--ac) 10%, transparent) 0 var(--rh), transparent var(--rh)); background-size:var(--sx) var(--sy); }
     .ov.lines::before { opacity:1; }
-    .box { position:absolute; border-radius:12px; cursor:grab; transition:left .14s ease-out, top .14s ease-out, width .14s ease-out, height .14s ease-out; will-change:left, top; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
+    .box { --sp:.28s cubic-bezier(.3, 1.2, .4, 1); position:absolute; left:0; top:0; border-radius:12px; cursor:grab; transition:translate var(--sp), width var(--sp), height var(--sp), scale .15s ease-out; touch-action:none; outline:1.5px solid transparent; outline-offset:2px; }
     .box:hover, .box.hint { outline-color:color-mix(in srgb, var(--ac) 65%, transparent); } .lines .box { outline:1px dashed color-mix(in srgb, var(--ac) 40%, transparent); }
     .box.sel, .lines .box.sel { outline:2px solid var(--ac); } .box .h { z-index:6; } .box.locked { cursor:default; }
-    .box.lift { transition:none; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
+    .ov.still .box { transition:none; } .box.lift.up { scale:1.03; } .box.lift { transition:scale .15s ease-out; will-change:translate; z-index:5; box-shadow:0 12px 28px rgb(0 0 0 / .22); cursor:grabbing; background:color-mix(in srgb, var(--ac) 10%, transparent); }
     .box .h { position:absolute; width:28px; height:28px; display:none; touch-action:none; } .box.sel:not(.locked) .h { display:block; }
     .box .h::after { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--cd); border:2px solid var(--ac); box-sizing:border-box; transition:inset .12s; } .box .h:hover::after { inset:5px; }
-    .h.nw { left:-14px; top:-14px; cursor:nwse-resize; } .h.ne { right:-14px; top:-14px; cursor:nesw-resize; } .h.sw { left:-14px; bottom:-14px; cursor:nesw-resize; } .h.se { right:-14px; bottom:-14px; cursor:nwse-resize; }
-    .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
-    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; transition:left .1s, top .1s, width .1s, height .1s; }
+    .h.hnw { left:-14px; top:-14px; cursor:nwse-resize; } .h.hne { right:-14px; top:-14px; cursor:nesw-resize; } .h.hsw { left:-14px; bottom:-14px; cursor:nesw-resize; } .h.hse { right:-14px; bottom:-14px; cursor:nwse-resize; }
+    /* placed freely: a round handle under the piece turns it, and there is no grid to show */
+    .ov.free::before { display:none; } .box.sel .h.hrot { display:none !important; } .ov.free .box.sel:not(.locked, .multi) .h.hrot { display:block !important; } .box .h.hrot { left:calc(50% - 14px); bottom:-40px; cursor:grab; } .box .h.hrot::before { content:""; position:absolute; left:50%; top:-12px; height:19px; border-left:2px solid var(--ac); margin-left:-1px; }
+    /* several picked at once: one outline around them all, whose corners resize them together */
+    .box.sel.multi .h { display:none !important; } .box.all { pointer-events:none; border-radius:4px; outline:calc(1.5px / var(--z, 1)) solid var(--ac); outline-offset:calc(5px / var(--z, 1)); z-index:6; transition:none; } .box.all .h { pointer-events:auto; display:none; } .ov.free .box.all .h:not(.hrot) { display:block; }
+    .box .h, .tag, .gap b { scale:calc(1 / var(--z, 1)); } .bar { scale:calc(1 / var(--z, 1)); transform-origin:0 100%; }
+    .sweep { position:fixed; z-index:9; pointer-events:none; border:1px solid var(--ac); background:color-mix(in srgb, var(--ac) 14%, transparent); border-radius:3px; }
+    .flow { position:absolute; left:0; top:0; transition:translate .2s ease-out, width .2s ease-out, height .2s ease-out; border-radius:14px; border:1.5px dashed var(--ac); background:color-mix(in srgb, var(--ac) 7%, transparent); }
+    .gap { position:absolute; display:grid; place-items:center; background:rgb(229 72 155 / .2); } .gap b { font-size:11px; font-weight:650; line-height:1; padding:2px 5px; border-radius:5px; background:#c2307a; color:#fff; font-variant-numeric:tabular-nums; }
+    .zoom { position:absolute; left:272px; bottom:16px; z-index:6; display:flex; align-items:center; padding:3px; border-radius:999px; background:var(--cd); border:1px solid var(--ln); box-shadow:0 4px 14px rgb(0 0 0 / .14); --mdc-icon-size:18px; }
+    .zoom button { border:0; background:none; min-width:34px; height:34px; border-radius:999px; cursor:pointer; display:grid; place-items:center; } .zoom button:hover { background:var(--s2); } .zoom .pct { min-width:54px; font-size:13px; font-variant-numeric:tabular-nums; }
+    .stage.pan, .stage.pan .box { cursor:grab; } .stage.pan:active, .stage.pan:active .box { cursor:grabbing; }
+    .tl { display:flex; flex-wrap:wrap; gap:4px; } .tl button { width:38px; height:38px; border:1px solid var(--ln); border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; --mdc-icon-size:19px; transition:background .15s; } .tl button:hover { background:var(--s2); }
+    .xy { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .xy label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--mu); } .xy input { color:var(--tx); }
+    .r.to { box-shadow:0 -2px 0 var(--ac); } .r.under { box-shadow:0 2px 0 var(--ac); } .r.held { opacity:.5; }
+    .tag { position:absolute; left:0; top:0; transform:translateX(-50%); font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); font-variant-numeric:tabular-nums; }
+    .guide, .gap { left:0; top:0; } .guide { position:absolute; background:#e5489b; pointer-events:none; z-index:4; } .guide.v { width:2px; margin-left:-1px; } .guide.hz { height:2px; margin-top:-1px; }
+    .fx { position:absolute; inset:0; pointer-events:none; } .drop { position:absolute; display:grid; place-items:center; border-radius:12px; border:2px dashed var(--ac); background:color-mix(in srgb, var(--ac) 12%, transparent); pointer-events:none; left:0; top:0; transition:translate .14s ease-out, width .14s ease-out, height .14s ease-out; }
     .drop b { align-self:end; margin-bottom:6px; font-size:12px; font-weight:650; white-space:nowrap; padding:3px 9px; border-radius:999px; background:var(--ac); color:var(--ink, #fff); }
     /* what can be done with the picked piece, right above it */
     .bar { position:absolute; z-index:7; display:flex; align-items:center; gap:2px; padding:4px; border-radius:14px; background:color-mix(in srgb, var(--tx) 7%, var(--cd)); box-shadow:0 6px 22px rgb(0 0 0 / .28); --mdc-icon-size:19px; max-width:100%; box-sizing:border-box; }
     .bar b { font-size:13px; font-weight:600; padding:0 8px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bar button { width:36px; height:36px; border:0; border-radius:10px; background:none; cursor:pointer; display:grid; place-items:center; flex:none; transition:background .15s; }
     .bar button:hover { background:var(--s2); } .bar button[aria-pressed="true"] { background:color-mix(in srgb, var(--ac) 22%, transparent); } .bar .red { color:var(--rd); } .bar .ed { display:none; }
-    .ghost { position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
+    .ghost { left:0; top:0; will-change:translate; position:fixed; z-index:10; pointer-events:none; padding:10px 14px; border-radius:14px; background:var(--ac); color:var(--ink, #fff); font-weight:600; display:flex; gap:8px; align-items:center; box-shadow:0 12px 30px rgb(0 0 0 / .3); transform:translate(-50%, -50%); }
     /* the right side: the settings, in tabs */
     .hd { position:sticky; top:0; z-index:3; background:var(--cd); padding:12px 16px 0; border-bottom:1px solid var(--ln); } .who { display:flex; align-items:center; gap:12px; min-height:44px; --mdc-icon-size:22px; } .who > ha-icon { color:var(--mu); flex:none; }
     .who > span { flex:1; min-width:0; display:flex; flex-direction:column; } .who b { font-size:15px; font-weight:650; } .who small { font-size:13px; color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -885,20 +915,20 @@
     .toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:var(--tx); color:var(--bg); border-radius:12px; padding:8px 8px 8px 16px; min-height:28px; display:flex; gap:8px; align-items:center; z-index:20; box-shadow:0 8px 24px rgb(0 0 0 / .3); }
     .toast span { padding-right:8px; } .toast button { background:color-mix(in srgb, currentColor 14%, transparent); border:0; border-radius:8px; font-weight:650; cursor:pointer; min-height:32px; padding:0 12px; }
     .ask { position:absolute; inset:0; background:rgb(0 0 0 / .45); display:grid; place-items:center; z-index:30; }
-    .ask > div { background:var(--cd); border-radius:16px; padding:24px; max-width:380px; margin:16px; box-shadow:0 20px 50px rgb(0 0 0 / .3); } .ask h2 { font-size:17px; font-weight:650; margin-bottom:12px; }
+    .ask > div { background:var(--cd); border-radius:16px; padding:24px; max-width:420px; max-height:calc(100dvh - 32px); overflow:auto; box-sizing:border-box; margin:16px; box-shadow:0 20px 50px rgb(0 0 0 / .3); } .ask h2 { font-size:17px; font-weight:650; margin-bottom:12px; }
     .ask p { margin:0 0 20px; font-size:16px; } .ask .acts { justify-content:flex-end; } .ask dl { display:grid; grid-template-columns:auto 1fr; gap:10px 16px; margin:0 0 20px; align-items:center; } .ask dd { margin:0; } kbd { font:inherit; font-size:13px; font-weight:600; padding:3px 8px; border-radius:7px; background:var(--s2); white-space:nowrap; }
     .add, .shut { display:none; }
     @media (max-width:900px) {
-      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .seg { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help { display:none; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
+      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
       .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
       .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
-      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; } .props:not(.open) { display:none; }
+      .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; transform:translateY(105%); visibility:hidden; transition:transform .24s cubic-bezier(.2, .8, .2, 1), visibility .24s; } .props.open { transform:none; visibility:visible; }
       .add { display:inline-flex; position:absolute; right:16px; bottom:20px; z-index:6; box-shadow:0 8px 20px rgb(0 0 0 / .25); min-height:48px; padding:0 20px; font-size:15px; } .add.whole { right:auto; left:16px; background:var(--cd); } .sheet .add { display:none; }
       .main::after { content:""; position:absolute; left:0; right:0; bottom:0; height:96px; z-index:5; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--bg) 35%); }
       .shut { display:inline-flex; } .pal .shut { position:absolute; right:8px; top:6px; } .pal h2 { margin-bottom:12px; } .kinds { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); } .t { min-height:48px; }
       .bar button { width:44px; height:44px; } .bar b { display:none; } .bar .ed { display:flex; align-items:center; gap:6px; width:auto; padding:0 12px; font-weight:600; }
       .r, .props .seg button, .tabs button, .f.line { min-height:44px; } .sws { grid-template-columns:repeat(auto-fill, 36px); gap:8px; justify-content:start; } .sw { width:36px; height:36px; --mdc-icon-size:18px; } .box .h { width:40px; height:40px; } .box .h::after, .box .h:hover::after { inset:12px; }
-      .h.nw, .h.sw { left:-20px; } .h.ne, .h.se { right:-20px; } .h.nw, .h.ne { top:-20px; } .h.sw, .h.se { bottom:-20px; } .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { font-size:16px; }
+      .h.hnw, .h.hsw { left:-20px; } .h.hne, .h.hse { right:-20px; } .h.hnw, .h.hne { top:-20px; } .h.hsw, .h.hse { bottom:-20px; } .box .h.hrot { left:calc(50% - 20px); bottom:-48px; } .f input:is([type=text], [type=number], [type=url]), .f select, .f textarea, .list input { font-size:16px; }
     }
     @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
   `;
@@ -907,47 +937,60 @@
   class CanvasStudio extends HTMLElement {
     set hass(h) {
       this._h = h; for (const el of this._live || []) el.hass = h;
-      if (!this._card) return; const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
+      if (!this._card) return; if (this._card._drag) { this._card.hass = h; return; } const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
       // drawn again with new readings: the same room below the last piece, and a piece being dragged stays under the pointer
       if (this._g && this._card.shadowRoot?.querySelector(".cv") !== cv) { this._boxes(); this._follow(); }
     }
     get hass() { return this._h; }
     // the page going away (or loading again) with changes not kept: the browser asks first
-    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); }
-    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); }
+    connectedCallback() { this._leaving = (e) => { if (this._dirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._leaving); this._lost = (e) => { if (e.target === document.body) this._key(e); }; window.addEventListener("keydown", this._lost); }
+    disconnectedCallback() { window.removeEventListener("beforeunload", this._leaving); window.removeEventListener("keydown", this._lost); }
     _dirty() { return !!this._all && JSON.stringify(this._all) !== this._start; }
+    // one piece is picked (_sel), or several at once (_many). Picking one lets go of the others
+    get _sel() { return this._one ?? null; }
+    set _sel(i) { this._one = i; this._many = null; }
+    get _z() { return this._zoom || 1; }
     get _small() { return window.matchMedia("(max-width:900px)").matches; }
     open(cfg, piece, done) {
       this._path = []; this._all = JSON.parse(JSON.stringify(cfg)); this._all.pieces ||= [];
-      this._start = JSON.stringify(this._all); this._done = done; this._undo = []; this._redo = [];
+      this._zoom = 1; this._inside = null; this._start = JSON.stringify(this._all); this._done = done; this._undo = []; this._redo = [];
       this._sel = piece != null && this._c.pieces[piece] ? piece : null; this._mode = window.innerWidth < 700 ? "phone" : "wide"; // on a phone, start with the phone layout
       const r = this.attachShadow({ mode: "open" });
       const ib = (d, icon, label, cls = "", tip = label) => `<button class="b ic ${cls}" data-do="${d}" aria-label="${label}" title="${tip}"><ha-icon icon="${icon}"></ha-icon></button>`;
+      const kinds = (list) => list.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[cvBase(k)])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("");
       r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Edit card"><div class="app">
         <div class="top"><div>${ib("close", "mdi:close", "Close")}<h1>Edit card</h1><span class="dirty" hidden>Unsaved changes</span></div>
-          <span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span>
+          <div class="mid"><span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span><span class="seg lay" role="group" aria-label="Placement"><button data-lay="grid" title="Pieces sit in cells and make room for each other"><ha-icon icon="mdi:view-grid-outline"></ha-icon>Grid</button><button data-lay="free" title="Pieces go anywhere, also on top of each other"><ha-icon icon="mdi:layers-outline"></ha-icon>Free</button></span></div>
           <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b p" data-do="done">Done</button></div></div>
         <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
         <div class="main">
-          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="kinds">${CV_KINDS.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[k])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("")}</div><div class="dev"></div></section>
+          <div class="pal">${ib("pal", "mdi:close", "Close", "shut")}<section><h2 class="addto">Add to the card</h2><div class="seg which" role="group" aria-label="What to add"><button type="button" data-pal="0" aria-pressed="true">Pieces</button><button type="button" data-pal="1" aria-pressed="false">Basic elements</button></div><div class="kinds">${kinds(CV_KINDS)}</div><div class="kinds" hidden>${kinds(CV_ELEMENTS)}</div><div class="dev"></div></section>
             <section><h2 class="onit">On the card</h2><div class="rows"></div></section></div>
           <div class="stage" tabindex="-1" autofocus><div class="frame"><div class="ph"></div><div class="host"></div><div class="ov grid"></div><div class="bar" role="toolbar" aria-label="The picked piece" hidden></div><div class="lbl" hidden></div><div class="hello" hidden></div></div></div>
           <div class="props"></div>
+          <div class="zoom" role="group" aria-label="Zoom"><button data-do="out" aria-label="Zoom out" title="Zoom out"><ha-icon icon="mdi:minus"></ha-icon></button><button class="pct" data-do="fit" aria-label="Actual size" title="Actual size">100%</button><button data-do="in" aria-label="Zoom in" title="Zoom in"><ha-icon icon="mdi:plus"></ha-icon></button></div>
           <button class="b p add" data-do="pal"><ha-icon icon="mdi:plus"></ha-icon>Add</button><button class="b add whole" data-do="whole"><ha-icon icon="mdi:palette-outline"></ha-icon><span></span></button>
         </div></div></dialog>`;
-      this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame");
+      this._dlg = r.querySelector("dialog"); this._ov = r.querySelector(".ov"); this._frame = r.querySelector(".frame"); this._stage = r.querySelector(".stage");
       this._card = document.createElement("halcyon-canvas-card"); this._card._studio = true;
       r.querySelector(".host").append(this._card);
       // inside Home Assistant's own page, so its pickers find its translations; on the page itself where it isn't there
       popupHost().append(this);
       r.addEventListener("click", (e) => this._click(e));
-      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
+      this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); const up = r.querySelector(".ask") || r.querySelector(".list"); if (up) up.remove(); else if (r.querySelector(".pal.open")) this._do("pal"); else if (this._sheet && this._small) this._do("shut"); else if (this._sel != null || this._many) { this._pick(null); } else if (this._path.length) this._leave(); else this._close(); });
       this._dlg.addEventListener("keydown", (e) => this._key(e));
       this._ov.addEventListener("pointerdown", (e) => this._down(e));
       // a tap beside the card lets go of the picked piece, as one on an empty spot of it does
-      r.querySelector(".stage").addEventListener("pointerdown", (e) => { if (e.target.classList?.contains("stage") && (this._sel != null || this._sheet)) this._pick(null); });
+      const st = this._stage; st.addEventListener("pointerdown", (e) => { if (e.button === 1 || (this._space && e.button === 0)) { e.preventDefault(); e.stopPropagation(); this._pan(e); } }, true);
+      st.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".box, .bar, .hello, .lbl") && e.button === 0) this._sweep(e); });
+      st.addEventListener("scroll", () => { this._at = [st.scrollLeft, st.scrollTop]; }, { passive: true });
+      st.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this._zoomGo((this._zGo?.to || this._z) * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 120), e.clientX, e.clientY); }, { passive: false });
+      this._dlg.addEventListener("keyup", (e) => { if (e.key === " ") { this._space = false; st.classList.remove("pan"); } });
+      r.querySelector(".rows").addEventListener("pointerdown", (e) => this._rowDown(e));
+      for (const b of r.querySelectorAll("[data-pal]")) b.onclick = () => r.querySelectorAll("[data-pal]").forEach((x, n) => { x.setAttribute("aria-pressed", String(x === b)); r.querySelectorAll(".kinds")[n].hidden = x !== b; });
       for (const t of r.querySelectorAll(".t")) t.addEventListener("pointerdown", (e) => this._palDown(e, t.dataset.kind));
-      this._ro = new ResizeObserver(() => this._boxes()); this._ro.observe(this._frame);
+      // (while the frame changes its width, the boxes go with it instead of trailing behind)
+      this._ro = new ResizeObserver(() => { const w = this._frame.clientWidth; if (this._fw && w !== this._fw) { this._ov.classList.add("still"); clearTimeout(this._stT); this._stT = setTimeout(() => this._ov.classList.remove("still"), 120); } this._fw = w; this._zoomed(); this._boxes(); }); this._ro.observe(this._frame);
       // pointing at a piece in the list shows which one it is on the card
       r.querySelector(".rows").addEventListener("pointerover", (e) => this._hint(e.target.closest?.("[data-row]")?.dataset.row)); r.querySelector(".rows").addEventListener("pointerleave", () => this._hint());
       this._devPick();
@@ -965,24 +1008,33 @@
     // ----- changes, with undo. Each step knows where it was made, so undoing one made in a pop-up shows that pop-up
     _snap() { return JSON.stringify(this._c); }
     _step(s = this._snap()) { return { path: this._path, s }; }
-    _back(from, to) { if (!from.length) return; const e = from.pop(); if (e.path.join() !== this._path.join()) this._sel = null; this._path = e.path; to.push(this._step()); this._c = JSON.parse(e.s); this._group = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }
-    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(); }
+    _back(from, to) { if (!from.length) return; const e = from.pop(), here = e.path.join() === this._path.join(); if (!here) this._sel = null; to.push(this._step()); this._path = e.path;
+      const go = () => { const many = this._many, n = this._c.pieces.length; this._c = JSON.parse(e.s); this._group = null; if (many && this._c.pieces.length !== n) this._many = null; if (this._sel != null && !this._c.pieces[this._sel]) this._sel = null; this._sync(true); }; if (here) this._morph(go); else go(); }
+    _commit(before) { if (before === this._snap()) return; this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); this._redo = []; this._sync(true, true); }
     _edit(fn, { panel = true, group } = {}) {
       const before = this._snap();
       // typing in one field is one step to undo, not one per letter
       if (!(group && this._group === group && Date.now() - this._groupT < 1500)) { this._undo.push(this._step(before)); if (this._undo.length > 200) this._undo.shift(); }
       this._group = group; this._groupT = Date.now(); this._redo = [];
-      fn(this._c); this._sync(panel);
+      const was = this._spots(); this._morph(() => { fn(this._c); this._reflow(this._c, was); this._sync(panel); });
+    }
+    // after a change every piece slides from where it was to where it is now, and one that is new pops in
+    _morph(change) {
+      if (!this._g) { change(); return; }
+      const key = (p) => JSON.stringify({ ...p, at: 0, phone: 0 }), had = this._c.pieces.map((p, i) => ({ k: key(p), i })), seen = this._seen(); this._draft = null;
+      change(); this._g = this._geo() || this._g; const now = this._c.pieces, same = now.length === had.length, from = now.map((p) => { const n = had.findIndex((x) => x.k === key(p)); return n < 0 ? null : had.splice(n, 1)[0].i; });
+      this._glide(now.map((_, i) => seen[from[i] ?? (same && had.some((x) => x.i === i) ? i : -1)] || null));
     }
     _undoIt() { this._back(this._undo, this._redo); }
     _redoIt() { this._back(this._redo, this._undo); }
-    _sync(panel = true) {
+    _sync(panel = true, soon) {
       const r = this.shadowRoot, phone = this._mode === "phone";
       this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
       this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
       // on phones pieces stack by themselves until one is moved there
       const own = this._c.pieces.some((p) => cvAt(p.phone)), lbl = r.querySelector(".lbl"), empty = this._c.pieces.every(cvBack); lbl.hidden = !phone || empty;
-      if (phone) lbl.innerHTML = own ? `This is your own phone layout. <button class="lnk" data-do="auto">Let pieces stack by themselves</button>` : "On phones the pieces stack by themselves. Move one to make your own phone layout.";
+      const free = cvFree(this._c); this._ov.classList.toggle("free", free); for (const b of r.querySelectorAll(".top [data-lay]")) b.setAttribute("aria-pressed", String((b.dataset.lay === "free") === free));
+      if (phone) lbl.innerHTML = own ? `This is your own phone layout. <button class="lnk" data-do="auto">${free ? "Use the big screen's again" : "Let pieces stack by themselves"}</button>` : free ? "On phones the card looks the same, only smaller. Move a piece to make your own phone layout." : "On phones the pieces stack by themselves. Move one to make your own phone layout.";
       r.querySelector(".dirty").hidden = !this._dirty(); this._hello(empty);
       // a pop-up is drawn as a pop-up, with its title, and the way back to the card above it
       this._card.toggleAttribute("in-pop", !!up); this._frame.classList.toggle("pop", !!up); r.querySelector(".crumb").hidden = !up; r.querySelector(".addto").textContent = up ? "Add to the pop-up" : "Add to the card"; r.querySelector(".onit").textContent = up ? "On the pop-up" : "On the card"; r.querySelector(".whole span").textContent = up ? "Whole pop-up" : "Whole card";
@@ -990,29 +1042,56 @@
         r.querySelector(".ph").innerHTML = `${this._c.icon ? `<ha-icon icon="${esc(this._c.icon)}"></ha-icon>` : ""}<b>${esc(title)}</b><span class="px"><ha-icon icon="mdi:close"></ha-icon></span>`; }
       for (const b of r.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === this._mode));
       r.querySelector('[data-do="undo"]').disabled = !this._undo.length; r.querySelector('[data-do="redo"]').disabled = !this._redo.length;
-      this._inks(); this._hold(); this._card.setConfig(this._c); if (this._h) this._card.hass = this._h;
+      const kept = this._patch(); if (!kept) { this._inks(); this._hold(); this._card.setConfig(this._c); this._card._late = false; if (this._h) this._card.hass = this._h; }
       requestAnimationFrame(() => this._boxes());
-      if (panel) this._panel(); else this._rows();
+      // the settings are built again only when there is something new in them
+      // (after a drag, a moment later: the piece starts to settle first)
+      if (panel && !(kept && this._sameFor())) { if (soon && kept) { this._rows(); clearTimeout(this._panT); requestAnimationFrame(() => { this._panT = setTimeout(() => { if (this.isConnected && !this._drag) this._panel(); }); }); } else this._panel(); } else { this._numbers(); this._rows(); }
     }
+    // Moving, resizing or turning pieces changes nothing in them, so the card isn't drawn again for that: the pieces it has go
+    // to their new places, and pictures, graphs and panels stay as they are. True when that was enough
+    _patch() {
+      const c = this._c, card = this._card, cv = card.shadowRoot?.querySelector(".cv"), key = JSON.stringify([this._path, this._mode, { ...c, groups: undefined, pieces: c.pieces.map((p) => ({ ...p, at: undefined, phone: undefined, group: undefined, locked: undefined, rotate: undefined })) }]), same = key === this._drawn && !!cv; this._drawn = key;
+      if (!same) return false; const at = this._placesOf(c), free = cvFree(c), els = c.pieces.map((p, i) => this._pc(i));
+      if (c.pieces.some((p, i) => !cvBack(p) && !els[i])) return false;
+      const on = c.pieces.map((_, i) => { const k = cvOn(c.pieces, at, i), q = c.pieces[k]; return k >= 0 && (!free || k < i) && q.type === "picture" && q.shape !== "cutout" && !Array.isArray(q.shape); }); if (String(on) !== String(card._on)) return false; // (text on a picture has a look of its own)
+      const cols = cvCols(c), G = "var(--cvg)", rows = cvRows(c, at); cv.style.gridTemplateRows = free ? `calc(${rows} * (var(--row) + ${G}) - ${G})` : `repeat(${rows}, var(--row))`;
+      els.forEach((el, i) => { if (!el) return; const [x, y, w, h] = at[i], p = c.pieces[i], turn = p.rotate ? `${Math.max(-180, Math.min(180, num(p.rotate, 0)))}deg` : "";
+        Object.assign(el.style, { translate: "", scale: "", transition: "", zIndex: "", willChange: "", rotate: turn, ...(free ? { left: `calc(${x / cols} * (100% + ${G}))`, top: `calc(${y} * (var(--row) + ${G}))`, width: `calc(${w / cols} * (100% + ${G}) - ${G})`, height: `calc(${h} * (var(--row) + ${G}) - ${G})` } : { width: "", height: "", gridArea: `${y + 1} / ${x + 1} / span ${h} / span ${w}` }) }); });
+      card._c = { ...c }; card._given = c;
+      // readings that came in meanwhile are drawn once the pieces have settled
+      if (card._late) { clearTimeout(this._lateT); const go = () => { if (!this.isConnected || !card._late) return; if (card._drag) { this._lateT = setTimeout(go, 400); return; } card._late = false; this._hold(); card._paint(); this._boxes(); }; this._lateT = setTimeout(go, 400); }
+      return true;
+    }
+    // whether the settings on the right are about the same thing as before, apart from places
+    _about() { const c = this._c; return JSON.stringify([this._path, this._mode, this._one, this._many, this._whole, c.groups, c.pieces.map((p) => [p.group, p.locked, p.rotate])]); }
+    _sameFor() { return (this._sel != null || !!this._many) && this._aboutWas === this._about(); }
+    _numbers() { const i = this._sel, box = this.shadowRoot.querySelector(".props .xy"); if (!box || i == null || !this._c.pieces[i]) return; const q = this._unitsOf(this._c).of(this._places()[i]); for (const n of box.querySelectorAll("input")) n.value = Math.round(q[n.dataset.k]); }
     // what a piece is called in the list and above it
     _called(p) { const own = p.name || (p.text && !p.text.includes("{") ? p.text : "") || (p.type === "room" ? cvRoom(this._h, p).name : ""); return own || this._h?.states[p.entity]?.attributes.friendly_name || CV_KIND[p.type]?.n || "Piece"; }
     // ----- everything on the card, top to bottom, with the pieces on a picture under it
     _rows() {
       const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
       const order = (l) => l.sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0]), on = all.map((_, i) => cvOn(all, at, i)), out = [];
-      const row = (key, icon, name, cur, deep, lock) => `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="${cur}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`;
+      const cur1 = [], row = (key, icon, name, cur, deep, lock) => (cur1.push(cur), `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="false"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`);
       const put = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel, deep, p.locked)); order(all.map((_, k) => k).filter((k) => on[k] === i)).forEach((k) => put(k, true)); };
-      out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !(this._tabC === "pic" && all.some(cvBack)), false));
+      out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !this._many && !(this._tabC === "pic" && all.some(cvBack)), false));
       if (all.some(cvBack)) out.push(row("bg", "mdi:image-area", "Background picture", this._sel == null && this._tabC === "pic", false));
-      order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
-      box.innerHTML = out.join(""); if (kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
+      // placed freely, the list is the order they lie in, the top one first, and can be dragged; groups are together under their name
+      const heads = (list) => { const seen = new Set(); for (const i of list) { const id = all[i].group; if (!id) { put1(i, false); continue; } if (seen.has(id)) continue; seen.add(id); const mine = list.filter((k) => all[k].group === id);
+        out.push(row(`g:${id}`, this._groupIcon(id), this._groupName(id), !!this._many && mine.every((k) => this._many.includes(k)), false)); mine.forEach((k) => put1(k, true)); } };
+      const put1 = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel || !!this._many?.includes(i), deep, p.locked)); };
+      if (cvFree(this._c)) heads(all.map((_, i) => i).filter((i) => !cvBack(all[i])).reverse());
+      else if (all.some((p) => p.group)) heads(order(all.map((_, i) => i).filter((i) => !cvBack(all[i]))));
+      else order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
+      const html = out.join(""), fresh = html !== this._rowsWas; if (fresh) box.innerHTML = this._rowsWas = html; [...box.children].forEach((b, n) => { const v = String(!!cur1[n]); if (b.getAttribute("aria-current") !== v) b.setAttribute("aria-current", v); }); if (fresh && kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
     }
     _hint(i) { (this._els || []).forEach((el, k) => el.classList.toggle("hint", String(k) === i)); }
     // add a device with everything it has at once: its name, reading and controls
     _devPick() { const w = this._entity("", null, (v) => { this._fill(v); this._devPick(); }, false, "Whole device", "mdi:creation-outline"); w.title = "A device's name, reading and controls at once"; this.shadowRoot.querySelector(".dev").replaceChildren(w); }
     _fill(id, kind) {
       const n = this._c.pieces.length; this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sel = null;
-      this._edit((c) => { const cols = cvCols(c), wide = cvWide(c.pieces, cols), top = wide.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), own = c.pieces.some((p) => cvAt(p.phone)), low = cvPhone(c.pieces, wide, cols).reduce((m, a) => Math.max(m, a[1] + a[3]), 0);
+      this._edit((c) => { const cols = cvCols(c), wide = cvWide(c.pieces, cols, cvFree(c)), top = wide.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), own = c.pieces.some((p) => cvAt(p.phone)), low = cvPhone(c.pieces, wide, cols, cvFree(c)).reduce((m, a) => Math.max(m, a[1] + a[3]), 0);
         const list = kind === "camera" ? [{ type: "picture", entity: id, at: [0, top, cols, 5] }, { type: "name", entity: id, at: [0, top, cols, 1] }] : cvFromEntity(this._h, id, top, cols);
         if (own) list.forEach((p) => { p.phone = [p.at[0], p.at[1] - top + low, p.at[2], p.at[3]]; });
         c.pieces.push(...list); });
@@ -1069,30 +1148,38 @@
     }
     // ----- the little bar above the picked piece
     _tools(g, at) {
-      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = true; return; }
+      const bar = this.shadowRoot.querySelector(".bar"), i = this._sel, p = this._c.pieces[i]; if (this._many) { this._toolsMany(bar, g, at); return; } if (!p || cvBack(p) || this._drag?.moved) { bar.hidden = this._barOff = true; return; }
       const all = this._c.pieces, a = at[i], hit = (b) => b[2] && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       // "to the front" and "to the back" only where pieces really overlap; a picture and what lies on it keep their order
-      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && cvLayer(all[k]) === cvLayer(p));
+      const over = all.map((q, k) => k).filter((k) => k !== i && !cvBack(all[k]) && hit(at[k]) && (g.free || cvLayer(all[k]) === cvLayer(p)));
       const t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
       const html = `<b>${esc(this._called(p))}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${p.tap_action?.action === "popup" ? t("popup", "mdi:pencil-ruler", "Design its pop-up") : ""}${over.some((k) => k > i) ? t("front", "mdi:arrange-bring-to-front", "To the front") : ""}${over.some((k) => k < i) ? t("back", "mdi:arrange-send-to-back", "To the back") : ""}
         ${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", p.locked ? "mdi:lock" : "mdi:lock-open-variant-outline", p.locked ? "Unlock" : "Lock in place", "", `aria-pressed="${!!p.locked}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
       if (this._barWas !== html) { bar.innerHTML = this._barWas = html; } bar.hidden = false;
-      const q = this._rect(g, a), max = this._frame.clientWidth - bar.offsetWidth; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 + "px" });
+      const q = this._rect(g, a), turn = g.free ? (num(p.rotate, 0) * Math.PI) / 180 : 0; // above a turned piece, clear of its highest corner
+      q.t -= (Math.abs(q.w * Math.sin(turn)) + Math.abs(q.h * Math.cos(turn)) - q.h) / 2; this._barAt(bar, g, q);
+    }
+    _barAt(bar, g, q) { if (this._barOff) { this._barOff = false; if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" }); } const max = this._frame.clientWidth - bar.offsetWidth / this._z; Object.assign(bar.style, { left: Math.max(0, Math.min(g.x + q.l - 4, max)) + "px", top: g.y + q.t - bar.offsetHeight - 14 / this._z + "px" }); }
+    _toolsMany(bar, g, at) {
+      if (this._drag?.moved || this._pull) { bar.hidden = this._barOff = true; return; }
+      const all = this._c.pieces, id = this._groupOf(this._many), lock = this._many.every((k) => all[k].locked), t = (d, icon, label, cls = "", more = "") => `<button data-do="${d}" class="${cls}" aria-label="${label}" title="${label}" ${more}><ha-icon icon="${icon}"></ha-icon></button>`;
+      const html = `<b>${esc(id ? this._groupName(id) : `${this._many.length} pieces`)}</b><button data-do="edit" class="ed"><ha-icon icon="mdi:tune-variant"></ha-icon>Edit</button>${id ? t("ungroup", "mdi:ungroup", "Take the group apart") : t("group", "mdi:group", "Make a group")}${t("copy", "mdi:content-copy", "Make a copy")}${t("lock", lock ? "mdi:lock" : "mdi:lock-open-variant-outline", lock ? "Unlock" : "Lock in place", "", `aria-pressed="${lock}"`)}${t("remove", "mdi:delete-outline", "Remove", "red")}`;
+      if (this._barWas !== html) bar.innerHTML = this._barWas = html; bar.hidden = false; const q = this._around(this._many.map((k) => this._rect(g, at[k]))); this._barAt(bar, g, { ...q, t: q.t - 5 });
     }
     // on a phone the settings cover the lower half: the piece they are for moves up into view
     _reveal() { if (!this._small || !this._sheet || this._sel == null) return; requestAnimationFrame(() => { const g = this._g, a = this._places()[this._sel]; if (!g || !a) return;
       this.shadowRoot.querySelector(".stage").scrollTo({ top: Math.max(0, this._frame.offsetTop + g.y + this._rect(g, a).t - 76), behavior: "smooth" }); }); }
     // ----- where things are: each piece's cells in the arrangement being edited
-    _places() { const all = this._c.pieces, cols = cvCols(this._c), wide = cvWide(all, cols); return this._mode === "phone" ? cvPhone(all, wide, cols) : wide; }
+    _places() { return this._draft || this._placesOf(this._c); }
     _geo() {
       const cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv) return null;
-      const fr = this._frame.getBoundingClientRect(), b = cv.getBoundingClientRect(), cs = getComputedStyle(cv);
-      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), row = cvRow(this._c), gap = CV.gap;
+      const z = this._z, by = (q) => ({ left: q.left / z, top: q.top / z, width: q.width / z }), fr = by(this._frame.getBoundingClientRect()), b = by(cv.getBoundingClientRect()), cs = getComputedStyle(cv);
+      const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, cols = cvCols(this._c), free = cvFree(this._c), u = free ? (b.width ? b.width / CV_FULL : this._g?.u || 1) : 1, row = cvRow(this._c) * u, gap = parseFloat(cs.columnGap) || CV.gap * u; // (a theme can have tighter or wider spacing; placed freely, everything grows with the card)
       // just after the card is drawn again it has no size yet (ha-card lays out its contents a moment later): where things
       // were still holds then, and it is measured again on the next frame
-      if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); return this._g && { ...this._g, cols, row, sy: row + gap }; }
+      if (!b.width) { if (this._g && !this._again) this._again = requestAnimationFrame(() => { this._again = 0; if (this.isConnected) this._boxes(); }); if (!this._g) return null; const cw = (this._g.w - (cols - 1) * gap) / cols; return { ...this._g, cols, row, gap, free, u, cw, sx: cw + gap, sy: row + gap }; }
       const w = b.width - pl * 2, cw = (w - (cols - 1) * gap) / cols;
-      return { x: b.left - fr.left + pl, y: b.top - fr.top + pt, w, cw, row, gap, cols, sx: cw + gap, sy: row + gap };
+      return { x: b.left - fr.left + pl, y: b.top - fr.top + pt, w, cw, row, gap, cols, sx: cw + gap, sy: row + gap, pl, pt, free, u };
     }
     // white or black on the accent, whichever reads better: themes say what goes on a switched on tile, not on their accent
     _inks() {
@@ -1109,7 +1196,7 @@
     _boxes() {
       const g = this._geo(); if (!g) return; this._g = g;
       const ov = this._ov, at = this._places(), d = this._drag, own = cvRows(this._c, at), empty = this._c.pieces.every(cvBack), rows = (empty ? Math.max(3, own) : own) + (d?.moved || this._dropAt ? 2 : 0);
-      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: rows * g.sy - g.gap + "px" });
+      Object.assign(ov.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: (this._ovH = rows * g.sy - g.gap) + "px" });
       ov.style.setProperty("--cw", g.cw + "px"); ov.style.setProperty("--rh", g.row + "px"); ov.style.setProperty("--sx", g.sx + "px"); ov.style.setProperty("--sy", g.sy + "px");
       // an empty card is three rows tall here, so there is something to drop on
       const cv = this._card.shadowRoot.querySelector(".cv"); if (cv && empty && own < 3) { cv.style.gridTemplateRows = "repeat(3, var(--row))"; const no = cv.querySelector(".none"); if (no) no.style.gridRow = "1 / span 3"; }
@@ -1117,22 +1204,46 @@
       while (this._els.length > this._c.pieces.length) this._els.pop().remove();
       this._c.pieces.forEach((p, i) => {
         let el = this._els[i];
-        if (!el) { el = document.createElement("div"); el.innerHTML = `${["nw", "ne", "sw", "se"].map((c) => `<span class="h ${c}" data-h="${c}"></span>`).join("")}`; ov.append(el); this._els[i] = el; }
+        if (!el) { el = document.createElement("div"); el.innerHTML = `${["nw", "ne", "sw", "se", "rot"].map((c) => `<span class="h h${c}" data-h="${c}"></span>`).join("")}`; ov.append(el); this._els[i] = el; }
         const k = CV_KIND[p.type] || { n: "Piece" }, who = p.entity && this._h?.states[p.entity] ? ` · ${this._h.states[p.entity].attributes.friendly_name || p.entity}` : "";
-        el.className = "box" + (i === this._sel ? " sel" : "") + (d?.i === i && d.moved ? " lift" : "") + (p.locked ? " locked" : ""); el.dataset.i = i; el.hidden = cvBack(p);
+        el.className = "box" + (i === this._sel ? " sel" : this._many?.includes(i) ? " sel multi" : "") + (d?.i === i && d.moved ? ` lift${d.h ? "" : " up"}` : "") + (p.locked ? " locked" : ""); el.dataset.i = i; el.hidden = cvBack(p); if (!(d?.i === i && d.moved)) el.style.rotate = g.free && p.rotate ? `${num(p.rotate, 0)}deg` : "";
         el.setAttribute("aria-label", k.n + who + (p.locked ? ", locked in place" : ""));
         // the dragged box follows the pointer itself (see _move); every other box goes to its cells
         if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
-        const r = this._rect(g, at[i]); Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
+        const r = this._rect(g, at[i]); Object.assign(el.style, { translate: `${r.l}px ${r.t}px`, width: r.w + "px", height: r.h + "px", borderRadius: this._round(i) });
       });
+      { let el = this._allEl; const on = this._many && !d?.moved; if (!el) { el = this._allEl = document.createElement("div"); el.className = "box all"; el.innerHTML = ["nw", "ne", "sw", "se"].map((c) => `<span class="h h${c}" data-h="${c}"></span>`).join(""); } if (el.parentNode !== ov) ov.append(el); el.hidden = !on;
+        if (on) { const q = this._around(this._many.map((k) => this._rect(g, at[k]))); Object.assign(el.style, { translate: `${q.l}px ${q.t}px`, width: q.w + "px", height: q.h + "px" }); } }
       ov.classList.toggle("lines", !!(d?.moved || this._dropAt || empty)); this._tools(g, at);
-      let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
+      this._marks(g, at);
+    }
+    // the lines, spaces and outlines shown during a drag. Each keeps its element from one step to the next, so an outline slides
+    // to its next place, and a step that changes nothing costs nothing
+    _marks(g = this._g, at = this._places()) {
+      const ov = this._ov, d = this._drag; let fx = this._fx; if (!fx) { fx = this._fx = document.createElement("div"); fx.className = "fx"; }
       if (fx.parentNode !== ov || ov.lastChild !== fx) ov.append(fx);
-      const land = d?.moved && d.now ? d.now : this._dropAt;
-      fx.replaceChildren(...(this._lines || []).map(([dir, v]) => { const el = document.createElement("div"); el.className = "guide " + dir;
-        Object.assign(el.style, dir === "v" ? { left: v + "px", top: "-12px", bottom: "-12px" } : { top: v + "px", left: "-12px", right: "-12px" }); return el; }),
-        ...(land ? [(() => { const r = this._rect(g, land), el = document.createElement("div"); el.className = "drop"; Object.assign(el.style, { left: r.l + "px", top: r.t + "px", width: r.w + "px", height: r.h + "px" });
-          if (d?.h) el.innerHTML = `<b>${land[2]} wide × ${land[3]} tall</b>`; return el; })()] : []));
+      const land = d?.moved && d.now && !g.free ? d.now : d?.moved && d.join && !d.h ? at[d.i] : this._dropAt, had = this._fxEls || new Map(), now = this._fxEls = new Map();
+      const put = (key, cls, l, t, w, h, text) => { let el = had.get(key); const sig = [l, t, w, h, text].join(), n = !el; if (n) { el = document.createElement("div"); el.className = cls; } if (el._sig !== sig) { el._sig = sig; Object.assign(el.style, { translate: `${l}px ${t}px`, width: w == null ? "" : w + "px", height: h == null ? "" : h + "px" }); if (el._text !== text) { el._text = text; if (cls === "tag") el.textContent = text; else el.innerHTML = text ? `<b>${esc(text)}</b>` : ""; } } if (n) fx.append(el); now.set(key, el); had.delete(key); };
+      if (d?.moved && d.join) { const q = this._around(at.filter((_, k) => (d.flow || this._c).pieces[k]?.group === d.join).map((a) => this._rect(g, a))); put("flow" + d.join, "flow", q.l - 8, q.t - 8, q.w + 16, q.h + 16); }
+      (this._lines || []).forEach(([dir, v, t, w, h, gap], n) => { if (dir === "gap") put("gap" + n, "gap", v, t, w, h, String(gap)); else if (dir === "v") put("v" + n, "guide v", v, -12, null, this._ovH + 24); else put("hz" + n, "guide hz", -12, v, g.w + 24, null); });
+      if (land) { const q = this._rect(g, land); put("drop", "drop", q.l, q.t, q.w, q.h, d?.h && !g.free ? `${land[2]} wide × ${land[3]} tall` : ""); }
+      if (d?.moved && d.tag) put("tag", "tag", d.px.l + d.px.w / 2, d.px.t + d.px.h + 48, null, null, d.tag);
+      for (const el of had.values()) el.remove();
+    }
+    // ----- the card's own pieces, moved without drawing the card again, so a drag stays smooth however much is on the card
+    // a piece's own corners, for its outline. Read once for each piece the card draws, so a drag doesn't ask again
+    _round(i) {
+      const pc = this._pc(i); if (!pc) return ""; const was = (this._rounds ||= new WeakMap()).get(pc); if (was != null) return was;
+      const own = pc.querySelector(":scope > .rm.round") ? "50%" : getComputedStyle(pc).borderRadius; this._rounds.set(pc, own); return own;
+    }
+    _pc(i) { return this._card.shadowRoot?.querySelector(`.cv > .pc[data-i="${i}"]`); }
+    // while something is dragged, new readings wait: the card draws them once it is let go
+    _quiet(on) { this._card._drag = on ? { on: true } : null; }
+    _lay(at) {
+      const cv = this._card.shadowRoot?.querySelector(".cv"), g = this._g; if (!cv || !g) return;
+      if (g.free) { at.forEach((a, i) => { const el = a[2] && i !== this._drag?.i && !this._drag?.ride.includes(i) && this._pc(i), q = el && this._rect(g, a); if (el) Object.assign(el.style, { left: q.l + "px", top: q.t + "px", width: q.w + "px", height: q.h + "px" }); }); return; }
+      cv.style.gridTemplateRows = `repeat(${cvRows(this._c, at)}, var(--row))`;
+      at.forEach(([x, y, w, h], i) => { const el = w && i !== this._drag?.i && !this._drag?.ride.includes(i) && this._pc(i); if (el) el.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`; });
     }
 
     // a piece's place in the arrangement being edited; on phones the first change fixes every piece's phone place, as it shows now
@@ -1143,10 +1254,12 @@
     // a piece put in a new place: pieces it now covers move down out of its way (and the ones they then cover, in turn),
     // so pieces never sit on top of each other by accident. A picture takes the pieces lying on it along, as one group
     _place(c, i, at, ride = this._riders(c, i)) {
-      const old = this._placesOf(c), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
+      const old = this._placesOf(c), on = this._rooms(c).map((k) => [k, this._riders(c, k)]), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
       this._setAt(c, i, at);
-      if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]]); });
-      else this._keepOn(c, at, ride);
+      if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]].map((n) => Math.round(n * 100) / 100)); });
+      else if (!cvFree(c)) this._keepOn(c, at, ride);
+      if (cvFree(c)) return; // placed freely, nothing makes room
+      this._roomsMake(c, i, on, moves ? from : null, moves ? ride : []);
       const all = this._placesOf(c), group = new Set(ride), done = new Set([i, ...ride]);
       const end = (k) => (group.has(k) ? Math.max(at[1] + at[3], all[k][1] + all[k][3]) : all[k][1] + all[k][3]); // out from under the whole group
       const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -1161,6 +1274,30 @@
         }
         if (!moved) break;
       }
+    }
+    // rooms of a home map, as boxes: they make room for each other on the grid. One with a shape of its own may reach into
+    // another's box (an L around a hall), so those are left alone
+    _rooms(c) { return c.pieces.flatMap((p, k) => (p.type === "room" && !cvBack(p) && !cvRowRoom(p) && !Array.isArray(p.shape) ? [k] : [])); }
+    // room i was moved or resized. A room it now reaches into gives way: made larger, the wall between them moves (as long as
+    // at least half of the other is left), moved onto one, that one takes the place it left, if it fits there. Otherwise the other goes below. What lies on a room
+    // comes along. from: where a moved room was; on: what lay on each room before
+    _roomsMake(c, i, on, from, ride = [], all = false) {
+      const lies = new Map(on); if (!lies.has(i)) return;
+      const at = this._placesOf(c), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], within = (a, b) => a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3];
+      // a room that lay in a larger one and still does (a bathroom in a bedroom) only minds the others in there
+      const host = [...lies.keys()].filter((k) => k !== i && lies.get(k).includes(i) && within(at[i], at[k])).sort((a, b) => at[a][2] * at[a][3] - at[b][2] * at[b][3])[0], inner = new Set([...lies].flatMap(([k, r]) => (host != null && (k === host || lies.get(k).includes(host)) ? [] : r)));
+      const rest = [...lies.keys()].filter((k) => k !== i && !ride.includes(k) && !lies.get(i).includes(k) && (host == null ? !inner.has(k) : lies.get(host).includes(k) && !inner.has(k)));
+      const set = (k, a) => { const b = at[k]; at[k] = a; this._setAt(c, k, a); if (a[2] !== b[2] || a[3] !== b[3]) this._keepOn(c, a, lies.get(k)); else for (const q of lies.get(k)) { const p = this._placesOf(c)[q]; this._setAt(c, q, [p[0] + a[0] - b[0], p[1] + a[1] - b[1], p[2], p[3]]); } };
+      const [x, y, w, h] = at[i];
+      if (from) { const k = rest.find((q) => hit(at[i], at[q])); if (k != null) { const a = [from[0], from[1], at[k][2], at[k][3]]; if (a[0] + a[2] <= cvCols(c) && !hit(a, at[i]) && !rest.some((q) => q !== k && hit(a, at[q]))) set(k, a); } }
+      else if (!all) for (const k of rest) { const b = at[k]; if (!hit(at[i], b)) continue;
+        const cuts = [[x + w, b[1], b[0] + b[2] - x - w, b[3]], [b[0], b[1], x - b[0], b[3]], [b[0], y + h, b[2], b[1] + b[3] - y - h], [b[0], b[1], b[2], y - b[1]]].filter((a) => a[2] >= b[2] / 2 && a[3] >= b[3] / 2);
+        if (cuts.length) set(k, cuts.sort((p, q) => q[2] * q[3] - p[2] * p[3])[0]); }
+      const moved = new Set([i]);
+      for (let n = 0, more = true; more && n < 400; n++) { more = false;
+        for (const j of [...rest].sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0])) {
+          const over = [...moved].filter((k) => k !== j && hit(at[j], at[k])); if (!over.length) { if (all) moved.add(j); continue; }
+          set(j, [at[j][0], Math.max(...over.map((k) => at[k][1] + at[k][3])), at[j][2], at[j][3]]); moved.add(j); more = true; } }
     }
     // the pieces lying on a picture: above it, and wholly inside it
     _riders(c, i) {
@@ -1195,8 +1332,215 @@
         if (!me || (pic && size(a) < size(b))) lo = Math.max(lo, k); else hi = Math.min(hi, k); });
       const to = i < lo ? lo : i > hi ? hi : i; if (to !== i) c.pieces.splice(to, 0, ...c.pieces.splice(i, 1));
     }
+    // ----- several pieces: picked together, and groups. A piece names its group (group: a); what the group is called and how
+    // it lays its pieces out is with the card (groups: { a: { layout: row, gap: 8 } }). The editor works the places out and
+    // writes them down like any other, so the card itself draws them with nothing more to know
+    _members(id) { return this._c.pieces.flatMap((p, k) => (p.group === id && !cvBack(p) ? [k] : [])); }
+    _unit(i) { const id = this._c.pieces[i].group; return id && id !== this._inside ? this._members(id) : [i]; }
+    _groupOf(list) { const id = this._c.pieces[list[0]]?.group; return id && list.length === this._members(id).length && list.every((k) => this._c.pieces[k].group === id) ? id : null; }
+    _groupName(id) { return this._c.groups?.[id]?.name || { row: "Row", column: "Column", grid: "Grid" }[this._c.groups?.[id]?.layout] || "Group"; }
+    _groupIcon(id) { return { row: "mdi:view-column-outline", column: "mdi:view-agenda-outline", grid: "mdi:view-grid-outline" }[this._c.groups?.[id]?.layout] || "mdi:group"; }
+    _newGroup(c) { const used = new Set([...c.pieces.map((p) => String(p.group ?? "")), ...Object.keys(c.groups || {})]); for (let n = 0; ; n++) { const id = n < 26 ? String.fromCharCode(97 + n) : `g${n}`; if (!used.has(id)) return id; } }
+    _pickMany(list) { list = [...new Set(list)].filter((k) => this._c.pieces[k] && !cvBack(this._c.pieces[k])); if (list.length < 2) { const keep = this._choose; this._pick(list[0] ?? null); this._choose = keep && list.length > 0; return; } this._sel = null; this._many = list; this._whole = this._sheet = false; this._panel(); this._boxes(); }
+    _pickUnit(i) { const u = this._unit(i); if (u.length > 1) this._pickMany(u); else { if (this._c.pieces[i].group !== this._inside) this._inside = null; this._pick(i); } }
+    _around(list) { const l = Math.min(...list.map((q) => q.l)), t = Math.min(...list.map((q) => q.t)); return { l, t, w: Math.max(...list.map((q) => q.l + q.w)) - l, h: Math.max(...list.map((q) => q.t + q.h)) - t }; }
+    // places as pixels on a card of its normal width, and back
+    _unitsOf(c) { const cols = cvCols(c), sx = (CV_FULL - 2 * CV.pad + CV.gap) / cols, sy = cvRow(c) + CV.gap, G = CV.gap, two = (n) => Math.round(n * 100) / 100;
+      return { of: (a) => ({ l: a[0] * sx, t: a[1] * sy, w: a[2] * sx - G, h: a[3] * sy - G }), to: (q) => [two(q.l / sx), two(q.t / sy), two((q.w + G) / sx), two((q.h + G) / sy)], right: CV_FULL - CV.pad }; }
+    _with(mode, fn) { const m = this._mode; this._mode = mode; try { return fn(); } finally { this._mode = m; } }
+    // where the pieces of each group are, to know after a change whether the group moved or something in it did
+    _spots(c = this._c) { return cvFree(c) && c.groups ? { ids: c.pieces.map((p) => p.group), wide: this._with("wide", () => this._placesOf(c)), phone: this._with("phone", () => this._placesOf(c)) } : null; }
+    // a group of one is no group
+    _tidy(c) { const n = {}; for (const p of c.pieces || []) if (p.group) n[p.group] = (n[p.group] || 0) + 1; for (const p of c.pieces || []) if (p.group && n[p.group] < 2) delete p.group;
+      if (c.groups) { for (const id of Object.keys(c.groups)) if (!(n[id] > 1) || !Object.keys(c.groups[id] || {}).length) delete c.groups[id]; if (!Object.keys(c.groups).length) delete c.groups; } }
+    // groups with a layout put their pieces in line again: in the order they lie, from the group's own corner
+    _reflow(c, was, lead) {
+      this._tidy(c); if (!cvFree(c) || !c.groups) return; const px = this._unitsOf(c), draft = this._draft; this._draft = null;
+      for (const mode of c.pieces.some((p) => cvAt(p.phone, true)) ? ["wide", "phone"] : ["wide"]) this._with(mode, () => {
+        const at = this._placesOf(c), old = was?.[mode];
+        for (const [id, L] of Object.entries(c.groups)) {
+          if (!L.layout) continue; const idx = c.pieces.flatMap((p, k) => (p.group === id && !cvBack(p) ? [k] : [])), before = old ? was.ids.flatMap((g, k) => (g === id ? [k] : [])) : [];
+          const [k0] = idx, moved = old && was.ids.length === c.pieces.length && before.join() === idx.join() && idx.every((k) => Math.abs(at[k][0] - old[k][0] - at[k0][0] + old[k0][0]) < 0.02 && Math.abs(at[k][1] - old[k][1] - at[k0][1] + old[k0][1]) < 0.02);
+          const from = this._around((before.length && !moved ? before.map((k) => old[k]) : idx.map((k) => at[k])).map(px.of));
+          for (const [k, q] of this._flow(L, idx.map((k) => [k, px.of(at[k])]), from, px.right, lead, this._fresh === id)) { const a = px.to(q); if (a.join() !== at[k].join()) this._setAt(c, k, a); }
+        } });
+      this._draft = draft;
+    }
+    _flow(L, list, { l, t }, right, lead, fresh) {
+      const gap = num(L.gap, CV.gap), room = right - l, first = list.find(([k]) => k === lead)?.[1], W = Math.max(...list.map(([, q]) => q.w)), H = Math.max(...list.map(([, q]) => q.h)), mx = ([, q]) => q.l + q.w / 2, my = ([, q]) => q.t + q.h / 2;
+      if (L.layout === "grid") { // equal cells, filled row by row
+        const n = Math.max(1, Math.min(list.length, Math.round(num(L.columns, 2)))), w = Math.max(20, Math.min(first?.w ?? W, (room - gap * (n - 1)) / n)), h = first?.h ?? H, rows = []; let top = null;
+        for (const x of [...list].sort((a, b) => my(a) - my(b))) { if (top == null || my(x) - top > H / 2) { rows.push([]); top = my(x); } rows.at(-1).push(x); }
+        return rows.flatMap((x) => x.sort((a, b) => mx(a) - mx(b))).map(([k], i) => [k, { l: l + (i % n) * (w + gap), t: t + Math.floor(i / n) * (h + gap), w, h }]);
+      }
+      const across = L.layout === "row", far = (m) => Math.max(...list.map(m)) - Math.min(...list.map(m)), by1 = fresh ? far(mx) >= far(my) : across, // a new layout: in the order they were read before
+        put = [...list].sort((a, b) => (by1 ? mx(a) - mx(b) : my(a) - my(b))), side = L.align || "start", size = across ? "h" : "w", all = side === "stretch" && first ? first[size] : across ? H : Math.min(W, room);
+      const sum = put.reduce((n, [, q]) => n + q.w, 0), f = across && sum + gap * (put.length - 1) > room ? Math.max(0.1, (room - gap * (put.length - 1)) / sum) : 1; let go = across ? l : t;
+      return put.map(([k, q]) => { const o = { ...q, w: across ? q.w * f : Math.min(q.w, all) }; if (side === "stretch") o[size] = all; const by = side === "center" ? (all - o[size]) / 2 : side === "end" ? all - o[size] : 0;
+        if (across) { o.l = go; o.t = t + by; go += o.w + gap; } else { o.t = go; o.l = l + by; go += o.h + gap; } return [k, o]; });
+    }
+    // the group with a layout at a spot of the card, if there is one
+    _flowAt(c, x, y, not) { if (!cvFree(c)) return null; const at = this._placesOf(c); for (const [id, L] of Object.entries(c.groups || {})) { if (!L.layout) continue; const m = c.pieces.flatMap((p, k) => (p.group === id && k !== not ? [at[k]] : [])); if (!m.length) continue;
+      if (x > Math.min(...m.map((a) => a[0])) - 0.3 && x < Math.max(...m.map((a) => a[0] + a[2])) + 0.3 && y > Math.min(...m.map((a) => a[1])) - 0.3 && y < Math.max(...m.map((a) => a[1] + a[3])) + 0.3) return id; } return null; }
+    // a single piece dragged over a group with a layout goes in line there, the others make room; dragged out, it leaves
+    _flowAlong(d, g) {
+      if (d.set || d.ride.length || !this._c.groups) return; const base = (d.start ||= JSON.parse(d.base)), own = base.pieces[d.i].group, lays = (id) => !!base.groups?.[id]?.layout; if (d.h && !lays(own)) return;
+      const o = this._ov.getBoundingClientRect(), x = (d.ev.clientX - o.left) / this._z / g.sx, y = (d.ev.clientY - o.top) / this._z / g.sy, seen = this._seen(), had = this._draft; this._draft = null;
+      const inside = own && lays(own) && !d.h ? this._flowAt(base, x, y) : null, to = d.h ? own : d.ev.loose ? null : inside === own ? own : this._flowAt(base, x, y, d.i), c = JSON.parse(d.base), p = c.pieces[d.i];
+      if (to) p.group = to; else if (lays(own)) delete p.group;
+      this._place(c, d.i, d.now.map((n) => Math.round(n * 100) / 100), []); this._reflow(c, d.spots, d.h ? d.i : undefined);
+      if (d.join !== (to || null)) this._tick(); d.join = to || null; if (to) { this._lines = null; } d.flow = to || lays(own) ? c : null;
+      const now = this._placesOf(c); this._draft = now; if (String(had || this._placesOf(base)) !== String(now)) { this._lay(now); this._glide(seen); return true; }
+    }
+    // Alt: what is dragged is a copy, and the piece itself stays
+    _twin(d) {
+      const c = this._c, list = [d.i, ...d.ride].sort((a, b) => a - b), at = this._places(), to = this._clones(c, list, at, 0); this._quiet(false); this._sync(false); this._g = this._geo() || this._g; d.twin = true; d.base = this._snap();
+      const n = (k) => to[list.indexOf(k)]; d.i = n(d.i); d.ride = d.ride.map(n); if (d.set) this._many = d.set = d.set.map((k) => n(k) ?? k); else this._one = d.i; this._boxes(); d.rects = this._rects();
+    }
+    // copies of pieces go on top, a little aside, in groups of their own. Returns their numbers
+    _clones(c, list, at, by) {
+      const ids = {}, whole = new Set(list.map((k) => c.pieces[k].group).filter((id) => id && this._members(id).every((k) => list.includes(k)))), own = c.pieces.some((p) => cvAt(p.phone)), wide = this._with("wide", () => this._placesOf(c)), ph = this._with("phone", () => this._placesOf(c)), off = (a) => [Math.round((a[0] + by) * 100) / 100, Math.round((a[1] + by) * 100) / 100, a[2], a[3]];
+      return list.map((k) => { const p = JSON.parse(JSON.stringify(c.pieces[k])), id = p.group; delete p.locked; if (id && whole.has(id)) { if (!ids[id]) { ids[id] = this._newGroup(c); (c.groups ||= {})[ids[id]] = { ...c.groups[id] }; } p.group = ids[id]; } else if (id && !c.groups?.[id]?.layout) delete p.group;
+        p.at = off(wide[k]); if (own) p.phone = off(ph[k]); else delete p.phone; return c.pieces.push(p) - 1; });
+    }
+    // ----- a corner of the outline around several: they all grow or shrink together, Shift keeps the shape
+    _stretch(e, h) {
+      const g = this._g, list = this._many, was = this._rects(), at0 = this._places(), u = this._around(list.map((k) => was[k])), before = this._snap(), sx = h.includes("e") ? 1 : -1, sy = h.includes("s") ? 1 : -1, x0 = e.clientX, y0 = e.clientY, spots = this._spots(); e.preventDefault(); e.stopPropagation();
+      if (!g?.free) return; const low = Math.min(...list.map((k) => was[k].w)), lowH = Math.min(...list.map((k) => was[k].h));
+      const move = (ev) => { if (ev.pointerId !== e.pointerId) return; if (!this._pull && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return; if (!this._pull) { this._pull = true; this._quiet(true); this._ov.classList.add("still"); }
+        let w = u.w + (sx * (ev.clientX - x0)) / this._z, hh = u.h + (sy * (ev.clientY - y0)) / this._z; w = Math.min(w, sx > 0 ? g.w + g.pl - u.l : u.l + u.w + g.pl); if (sy < 0) hh = Math.min(hh, u.t + u.h + g.pt);
+        let fx = Math.max(w / u.w, 16 / low), fy = Math.max(hh / u.h, 16 / lowH); if (ev.shiftKey) fx = fy = Math.max(16 / low, 16 / lowH, Math.min(fx, fy)); const L = sx > 0 ? u.l : u.l + u.w - u.w * fx, T = sy > 0 ? u.t : u.t + u.h - u.h * fy;
+        this._draft = at0.map((a, k) => { if (!list.includes(k)) return a; const q = was[k], n = { l: L + (q.l - u.l) * fx, t: T + (q.t - u.t) * fy, w: q.w * fx, h: q.h * fy }; return [n.l / g.sx, n.t / g.sy, (n.w + g.gap) / g.sx, (n.h + g.gap) / g.sy].map((v) => Math.round(v * 100) / 100); });
+        this._lay(this._draft); this._boxes(); };
+      const up = (ev) => { if (ev.pointerId !== e.pointerId) return; for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) this._ov.removeEventListener(t, fn); if (!this._pull) return;
+        const now = this._draft, seen = this._seen(); this._pull = false; this._draft = null; this._quiet(false); this._ov.classList.remove("still"); if (ev.type !== "pointercancel" && now) { for (const k of list) this._setAt(this._c, k, now[k]); this._reflow(this._c, spots); }
+        if (this._snap() === before) this._sync(); else this._commit(before); this._glide(seen); };
+      try { this._ov.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
+      for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) this._ov.addEventListener(t, fn);
+    }
+    // ----- beside the pieces: a tap lets go, and a drag with a mouse or pen picks what it goes around (a finger scrolls)
+    _sweep(e) {
+      const keep = e.shiftKey ? this._many || (this._sel != null ? [this._sel] : []) : []; if (e.pointerType === "touch") { if (this._sel != null || this._many || this._sheet) this._pick(null); return; }
+      e.preventDefault(); this._stage.focus({ preventScroll: true }); let el = null, now = keep, rs = null, was = "";
+      const move = (ev) => { if (!el && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; if (!el) { el = document.createElement("div"); el.className = "sweep"; this.shadowRoot.querySelector(".app").append(el); const st = this._stage; rs = { x: st.scrollLeft, y: st.scrollTop, q: (this._els || []).map((x, k) => (x.hidden || this._c.pieces[k].locked ? null : x.getBoundingClientRect())) }; }
+        const l = Math.min(ev.clientX, e.clientX), t = Math.min(ev.clientY, e.clientY), r = Math.max(ev.clientX, e.clientX), b = Math.max(ev.clientY, e.clientY); Object.assign(el.style, { left: l + "px", top: t + "px", width: r - l + "px", height: b - t + "px" });
+        this._inside = null; now = [...new Set([...keep, ...rs.q.flatMap((q, k) => { const mx = rs.x - this._stage.scrollLeft, my = rs.y - this._stage.scrollTop; return q && q.left + mx < r && l < q.right + mx && q.top + my < b && t < q.bottom + my ? this._unit(k) : []; })])];
+        if (String(now) === was) return; was = String(now); (this._els || []).forEach((x, k) => x.classList.toggle("hint", now.includes(k))); };
+      const up = () => { for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.removeEventListener(t, fn); if (!el) { if (!e.shiftKey && (this._sel != null || this._many || this._sheet)) this._pick(null); return; } el.remove(); this._hint(); this._pickMany(now); };
+      for (const [t, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) window.addEventListener(t, fn);
+    }
+    // ----- closer and further away, and moving around
+    _zoomTo(z, x, y, on) {
+      if (!on && this._zGo) { this._zGo = null; this._frame.style.willChange = ""; }
+      const st = this._stage, b = st.getBoundingClientRect(), f = this._frame; if (this._small) z = 1; z = Math.min(4, Math.max(0.25, z)); if (!on && Math.abs(z - 1) < 0.03) z = 1; x ??= b.left + b.width / 2; y ??= b.top + b.height / 2;
+      const o = f.getBoundingClientRect(), px = (x - o.left) / this._z, py = (y - o.top) / this._z; this._zoom = z; this._zoomed(); const n = f.getBoundingClientRect(); st.scrollLeft += n.left + px * z - x; st.scrollTop += n.top + py * z - y; if (this._zGo) this._tools(this._g, this._places()); else this._boxes();
+    }
+    // on its way to a zoom step by step, around the pointer; another turn of the wheel only moves the goal
+    _zoomGo(to, x, y) {
+      to = this._small ? 1 : Math.min(4, Math.max(0.25, to)); if (Math.abs(to - 1) < 0.03) to = 1;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !this._g) { this._zoomTo(to, x, y); return; }
+      if (this._zGo) { Object.assign(this._zGo, { to, x, y }); return; } const go = (this._zGo = { to, x, y, t: performance.now() }); this._frame.style.willChange = "scale";
+      const step = (t) => { if (this._zGo !== go) return; const dt = Math.min(64, Math.max(1, t - go.t)); go.t = t; const left = Math.log(go.to / this._z), done = Math.abs(left) < 0.004 || !this.isConnected;
+        if (done) { this._zGo = null; this._frame.style.willChange = ""; this._zoomTo(go.to, go.x, go.y); return; } this._zoomTo(this._z * Math.exp(left * (1 - Math.exp(-dt / 55))), go.x, go.y, true); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    _zoomed() { const z = this._small ? (this._zoom = 1) : this._z, f = this._frame; f.style.scale = z === 1 ? "" : String(z); this._ov.style.setProperty("--z", z); this.shadowRoot.querySelector(".bar").style.setProperty("--z", z); f.style.marginRight = z === 1 ? "" : f.offsetWidth * (z - 1) + "px"; f.style.marginBottom = z === 1 ? "" : f.offsetHeight * (z - 1) + "px"; this.shadowRoot.querySelector(".pct").textContent = Math.round(z * 100) + "%"; }
+    _pan(e) { const st = this._stage, l = st.scrollLeft, t = st.scrollTop, move = (ev) => { st.scrollLeft = l - ev.clientX + e.clientX; st.scrollTop = t - ev.clientY + e.clientY; }, up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); }
+    // ----- the list, placed freely: dragging a row up or down changes what lies on top of what
+    _rowDown(e) {
+      const b = e.target.closest?.("[data-row]"), box = b?.parentNode; this._slid = false; if (!b || e.button || !cvFree(this._c) || e.pointerType === "touch" || !/^(\d+|g:.*)$/.test(b.dataset.row)) return;
+      const list = b.dataset.row.startsWith("g:") ? this._members(b.dataset.row.slice(2)) : [+b.dataset.row]; let to = null, on = false;
+      const clear = () => box.querySelectorAll(".to, .under").forEach((x) => x.classList.remove("to", "under"));
+      const move = (ev) => { if (!on && Math.abs(ev.clientY - e.clientY) < 6) return; on = true; b.classList.add("held"); clear(); to = null; { const sec = box.parentNode, q = sec.getBoundingClientRect(); if (ev.clientY > q.bottom - 24) sec.scrollTop += 10; else if (ev.clientY < q.top + 24) sec.scrollTop -= 10; }
+        for (const x of box.querySelectorAll("[data-row]")) { if (!/^\d+$/.test(x.dataset.row) || list.includes(+x.dataset.row)) continue; const q = x.getBoundingClientRect(); if (ev.clientY < q.top - 4 || ev.clientY > q.bottom + 4) continue; const over = ev.clientY < q.top + q.height / 2; to = { k: +x.dataset.row, over }; clear(); x.classList.add(over ? "to" : "under"); } };
+      const up = (ev) => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); clear(); b.classList.remove("held"); if (!on) return; this._slid = true; setTimeout(() => { this._slid = false; }, 50);
+        if (to && ev.type === "pointerup") this._order(list, (rest, mine) => { const n = rest.indexOf(this._c.pieces[to.k]); rest.splice(to.over ? n + 1 : n, 0, ...mine); }); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    }
+    // pieces in another order, with the same ones picked after it
+    _order(list, put) { const picked = (this._many || (this._sel != null ? [this._sel] : [])).map((k) => this._c.pieces[k]), one = !this._many;
+      this._edit((c) => { const at = this._mode === "wide" || !c.pieces.some((p) => cvAt(p.phone)) ? this._with("wide", () => this._placesOf(c)) : null; if (at) c.pieces.forEach((p, k) => { if (!cvBack(p) && !cvAt(p.at)) p.at = at[k]; }); const mine = list.map((k) => c.pieces[k]).sort((a, b) => c.pieces.indexOf(a) - c.pieces.indexOf(b)), rest = c.pieces.filter((p) => !mine.includes(p)); put(rest, mine); c.pieces = rest;
+        const now = picked.map((p) => c.pieces.indexOf(p)); if (one) this._one = now[0] ?? null; else this._many = now; }); }
+    // ----- what can be done with several
+    _doMany(d) {
+      const list = this._many, all = this._c.pieces, id = this._groupOf(list);
+      if (d === "group") { this._edit((c) => { const n = this._newGroup(c); for (const k of list) c.pieces[k].group = n; }); this._toast("They are a group now. Tap it again to pick one piece in it.", true); }
+      else if (d === "ungroup") { this._edit((c) => { for (const k of list) delete c.pieces[k].group; }); this._toast("Taken apart.", true); }
+      else if (d === "copy") { this._edit((c) => { const at = this._places(), low = cvFree(c) ? 0.5 : 0, to = this._clones(c, list, at, low); if (!low) this._below(c, to); this._sel = null; this._many = to; }); this._toast("Copied.", true); }
+      else if (d === "remove") { this._sel = null; this._edit((c) => { c.pieces = c.pieces.filter((_, k) => !list.includes(k)); }); this._pick(null); this._toast("Removed.", true); }
+      else if (d === "lock") { const on = !list.every((k) => all[k].locked); this._edit((c) => { for (const k of list) if (on) c.pieces[k].locked = true; else delete c.pieces[k].locked; }); }
+      else if (d === "front") this._order(list, (rest, mine) => rest.push(...mine)); else if (d === "back") this._order(list, (rest, mine) => rest.unshift(...mine));
+      else return false; return true;
+    }
+    // on the grid, copies go under everything instead of over it
+    _below(c, to) { for (const [key, mode] of [["at", "wide"], ["phone", "phone"]]) { if (key === "phone" && !c.pieces.some((p) => cvAt(p.phone))) continue; this._with(mode, () => { const at = this._placesOf(c), rest = at.filter((_, k) => !to.includes(k)), low = Math.max(0, ...rest.map((a) => a[1] + a[3])), top = Math.min(...to.map((k) => at[k][1])); for (const k of to) c.pieces[k][key] = [at[k][0], at[k][1] - top + low, at[k][2], at[k][3]]; }); } }
+    // lining up: groups among what is picked move as one; within a single group, its pieces do
+    _align(how) {
+      const list = this._many; this._edit((c) => {
+        const px = this._unitsOf(c), at = this._places(), one = this._groupOf(list), seen = new Set(), units = []; for (const k of list) { const id = one ? null : c.pieces[k].group; if (!id) { units.push([k]); continue; } if (seen.has(id)) continue; seen.add(id); units.push(list.filter((x) => c.pieces[x].group === id)); }
+        const box = units.map((u) => this._around(u.map((k) => px.of(at[k])))), all = this._around(box), go = (n, dl, dt) => units[n].forEach((k) => { const q = px.of(at[k]); this._setAt(c, k, px.to({ ...q, l: q.l + dl, t: q.t + dt })); });
+        const [p, s] = "left center right across width".split(" ").includes(how) ? ["l", "w"] : ["t", "h"], by = (n, v) => (p === "l" ? go(n, v, 0) : go(n, 0, v));
+        if (how === "width" || how === "height") { const big = Math.max(...list.map((k) => px.of(at[k])[s])); for (const k of list) this._setAt(c, k, px.to({ ...px.of(at[k]), [s]: big })); return; }
+        if (how === "across" || how === "down") { const order = box.map((_, n) => n).sort((a, b) => box[a][p] - box[b][p]), sum = box.reduce((n, q) => n + q[s], 0), gap = (all[s] - sum) / Math.max(1, box.length - 1); let v = all[p]; for (const n of order) { by(n, v - box[n][p]); v += box[n][s] + gap; } return; }
+        box.forEach((q, n) => by(n, how === "left" || how === "top" ? all[p] - q[p] : how === "right" || how === "bottom" ? all[p] + all[s] - q[p] - q[s] : all[p] + all[s] / 2 - q[p] - q[s] / 2));
+      });
+    }
+    // a row, a column or a grid of what is picked: they become a group that keeps itself in line
+    _layout(kind) {
+      const list = this._many; this._edit((c) => { const id = this._fresh = this._groupOf(list) || this._newGroup(c), had = c.groups?.[id] || {}; for (const k of list) c.pieces[k].group = id;
+        c.groups = { ...c.groups, [id]: { ...had, layout: kind || undefined } }; if (!kind) { delete c.groups[id].layout; delete c.groups[id].gap; delete c.groups[id].align; delete c.groups[id].columns; } }); this._fresh = null;
+    }
+    _panelMany(tabs) {
+      const c = this._c, list = this._many, id = this._groupOf(list), L = (id && c.groups?.[id]) || {}, free = cvFree(c), pane = tabs(id ? this._groupIcon(id) : "mdi:select-group", id ? this._groupName(id) : `${list.length} pieces`, id ? `${list.length} pieces. Tap one to change just that one` : "Picked together", [["many", "Arrange"]], "_tabM"), add = pane("many");
+      const put = (patch, opt) => this._edit((x) => { x.groups = { ...x.groups, [id]: { ...x.groups?.[id], ...patch } }; for (const [k, v] of Object.entries(patch)) if (v === undefined || v === "") delete x.groups[id][k]; }, opt), note = (t) => Object.assign(document.createElement("small"), { textContent: t });
+      if (id) { const n = this._text(L.name, (v) => put({ name: v }, { panel: false, group: "gname" + id })); n.placeholder = this._groupName(id); add(this._field("Name", n)); }
+      if (free) {
+        add(this._field("Layout", this._seg([["", "None"], ["row", "Row"], ["column", "Column"], ["grid", "Grid"]], L.layout || "", (v) => this._layout(v)), note(L.layout ? "They keep in line by themselves. Drag one to change the order, drag it out to take it away, or drop another one in." : "A layout keeps them in line, also when you add, resize or remove one.")));
+        if (L.layout) { const sp = this._range(L.gap ?? null, 0, 48, 1, "px", "Normal (8px)", (v) => put({ gap: v }, { panel: false, group: "ggap" + id }), () => put({ gap: undefined })); if (L.gap == null) sp.firstChild.value = CV.gap; add(this._field("Space between", sp));
+          if (L.layout === "grid") add(this._field("Columns", this._range(L.columns ?? 2, 1, 6, 1, "", "", (v) => put({ columns: v }, { panel: false, group: "gcol" + id }), () => put({ columns: undefined }))));
+          else add(this._field(L.layout === "row" ? "Up and down" : "Side to side", this._seg([["", L.layout === "row" ? "Top" : "Left"], ["center", "Middle"], ["end", L.layout === "row" ? "Bottom" : "Right"], ["stretch", "Same size"]], L.align || "", (v) => put({ align: v || undefined })))); }
+        else { const b = (how, icon, label) => { const x = document.createElement("button"); x.type = "button"; x.title = label; x.setAttribute("aria-label", label); x.innerHTML = `<ha-icon icon="mdi:${icon}"></ha-icon>`; x.onclick = () => this._align(how); return x; }, bar = (...x) => { const d = document.createElement("div"); d.className = "tl"; d.append(...x); return d; };
+          add(this._field("Line up", bar(b("left", "align-horizontal-left", "Left edges"), b("center", "align-horizontal-center", "Middles, side to side"), b("right", "align-horizontal-right", "Right edges"), b("top", "align-vertical-top", "Top edges"), b("middle", "align-vertical-center", "Middles, up and down"), b("bottom", "align-vertical-bottom", "Bottom edges"))),
+            this._field("Same space and size", bar(...(list.length > 2 ? [b("across", "distribute-horizontal-center", "Same space side to side"), b("down", "distribute-vertical-center", "Same space up and down")] : []), b("width", "arrow-expand-horizontal", "Same width"), b("height", "arrow-expand-vertical", "Same height")))); }
+      } else add(this._field("Line up", note("On the grid, pieces line up by themselves. Choose Free to give several a layout of their own or to line them up exactly.")));
+      const acts = document.createElement("div"), lock = list.every((k) => c.pieces[k].locked); acts.className = "acts"; acts.innerHTML = `<button class="b" data-do="${id ? "ungroup" : "group"}"><ha-icon icon="mdi:${id ? "ungroup" : "group"}"></ha-icon>${id ? "Take apart" : "Make a group"}</button><button class="b" data-do="copy"><ha-icon icon="mdi:content-copy"></ha-icon>Copy</button><button class="b" data-do="lock"><ha-icon icon="mdi:${lock ? "lock-open-variant-outline" : "lock"}"></ha-icon>${lock ? "Unlock" : "Lock"}</button>${free ? `<button class="b" data-do="front"><ha-icon icon="mdi:arrange-bring-to-front"></ha-icon>To the front</button><button class="b" data-do="back"><ha-icon icon="mdi:arrange-send-to-back"></ha-icon>To the back</button>` : ""}<button class="b red" data-do="remove"><ha-icon icon="mdi:delete-outline"></ha-icon>Remove</button>`; add(acts);
+    }
+    // where a piece is and how big, in pixels on a card of its normal width
+    _xy(i) {
+      const c = this._c, px = this._unitsOf(c), q = px.of(this._places()[i]), d = document.createElement("div"); d.className = "xy";
+      for (const [k, short, name] of [["l", "X", "From the left"], ["t", "Y", "From the top"], ["w", "W", "Width"], ["h", "H", "Height"]]) { const l = document.createElement("label"), n = document.createElement("input"); n.type = "number"; n.dataset.k = k; n.value = Math.round(q[k]); n.title = name; n.setAttribute("aria-label", name); l.append(short, n); d.append(l);
+        n.onchange = () => { if (n.value === "" || !Number.isFinite(+n.value)) { this._numbers(); return; } this._edit((x) => { const now = { ...px.of(this._places()[i]), [k]: Math.max(k === "w" || k === "h" ? 8 : -CV.pad, +n.value) }; this._setAt(x, i, px.to(now)); }); }; }
+      return d;
+    }
+    // ----- keys for all that. True when the key was one of them
+    _keyMore(e, mod) {
+      const k = e.key.toLowerCase(), done = () => { e.preventDefault(); return true; }, list = this._many || (this._sel != null ? [this._sel] : []), free = cvFree(this._c);
+      if (e.key === " " && !e.composedPath()[0]?.closest?.("button, summary, [role=switch]")) { this._space = true; this._stage.classList.add("pan"); return done(); }
+      if (mod && (k === "=" || k === "+")) { this._do("in"); return done(); } if (mod && k === "-") { this._do("out"); return done(); } if (mod && k === "0") { this._do("fit"); return done(); }
+      if (mod && k === "a") { this._inside = null; this._pickMany(this._c.pieces.map((_, n) => n).filter((n) => !this._c.pieces[n].locked)); return done(); }
+      if (mod && k === "v" && CanvasStudio._clip) { this._paste(); return done(); }
+      if (!list.length || list.some((n) => cvBack(this._c.pieces[n]))) return false;
+      if (mod && (k === "c" || k === "x") && !String(window.getSelection() || "")) { const c = this._c, at = this._placesOf(c), ids = new Set(list.map((n) => c.pieces[n].group).filter(Boolean)); CanvasStudio._clip = JSON.stringify({ free, pieces: list.slice().sort((a, b) => a - b).map((n) => ({ ...c.pieces[n], at: at[n], phone: undefined })), groups: Object.fromEntries(Object.entries(c.groups || {}).filter(([id]) => ids.has(id))) });
+        if (k === "x") this._do("remove"); else this._toast(list.length > 1 ? `${list.length} pieces copied.` : "Copied."); return done(); }
+      if (mod && k === "g") { if (this._many) this._do(e.shiftKey ? "ungroup" : "group"); return done(); }
+      if (free && !mod && (k === "]" || k === "[")) { this._order(list, (rest, mine) => (k === "]" ? rest.push(...mine) : rest.unshift(...mine))); return done(); }
+      if (!this._many) return false;
+      if (mod && k === "d") { this._do("copy"); return done(); } if (k === "delete" || k === "backspace") { this._do("remove"); return done(); }
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!step || e.shiftKey) return false;
+      const n = free ? (e.altKey ? 0.02 : 0.1) : 1, at = this._places(), set = list.filter((x) => !this._c.pieces[x].locked), ex = free ? CV.pad / ((CV_FULL - 2 * CV.pad + CV.gap) / cvCols(this._c)) : 0, lo = Math.min(...set.map((x) => at[x][0])), hi = Math.max(...set.map((x) => at[x][0] + at[x][2])), top = Math.min(...set.map((x) => at[x][1])), two = (v) => Math.round(v * 100) / 100;
+      const dx = Math.max(-ex - lo, Math.min(step[0] * n, cvCols(this._c) + ex - hi)), dy = Math.max((free ? -0.45 : 0) - top, step[1] * n), [a, ...ride] = set; if (a == null || (!dx && !dy)) return done();
+      this._edit((c) => this._place(c, a, [two(at[a][0] + dx), two(at[a][1] + dy), at[a][2], at[a][3]], ride), { panel: false, group: "keys" }); return done();
+    }
+    _paste() {
+      const clip = JSON.parse(CanvasStudio._clip); this._edit((c) => {
+        const free = cvFree(c), ids = {}, cols = cvCols(c), from = c.pieces.length, own = c.pieces.some((p) => cvAt(p.phone)), low = own ? this._with("phone", () => this._placesOf(c)).reduce((m, a) => Math.max(m, a[1] + a[3]), 0) : 0;
+        for (const p of clip.pieces) { const q = { ...p }; delete q.phone; delete q.locked; if (q.group) { const id = q.group; if (!ids[id]) { ids[id] = this._newGroup(c); if (clip.groups[id]) c.groups = { ...c.groups, [ids[id]]: { ...clip.groups[id] } }; } q.group = ids[id]; } const a = q.at || [0, 0, 6, 2]; q.at = free ? [a[0] + 0.5, a[1] + 0.5, a[2], a[3]].map((v) => Math.round(v * 100) / 100) : a.map(Math.round); if (q.at[2] > cols) q.at[2] = cols; if (own) q.phone = [q.at[0], q.at[1] + low, q.at[2], q.at[3]]; c.pieces.push(q); }
+        const to = c.pieces.map((_, k) => k).slice(from); if (!free) this._below(c, to); this._sel = null; if (to.length > 1) this._many = to; else this._one = to[0]; });
+      this._toast("Pasted.", true);
+    }
     // rows with nothing in them, and closing them up
-    _gaps(c) { const at = this._placesOf(c), n = cvRows(c, at), out = []; if (c.pieces.every(cvBack)) return out; for (let y = 0; y < n; y++) if (!at.some((a) => a[1] <= y && y < a[1] + a[3])) out.push(y); return out; }
+    _gaps(c) { if (cvFree(c)) return []; const at = this._placesOf(c), n = cvRows(c, at), out = []; if (c.pieces.every(cvBack)) return out; for (let y = 0; y < n; y++) if (!at.some((a) => a[1] <= y && y < a[1] + a[3])) out.push(y); return out; }
     _tighten(c, gaps = this._gaps(c)) { const at = this._placesOf(c); delete c.min_rows; at.forEach((a, i) => { const up = gaps.filter((y) => y < a[1]).length; if (up && !cvBack(c.pieces[i])) this._setAt(c, i, [a[0], a[1] - up, a[2], a[3]]); }); }
     // a picture made the background leaves its place: the rows only it was in close up, on big screens and on phones
     _behind(c, i) {
@@ -1204,79 +1548,203 @@
       const was = modes.map((m) => { this._mode = m; return this._placesOf(c)[i]; }); q.card_background = true; delete q.phone;
       modes.forEach((m, k) => { this._mode = m; const [, y, , h] = was[k]; this._tighten(c, this._gaps(c).filter((g) => g >= y && g < y + h)); }); this._mode = mode; if (tall != null) c.min_rows = tall;
     }
-    _placesOf(c) { const cols = cvCols(c), wide = cvWide(c.pieces, cols); return this._mode === "phone" ? cvPhone(c.pieces, wide, cols) : wide; }
-    // ----- dragging a piece, or a corner of it
+    _placesOf(c) { const cols = cvCols(c), free = cvFree(c), wide = cvWide(c.pieces, cols, free); return this._mode === "phone" ? cvPhone(c.pieces, wide, cols, free) : wide; }
+    // ----- dragging a piece, a corner of it, or the handle that turns it
     _down(e) {
-      if (e.button > 0) return;
-      const box = e.target.closest?.(".box"); if (!box) { this._pick(null); return; }
-      e.preventDefault();
-      const i = +box.dataset.i, h = e.target.dataset?.h || "", at = this._places()[i];
-      if (this._c.pieces[i]?.locked) { this._pick(i); this._toast("This piece is locked in place. Unlock it on the right to move it."); return; }
-      const again = this._sel === i; this._sel = i; this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
-      this._drag = { i, h, x: e.clientX, y: e.clientY, at, before: this._snap(), moved: false, again, ride: h ? [] : this._riders(this._c, i) }; this._ov.classList.add("busy");
-      this._was = this._rects(); this._drag.rects = this._was.map((r) => ({ ...r }));
-      this._ov.setPointerCapture(e.pointerId);
-      const move = (ev) => this._move(ev), up = (ev) => { this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
+      if (e.button > 0 || this._drag) return;
+      let box = e.target.closest?.(".box"), h = e.target.dataset?.h || "", under = null;
+      // pieces may cover each other when placed freely: the picked one can still be dragged by what shows of its outline and
+      // handles, and a tap picks the one on top
+      if (cvFree(this._c) && this._sel != null) { const all = this.shadowRoot.elementsFromPoint(e.clientX, e.clientY), mine = this._els?.[this._sel], grip = all.find((n) => n.dataset?.h && n.parentNode === mine);
+        if (grip) { box = mine; h = grip.dataset.h; } else if (box && box !== mine && all.includes(mine) && !this._riders(this._c, this._sel).includes(+box.dataset.i)) { under = +box.dataset.i; box = mine; h = ""; } }
+      if (box?.classList.contains("all")) { if (h) this._stretch(e, h); return; }
+      if (!box) return; // (beside the pieces: see _sweep)
+      e.preventDefault(); e.stopPropagation(); this._stage.focus({ preventScroll: true });
+      const i = +box.dataset.i, all = this._c.pieces, p = all[i], unit = this._unit(i), touch = e.pointerType === "touch";
+      // Shift (or, after a long press on a touch screen, a tap) adds a piece to what is picked, or takes it out again
+      if ((e.shiftKey || (touch && this._choose)) && !h) { const had = this._many || (this._sel != null ? this._unit(this._sel) : []), now = had.includes(i) ? had.filter((k) => !unit.includes(k)) : [...had, ...unit]; this._pickMany(now); return; }
+      const inSet = this._many?.includes(i), set = h ? null : inSet ? this._many : unit.length > 1 ? unit : null;
+      if (set ? set.every((k) => all[k].locked) : p?.locked) { if (set) this._pickMany(set); else this._pick(under ?? i); if (under == null) this._toast("This piece is locked in place. Unlock it to move it."); return; }
+      const again = set ? inSet : this._sel === i; if (!set) { this._sel = i; if (p.group !== this._inside) this._inside = null; } else if (!inSet) { this._sel = null; this._many = set; this._inside = null; }
+      this._boxes(); // its settings open once the pointer is up, so on a phone the sheet never covers a drag
+      const ride = h ? [] : [...new Set((set || [i]).flatMap((k) => [k, ...this._riders(this._c, k)]))].filter((k) => k !== i && !(set && all[k].locked)), at = this._places()[i], before = this._snap();
+      const d = this._drag = { i, h, set, id: e.pointerId, x: e.clientX, y: e.clientY, sc: (this._at = [this._stage.scrollLeft, this._stage.scrollTop])[1], sl: this._at[0], at, before, base: before, moved: false, again, under, ride, turn: this._g?.free ? num(p.rotate, 0) : 0 }; this._ov.classList.add("busy");
+      if (touch && !h) d.hold = setTimeout(() => { if (this._drag !== d || d.moved) return; d.cancel = true; this._tick(); this._choose = true; this._up(); this._pickMany(set || [i]); this._toast("Tap more pieces to pick them too."); }, 500);
+      d.rects = this._rects();
+      try { this._ov.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
+      const move = (ev) => { if (ev.pointerId !== d.id) return; if (d.moved) d.next = ev; else this._move(ev); }, up = (ev) => { if (ev.pointerId !== d.id) return; if (d.next && ev.type === "pointerup") this._move(d.next); d.next = null; this._ov.removeEventListener("pointermove", move); this._ov.removeEventListener("pointerup", up); this._ov.removeEventListener("pointercancel", up); this._up(ev); };
       this._ov.addEventListener("pointermove", move); this._ov.addEventListener("pointerup", up); this._ov.addEventListener("pointercancel", up);
     }
     _move(e) {
       const d = this._drag, g = this._g; if (!d || !g) return;
-      const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (!d.moved && Math.hypot(dx, dy) < 4) return; if (!d.moved) { d.moved = true; this._sheet = false; this._open1(); this._boxes(); }
+      d.ev = { clientX: e.clientX, clientY: e.clientY, altKey: e.altKey, shiftKey: e.shiftKey, loose: e.ctrlKey || e.metaKey };
+      const z = this._z, [sl, st] = this._at || [d.sl, d.sc], dx = (e.clientX - d.x + sl - d.sl) / z, dy = (e.clientY - d.y + st - d.sc) / z;
+      if (!d.moved && Math.hypot(dx, dy) * z < 4) return;
+      if (!d.moved) { clearTimeout(d.hold); if (d.ev.altKey && !d.h) this._twin(d); d.spots = this._spots(); d.u = this._around([d.i, ...d.ride].map((k) => d.rects[k]).filter((q) => q.w > 0)); d.moved = true; d.px = { ...d.rects[d.i] }; this._sheet = false; this._quiet(true); this._calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; this._open1(); this._boxes(); this._edge(d); }
+      if (g.free) this._moveFree(d, g, dx, dy); else this._moveGrid(d, g, dx, dy);
+      this._follow();
+    }
+    _moveGrid(d, g, dx, dy) {
       const cx = Math.round(dx / g.sx), cy = Math.round(dy / g.sy); let [x, y, w, h] = d.at;
-      if (!d.h) { x = Math.min(Math.max(0, x + cx), g.cols - w); y = Math.max(0, y + cy); }
+      if (!d.h) { const old = d.cells ||= this._placesOf(JSON.parse(d.base)), set = [d.i, ...d.ride].map((k) => old[k]).filter((a) => a[2]), lo = Math.min(...set.map((a) => a[0])), hi = Math.max(...set.map((a) => a[0] + a[2])), top = Math.min(...set.map((a) => a[1]));
+        x += Math.min(Math.max(-lo, cx), g.cols - hi); y += Math.max(-top, cy); }
       else {
         if (d.h.includes("e")) w = Math.min(Math.max(1, w + cx), g.cols - x);
         if (d.h.includes("s")) h = Math.max(1, h + cy);
         if (d.h.includes("w")) { const nx = Math.min(Math.max(0, x + cx), x + w - 1); w += x - nx; x = nx; }
         if (d.h.includes("n")) { const ny = Math.min(Math.max(0, y + cy), y + h - 1); h += y - ny; y = ny; }
       }
-      // the box follows the pointer smoothly, in pixels; the card itself changes only when the cells it would land on change
-      const r0 = this._rect(g, d.at), el = this._els?.[d.i];
-      if (el) { let l = r0.l, t = r0.t, wd = r0.w, ht = r0.h;
-        if (!d.h) { l += dx; t += dy; }
-        else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
-          if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
-        d.px = { l, t, w: wd, h: ht };
-        // the pieces on a picture go with it
-        for (const k of d.ride) { const r = d.rects[k], b = this._els[k]; d.rects[k].px = { l: r.l + dx, t: r.t + dy, w: r.w, h: r.h }; if (b) Object.assign(b.style, { left: r.l + dx + "px", top: r.t + dy + "px" }); }
-        el.classList.add("lift"); Object.assign(el.style, { left: l + "px", top: t + "px", width: wd + "px", height: ht + "px" }); }
-      const at = [x, y, w, h]; if (d.now && d.now.join() === at.join()) { this._follow(); return; } d.now = at;
+      // the box follows the pointer smoothly, in pixels; the others move only when the cells it would land on change
+      let { l, t, w: wd, h: ht } = d.rects[d.i];
+      if (!d.h) { l += dx; t += dy; }
+      else { if (d.h.includes("e")) wd = Math.max(g.cw, wd + dx); if (d.h.includes("s")) ht = Math.max(g.row, ht + dy);
+        if (d.h.includes("w")) { const m = Math.min(dx, wd - g.cw); l += m; wd -= m; } if (d.h.includes("n")) { const m = Math.min(dy, ht - g.row); t += m; ht -= m; } }
+      d.px = { l, t, w: wd, h: ht };
+      const at = [x, y, w, h]; if ((d.now || d.at).join() === at.join()) { if (!d.now) { d.now = at; this._boxes(); } return; }
+      if (d.now) this._tick(); d.now = at;
       // from where everything was when the drag began: this piece in its new place, and any piece it lands on pushed down
-      this._c = JSON.parse(d.before); this._place(this._c, d.i, at);
-      this._lines = this._guides(d.i, at);
-      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => { this._hold(); this._card.setConfig(this._c); this._boxes(); this._follow(); this._glide(); });
+      const seen = this._seen(); this._c = JSON.parse(d.base); this._place(this._c, d.i, at, d.h ? undefined : d.ride);
+      this._lines = this._guides(d.i, at); this._lay(this._places()); this._boxes(); this._glide(seen);
     }
-    // the dragged piece itself goes with its box, and grows or shrinks with it
+    // placed freely: the piece goes where the pointer goes. Close to another piece's edge or middle, or the card's, it lines
+    // up with it; with Alt held down it doesn't
+    _moveFree(d, g, dx, dy) {
+      const r0 = d.rects[d.i], a = (d.turn * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a), snap = !d.ev.loose, min = 16; let { l, t, w, h } = r0, lines = [];
+      if (d.h === "rot") {
+        // the handle is under the piece, so straight down from its middle is no turn at all
+        const o = this._ov.getBoundingClientRect(), cx = o.left + (l + w / 2) * this._z, cy = o.top + (t + h / 2) * this._z; let deg = (Math.atan2(d.ev.clientY - cy, d.ev.clientX - cx) * 180) / Math.PI - 90;
+        if (d.ev.shiftKey) deg = Math.round(deg / 15) * 15; else if (snap && Math.abs(deg - Math.round(deg / 45) * 45) < 4) deg = Math.round(deg / 45) * 45;
+        deg = Math.round(deg); deg = ((((deg + 180) % 360) + 360) % 360) - 180; if (deg !== d.deg && deg % 45 === 0 && d.deg != null) this._tick(); d.deg = deg; d.tag = `${deg}°`;
+      } else if (!d.h) {
+        // everything that moves lines up as one
+        const u = d.u; let ul = u.l + dx, ut = u.t + dy, sx = 0, sy = 0; const raw = [ul, ut];
+        if (snap && !d.join) { const s = this._near(d, g, [ul, ul + u.w / 2, ul + u.w], [ut, ut + u.h / 2, ut + u.h], { l: ul, t: ut, w: u.w, h: u.h }); ul += sx = s.x; ut += sy = s.y; lines = s.lines; }
+        { const off = [sx, sy], to = off.map((v, n) => (v ? Math.round(raw[n] + v) : null)), was = d.snap; d.snap = { off, to }; if (was && !this._calm) off.forEach((v, n) => { if (to[n] !== was.to[n]) { d.slip ||= [0, 0]; d.slip[n] += was.off[n] - v; } }); }
+        ul = Math.max(-g.pl, Math.min(ul, g.w + g.pl - u.w)); ut = Math.max(-g.pt, ut); l += ul - u.l; t += ut - u.t;
+      } else {
+        // a corner: along the piece's own sides, also when it is turned, with the corner across from it staying where it is
+        const sx = d.h.includes("e") ? 1 : -1, sy = d.h.includes("s") ? 1 : -1; let mx = dx * cos + dy * sin, my = dy * cos - dx * sin;
+        if (snap && !d.turn && !d.ev.shiftKey) { const s = this._near(d, g, [(sx > 0 ? l + w : l) + mx], [(sy > 0 ? t + h : t) + my]); mx += s.x; my += s.y; lines = s.lines; }
+        if (!d.turn) { mx = sx > 0 ? Math.min(mx, g.w + g.pl - l - w) : Math.max(mx, -g.pl - l); if (sy < 0) my = Math.max(my, -g.pt - t); }
+        let nw = Math.max(min, w + sx * mx), nh = Math.max(min, h + sy * my);
+        if (d.ev.shiftKey) { const f = Math.max(nw / w, nh / h, min / Math.min(w, h)); nw = w * f; nh = h * f; }
+        const kx = (sx * (nw - w)) / 2, ky = (sy * (nh - h)) / 2, mid = [l + w / 2 + kx * cos - ky * sin, t + h / 2 + kx * sin + ky * cos];
+        l = mid[0] - nw / 2; t = mid[1] - nh / 2; w = nw; h = nh; d.tag = `${Math.round(w)} × ${Math.round(h)}`;
+      }
+      d.px = { l, t, w, h }; d.now = [l / g.sx, t / g.sy, (w + g.gap) / g.sx, (h + g.gap) / g.sy];
+      this._stretchTo(g, this._places().map((q, k) => (k === d.i ? d.now : d.ride.includes(k) ? [q[0], q[1] + (t - r0.t) / g.sy, q[2], q[3]] : q)));
+      const key = lines.join("|"); if (key && key !== d.lk) this._tick(); d.lk = key; this._lines = lines; if (d.h === "rot" || !this._flowAlong(d, g)) this._marks(g); else this._boxes();
+    }
+    _stretchTo(g, at) { const rows = Math.round(cvRows(this._c, at) * 100) / 100, cv = this._card.shadowRoot?.querySelector(".cv"); if (!cv || rows === this._drag.rows) return; this._drag.rows = rows; cv.style.gridTemplateRows = `calc(${rows} * (var(--row) + var(--cvg)) - var(--cvg))`; }
+    // the closest line to line up with, across and down: how far it is, and the lines to show
+    _near(d, g, xs, ys, me) {
+      const at = this._places(), H = cvRows(this._c, at) * g.sy - g.gap, X = [-g.pl, 0, g.w / 2, g.w, g.w + g.pl], Y = [-g.pt, 0, H / 2, H], rest = [], tol = 6 / this._z;
+      at.forEach((a, k) => { if (k === d.i || !a[2] || d.ride.includes(k)) return; const r = this._rect(g, a); rest.push(r); X.push(r.l, r.l + r.w / 2, r.l + r.w); Y.push(r.t, r.t + r.h / 2, r.t + r.h); });
+      const best = (vals, to) => { let b = null; for (const v of vals) for (const u of to) if (Math.abs(u - v) < tol && (!b || Math.abs(u - v) < Math.abs(b.by))) b = { by: u - v, to: u }; return b; };
+      const x = best(xs, X), y = best(ys, Y), out = { x: x?.by || 0, y: y?.by || 0, lines: [...(x ? [["v", x.to]] : []), ...(y ? [["hz", y.to]] : [])] };
+      // or keep the same space on both sides, or the space two others beside it have between them
+      if (me) { if (!x) this._even(rest, me, "l", "w", "t", "h", tol, out, "x"); if (!y) this._even(rest, me, "t", "h", "l", "w", tol, out, "y"); }
+      return out;
+    }
+    _even(rest, me, p, s, q, z, tol, out, by) {
+      const row = rest.filter((r) => r[q] < me[q] + me[z] && me[q] < r[q] + r[z]).sort((a, b) => a[p] - b[p]), end = (r) => r[p] + r[s], mid = me[p] + me[s] / 2;
+      const left = row.filter((r) => end(r) <= mid && end(r) <= me[p] + tol).sort((a, b) => end(b) - end(a)), right = row.filter((r) => r[p] >= mid && r[p] >= me[p] + me[s] - tol), L = left[0], R = right[0], L2 = L && left.find((r) => end(r) <= L[p]), R2 = R && right.find((r) => r[p] >= end(R)), can = [];
+      if (L && R) { const n = (R[p] - end(L) - me[s]) / 2; can.push([end(L) + n, n, [[L, "me"], ["me", R]]]); }
+      if (L && L2) { const n = L[p] - end(L2); can.push([end(L) + n, n, [[L2, L], [L, "me"]]]); }
+      if (R && R2) { const n = R2[p] - end(R); can.push([R[p] - n - me[s], n, [["me", R], [R, R2]]]); }
+      const hit = can.filter(([v, n]) => n > 1 && Math.abs(v - me[p]) < tol).sort((a, b) => Math.abs(a[0] - me[p]) - Math.abs(b[0] - me[p]))[0]; if (!hit) return;
+      out[by] = hit[0] - me[p]; const now = { ...me, [p]: hit[0] };
+      for (const pair of hit[2]) { const [a, b] = pair.map((r) => (r === "me" ? now : r)), from = Math.max(a[q], b[q]), to = Math.min(a[q] + a[z], b[q] + b[z]), o = { [p]: end(a), [s]: b[p] - end(a), [q]: to > from ? from : a[q], [z]: Math.max(8, to - from) }; out.lines.push(["gap", o.l, o.t, o.w, o.h, Math.round(hit[1])]); }
+    }
+    // a small tap under the finger as a piece falls into line (phones with Home Assistant's app)
+    _tick() { this.dispatchEvent(new CustomEvent("haptic", { detail: "selection", bubbles: true, composed: true })); }
+    // one step a frame, however often the pointer reports. Held near an edge, the page scrolls along
+    _edge(d) {
+      let last = performance.now(); const near = (v, lo, hi) => { const by = v < lo + 44 ? v - lo - 44 : v > hi - 44 ? v - hi + 44 : 0; return Math.sign(by) * Math.min(14, Math.abs(by) / 4); };
+      const go = (t) => { if (this._drag !== d || !this.isConnected) return; const st = this._stage, dt = Math.min(64, Math.max(0, t - last)), ev = d.next; last = t; d.next = null;
+        if (d.slip) { const k = Math.exp(-dt / 45); d.slip = d.slip.map((v) => v * k); if (Math.abs(d.slip[0]) + Math.abs(d.slip[1]) < 0.3) d.slip = null; if (!ev) this._follow(); }
+        if (ev) this._move(ev);
+        if (d.h !== "rot") { const b = (d.stage ||= st.getBoundingClientRect()), y = near(d.ev.clientY, b.top, b.bottom), x = this._z > 1 ? near(d.ev.clientX, b.left, b.right) : 0;
+          if (x || y) { const l = st.scrollLeft, n = st.scrollTop, f = dt / 16.7; st.scrollLeft += x * f; st.scrollTop += y * f; this._at = [st.scrollLeft, st.scrollTop]; if (this._at[0] !== l || this._at[1] !== n) this._move(d.ev); } }
+        requestAnimationFrame(go); };
+      requestAnimationFrame(go);
+    }
+    // the dragged piece itself goes with its box, and grows, shrinks or turns with it
     _follow() {
-      const d = this._drag; if (!d?.moved || !d.px || !d.now || !this._g) return;
-      const el = this._card.shadowRoot.querySelector(`.pc[data-i="${d.i}"]`), r = this._rect(this._g, d.now); if (!el) return;
-      Object.assign(el.style, { translate: `${d.px.l - r.l}px ${d.px.t - r.t}px`, zIndex: 3, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}) });
-      for (const k of d.ride) { const q = this._card.shadowRoot.querySelector(`.pc[data-i="${k}"]`); if (q) Object.assign(q.style, { translate: el.style.translate, zIndex: 4 }); }
+      const d = this._drag; if (!d?.moved || !d.px) return;
+      const r = d.rects[d.i], [ox, oy] = d.slip || [0, 0], x = d.px.l - r.l + ox, y = d.px.t - r.t + oy, by = `${x}px ${y}px`, el = this._pc(d.i), box = this._els?.[d.i], turn = d.deg != null ? { rotate: `${d.deg}deg` } : {};
+      if (el) Object.assign(el.style, { translate: by, willChange: "translate", zIndex: this._g.free ? "" : 3, transition: "scale .15s ease-out", scale: d.h ? "" : "1.03", ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}), ...turn });
+      if (box) Object.assign(box.style, { translate: `${d.px.l + ox}px ${d.px.t + oy}px`, ...(d.h ? { width: d.px.w + "px", height: d.px.h + "px" } : {}), ...turn });
+      // the pieces on a picture go with it
+      for (const k of d.ride) { const q = this._pc(k), b = this._els?.[k], o = d.rects[k]; if (q) Object.assign(q.style, { transition: "none", translate: by, zIndex: this._g.free ? "" : 4 }); if (b) Object.assign(b.style, { transition: "none", translate: `${o.l + x}px ${o.t + y}px` }); }
     }
-    // pieces slide from where they were to their new place instead of jumping there
+    // where every piece is, and where it shows right now if it is still on its way there
     _rects() { return this._g ? this._places().map((a) => this._rect(this._g, a)) : []; }
-    _glide() {
-      const was = this._was || [], now = this._was = this._rects(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    _seen() {
+      return this._rects().map((r, i) => { const an = this._ans?.get(i), on = { ...r, to: r }; if (an?.playState !== "running" || !an.effect?.target?.isConnected) return on;
+        const by = getComputedStyle(an.effect.target).translate, [x, y = 0] = by === "none" ? [0] : by.split(" ").map(parseFloat); return { ...on, l: r.l + x, t: r.t + y }; });
+    }
+    // pieces slide from where they were seen to their place instead of jumping there. One already on its way there carries on
+    _glide(was) {
+      const now = this._rects(), had = this._ans || new Map(), d = this._drag; this._ans = new Map(); if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       now.forEach((r, i) => {
-        const a = was[i], el = i !== this._drag?.i && !this._drag?.ride.includes(i) && a && this._card.shadowRoot.querySelector(`.pc[data-i="${i}"]`); if (!el) return;
-        const size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1; if (!size && Math.abs(a.l - r.l) < 1 && Math.abs(a.t - r.t) < 1) return;
-        const kf = (q) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
-        el.animate([kf(a), kf(r)], { duration: 140, easing: "ease-out" });
+        const a = was[i], el = r.w > 0 && a !== undefined && i !== d?.i && !d?.ride.includes(i) && this._pc(i), old = had.get(i); if (!el) return;
+        if (!a) { el.animate([{ opacity: 0, scale: 0.85, offset: 0 }], { duration: 180, easing: "ease-out" }); return; }
+        const there = (q) => Math.abs(q.l - r.l) < 1 && Math.abs(q.t - r.t) < 1, size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1;
+        if (old?.playState === "running" && old.effect.target === el) { if (a.to && there(a.to)) { this._ans.set(i, old); return; } old.cancel(); }
+        if (!size && !a.up && there(a)) return;
+        const kf = (q, up) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(a.up ? { scale: up ? 1.03 : 1 } : {}), ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
+        this._ans.set(i, el.animate([kf(a, true), kf(r)], { duration: 280, easing: "cubic-bezier(.3, 1.2, .4, 1)" }));
       });
     }
-    _up() {
-      const d = this._drag; this._drag = null; this._lines = null; this._ov.classList.remove("busy"); cancelAnimationFrame(this._raf);
+    _up(e) {
+      const d = this._drag, g = this._g; if (!d) return; clearTimeout(d.hold);
       // a tap, or a drag: either way the piece's settings show now
       // (on a phone, the first tap picks it and the second opens its settings, so they don't cover what you are placing)
-      if (!d?.moved || !d.now) { this._sheet = !!d?.again && !d.h; this._boxes(); this._panel(); this._reveal(); return; }
-      if (d.px && this._was) { this._was[d.i] = d.px; for (const k of d.ride) this._was[k] = d.rects[k].px; }
-      const then = [...this._c.pieces]; this._layer(this._c, d.i);
-      const order = this._c.pieces.map((p) => then.indexOf(p)), sort = (l) => order.map((k) => l[k]);
-      if (order.some((k, n) => k !== n)) { this._els = sort(this._els); if (this._was) this._was = sort(this._was); this._els.forEach((el) => this._ov.insertBefore(el, this._fx)); this._sel = d.i = order.indexOf(d.i); }
+      if (!d.moved || !d.now) { this._drag = null; this._lines = null; this._ov.classList.remove("busy"); if (d.moved) { this._quiet(false); this._sync(); return; }
+        if (d.cancel) return; if (d.under != null) { this._pickUnit(d.under); return; }
+        // a tap on a picked group picks the piece in it; on one of several picked pieces, just that one
+        if (d.set) { const id = this._c.pieces[d.i].group; if (d.again && id && this._groupOf(d.set) === id) { this._inside = id; this._pick(d.i); } else if (d.again) this._pickUnit(d.i); else { this._sheet = false; this._panel(); this._boxes(); } return; } this._sheet = !!d.again && !d.h; this._boxes(); this._panel(); this._reveal(); return; }
+      let was = this._seen(); this._drag = null; this._lines = null; this._draft = null; this._ov.classList.remove("busy"); this._quiet(false);
+      for (const k of d.ride) { const o = d.rects[k]; was[k] = { ...o, l: o.l + d.px.l - d.rects[d.i].l, t: o.t + d.px.t - d.rects[d.i].t }; if (this._els[k]) this._els[k].style.transition = ""; }
+      was[d.i] = { ...d.px, l: d.px.l + (d.slip?.[0] || 0), t: d.px.t + (d.slip?.[1] || 0), up: !d.h };
+      if (e?.type === "pointercancel") this._c = JSON.parse(d.before); // taken away by the system: as it was
+      else if (g.free) { this._c = JSON.parse(d.base); if (d.deg != null) { const p = this._c.pieces[d.i]; if (d.deg) p.rotate = d.deg; else delete p.rotate; } else if (d.flow) this._c = d.flow; else { this._place(this._c, d.i, d.now.map((n) => Math.round(n * 100) / 100), d.ride); this._reflow(this._c, d.spots); } }
+      else if (!d.set) {
+        const then = [...this._c.pieces]; this._layer(this._c, d.i);
+        const order = this._c.pieces.map((p) => then.indexOf(p)), sort = (l) => order.map((k) => l[k]);
+        if (order.some((k, n) => k !== n)) { this._els = sort(this._els); was = sort(was); this._els.forEach((el) => this._ov.insertBefore(el, this._fx)); this._sel = order.indexOf(d.i); }
+      }
+      if (d.twin && e?.type === "pointercancel") this._sel = null;
+      if (d.join && d.join !== JSON.parse(d.before).pieces[d.i]?.group) this._inside = d.join;
       // the box and its piece glide into the cells they landed on
       if (this._snap() === d.before) this._sync(); else this._commit(d.before);
-      if (d.px && this._was) this._glide();
+      this._glide(was);
+    }
+    // from cells to anywhere, and back. Back on the grid each piece takes the cells it is closest to, and those that then
+    // cover each other make room
+    _setFree(on) {
+      if (on === cvFree(this._c)) return;
+      this._edit((c) => {
+        if (on) { const at = cvWide(c.pieces, cvCols(c)); c.pieces.forEach((p, i) => { if (!cvBack(p)) p.at = at[i]; }); c.layout = "free"; return; }
+        this._toGrid(c);
+      });
+      this._toast(on ? "Pieces go anywhere now, also on top of each other." : "Back on the grid. Pieces that covered each other made room.", true);
+    }
+    // back to the grid takes the free arrangement apart, so it asks first, unless every piece already sits where the grid would put it
+    _wantFree(on) {
+      if (on || !cvFree(this._c)) { this._setFree(on); return; }
+      const c = JSON.parse(this._snap()), modes = c.pieces.some((p) => cvAt(p.phone)) ? ["wide", "phone"] : ["wide"], all = (x) => String(modes.map((m) => this._with(m, () => this._placesOf(x)))), was = all(c), lays = Object.values(c.groups || {}).some((L) => L?.layout);
+      this._toGrid(c); if (!lays && all(c) === was) { this._setFree(false); return; }
+      this._ask(`Switch to Grid? The layout you made in Free will be lost: pieces go to whole cells and move apart where they overlap${lays ? ", and rows, columns and grids no longer keep in line" : ""}.`, "Switch to Grid", () => this._setFree(false), "Stay in Free");
+    }
+    _toGrid(c) {
+        delete c.layout; const mode = this._mode;
+        for (const m of c.pieces.some((p) => cvAt(p.phone)) ? ["wide", "phone"] : ["wide"]) { this._mode = m; const at = this._placesOf(c); let top = -1;
+          c.pieces.forEach((p, i) => { if (cvBack(p)) return; p[m === "phone" ? "phone" : "at"] = at[i]; if (!cvLayer(p) && (top < 0 || at[i][1] < at[top][1])) top = i; });
+          if (top >= 0) this._place(c, top, at[top], []);
+          const rooms = this._rooms(c); if (rooms.length) this._roomsMake(c, rooms.reduce((a, b) => (at[b][1] < at[a][1] ? b : a)), rooms.map((k) => [k, this._riders(c, k)]), null, [], true); }
+        this._mode = mode;
     }
     // pink lines where the piece's edges or middle line up with another piece's
     _guides(i, at) {
@@ -1294,22 +1762,26 @@
       t.setPointerCapture(e.pointerId);
       const cell = (ev) => { const g = this._g, o = this._ov.getBoundingClientRect(), st = this.shadowRoot.querySelector(".stage").getBoundingClientRect();
         if (!g || ev.clientX < st.left || ev.clientX > st.right || ev.clientY < st.top || ev.clientY > st.bottom) return null;
-        const [w, h] = this._sizeOf(kind); return [Math.min(Math.max(0, Math.round((ev.clientX - o.left) / g.sx - w / 2)), g.cols - w), Math.max(0, Math.round((ev.clientY - o.top) / g.sy - h / 2)), w, h]; };
+        const [w, h] = this._sizeOf(kind), to = g.free ? (n) => Math.round(n * 100) / 100 : Math.round; return [Math.min(Math.max(0, to((ev.clientX - o.left) / this._z / g.sx - w / 2)), g.cols - w), Math.max(0, to((ev.clientY - o.top) / this._z / g.sy - h / 2)), w, h]; };
+      // the pieces on the card make room while the new one is held over it, and go back when it leaves
+      const room = (at) => { const seen = this._seen(); this._draft = null;
+        if (at && !cvFree(this._c)) { const c = JSON.parse(this._snap()), n = c.pieces.push({ type: cvBase(kind) }) - 1; this._place(c, n, at); this._draft = this._placesOf(c).slice(0, n); }
+        this._lay(this._places()); this._boxes(); this._glide(seen); };
       const move = (ev) => {
         if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-        if (!ghost) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = `<ha-icon icon="${CV_KIND[kind].i}"></ha-icon>${esc(CV_KIND[kind].n)}`; this.shadowRoot.querySelector(".app").append(ghost); this.shadowRoot.querySelector(".pal").classList.remove("open"); }
-        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
-        const at = cell(ev); if (String(at) !== String(this._dropAt)) { this._dropAt = at; this._boxes(); }
+        if (!ghost) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = `<ha-icon icon="${CV_KIND[kind].i}"></ha-icon>${esc(CV_KIND[kind].n)}`; this.shadowRoot.querySelector(".app").append(ghost); this._quiet(true); this.shadowRoot.querySelector(".pal").classList.remove("open"); }
+        ghost.style.translate = `${ev.clientX}px ${ev.clientY}px`;
+        const at = cell(ev); if (String(at) !== String(this._dropAt)) { if (at && this._dropAt && !cvFree(this._c)) this._tick(); this._dropAt = at; room(at); }
       };
       const up = (ev) => {
         t.removeEventListener("pointermove", move); t.removeEventListener("pointerup", up); t.removeEventListener("pointercancel", up);
-        const at = ghost ? cell(ev) : undefined; ghost?.remove(); this._dropAt = null;
-        if (ev.type === "pointercancel" || (ghost && !at)) { this._boxes(); return; }
+        const at = ghost ? cell(ev) : undefined; if (ghost) { ghost.remove(); this._quiet(false); } this._dropAt = null;
+        if (ev.type === "pointercancel" || (ghost && !at)) { if (ghost) { room(null); this._card._redraw(); } return; }
         this._add(kind, at);
       };
       t.addEventListener("pointermove", move); t.addEventListener("pointerup", up); t.addEventListener("pointercancel", up);
     }
-    _sizeOf(kind) { const [w, h] = CV_SIZEOF[kind] || [6, 2], cols = cvCols(this._c); return [Math.max(1, Math.round((w * cols) / 12)), h]; }
+    _sizeOf(kind) { const [w, h] = CV_SIZEOF[kind] || CV_SIZEOF[cvBase(kind)] || [6, 2], cols = cvCols(this._c); return [Math.max(1, Math.round((w * cols) / 12)), h]; }
     // a good first device for a new piece: the picked piece's, if it fits, else the first of a kind that fits
     // the devices a new switcher starts with: the one the card is about, then others of its kind
     _likeFirst() {
@@ -1329,7 +1801,8 @@
       return undefined;
     }
     _add(kind, at) {
-      const [w, h] = this._sizeOf(kind), p = { type: kind }, e = kind === "line" ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
+      const [w, h] = this._sizeOf(kind), start = CV_START[kind], called = CV_KIND[kind].n; kind = cvBase(kind);
+      const p = { type: kind, ...JSON.parse(JSON.stringify(start || {})) }, e = ["line", "shape", "loader"].includes(kind) ? null : this._firstFor(kind); this.shadowRoot.querySelector(".pal").classList.remove("open"); this._sheet = false; this._tab = "what";
       if (e) p.entity = e;
       if (kind === "text") p.text = "Your text";
       if (kind === "part") p.part = this._firstPart(e);
@@ -1344,13 +1817,13 @@
       if (kind === "days") { const on = Object.keys(this._h?.states || {}).find((x) => /^(input_boolean|binary_sensor|switch)\./.test(x)); if (on) p.entity = on; }
       this._edit((c) => {
         c.pieces.push(p); const i = c.pieces.length - 1, cols = cvCols(c);
-        if (at) { this._place(c, i, at); this._sel = this._layer(c, i); return; }
+        if (at) { const to = this._flowAt(c, at[0] + at[2] / 2, at[1] + at[3] / 2); if (to) { p.group = to; this._inside = to; } this._place(c, i, at); this._sel = cvFree(c) ? i : this._layer(c, i); return; }
         else { const spot = (list) => { const t = cvWide([...list.map((a) => ({ at: a })), { type: kind, at: null }], cols); const s = t.at(-1); return [s[0], s[1], w, h].map((v, j) => (j === 2 ? Math.min(w, cols) : v)); };
-          const wide = cvWide(c.pieces.slice(0, i), cols); p.at = spot(wide); this._fixFree(p, wide, cols);
-          if (c.pieces.slice(0, i).some((q) => cvAt(q.phone))) { const ph = cvPhone(c.pieces.slice(0, i), wide, cols); p.phone = [0, ph.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), cols, h]; } }
+          const wide = cvWide(c.pieces.slice(0, i), cols, cvFree(c)); p.at = spot(wide); this._fixFree(p, wide, cols);
+          if (c.pieces.slice(0, i).some((q) => cvAt(q.phone))) { const ph = cvPhone(c.pieces.slice(0, i), wide, cols, cvFree(c)); p.phone = [0, ph.reduce((m, a) => Math.max(m, a[1] + a[3]), 0), cols, h]; } }
         this._sel = i;
       });
-      this._toast(`${CV_KIND[kind].n} added.`, true); this._els?.[this._sel]?.scrollIntoView({ block: "nearest" });
+      this._toast(`${called} added.`, true); this._els?.[this._sel]?.scrollIntoView({ block: "nearest" });
       if (kind === "part") this._fit(this._sel);
     }
     // the parts a device's panel really has, by drawing each one out of sight; looked at again when the device's state changes.
@@ -1374,11 +1847,11 @@
       await new Promise((ok) => setTimeout(ok, 400)); if (path.join() !== this._path.join()) return;
       const q = this._c.pieces[i]; if (!this.isConnected || this._drag || !q || `${q.entity}|${q.part}` !== key) return;
       const kid = this._card.shadowRoot?.querySelector(`.slot[data-slot="${i}"]`)?.firstElementChild, g = this._geo(); if (!g || cvBlank(kid)) return;
-      const at = this._places()[i], h = Math.max(1, Math.ceil((kid.offsetHeight + g.gap - 2) / g.sy)); if (h === at[3]) return;
+      const was = this._spots(), at = this._places()[i], h = Math.max(1, Math.ceil((kid.offsetHeight + g.gap - 2) / g.sy)); if (h === at[3]) return;
       // pieces that still stack by themselves on a phone keep doing so: the rows go to the piece's own place
-      if (this._mode === "phone" && !this._c.pieces.some((x) => cvAt(x.phone))) { const a = cvWide(this._c.pieces, cvCols(this._c))[i]; this._mode = "wide"; this._place(this._c, i, [a[0], a[1], a[2], h]); this._mode = "phone"; }
+      if (this._mode === "phone" && !this._c.pieces.some((x) => cvAt(x.phone))) { const a = cvWide(this._c.pieces, cvCols(this._c), cvFree(this._c))[i]; this._mode = "wide"; this._place(this._c, i, [a[0], a[1], a[2], h]); this._mode = "phone"; }
       else this._place(this._c, i, [at[0], at[1], at[2], h]);
-      this._sync(false);
+      this._reflow(this._c, was); this._sync(false);
     }
     // the first spot where a piece of its own size fits
     _fixFree(p, taken, cols) {
@@ -1387,17 +1860,19 @@
     }
     // ----- picking a piece shows its settings
     _pick(i, panel = true) {
-      this._sel = i; this._whole = false; this._sheet = false; if (panel) this._panel(); this._boxes(); this._open1();
+      this._sel = i; if (i == null) { this._inside = null; this._choose = false; } this._whole = false; this._sheet = false; if (panel) this._panel(); this._boxes(); this._open1();
     }
     // the settings of a small screen are a sheet, open or not
-    _open1() { const on = !!this._sheet && (this._sel != null || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
+    _open1() { const on = !!this._sheet && (this._sel != null || !!this._many || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
     _click(e) {
-      const b = e.target.closest?.("[data-do], [data-mode], [data-row]"); if (!b) return;
-      if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else { this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
+      if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else if (k.startsWith("g:")) { this._inside = null; this._pickMany(this._members(k.slice(2))); } else if (e.shiftKey) { const had = this._many || (this._sel != null ? [this._sel] : []); this._pickMany(had.includes(+k) ? had.filter((x) => x !== +k) : [...had, +k]); } else { this._inside = this._c.pieces[k].group || null; this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
       if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
       this._do(b.dataset.do);
     }
     _do(d) {
+      if (d === "in" || d === "out" || d === "fit") { const z = this._zGo?.to || this._z; this._zoomGo(d === "fit" ? 1 : z * (d === "in" ? 1.25 : 0.8)); return; }
+      if (this._many && this._doMany(d)) return;
       if (d === "undo") this._undoIt(); else if (d === "redo") this._redoIt();
       else if (d === "done") this._finish(JSON.parse(JSON.stringify(this._all)));
       else if (d === "keys") this._help(); else if (d === "edit") { this._sheet = true; this._panel(); this._reveal(); }
@@ -1407,16 +1882,18 @@
       else if (d === "bg") { const e = this._firstFor("picture"); this._whole = true; this._tabC = "pic"; this._edit((c) => { c.pieces.unshift({ type: "picture", ...(e ? { entity: e } : {}), card_background: true }); }); }
       else if (d === "bgdel") { this._edit((c) => { c.pieces = c.pieces.filter((p) => !cvBack(p)); }); this._toast("Removed.", true); }
       else if (d === "bgout") this._edit((c) => { // back to a piece of its own, in the first free place
-        const i = c.pieces.findIndex(cvBack), q = c.pieces[i], cols = cvCols(c), [w, h] = this._sizeOf("picture"), a = cvAt(q.at); delete q.card_background; delete q.phone;
-        q.at = [0, 0, Math.min(cols, a ? a[2] : w), a ? a[3] : h]; this._fixFree(q, cvWide(c.pieces.filter((x) => x !== q), cols), cols); this._sel = i; });
+        const i = c.pieces.findIndex(cvBack), q = c.pieces[i], cols = cvCols(c), [w, h] = this._sizeOf("picture"), a = cvAt(q.at, cvFree(c)); delete q.card_background; delete q.phone;
+        q.at = [0, 0, Math.min(cols, a ? a[2] : w), a ? a[3] : h]; this._fixFree(q, cvWide(c.pieces.filter((x) => x !== q), cols, cvFree(c)), cols); this._sel = i; });
+      else if (d === "apart") this._apart(this._sel);
       else if (d === "tight") { this._edit((c) => this._tighten(c)); }
       else if (d === "close") this._close();
       else if (d === "pal") this.shadowRoot.querySelector(".pal").classList.toggle("open");
       else if (d === "shut") { if (this._small) { this._sheet = this._whole = false; this._panel(); } else this._pick(null); } else if (d === "whole") { this._pick(null); this._whole = this._sheet = true; this._panel(); }
       else if (d === "reset") { this._sel = null; this._whole = this._sheet = false; this._edit((c) => { c.pieces = []; }); this._toast("Everything is removed.", true); }
       else if (d === "auto") this._edit((c) => { for (const p of c.pieces) delete p.phone; });
-      else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i]; delete p.phone;
-        p.at = [a[0], a[1] + a[3], a[2], a[3]]; c.pieces.splice(i + 1, 0, p); this._sel = i + 1; }); this._toast("Copied. The copy is just below.", true); }
+      else if (d === "copy" && this._sel != null) { const i = this._sel; this._edit((c) => { const p = JSON.parse(JSON.stringify(c.pieces[i])); const a = this._places()[i], free = cvFree(c), ph = free && cvAt(p.phone, true), by = (q) => [q[0] + (q[0] + q[2] + 0.5 > cvCols(c) ? -0.5 : 0.5), q[1] + 0.5, q[2], q[3]]; delete p.phone;
+          if (free) { p.at = by(cvWide(c.pieces, cvCols(c), true)[i]); if (ph) p.phone = by(ph); c.pieces.push(p); this._sel = c.pieces.length - 1; return; }
+        p.at = [a[0], a[1] + a[3], a[2], a[3]]; c.pieces.splice(i + 1, 0, p); this._sel = i + 1; }); this._toast(cvFree(this._c) ? "Copied. The copy is on top." : "Copied. The copy is just below.", true); }
       else if (d === "remove" && this._sel != null) { const i = this._sel; this._sel = null; this._edit((c) => { c.pieces.splice(i, 1); }); this._pick(null); this._toast("Removed.", true); }
       else if (d === "back" && this._sel != null) { const i = this._sel; this._edit((c) => { c.pieces.unshift(...c.pieces.splice(i, 1)); this._sel = 0; }); }
       else if (d === "lock" && this._sel != null) { const i = this._sel; this._edit((c) => { if (c.pieces[i].locked) delete c.pieces[i].locked; else c.pieces[i].locked = true; }); }
@@ -1428,6 +1905,7 @@
       if (mod && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); e.shiftKey ? this._redoIt() : this._undoIt(); return; }
       if (mod && e.key.toLowerCase() === "y" && !typing) { e.preventDefault(); this._redoIt(); return; }
       if (!typing && e.key === "?") { e.preventDefault(); this._help(); return; }
+      if (!typing && !this.shadowRoot.querySelector(".ask") && this._keyMore(e, mod)) return;
       if (typing || this._sel == null || this.shadowRoot.querySelector(".ask")) return;
       if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); this._do("copy"); return; }
       if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this._do("remove"); return; }
@@ -1435,29 +1913,33 @@
       e.preventDefault();
       const i = this._sel, cols = cvCols(this._c);
       let [x, y, w, h] = this._places()[i];
-      if (e.shiftKey) { w = Math.min(Math.max(1, w + step[0]), cols - x); h = Math.max(1, h + step[1]); } else { x = Math.min(Math.max(0, x + step[0]), cols - w); y = Math.max(0, y + step[1]); }
+      if (cvFree(this._c)) { const g = this._g, n = e.altKey ? 0.02 : 0.1, ex = g ? g.pl / g.sx : 0, ey = g ? g.pt / g.sy : 0; // a few pixels at a time, with Alt just one
+        if (e.shiftKey) { w = Math.min(Math.max(0.3, w + step[0] * n), cols + ex - x); h = Math.max(0.3, h + step[1] * n); } else { x = Math.min(Math.max(-ex, x + step[0] * n), cols + ex - w); y = Math.max(-ey, y + step[1] * n); }
+        x = Math.round(x * 100) / 100; y = Math.round(y * 100) / 100; w = Math.round(w * 100) / 100; h = Math.round(h * 100) / 100; }
+      else if (e.shiftKey) { w = Math.min(Math.max(1, w + step[0]), cols - x); h = Math.max(1, h + step[1]); } else { x = Math.min(Math.max(0, x + step[0]), cols - w); y = Math.max(0, y + step[1]); }
       const p = this._c.pieces[i], run = this._run; // a run of key presses takes along what lay on the picture at its start, not what it passes over
       const ride = run?.p === p && this._group === "key" && Date.now() - run.t < 1500 ? run.ride : this._riders(this._c, i).map((k) => this._c.pieces[k]); this._run = { p, ride, t: Date.now() };
-      this._edit((c) => { this._place(c, i, [x, y, w, h], ride.map((q) => c.pieces.indexOf(q)).filter((k) => k >= 0)); this._sel = this._layer(c, i); }, { panel: false, group: "key" });
+      this._edit((c) => { this._place(c, i, [x, y, w, h], ride.map((q) => c.pieces.indexOf(q)).filter((k) => k >= 0)); if (!cvFree(c)) this._sel = this._layer(c, i); }, { panel: false, group: "key" });
     }
     _toast(msg, undo) {
       const app = this.shadowRoot.querySelector(".app"); app.querySelector(".toast")?.remove(); clearTimeout(this._tt);
       const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-do="undo">Undo</button>` : ""}`;
       app.append(t); this._tt = setTimeout(() => t.remove(), 4000);
     }
-    _ask(msg, yes, then) {
-      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">Keep editing</button><button class="b red">${esc(yes)}</button></div></div>`;
+    _ask(msg, yes, then, stay = "Keep editing") {
+      const a = document.createElement("div"); a.className = "ask"; a.innerHTML = `<div role="alertdialog" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="acts"><button class="b">${esc(stay)}</button><button class="b red">${esc(yes)}</button></div></div>`;
       const [no, ok] = a.querySelectorAll("button"); no.onclick = () => a.remove(); ok.onclick = () => { a.remove(); then(); };
       this.shadowRoot.querySelector(".app").append(a); no.focus();
     }
     _help() {
       if (this.shadowRoot.querySelector(".ask")) return; const a = document.createElement("div"); a.className = "ask";
-      a.innerHTML = `<div role="dialog" aria-label="Help"><h2>How it works</h2><p>Drag pieces where you want them and pull a round corner to resize. Drop a piece on a picture and it stays on it.</p><dl>${[["Arrows", "Move the picked piece"], ["Shift + arrows", "Make it bigger or smaller"], ["Delete", "Remove it"], ["Ctrl + D", "Make a copy"], ["Ctrl + Z", "Undo"], ["Esc", "Let go of it, then close"]]
-        .map(([k, v]) => `<dt><kbd>${/Mac/.test(navigator.platform) ? k.replace("Ctrl", "⌘") : k}</kbd></dt><dd>${v}</dd>`).join("")}</dl><div class="acts"><button class="b p">Got it</button></div></div>`;
+      a.innerHTML = `<div role="dialog" aria-label="Help"><h2>How it works</h2><p>Drag pieces where you want them and pull a round corner to resize. Drop a piece on a picture and it stays on it. ${cvFree(this._c) ? "The handle under a piece turns it." : "Choose Free to put pieces anywhere, also on top of each other."}</p><dl>${[["Arrows", "Move the picked piece"], ["Shift + arrows", "Make it bigger or smaller"], ["Delete", "Remove it"], ["Ctrl + D", "Make a copy"], ["Alt while dragging", "Drag a copy"], ["Ctrl + C, X, V", "Copy, cut and paste, also into another card"], ["Ctrl + Z", "Undo"], ["Shift + tap", "Pick several. Or drag a box around them"], ["Ctrl + A", "Pick everything"], ["Ctrl + G", "Make a group. With Shift: take it apart"], ...(cvFree(this._c) ? [["Ctrl while dragging", "Don't line up, and stay out of layouts"], ["Shift on a corner", "Keep the shape"], ["] and [", "To the front, to the back"]] : []), ["Ctrl + scroll", "Zoom. Ctrl + 0 for actual size"], ["Space + drag", "Move around"], ["Esc", "Let go of it, then close"]]
+        .map(([k, v]) => `<dt><kbd>${/Mac/.test(navigator.platform) ? k.replace("Ctrl", "⌘") : k}</kbd></dt><dd>${/Mac/.test(navigator.platform) ? v.replace("Ctrl", "⌘") : v}</dd>`).join("")}</dl><div class="acts"><button class="b p">Got it</button></div></div>`;
       const ok = a.querySelector("button"); ok.onclick = () => a.remove(); a.onclick = (e) => { if (e.target === a) a.remove(); }; this.shadowRoot.querySelector(".app").append(a); ok.focus();
     }
     _close() { if (!this._dirty()) this._finish(null); else this._ask("Close without keeping your changes?", "Close anyway", () => this._finish(null)); }
     _finish(cfg) {
+      if (cfg) { const sweep = (c) => { this._tidy(c); for (const p of c.pieces || []) if (isObj(p.popup) && p.popup.pieces) sweep(p.popup); }; sweep(cfg); }
       // empty settings go, and so does the pop-up of a piece that no longer opens one
       const clean = (c) => ({ ...c, pieces: (c.pieces || []).map((p) => { const q = { ...p }; for (const k of Object.keys(q)) if (q[k] === undefined || q[k] === "") delete q[k];
         if (q.popup) { if (q.tap_action?.action === "popup") q.popup = clean(q.popup); else delete q.popup; } return q; }) });
@@ -1466,19 +1948,20 @@
     }
     // ----- the settings, in plain words
     _panel() {
+      clearTimeout(this._panT);
       // drawn again after each change: the control in use keeps the focus, and a new piece starts at the top
       const box = this.shadowRoot.querySelector(".props"), act = this.shadowRoot.activeElement, CTL = "button, input, select, textarea, summary", lab = (f) => f?.querySelector(".lab")?.textContent;
       const f0 = act && box.contains(act) ? act.closest(".f, .tabs, .grp") : null, kept = f0 && { tabs: f0.classList.contains("tabs"), grp: f0.classList.contains("grp"), lab: lab(f0), n: [...f0.querySelectorAll(CTL)].indexOf(act) };
       box.replaceChildren(); this._live = []; queueMicrotask(() => { if (!kept) return; const f1 = kept.tabs ? box.querySelector(".tabs") : kept.grp ? box.querySelector(".grp") : [...box.querySelectorAll(".pane:not([hidden]) .f")].find((x) => lab(x) === kept.lab); f1?.querySelectorAll(CTL)[kept.n]?.focus({ preventScroll: true }); });
       // the background picture is part of the whole card: its settings are there
       if (cvBack(this._c.pieces[this._sel])) { this._sel = null; this._whole = true; }
-      const p = this._c.pieces[this._sel], i = this._sel;
-      if (p) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
-      this._open1(); this._rows(); const key = `${this._path}|${this._sel}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
+      const p = this._c.pieces[this._sel], i = this._sel, many = this._many;
+      if (p || many) this._whole = false; // on a phone the settings are a sheet: open for a picked piece, or for the whole card when asked
+      this._open1(); this._rows(); this._aboutWas = this._about(); const key = `${this._path}|${this._sel}|${many || ""}`; if (this._for !== key) { this._for = key; box.scrollTop = 0; }
       // a heading that stays in view, with the settings in tabs under it
       const tabs = (icon, name, sub, list, key) => {
         const now = list.some(([k]) => k === this[key]) ? this[key] : list[0][0], hd = document.createElement("div"), out = {}; hd.className = "hd";
-        hd.innerHTML = `<div class="who"><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><button class="b ic${p ? "" : " shut"}" data-do="shut" aria-label="Close" title="Close"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="tabs" role="tablist">${list.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === now}" tabindex="${k === now ? 0 : -1}">${esc(n)}</button>`).join("")}</div>`;
+        hd.innerHTML = `<div class="who"><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><button class="b ic${p || many ? "" : " shut"}" data-do="shut" aria-label="Close" title="Close"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="tabs" role="tablist">${list.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === now}" tabindex="${k === now ? 0 : -1}">${esc(n)}</button>`).join("")}</div>`;
         const go = (k) => { this[key] = k; box.scrollTop = 0; for (const b of hd.querySelectorAll("[data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === k)); b.tabIndex = b.dataset.tab === k ? 0 : -1; } for (const [q, el] of Object.entries(out)) el.hidden = q !== k; this._rows(); };
         for (const b of hd.querySelectorAll("[data-tab]")) { b.onclick = () => go(b.dataset.tab);
           b.onkeydown = (e) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!s) return; e.preventDefault(); e.stopPropagation(); const l = list.map(([k]) => k), k = l[(l.indexOf(b.dataset.tab) + s + l.length) % l.length]; go(k); hd.querySelector(`[data-tab="${k}"]`).focus(); }; }
@@ -1489,9 +1972,10 @@
       const group = (title, icon, open, to) => { const d = document.createElement("details"); d.className = "grp"; d.open = this._open?.[title] ?? open;
         d.innerHTML = `<summary><ha-icon icon="${icon}"></ha-icon>${esc(title)}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>`; d.ontoggle = () => { (this._open ||= {})[title] = d.open; }; to(d);
         return (...els) => d.append(...els.filter(Boolean)); };
+      if (many) { this._panelMany(tabs, group); return; }
       if (!p) {
         const up = this._parent(), whole = (k, opt) => (v) => this._edit((c) => { if (v) c[k] = v; else delete c[k]; }, opt);
-        const pane = tabs(up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", "Tap a piece to change just that one", [["look", "Look"], ["pic", "Picture"], ["size", "Size"]], "_tabC"), add = pane("look"), pg = pane("pic"), size = pane("size");
+        const pane = tabs(up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", "Tap a piece to change just that one", [["look", "Look"], ["pic", "Picture"], ["size", "Layout"]], "_tabC"), add = pane("look"), pg = pane("pic"), size = pane("size");
         if (up) { const t = this._text(this._c.title, whole("title", { panel: false, group: "title" })); t.placeholder = cvPopTitle({ ...up, popup: null }, this._h);
           add(this._field("Title", t), this._field("Icon by the title", this._icon(this._c.icon, whole("icon"))), this._field("Width on big screens", this._seg([["", "Normal"], ["wide", "Wide"]], this._c.width || "", whole("width")))); }
         const wc = this._c, bare = wc.background === "none";
@@ -1520,6 +2004,9 @@
           if (kind !== "none") add(this._field("Outline and shadow", this._seg([["", "Theme's"], ["off", "None"]], wc.outline === false ? "off" : "", (v) => this._edit((c) => { if (v) c.outline = false; else delete c.outline; }))));
         }
         add(this._field("Colour of buttons and sliders", this._swatches(this._c.accent, (v) => this._edit((c) => { if (v) c.accent = v; else delete c.accent; }))));
+        { const free = cvFree(wc); size(this._field("Placement", this._seg([["", "On a grid"], ["free", "Free"]], free ? "free" : "", (v) => this._wantFree(v === "free")),
+          Object.assign(document.createElement("small"), { textContent: free ? "Pieces go anywhere, also on top of each other. The card keeps its proportions at any width." : "Pieces sit in cells and make room for each other." }))); }
+        size(this._field("Fluid", this._switch(!!wc.fluid, (v) => whole("fluid")(v)), Object.assign(document.createElement("small"), { textContent: "Pieces change their layout with their size: a button puts its icon above its name in a tall space, a slider stands up, a week of weather becomes a list. A piece can differ, in its Look." })));
         size(this._field("Row height", this._seg([["compact", "Small"], ["", "Normal"], ["roomy", "Tall"]], this._c.rows || "", (v) => this._edit((c) => { if (v) c.rows = v; else delete c.rows; delete c.row_height; }))));
         { const r = this._range(wc.min_rows ?? null, 1, 20, 1, " rows", "As needed", (v) => this._edit((c) => { c.min_rows = v; }, { panel: false, group: "tall" }), () => this._edit((c) => { delete c.min_rows; }));
           if (wc.min_rows == null) r.firstChild.value = cvRows(wc, this._places()); size(this._field("At least this tall", r, this._gaps(wc).length ? this._tight() : null)); }
@@ -1534,10 +2021,10 @@
       const what = pane("what"), own = (el) => { if (dev) el.placeholder = dev; return el; }; // an empty name is the device's own
       if (t === "name" || t === "text") what(F("Text", own(this._text(p.text, (v) => set({ text: v }, { panel: false, group: "text" + i }), t === "text"))));
       const lines = t === "graph" && Array.isArray(p.entities) && p.entities.length > 0;
-      if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
+      if ((CV_FOR[t] !== undefined || t === "picture") && !lines) what(F(t === "name" ? "Name of" : t === "shape" || t === "loader" ? "Follow a device (optional)" : t === "picture" ? "Camera, person or player" : "Device", this._entity(p.entity, CV_FOR[t], (v) => {
         const patch = { entity: v || undefined }; if (t === "part" && v && !this._partsOf(v).some(([x]) => x === p.part)) patch.part = this._firstPart(v); set(patch); if (t === "part") this._fit(i); })));
       if (t === "part") { const cur = p.part || "head", has = this._partsOf(p.entity); what(F("Which part", this._select(CV_PARTS.filter(([k]) => k === cur || has.some(([x]) => x === k)), cur, (v) => { set({ part: v }); this._fit(i); }))); }
-      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
+      if (["reading", "button", "slider", "graph", "field", "choice", "weather", "switch", "callout", "progress"].includes(t)) what(F("Name", own(this._text(p.name, (v) => set({ name: v || undefined }, { panel: false, group: "name" + i })))));
       if (t === "picture") {
         what(this._picOwn(p, i, set));
         what(F("Use it as the card's background", this._switch(false, () => { this._tabC = "pic"; this._edit((c) => this._behind(c, i)); this._toast("The picture fills the card now. Drag pieces anywhere on it.", true); })));
@@ -1679,7 +2166,13 @@
       }
       if (t === "clock") { what(F("Show", S([["", "Time and date"], ["time", "Time"], ["date", "Date"]], p.show || "", (v) => set({ show: v || undefined }))));
         what(F("Clock", S([["", "As your system"], ["24", "24 hours"], ["12", "12 hours (AM/PM)"]], p.hours24 == null ? "" : p.hours24 ? "24" : "12", (v) => set({ hours24: v ? v === "24" : undefined })))); }
+      if (t === "part" && p.part === "target" && this._apartOf(p)) what(Object.assign(document.createElement("div"), { className: "f", innerHTML: `<button class="b" data-do="apart"><ha-icon icon="mdi:puzzle-outline"></ha-icon>Take it apart</button><small>Turns it into pieces of its own: minus, the number, its name and plus. Then change, move or remove each one.</small>` }));
+      if (["shape", "progress", "loader", "table"].includes(t)) what(...this._basicWhat(p, i, set));
       const look = pane("look");
+      if (["shape", "progress", "loader", "table"].includes(t)) look(...this._basicLook(p, i, set));
+      if (t === "part") look(F("Size of everything", R("scale", 50, 200, 5, "%", "100%")), F("Size of the big text", R("text_size", 8, 120, 1, "px", "Normal")), F("Size of the small text", R("small_size", 8, 40, 1, "px", "Normal")),
+        F("Main colour", this._swatches(p.color, (v) => set({ color: v || undefined }))), F("Colour of buttons and boxes", this._swatches(p.box_color, (v) => set({ box_color: v || undefined }))));
+      if (CV_FLUID.includes(t)) look(F("Change layout with its size", S([["", this._c.fluid ? "As the card (yes)" : "As the card (no)"], ["1", "Yes"], ["0", "No"]], p.fluid == null ? "" : p.fluid ? "1" : "0", (v) => set({ fluid: v === "" ? undefined : v === "1" }))));
       if (t === "button") { look(F("Style", S([["", "Filled"], ["outline", "Outline"], ["plain", "Plain"], ["round", "Round"], ["pill", "Pill"], ["soft_pill", "Quiet pill"]], p.look || "", (v) => set({ look: v || undefined }))));
         look(F("Layout", S([["", "Side by side"], ["stack", "Icon above"]], p.layout || "", (v) => set({ layout: v || undefined })))); }
       if (t === "icon") look(F("In a circle", yesNo("circle")));
@@ -1701,15 +2194,17 @@
       if (t === "graph" && p.style !== "bars") { if (!(Array.isArray(p.entities) && p.entities.length)) look(F("Fill under the line", yesNo("fill", true))); look(F("Line", S([["s", "Thin"], ["", "Normal"], ["l", "Thick"]], p.line === "m" ? "" : p.line || "", (v) => set({ line: v || undefined })))); }
       if (t === "picture") look(...this._picLooks(p, i, set));
       if (t === "ring") { look(F("Colour once it reaches the goal", this._swatches(p.color_done, (v) => set({ color_done: v || undefined })))); look(F("Two-tone line", yesNo("gradient", true))); look(F("Colour of the stage it is in", this._switch(p.stage_colors === true, (v) => set({ stage_colors: v ? true : undefined })))); }
-      if (!["part", "picture", "line"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
-      if (!["part", "picture", "icon", "days", "line"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 72, 1, "px", "Grows with the piece")));
+      if (!["part", "picture", "line", "shape", "loader"].includes(t)) look(F("Size of text and icon", S([["s", "S"], ["m", "M"], ["", "L"], ["xl", "XL"]], p.size === "l" ? "" : p.size || "", (v) => set({ size: v || undefined }))));
+      if (!["part", "picture", "icon", "days", "line", "shape", "loader"].includes(t)) look(F("Text size that stays the same", R("text_size", 8, 200, 1, "px", "Grows with the piece")));
+      if (["reading", "clock", "weather", "progress"].includes(t)) look(F("Size of the small text", R("label_size", 8, 60, 1, "px", "Grows with the piece")));
       if (["name", "text", "reading", "clock", "icon", "weather"].includes(t)) look(F("Line up", S([["", "Left"], ["center", "Middle"], ["right", "Right"]], p.align === "left" ? "" : p.align || "", (v) => set({ align: v || undefined }))));
-      if (!["part", "picture"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" || t === "switch" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" || t === "player" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
-      if (!["slider", "picture", "room", "spot", "line", "choice", "callout"].includes(t)) {
+      if (!["part", "picture", "table"].includes(t)) look(F(t === "choice" ? "Colour of the one picked" : t === "button" || t === "slider" || t === "spot" || t === "line" || t === "switch" ? "Colour when on" : t === "room" ? "Colour when lit or on" : t === "ring" || t === "stages" || t === "player" ? "Colour of the progress" : "Colour", this._swatches(p.color, (v) => set({ color: v || undefined }))));
+      if (!["slider", "picture", "room", "spot", "line", "choice", "callout", "shape"].includes(t)) {
         const chips = ["name", "text", "reading", "button", "clock"].includes(t);
         look(F("Background", S([["", "None"], ["tile", "Soft box"], ...(chips ? [["chip", "Chip"], ["chip_light", "Light chip"]] : []), ["colour", "A colour"]], ["tile", "chip", "chip_light"].includes(p.background) ? p.background : p.background ? "colour" : "", (v) => set({ background: v === "colour" ? "accent" : v || undefined }))));
         if (p.background && !["tile", "chip", "chip_light"].includes(p.background)) { look(F("Background colour", this._swatches(p.background, (v) => set({ background: v || undefined })))); look(F("How strong", R("background_strength", 5, 100, 5, "%", "Normal"))); }
       }
+      if (cvFree(this._c)) look(F("Place and size", this._xy(i)));
       const more = group("More looks", "mdi:tune-variant", false, look);
       more(F("Corners", R("corners", 0, 60, 1, "px", "Theme")));
       more(F("Space inside", R("padding", 0, 40, 1, "px", "Normal")));
@@ -1717,12 +2212,13 @@
       more(F("Border", S([["", "None"], ["thin", "Thin"], ["medium", "Medium"], ["thick", "Thick"]], p.border || "", (v) => set({ border: v || undefined }))));
       if (p.border) more(F("Border colour", this._swatches(p.border_color, (v) => set({ border_color: v || undefined }))));
       more(F("Shadow", S([["", "None"], ["soft", "Soft"], ["strong", "Strong"]], p.shadow || "", (v) => set({ shadow: v || undefined }))));
-      if (!["picture", "part", "slider", "graph", "line"].includes(t)) {
+      if (!["picture", "slider", "graph", "line", "shape", "loader"].includes(t)) {
         more(F("Font", this._select([["", "The theme's"], ["rounded", "Rounded"], ["serif", "Classic (serif)"], ["mono", "Typewriter"], ["narrow", "Narrow"], ["hand", "Handwritten"]], p.font || "", (v) => set({ font: v || undefined }))));
-        more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined }))));
+        more(F("Weight", S([["", "Normal"], ["light", "Light"], ["bold", "Bold"]], p.bold === true ? "bold" : p.bold === false ? "light" : "", (v) => set({ bold: v === "bold" ? true : v === "light" ? false : undefined, weight: undefined }))));
+        if (t !== "part") more(F("Exact weight", R("weight", 100, 900, 50, "", "From the choice above")), F("Space between letters", R("letter_spacing", -3, 20, 0.5, "px", "Normal")));
         more(F("Italic", yesNo("italic")), F("All capitals", yesNo("caps")));
       }
-      more(F("Turn", R("rotate", -45, 45, 1, "°", "Straight")));
+      more(F("Turn", R("rotate", -180, 180, 1, "°", "Straight")));
       if (taps) pane("tap")(this._tapField(p, set));
       pane("show")(this._showField(p, set));
     }
@@ -1830,6 +2326,67 @@
         box.setAttribute("aria-label", `Words for ${this._fmtState(s, k)}`); return row; }))];
     }
     _fmtState(s, v) { try { return this._h.formatEntityState(s, v); } catch { return v; } }
+    // ----- the basic elements: what each one shows, and how it looks
+    _basicWhat(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), t = p.type, note = (s) => Object.assign(document.createElement("small"), { textContent: s });
+      const num1 = (key, hint) => Object.assign(this._text(p[key] == null ? "" : String(p[key]), (v) => { const n = parseFloat(v.replace(",", ".")); set({ [key]: Number.isFinite(n) ? n : undefined }, { panel: false, group: key + i }); }), { inputMode: "decimal", placeholder: hint });
+      if (t === "shape") { const own = !!cvPoly(p.shape);
+        return [F("Shape", this._select([...CV_SHAPES, ...(own ? [["own", "Own outline"]] : [])], own ? "own" : p.shape || "box", (v) => { if (v !== "own") set({ shape: v === "box" ? undefined : v }); })),
+          ["half_circle", "quarter_circle", "triangle", "arrow"].includes(p.shape) ? F("Points", S([["up", "Up"], ["right", "Right"], ["down", "Down"], ["left", "Left"]], p.direction || (p.shape === "arrow" ? "right" : "up"), (v) => set({ direction: v }))) : null,
+          p.shape === "arc" ? F("Starts at", this._range(p.from ?? null, -180, 180, 5, "°", "-90°", (v) => set({ from: v }, { panel: false, group: "from" + i }), () => set({ from: undefined }))) : null,
+          p.shape === "arc" ? F("Ends at", this._range(p.to ?? null, -180, 360, 5, "°", "90°", (v) => set({ to: v }, { panel: false, group: "to" + i }), () => set({ to: undefined })), note("In degrees from the top, clockwise.")) : null]; }
+      if (t === "progress") return [
+        F("What it follows", this._text(p.value == null ? "" : String(p.value), (v) => set({ value: v.trim() || undefined }, { panel: false, group: "val" + i })), note("Empty: the device's number, brightness or position. Or a number or a template of your own.")),
+        F("Detail of the device", Object.assign(this._text(p.attribute, (v) => set({ attribute: v.trim() || undefined }, { panel: false, group: "attr" + i })), { placeholder: "Such as battery_level" })),
+        F("Empty at", num1("min", "The device's lowest, or 0")), F("Full at", num1("max", "The device's highest, or 100")),
+        F("Show the number", this._switch(p.show_value ?? ["ring", "half", "gauge"].includes(p.look), (v) => set({ show_value: v }))), F("Show the name", this._switch(p.label === true, (v) => set({ label: v || undefined })))];
+      if (t === "loader") return [p.entity ? F("While the device is off", S([["", "Stand still"], ["hide", "Hide"]], p.when_off || "", (v) => set({ when_off: v || undefined }))) : note("Pick a device and it only moves while that device is on.")];
+      // a table: a line a row, with | between the cells
+      const rows = Array.isArray(p.rows) ? p.rows : [], cell = (q) => (isObj(q) ? null : String(q ?? "")), line = (r) => (Array.isArray(r) ? (r.some((q) => cell(q) == null) ? null : r.map(cell).join(" | ")) : cell(r)), lines = rows.map(line), plain = !lines.includes(null);
+      const cols = this._text(Array.isArray(p.columns) ? p.columns.join(" | ") : p.columns, (v) => set({ columns: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cols" + i })); cols.placeholder = "Room | Now | Light";
+      const body = this._text(lines.join("\n"), (v) => set({ rows: v.split("\n").filter((q) => q.trim()) }, { panel: false, group: "rows" + i }), true); body.rows = 6; body.placeholder = "Living room | 21 °C";
+      return [F("Column names", cols), plain ? F("Rows", body, note("A line for each row, with | between the cells. A cell can be words, a device's ID, which shows its reading, or a template.")) : F("Rows", note("Some rows hold more than words, so change them in the code editor.")),
+        F("Add a row for a device", this._entity("", null, (v) => { if (v) set({ rows: [...rows, `${(this._h?.states[v]?.attributes.friendly_name || v).replaceAll("|", " ")} | ${v}`] }); }, false, "Pick a device", "mdi:plus"))];
+    }
+    _basicLook(p, i, set) {
+      const F = (l, ...e) => this._field(l, ...e), S = (o, now, on) => this._seg(o, now, on), t = p.type, note = (s) => Object.assign(document.createElement("small"), { textContent: s });
+      const R = (key, ...a) => this._range(p[key], ...a, (v) => set({ [key]: v }, { panel: false, group: key + i }), () => set({ [key]: undefined })), C = (key) => this._swatches(p[key], (v) => set({ [key]: v || undefined }));
+      const yesNo = (key, def = false) => this._switch(p[key] ?? def, (v) => set({ [key]: v === def ? undefined : v }));
+      // the colour from a number on: "50 | orange"
+      const from = () => { const l = (Array.isArray(p.colors) ? p.colors : []).filter(isObj), x = this._text(l.map((q) => `${q.from ?? 0} | ${q.color ?? ""}`).join("\n"), (v) => { const out = v.split("\n").map((q) => q.split("|").map((y) => y.trim())).filter(([n, c]) => n !== "" && Number.isFinite(+n) && c).map(([n, c]) => ({ from: +n, color: c })); set({ colors: out.length ? out : undefined }, { panel: false, group: "cols" + i }); }, true);
+        x.rows = 3; x.placeholder = "0 | green\n50 | orange\n80 | red"; return F("Colours by its number", x, note("A line for each: the number it starts at, then the colour.")); };
+      if (t === "shape") { const open = p.shape === "ring" || p.shape === "arc", soft = open || ["circle", "half_circle", "quarter_circle", "star"].includes(p.shape);
+        return [open ? F("Thickness", R("thickness", 1, 50, 1, "", "12")) : F("Filled", yesNo("fill", true)), p.fill === false && !open ? null : F("Second colour, for a gradient", C("color_2")), p.color_2 ? F("Turn the gradient", R("gradient_angle", 0, 360, 15, "°", "Downwards")) : null,
+          p.fill === false && !open ? null : F("How strong the fill is", R("fill_strength", 5, 100, 5, "%", "Full")), open ? null : F("Outline", R("outline", 0, 20, 1, "px", "None")), !open && p.outline ? F("Outline style", S([["", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]], p.outline_style || "", (v) => set({ outline_style: v || undefined }))) : null,
+          !open && p.outline ? F("Outline colour", C("outline_color")) : null, p.shape === "arc" ? F("Round ends", yesNo("rounded", true)) : null, (p.shape || "box") === "box" ? null : F("Stretch to fill its space", yesNo("stretch", !soft)),
+          p.entity ? F("Colour when off", C("color_off")) : null, p.entity ? from() : null]; }
+      if (t === "progress") { const round = ["ring", "half", "gauge"].includes(p.look);
+        return [F("Look", S([["", "Bar"], ["steps", "Steps"], ["ring", "Ring"], ["half", "Half circle"], ["gauge", "Gauge"]], p.look && p.look !== "bar" ? p.look : "", (v) => set({ look: v || undefined, thickness: undefined }))),
+          round ? null : F("Fills", S([["", "Sideways"], ["up", "Upwards"]], p.direction === "up" ? "up" : "", (v) => set({ direction: v || undefined }))), p.look === "steps" ? F("How many steps", R("steps", 2, 40, 1, "", "10")) : null,
+          F("Thickness", round ? R("thickness", 1, 50, 1, "", "12") : R("thickness", 2, 100, 1, "px", "14 px")), F("Round ends", yesNo("rounded", true)), F("Second colour, for a gradient", C("color_2")), F("Colour of the empty part", C("track")), from()]; }
+      if (t === "loader") return [F("Look", S([["", "Spinner"], ["dots", "Dots"], ["bars", "Bars"], ["pulse", "Pulse"], ["line", "Line"]], p.look && p.look !== "spinner" ? p.look : "", (v) => set({ look: v || undefined }))), F("Speed", S([["slow", "Slow"], ["", "Normal"], ["fast", "Fast"]], p.speed || "", (v) => set({ speed: v || undefined }))),
+        !p.look || p.look === "spinner" ? F("Thickness", R("thickness", 2, 40, 1, "", "12")) : null, p.entity ? F("Colour when off", C("color_off")) : null];
+      const w = this._text(Array.isArray(p.widths) ? p.widths.join(" | ") : p.widths, (v) => set({ widths: v.trim() ? v.split("|").map((q) => num(q.trim(), 1)) : undefined }, { panel: false, group: "wid" + i })); w.placeholder = "2 | 1 | 1";
+      const al = this._text(Array.isArray(p.column_align) ? p.column_align.join(" | ") : p.column_align, (v) => set({ column_align: v.trim() ? v.split("|").map((q) => q.trim()) : undefined }, { panel: false, group: "cal" + i })); al.placeholder = "left | center | right";
+      return [F("Lines", S([["", "Between rows"], ["grid", "All"], ["none", "None"]], p.lines || "", (v) => set({ lines: v || undefined }))), F("Every other row shaded", yesNo("stripes")), F("Column widths", w, note("Shares of the width. Empty: as wide as the words need.")), F("Line up the columns", al)];
+    }
+    // the target temperature or humidity of a device panel, as pieces of its own in the same place
+    _apartOf(p) { const a = this._h?.states[p.entity]?.attributes || {}; return a.temperature != null ? "temperature" : a.humidity != null ? "humidity" : null; }
+    _apart(i) {
+      const p = this._c.pieces[i], key = this._apartOf(p); if (!key) return;
+      this._edit((c) => {
+        const one = (from) => { const [x, y, w, h] = from, side = cvFree(c) ? w / 4 : Math.max(1, Math.floor(w / 4)), low = h > 1.5 ? Math.min(1, h / 3) : 0;
+          return { box: [x, y, w, h], minus: [x, y, side, h - low], number: [x + side, y, w - 2 * side, h - low], plus: [x + w - side, y, side, h - low], word: low ? [x, y + h - low, w, low] : null }; };
+        const wide = one(this._places()[i]), ph = cvAt(p.phone, cvFree(c)), phone = ph ? one(ph) : null, e = p.entity, group = "apart_" + Date.now().toString(36);
+        const make = (name, q) => (wide[name] ? [{ ...q, at: wide[name], ...(phone?.[name] ? { phone: phone[name] } : {}), ...(p.visibility ? { visibility: p.visibility } : {}), group }] : []);
+        const tap = (by) => ({ action: "step", ...(by ? { by } : {}) }), about = { unit: key === "temperature" ? "°" : "%" };
+        c.pieces.splice(i, 1, ...make("box", { type: "shape", color: "currentColor", fill_strength: 6 }), ...make("minus", { type: "icon", entity: e, icon: "mdi:minus", name: "Lower", circle: true, padding: 10, color: p.color || "currentColor", tap_action: tap("down") }),
+          ...make("number", { type: "reading", entity: e, attribute: key, ...about, label: false, align: "center", ...(p.text_size ? { text_size: p.text_size } : {}) }), ...make("plus", { type: "icon", entity: e, icon: "mdi:plus", name: "Raise", circle: true, padding: 10, color: p.color || "currentColor", tap_action: tap() }),
+          ...make("word", { type: "text", text: "Target", align: "center", ...(p.small_size ? { text_size: p.small_size } : {}) }));
+        this._sel = i;
+      });
+      this._toast("Taken apart. Change each piece on its own.", true);
+    }
     // a stages piece's list: where each stage starts, and what it says
     _stageFields(p, i, set) {
       const F = (l, ...e) => this._field(l, ...e), list = Array.isArray(p.stages) ? p.stages : [], out = [];
@@ -2010,7 +2567,7 @@
     _popupOn(p, set) { set({ tap_action: { action: "popup" }, popup: isObj(p.popup) ? p.popup : { pieces: p.entity ? cvFromEntity(this._h, p.entity, -1).slice(1) : [] } }); }
     _tapField(p, set) {
       const def = p.type === "room" ? (p.entity || p.area || p.lights ? "popup" : "none") : !p.entity ? "none" : p.type === "spot" ? (["light", "switch", "fan", "input_boolean", "siren", "humidifier"].includes(p.entity.split(".")[0]) ? "toggle" : "more-info") : CV_TAP[p.type] || "none";
-      const a = p.tap_action, now = a?.action || def, own = p.type === "room" && now === "popup" && !isObj(p.popup), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => p.entity || !["toggle", "more-info"].includes(v)), now,
+      const steps = CV_FOR.slider.includes(String(p.entity || "").split(".")[0]), a = p.tap_action, now = a?.action || def, own = p.type === "room" && now === "popup" && !isObj(p.popup), f = this._field("When tapped", this._select(CV_TAPS.filter(([v]) => (v === "step" ? steps || now === v : p.entity || !["toggle", "more-info"].includes(v))), now,
         (v) => v === "popup" && p.type !== "room" ? this._popupOn(p, set) : set({ tap_action: v === def ? undefined : v === "navigate" ? { action: v, navigation_path: "" } : v === "url" ? { action: v, url_path: "https://" } : v === "perform-action" ? { action: v } : { action: v } })));
       if (own) f.append(Object.assign(document.createElement("small"), { textContent: "It opens a pop-up of its own with the room's readings, lights and devices." }),
         Object.assign(document.createElement("div"), { className: "acts", innerHTML: `<button type="button" class="b" data-do="roompop"><ha-icon icon="mdi:pencil-ruler"></ha-icon>Design your own instead</button>` }));
@@ -2019,6 +2576,8 @@
       if (now === "navigate") f.append(this._text(a?.navigation_path, (v) => set({ tap_action: { action: "navigate", navigation_path: v } }, { panel: false, group: "nav" })),
         Object.assign(document.createElement("small"), { textContent: "The end of the page's address, such as /dashboard-home/lights" }));
       if (now === "url") f.append(this._text(a?.url_path, (v) => set({ tap_action: { action: "url", url_path: v } }, { panel: false, group: "url" })));
+      if (now === "step") { const by = this._text(a?.by == null ? "" : String(a.by), (v) => { const n = parseFloat(v.replace(",", ".")); set({ tap_action: { ...a, by: v.trim() === "down" ? "down" : Number.isFinite(n) ? n : undefined } }, { panel: false, group: "by" }); }); by.placeholder = "Up by the device's own step"; by.setAttribute("aria-label", "By how much");
+        f.append(by, Object.assign(document.createElement("small"), { textContent: "By how much, such as 0.5 or 10. A minus, such as -0.5, goes down. It sets the temperature, brightness, volume or number of the piece's device." })); }
       if (now === "perform-action") {
         // every action Home Assistant has, the device's own kind first; it works on the piece's device
         const sv = this._h?.services || {}, d = String(p.entity || "").split(".")[0], cur = a?.perform_action || a?.service || "";

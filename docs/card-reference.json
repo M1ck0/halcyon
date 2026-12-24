@@ -498,6 +498,8 @@
     "columns",
     "glass",
     "gradient",
+    "groups",
+    "layout",
     "min_rows",
     "outline",
     "pieces",
@@ -507,6 +509,7 @@
    ],
    "example": {
     "type": "custom:halcyon-canvas-card",
+    "fluid": true,
     "pieces": [
      {
       "type": "name",

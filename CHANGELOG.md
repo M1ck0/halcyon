@@ -6,13 +6,32 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Canvas card: build a card from basic elements.** Shapes (circle, half circle, triangle, arc, star and more), progress as a bar, steps, ring, half circle or gauge, loaders and tables, next to text and lines. They take your colours, gradients and outlines, and can follow a device. See [Build a card from basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements).
+- **Fluid cards: a switch that lets a card change its layout with its size.** On the Canvas card, a button in a tall space puts its icon above its name, a slider stands up and a forecast becomes a list, for the whole card or for one piece. The Media, Modes, Security, Weather and seven other cards stand up when they are narrow. It is `fluid: true`. It is on for new Canvas cards, and cards you already have stay as they are. See [Cards that change with their size](docs/cards/canvas.md#cards-that-change-with-their-size) and [Fluid cards](docs/cards/shared-options.md#fluid-cards).
+- **Canvas card: text sizes and colours for a Device panel piece**, such as the target temperature, and **Take it apart** to turn that one into pieces you can each change. See [Take a device panel apart](docs/cards/canvas.md#take-a-device-panel-apart).
+- **Canvas card: Step up or down as a tap**, to make your own plus and minus for a temperature, brightness, volume or number. See [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down).
+- **Canvas card: finer text settings.** An exact weight, space between letters, and the size of the small text.
+- **Canvas card: place pieces freely.** Choose **Free** at the top of the editor and pieces go exactly where you drop them, also on top of each other, with soft lines when edges meet and a handle to turn a piece. The arrangement keeps its shape at every width. In YAML it is `layout: free`. **Grid** works as before and stays the default. See [Place pieces freely](docs/cards/canvas.md#place-pieces-freely).
+- **Canvas card editor: several pieces at once, and groups.** Drag a box around pieces or hold Shift to pick several, then move, resize, copy, lock or remove them together, line up their edges or give them the same space and size. Groups stay together. See [Several pieces at once](docs/cards/canvas.md#several-pieces-at-once).
+- **Canvas card editor: rows, columns and grids that keep in line.** With **Free**, give a few pieces a layout and they make room by themselves when you reorder, resize, add or remove one. See [Rows, columns and grids](docs/cards/canvas.md#rows-columns-and-grids-that-keep-in-line).
+- **Canvas card editor: zoom, copy and paste, and exact places.** Zoom with Ctrl and the scroll wheel, move around with Space, copy pieces from one card to another, drag a copy with Alt, type a piece's place and size, and change what lies on top by dragging in the list.
+- **Canvas card editor: faster and more fluid.** Moving, resizing or turning a piece no longer draws the whole card again, so letting go of one, the arrow keys and Undo stay smooth on a busy card. Zoom glides, a piece eases onto a line instead of jumping, the outline where it lands slides along, and with **Free** the card grows as you drag a piece below it.
+- **Canvas card editor: a question before going from Free back to Grid**, as that takes your free arrangement apart. It doesn't ask when nothing would change.
+- **Canvas card editor: outlines sit exactly on the pieces** on the grid, also in a theme with tighter spacing.
+- **Canvas card editor: rooms of a home map make room for each other** on the grid. Make one larger and its neighbour gets smaller, or move one onto another and they trade places.
+- **Canvas card editor: a piece's outline follows its own corners**, and opening a device list no longer makes the settings scroll sideways.
 - **Diagram card: a tap on a device shows what is known about it.** A device from a list opens a window with its status, uptime or when it was last seen, IP and MAC address, host name and maker, and an **Open** button when it has a page. `url: "http://{ip}"` in `items_from` gives every device the address of its own page, and `details: true` on the card does the same for services such as Pi-hole, with **More about it** for their entity. See [What a tap shows](docs/cards/diagram.md#what-a-tap-shows).
 - **Diagram card: when an away device was last seen.** With `uptime: true`, a device in a list from an entity that is offline shows "Seen 3 h ago" from its `seen`, `last_seen` or `last_online` time. A list entry's state can also be called `on`. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
 
 - **Diagram card: how long each device has been up.** `uptime: true` puts "Up 3 d 4 h" under every box and item whose device is up. A box or item can take its own sensor (a time it started or a number of seconds, such as the router's uptime), count from when its own entity turned on, or read it from a list from an entity (`uptime_key`). A device that is off or down, or that has no real uptime to read, shows none. See [How long it has been up](docs/cards/diagram.md#how-long-it-has-been-up).
 
+### Changed
+
+- **Canvas card editor: dragging is smoother.** A piece follows the pointer without the card being drawn again on every step, the others slide out of the way, also while you drag a new piece in, and the view scrolls when you reach its edge. Undo and redo slide pieces back to their places. With reduced motion on, nothing slides. The whole card's **Size** tab is now called **Layout**.
+
 ### Fixed
 
+- **Canvas card: a forecast shows right away.** A Weather piece could say "No forecast yet" until its weather entity next changed.
 - **Diagram card canvas: the dots on the bar between tiles move away from the box.** On the line that joins a row or column of tiles, the dots all ran one way along it, so some seemed to flow towards the box. They now run out from where the box's own line meets the bar, to both ends.
 
 ## 1.14.2 (2026-12-24)
