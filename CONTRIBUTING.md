@@ -140,7 +140,7 @@ python3 tests/test_texts.py
 node tests/test_languages.mjs
 ```
 
-What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to install; set `CHROME` to the browser's path if it isn't found). A word after it runs only the tests with that word in their name, such as `remote`:
+What a tap does (needs Node and Chrome, Chromium or Edge, with nothing to install; set `CHROME` to the browser's path if it isn't found). A word after it runs only the tests with that word in their name, such as `remote`. A test that doesn't end in 30 seconds fails by name and the others still run, and `SLOW` names one that passed with more than half of that used:
 
 ```bash
 node tests/test_cards.mjs
