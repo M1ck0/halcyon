@@ -8607,6 +8607,12 @@
   const MD_WAIT = cardList();
   const waitForMarkdown = (popup) => { MD_WAIT.add(popup); MD_WAIT.asked ||= customElements.whenDefined("ha-markdown").then(() => { for (const p of MD_WAIT) p._tick?.(); }); };
 
+  const releaseNotesText = (res) => {
+    if (res == null || typeof res === "string") return res;
+    const msgs = (Array.isArray(res.messages) ? res.messages : []).filter((m) => m?.message).map((m) => `> ${m.message}`).join("\n>\n");
+    const notes = typeof res.release_notes === "string" ? res.release_notes : "";
+    return [msgs, notes].filter(Boolean).join("\n\n");
+  };
   class HalcyonPopup extends HTMLElement {
     open(entityId, opts, still) {
       this._id = entityId; opts = opts && typeof opts === "object" ? opts : {};
@@ -8771,7 +8777,7 @@
         if (this._notesOpen && this._notes?.v !== v) {
           this._notes = null;
           hass.callWS({ type: "update/release_notes", entity_id: entityId })
-            .then((text) => { this._notes = { v, text: text || say("update.no_notes") }; }, (e) => { this._notes = { v, text: say("update.notes_failed", { error: e?.message || e }) }; })
+            .then((res) => { this._notes = { v, text: releaseNotesText(res) || say("update.no_notes") }; }, (e) => { this._notes = { v, text: say("update.notes_failed", { error: e?.message || e }) }; })
             .then(() => this._tick?.());
         }
       } else if (act === "install") {
