@@ -1,7 +1,7 @@
 """Constants for Halcyon."""
 
 DOMAIN = "halcyon"
-VERSION = "1.13.2"
+VERSION = "1.14.0"
 URL_BASE = "/halcyon_static"
 # Loaded on every page: the dashboard strategies (a small file, so they are registered within Home Assistant's
 # 5 seconds), the UI layer (styles Home Assistant's own pages), the theme menu in the dashboard header,
@@ -14,8 +14,8 @@ MODULES = ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "h
 CONF_NEW = "new"
 # Option: open the Halcyon pop-up instead of Home Assistant's for every card
 CONF_POPUPS = "popups_everywhere"
-# Option: style Home Assistant's own pages. Off leaves halcyon-ui.js out for everyone, for when a new Home Assistant version
-# moved something and a page looks broken
+# Option: style Home Assistant's own pages. Off makes halcyon-ui.js leave them alone for everyone, for when a new Home Assistant
+# version moved something and a page looks broken. The bottom bar on phones stays
 CONF_PAGES = "restyle_pages"
 # Option: give every dashboard Halcyon's header and theme menu. Off (the default) keeps them to Halcyon's own dashboards
 # (a halcyon: key, a Halcyon strategy or a Halcyon card in the configuration)

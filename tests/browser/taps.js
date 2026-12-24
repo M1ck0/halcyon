@@ -488,6 +488,18 @@ test("Favourites card: its editor says where the list comes from", async () => {
   if (notes({}).length) fail("a note without a dashboard list");
 });
 
+test("Editors say what a card reads from Pi-hole or asks other sites, in What this card needs", async () => { await dashboard({ config: { views: [] } }, () => {
+  const names = (tag, c) => (customElements.get(tag).editorNeeds(c, ha.hass) || []).filter((x) => x.fyi).map((x) => x.name);
+  const same1 = (got, want, what) => { if (got.join() !== want.join()) fail(`${what}: ${show(got)}`); };
+  same1(names("halcyon-adaptive-card", { sections: ["pi_hint", "pi_lists"] }), ["Pi-hole top lists"], "Pi-hole parts");
+  same1(names("halcyon-adaptive-card", { lists: [{ source: "pihole", list: "blocked" }] }), ["Pi-hole top lists"], "a list from Pi-hole");
+  same1(names("halcyon-adaptive-card", { pihole: { queries: "sensor.queries" } }), [], "only the integration's sensors");
+  same1(names("halcyon-page-card", { side: { sections: ["pi_devices"] } }), ["Pi-hole top lists"], "a page with Pi-hole parts");
+  same1(names("halcyon-media-card", { entity: "media_player.x", lookup: true }), ["Posters from other sites"], "poster lookup on");
+  same1(names("halcyon-media-card", { entity: "media_player.x" }), [], "poster lookup off");
+  });
+});
+
 // ---------- Adaptive card: power right now
 // sensors of a home with solar, a battery and a grid meter, in watts unless a unit says otherwise
 const watts = (list) => Object.fromEntries(Object.entries(list).map(([id, v]) => [`sensor.${id}`, { entity_id: `sensor.${id}`, state: String(Array.isArray(v) ? v[0] : v), attributes: { friendly_name: id, device_class: id === "level" ? "battery" : "power", unit_of_measurement: Array.isArray(v) ? v[1] : id === "level" ? "%" : "W" } }]));
@@ -811,6 +823,24 @@ for (const [kind, storage] of Object.entries(STORAGE)) {
     const { w, failed } = await frameWith(storage, "halcyon-theme-menu.js");
     if (failed.length) fail(`the script stopped: ${failed[0]}`);
     if (!w.customElements.get("halcyon-theme-menu")) fail("there is no theme menu");
+  });
+}
+
+// ---------- The option "Style Home Assistant's own pages" off: the page stays as Home Assistant has it, and the bar on phones is still there
+for (const off of [false, true]) {
+  test(`Page styling ${off ? "off: only the bottom bar is left" : "on: the pages and the bottom bar"}`, async () => {
+    const sheet = await (await fetch("/halcyon_static/halcyon-ui.css")).text(), dash = location.pathname.split("/")[1] || "";
+    const kept = { selectedTheme: JSON.stringify({ theme: "Halcyon Modern" }), "halcyon-ui-css": sheet, [`halcyon-phone-nav:${dash}`]: JSON.stringify([{ path: "home", icon: "mdi:home", name: "Home" }, { path: "rooms", icon: "mdi:sofa", name: "Rooms" }]) };
+    const { w, failed } = await frameWith(() => ({ getItem: (k) => kept[k] ?? null, setItem() {}, removeItem() {} }), `halcyon-ui.js?v=test${off ? "&pages=off" : ""}`);
+    if (failed.length) fail(`the script stopped: ${failed[0]}`);
+    const nav = w.document.querySelector("#halcyon-nav"); if (!nav) fail("there is no bottom bar");
+    const rules = (tag) => { const el = w.document.createElement(tag); el.attachShadow({ mode: "open" }); w.__halcyonStyle(el); return el.shadowRoot.adoptedStyleSheets.flatMap((sh) => [...sh.cssRules]).map((r) => r.cssText).join(""); };
+    const page = w.document.adoptedStyleSheets.reduce((n, sh) => n + sh.cssRules.length, 0), bar = rules("hui-root");
+    if (!bar.includes("halcyon-phone-nav") || !bar.includes("position: fixed")) fail("the dashboard has no room for the bar");
+    if (bar.includes(".exit-edit-mode") === off) fail(`the dashboard's header is ${off ? "still" : "not"} styled`);
+    for (const tag of ["ha-sidebar", "hass-subpage", "ha-dialog"]) if (!!rules(tag) === off) fail(`${tag} is ${off ? "still" : "not"} styled`);
+    if (page > 0 === off) fail(`the page has ${page} rules of Halcyon's styling`);
+    if ("halcyonPage" in w.document.documentElement.dataset === off) fail("the page's mark is wrong");
   });
 }
 
@@ -1618,6 +1648,23 @@ test("Canvas card: a Choice can make its pills from a template, each with its ow
   const el = canvas([{ type: "choice", options_template: '[{"name":"Oats","data":{"food":"Oats","amount":350}},{"name":"Soup","icon":"mdi:pot","data":{"food":"Soup","amount":200}}]', tap_action: { action: "perform-action", perform_action: "light.turn_on", target: { entity_id: "light.desk" }, data: { brightness: 10 } } }]);
   const pills = [...el.shadowRoot.querySelectorAll(".co")].map((x) => x.textContent.trim()); if (show(pills) !== show(["Oats", "Soup"])) fail(`the pills are ${show(pills)}`);
   tap(el, '[data-c="1"]'); called(["light.turn_on", { entity_id: "light.desk", brightness: 10, food: "Soup", amount: 200 }]);
+});
+test("Canvas card: a timeline carries a fast over midnight into the next row", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  const hass = ha.hass = home(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const sec = (n, h) => (d0.getTime() - n * 864e5 + h * 36e5) / 1000;
+  const list = JSON.stringify([{ start: sec(3, 18), end: sec(2, 12) }, { start: sec(1, 20), end: null }]);
+  const el = document.createElement("halcyon-canvas-card");
+  el.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "timeline", template: list, goal: 16, stage_colors: [{ from: 0, color: "green" }, { from: 12, color: "red" }] }] }); el.hass = hass; document.body.append(el);
+  await wait(40);
+  const rows = [...el.shadowRoot.querySelectorAll(".tlr")]; if (rows.length !== 7) fail(`there are ${rows.length} rows, not 7`);
+  const segs = rows.map((r) => [...r.querySelectorAll(".tlt .sg")]);
+  const w = (i) => parseFloat(i.style.width), l = (i) => parseFloat(i.style.left);
+  // the fast from 18:00 three days ago to 12:00 two days ago: the end of one row and the start of the next
+  if (segs[3].length !== 1 || Math.abs(l(segs[3][0]) - 75) > 0.1 || Math.abs(l(segs[3][0]) + w(segs[3][0]) - 100) > 0.1) fail("the first part is not the last quarter of its day");
+  if (segs[4].length !== 1 || l(segs[4][0]) !== 0 || Math.abs(w(segs[4][0]) - 50) > 0.1) fail("the second part is not the first half of the next day");
+  if (!(segs[4][0].getAttribute("style") || "").includes("--halcyon-red")) fail("an 18 h fast did not take the red of the last stage");
+  if (!segs[5][0]?.classList.contains("live") || !rows[6].querySelector("u") && !rows[5].querySelector("u") && !el.shadowRoot.querySelector(".tlt u")) fail("the fast that is running is not striped with a mark for now");
+  if (!el.shadowRoot.querySelector(".dst")) fail("the average and the longest are missing");
 });
 test("Canvas card: with no pieces it says what to do", () => reads(canvas([]), ".none", "Open the editor to add pieces"));
 
