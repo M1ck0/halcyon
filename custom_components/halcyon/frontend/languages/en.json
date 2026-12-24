@@ -670,6 +670,7 @@
   "canvas.played": "{at} of {all}",
   "diagram.all_up": "All {n} up",
   "diagram.up_for": "Up {time}",
+  "diagram.seen": "Seen {time} ago",
   "diagram.down": "{n} of {all} down",
   "diagram.empty": "Add boxes under nodes in the card's YAML",
   "diagram.canvas": "Canvas",

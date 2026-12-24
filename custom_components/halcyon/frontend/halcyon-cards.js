@@ -752,6 +752,7 @@
     "canvas.played": "{at} of {all}",
     "diagram.all_up": "All {n} up",
     "diagram.up_for": "Up {time}",
+    "diagram.seen": "Seen {time} ago",
     "diagram.down": "{n} of {all} down",
     "diagram.empty": "Add boxes under nodes in the card's YAML",
     "diagram.canvas": "Canvas",
@@ -11937,8 +11938,8 @@
     // a device's network name reads better as words: "Alex-s-iPhone" is "Alex's iPhone"
     let name = String(pick([o.name_key, "name", "friendly_name", "hostname", "host", "title", "ip", "mac"].filter(Boolean)) ?? "");
     if (!/\s/.test(name) && !/^[\d.:]+$/.test(name)) name = name.replace(/-s-/g, "'s ").replace(/[-_]+/g, " ");
-    const up = pick([o.state_key, "online", "up", "connected", "state", "status"].filter(Boolean));
-    return { name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
+    const up = pick([o.state_key, "online", "on", "up", "connected", "state", "status"].filter(Boolean));
+    return { name, upv: pick([o.uptime_key, "uptime", "uptime_seconds", "up_since", "online_since"].filter(Boolean)), seen: pick([o.seen_key, "seen", "last_seen", "last_online"].filter(Boolean)), text: String(pick([o.text_key, "ip", "address", "text"].filter(Boolean)) ?? ""), icon: x.icon || o.icon || dgGuess(name), url: /^https?:\/\//.test(x.url || "") ? x.url : undefined,
       st: up == null ? "" : up === true || DG_ON.includes(String(up).toLowerCase()) ? "up" : o.offline === "down" ? "down" : "off" };
   };
   // how long a device has been up: a number of seconds (or minutes, hours or days, from the unit) or the time it started, as seconds, else null
@@ -12033,7 +12034,13 @@
       let list = Array.isArray(raw) ? raw : isObj(raw) ? Object.entries(raw).map(([k, v]) => (isObj(v) ? { name: k, ...v } : { name: k, state: v })) : [];
       list = list.map((x) => dgRow(x, f)).filter((x) => x.name);
       const on = n.uptime !== false && (f.uptime_key || n.uptime === true || this._c.uptime === true);
-      for (const x of list) x.upt = on && x.st !== "down" && x.st !== "off" ? this._uptime({ uptime: true }, null, x.upv ?? "") : "";
+      for (const x of list) {
+        if (!on) { x.upt = ""; continue; }
+        if (x.st !== "down" && x.st !== "off") { x.upt = this._uptime({ uptime: true }, null, x.upv ?? ""); continue; }
+        // a device that is away: when it was last seen, as seconds since 1970 (or milliseconds) or a time
+        const v = x.seen, n = Number(v), sec = dgSecs(Number.isFinite(n) && v !== "" && v !== null && n > 1e9 ? new Date(n > 1e11 ? n : n * 1000).toISOString() : v, null, Date.now());
+        x.upt = sec == null ? "" : say("diagram.seen", { time: dgDur(sec) });
+      }
       const skip = dgList(f.exclude).map((x) => String(x).toLowerCase()); if (skip.length) list = list.filter((x) => !skip.includes(x.name.toLowerCase()) && !skip.includes(String(x.text).toLowerCase()));
       if (f.only === "up") list = list.filter((x) => x.st !== "down" && x.st !== "off");
       const rank = { off: 1, down: 2 }; if (f.sort !== false) list.sort((a, b) => (rank[a.st] || 0) - (rank[b.st] || 0) || a.name.localeCompare(b.name));
