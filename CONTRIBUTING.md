@@ -36,7 +36,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `theme_file.py` | What a theme may hold, and reading and writing theme files. Plain Python with no Home Assistant imports. Anything someone imports goes through it |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
 | `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
-| `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. Your files stay as they are |
+| `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. It keeps them next to the files in gzip, and in brotli for browsers that ask for it. Your files stay as they are |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
@@ -65,7 +65,8 @@ Outside it:
 - `tests/check_languages.py` checks the English texts against the code, and that `en.json` is the same.
 - `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of the English ones.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
-- `tests/test_slim.py` tests how the smaller copies are made, and that only comment lines and indentation are left out of each file.
+- `tests/test_slim.py` tests how the smaller copies are made, that only comment lines and indentation are left out of each file, and when a gzip or a brotli copy is made again.
+- `tests/check_size.py` prints what a page downloads, and fails when that is more than the limit in it.
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
 - `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
@@ -132,6 +133,12 @@ python3 tests/test_slim.py /tmp/halcyon-slim
 HALCYON_FRONTEND=/tmp/halcyon-slim node tests/test_cards.mjs
 ```
 
+What a page downloads, which may not be more than the limit in the file. It weighs the brotli copies too where the `brotli` module is installed (`python3 -m pip install brotli`):
+
+```bash
+python3 tests/check_size.py
+```
+
 The words on the cards, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:
 
 ```bash
@@ -184,6 +191,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **CSS first, as little JavaScript as possible.** If a style rule can do it, use the rule. JavaScript is for data and behaviour, not for looks.
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
+- **Mind the download.** Every page gets the whole file with the cards, so each line there is paid for on every first visit. `tests/check_size.py` fails when a page would download more than its limit. When your change needs more room, see first if it can load later, as the visual editors do. Raise the limit only when the change is worth it, in the same pull request, and say why there.
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
 - **Readable in all eleven themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.

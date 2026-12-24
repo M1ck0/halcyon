@@ -5,6 +5,7 @@ Pass "restart" for the second boot, which checks that a Halcyon house default su
 """
 import asyncio
 import gzip
+import importlib.util
 import json
 import logging
 import sys
@@ -27,11 +28,28 @@ def check(name, ok, detail=""):
 
 
 async def main():
+    front = Path(CFG) / "custom_components/halcyon/frontend"
+    brotli = importlib.util.find_spec("brotli") is not None
+    if len(sys.argv) > 1 and sys.argv[1] == "restart":
+        # Home Assistant was stopped: the brotli copies are set aside, so an older Halcyon someone goes back to never sends them
+        check("while stopped: no brotli copy is where browsers get it", not list(front.glob("*.br")) and (not brotli or (front / "halcyon-cards.js.br.kept").exists()), str(sorted(f.name for f in front.glob("*.br*"))))
+
     hass = await bootstrap.async_setup_hass(RuntimeConfig(config_dir=CFG, skip_pip=True, safe_mode=False, recovery_mode=False, verbose=False, log_rotate_days=None, log_file=None, log_no_color=True, debug=False, open_ui=False))
     await hass.async_start()
     await hass.async_block_till_done()
 
+    async def packed(*names):
+        """Wait until these files have a brotli copy (all scripts and the style sheet when no name is given)."""
+        files = [front / n for n in names] or await hass.async_add_executor_job(lambda: [f for f in [*front.glob("*.js"), *front.glob("*.css")] if not f.name.startswith(".")])
+        for _ in range(240):
+            if not brotli or all(f.with_name(f.name + ".br").exists() for f in files):
+                break
+            await asyncio.sleep(0.5)
+
     if len(sys.argv) > 1 and sys.argv[1] == "restart":
+        await packed()
+        left = await hass.async_add_executor_job(lambda: sorted(f.name for f in front.glob("*.kept")))
+        check("after restart: the brotli copies are back in place", not left and (not brotli or (front / "halcyon-cards.js.br").exists()), str(left))
         # second boot: the entry exists and the saved house default is a Halcyon theme
         check("after restart: default is Halcyon Glass", hass.data["frontend_default_theme"] == "Halcyon Glass", hass.data["frontend_default_theme"])
         own = hass.data["frontend_themes"].get("Halcyon Seaside", {})
@@ -68,15 +86,29 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
+    # the brotli copies are made once Home Assistant has started, where it has the brotli module
+    if not brotli:
+        print("NOTE this Home Assistant has no brotli module, so Halcyon keeps gzip copies only", flush=True)
+    await packed()
+
     async with aiohttp.ClientSession() as s:
         for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
-            async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}") as r:
+            kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
+            async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip"}) as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
-                kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
                 if kind:
                     check(f"sends the small copy of {path}", r.headers.get("Content-Encoding") == "gzip" and kind in r.content_type
-                          and len(body) < (Path(CFG) / "custom_components/halcyon/frontend" / path).stat().st_size, str(dict(r.headers)))
+                          and len(body) < (front / path).stat().st_size, str(dict(r.headers)))
+            if kind:
+                # browsers ask for brotli over HTTPS, and get the smaller copy with the same text in it
+                async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip, deflate, br"}) as r:
+                    same = await r.read() == body
+                    if brotli:
+                        check(f"sends the brotli copy of {path} to a browser that asks for one", r.headers.get("Content-Encoding") == "br" and kind in r.content_type and same
+                              and (front / f"{path}.br").stat().st_size < (front / f"{path}.gz").stat().st_size, str(dict(r.headers)))
+                    else:
+                        check(f"without brotli, a browser that asks for it gets the gzip copy of {path}", r.headers.get("Content-Encoding") == "gzip" and same, str(dict(r.headers)))
         async with s.get(f"http://127.0.0.1:{PORT}/", allow_redirects=False) as r:
             html = await r.text()
             check("start page patched", "halcyon_start" in html and "halcyon-start-bg" in html)
@@ -206,6 +238,11 @@ async def main():
     check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
     check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
+    if brotli:
+        import brotli as codec
+        await packed(src.name)
+        br = src.with_name(src.name + ".br")
+        check("an edit refreshes the brotli copy after a reload", br.exists() and codec.decompress(br.read_bytes()).decode() == gz)
 
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Seaside", "mode": "dark"}, blocking=True)
     await hass.async_block_till_done()
