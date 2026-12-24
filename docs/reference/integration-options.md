@@ -50,6 +50,18 @@ halcyon-home=Halcyon Glass, wall-tablet=Halcyon Night
 
 The address is the part after the first `/` when the dashboard is open. Everyone sees that theme there, in their own light or dark.
 
+### Keep Halcyon's colours off your other dashboards
+
+A theme picked in your profile or the theme menu colours every page, so with a Halcyon theme there, your other dashboards take its colours too. To have Halcyon on one dashboard only:
+
+1. Open your profile (your name at the bottom of the sidebar) and set **Theme** back to Home Assistant's own, or to the theme you want everywhere else.
+2. Under **Dashboards with a theme of their own**, give your Halcyon dashboard its theme, such as `my-dashboard=Halcyon Glass`, and save.
+3. Refresh your browser.
+
+That dashboard then shows in Halcyon Glass, with the sidebar beside it, and every other page is as it was. Each person at home who picked a Halcyon theme does step 1 for themselves. **Style Home Assistant's own pages** has to stay on.
+
+### Follow each person's style
+
 To let a dashboard follow each person's style, write `match`:
 
 ```text
