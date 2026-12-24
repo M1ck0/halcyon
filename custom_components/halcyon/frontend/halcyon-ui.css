@@ -31,6 +31,7 @@ ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyo
   .action-items { gap: 6px; }
   .action-items ha-icon-button { --mdc-icon-button-size: 44px !important; width: 44px !important; height: 44px !important; }
 }
+/*@ bottom-bar */
 /* Phones: when the pages have icons, their tabs float at the bottom as a bar of icons, in reach of a thumb */
 @media (max-width: 640px) {
   ha-tab-group:has(ha-icon[title]) { position: fixed !important; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; display: flex !important; justify-content: center; }
@@ -44,6 +45,21 @@ ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyo
   ha-tab-group:has(ha-icon[title]) ha-tab-group-tab::part(base) { width: 100%; padding: 0 !important; }
   .header:has(ha-tab-group ha-icon[title]) ~ hui-view-container { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
 }
+/*@ bottom-bar-alone */
+/* The same bar while Home Assistant's own pages aren't styled: what it takes from the header's styling above, for this bar only */
+@media (max-width: 640px) {
+  ha-tab-group:has(ha-icon[title]) { height: auto !important; margin: 0 !important; --track-width: 0; --indicator-color: transparent; --track-color: transparent; }
+  ha-tab-group:has(ha-icon[title])::part(base), ha-tab-group:has(ha-icon[title])::part(nav) { height: auto !important; background: none !important; border: 0 !important; }
+  ha-tab-group:has(ha-icon[title])::part(tabs) { box-sizing: border-box; display: flex; align-items: center; border: var(--halcyon-line-width, 1px) solid color-mix(in srgb, var(--halcyon-hi) 7%, transparent); border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab { display: flex; align-items: center; }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab.hide-tab { display: none; }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab::part(base) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); color: var(--halcyon-text-2, var(--halcyon-muted)); }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab[active]::part(base) { background: var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-accent)); color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); box-shadow: var(--halcyon-nav-on-shadow, none); }
+  ha-tab-group:has(ha-icon[title]) ha-tab-group-tab[active] ha-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)); }
+  .header:has(ha-tab-group ha-icon[title]) .action-items { margin-inline-start: auto; } /* the tabs beside them are gone from the top */
+  :host([halcyon-phone-nav]) .edit-mode { --header-height: 56px; } /* the top bar is back while editing, at Home Assistant's own height */
+}
+/*@ hui-root */
 /* Built-in Energy page, Summary tab: 2 columns instead of 3 (Home Assistant derives the count from this width), so its 4 cards pair up. CSS only. */
 /* :host([halcyon-energy]) is only the Energy panel's frame (set in halcyon-ui.js), never a dashboard of your own */
 :host([halcyon-energy]) div:has(ha-tab-group-tab[data-path="overview"][active]) hui-sections-view { --ha-view-sections-column-min-width: 560px; }
@@ -449,6 +465,7 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 /* "Done" as a filled accent pill the same height as the round header chips */
 .exit-edit-mode { --ha-button-height: 38px; }
 .exit-edit-mode::part(base) { background: var(--hx-g, none), var(--halcyon-on, var(--primary-color)) !important; color: var(--halcyon-on-ink, var(--halcyon-ink)) !important; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; padding-inline: 18px !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)); }
+/*@ bottom-bar */
 /* On phones the dashboard top bar is hidden for the bottom nav; while editing it comes back so "Done" and the menu stay reachable */
 @media (max-width: 640px) {
   /* a dashboard with halcyon: { phone_nav } (halcyon-ui.js marks it, from the first frame): no top bar, room for the bottom bar */
@@ -474,6 +491,7 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
     border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); }
 }
 
+/*@ hui-root */
 /* Editing: the current page's tab holds a drag handle and a pencil (page settings). They take the pill's ink, not the accent,
    so they show on the accent pill instead of vanishing into it; each is a round target with a ring on keyboard focus */
 .edit-mode ha-tab-group-tab[active] .edit-icon { color: var(--halcyon-nav-on-ink, var(--halcyon-ink)) !important; --ha-color-on-neutral-quiet: currentColor; --ha-color-on-neutral-normal: currentColor;
