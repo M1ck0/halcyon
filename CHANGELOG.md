@@ -10,7 +10,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
-- **Canvas card: a Timeline piece.** A row for each day with a 24 hour track and every fast drawn from its start to its end, so a fast that crosses midnight carries on in the next row. It reads a device's history (with `since` for when the running one really began) or a template, colours each fast by the stage it reached, and shows the average and the longest. See [A timeline of your fasts](docs/cards/canvas.md#a-timeline-of-your-fasts).
+- **Canvas card: a Timeline piece.** A row for each day with a 24 hour track, and every stretch of time something was on drawn from its start to its end: a fast, the heating, a charger, a night's sleep. One that crosses midnight carries on in the next row, and the one running is striped. It reads the history of a switch or a template of your own, can colour each bar by the stage it reached, and shows the average and the longest. See [A timeline of stretches of time](docs/cards/canvas.md#a-timeline-of-stretches-of-time).
 - **The card editor tells you what a card reads or asks.** Under **What this card needs**, a **Good to know** line appears when an Adaptive or Page card uses Pi-hole's top lists (read from your Pi-hole with the login the Pi-hole integration saved) and when a Media, Welcome or Adaptive card has poster lookup on (titles go to TVmaze, Wikipedia, Wikidata and MetaHub). Each links to what it reads.
 
 ### Fixed
