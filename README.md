@@ -14,7 +14,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 ## Let the wizard make your dashboard
 
-<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="600" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
 
 New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
 
@@ -45,11 +45,11 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 ## Build your own card
 
-<a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
+<a href="docs/canvas-showcase/README.md"><img src="docs/screenshots/canvas-showcase.webp" width="820" alt="Seven Canvas cards in use: a living room, a car charging, weather on film, a record that turns, a front door that turns red when unlocked, three energy rings, and a sauna"></a>
 
 Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them, or build a map of your home from rooms, spots and lines. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
-**[The Canvas card](docs/cards/canvas.md)**
+**[See the editor](docs/canvas-editor/README.md)** · **[The Canvas card](docs/cards/canvas.md)** · **[Copy these cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
 
 ## Install
 
@@ -72,7 +72,11 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
-| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
+| See what a card of my own can look like, and copy one | [Canvas cards to copy](docs/canvas-showcase/README.md) |
+| See what the card editor can do, in short clips | [The Canvas editor](docs/canvas-editor/README.md) |
+| Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/canvas-editor/README.md#place-pieces-freely) |
+| Use a piece I made again on another card | [Save pieces](docs/canvas-editor/README.md#save-pieces-to-use-again) |
+| Give my card a ready-made style | [Styles](docs/canvas-editor/README.md#pick-a-style) |
 | Build a card from shapes, progress rings, loaders, tables and text | [Basic elements](docs/cards/canvas.md#build-a-card-from-basic-elements) |
 | Show rain, snow or sun that move with the weather | [Moving weather](docs/cards/canvas.md#moving-weather) |
 | Put my own photo, video, GIF or Figma drawing on a card | [Your own file](docs/cards/canvas.md#your-own-file) |
@@ -82,7 +86,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Write a text with the value of any device in it | [Text with values](docs/cards/canvas.md#text-with-the-values-of-your-devices) |
 | Let a card change its layout when it gets narrow | [Fluid cards](docs/cards/canvas.md#cards-that-change-with-their-size) |
 | Make my own plus and minus buttons for a thermostat | [Buttons that go up or down](docs/cards/canvas.md#buttons-that-go-up-or-down) |
-| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](docs/cards/canvas.md#rows-columns-and-grids-that-keep-in-line) |
+| Keep a few pieces of my card in a row, a column or a grid by themselves | [Rows, columns and grids](docs/canvas-editor/README.md#rows-columns-and-grids) |
 | Show a timer or progress toward a goal, such as a fast | [Rings and stages](docs/cards/canvas.md#rings-and-stages) |
 | Show how long something was on each day, with a goal and a streak | [Days](docs/cards/canvas.md#beside-a-ring-and-the-days-before) |
 | Put the weather now, or the next hours or days, on my own card | [Weather on a Canvas card](docs/cards/canvas.md#weather) |
@@ -141,13 +145,13 @@ The cards fit any layout. All six below use only Halcyon cards and Home Assistan
 
 ## Eleven themes
 
-<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
+<img src="docs/screenshots/home-desktop-dark.webp" width="690" alt="The dashboard in all eleven themes, dark">
 
 Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md). Three more, Volt, Breeze and Meadow, are [files to import](docs/themes/gallery.md).
 
 ## Cards
 
-<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
+<img src="docs/screenshots/cards-desktop-dark.webp" width="820" alt="Energy, security and more in all eleven themes">
 
 | For | Cards |
 | --- | --- |

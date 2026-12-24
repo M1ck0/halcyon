@@ -46,7 +46,7 @@ No card for your device? Use [the Adaptive card](../adaptive-card/README.md). It
 
 <details><summary>Energy, security and more, in all eleven themes</summary>
 
-<img src="../screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
+<img src="../screenshots/cards-desktop-dark.webp" width="820" alt="Energy, security and more in all eleven themes">
 
 </details>
 

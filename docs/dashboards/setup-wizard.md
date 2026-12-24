@@ -4,7 +4,7 @@
 
 Answer a few questions and you get a finished dashboard with your own devices on it. You don't write any YAML, and you don't need to know anything about Home Assistant.
 
-<img src="../screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with tiles for lights, plugs, heating, TV and more">
+<img src="../screenshots/setup-wizard.webp" width="600" alt="The setup wizard asking what you have at home, with tiles for lights, plugs, heating, TV and more">
 
 ## Open it
 

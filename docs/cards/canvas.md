@@ -6,7 +6,7 @@ Build your own card with no code. Drag names, readings, buttons, sliders, graphs
 
 <img src="../screenshots/card-canvas.webp" width="820" alt="Two Canvas cards. Living room: a name, the time, big temperature and humidity readings, two lamp buttons, a brightness slider and a graph. Garden: a camera picture behind a name, the outside temperature, three buttons that are on and a gate lock">
 
-Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything).
+Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything). For more, see [seven cards to copy, with a video](../canvas-showcase/README.md).
 
 ## Basic example
 
@@ -23,69 +23,23 @@ You rarely write this by hand. The [editor](#open-the-editor) does it for you, a
 
 ## Open the editor
 
+<a id="move-and-resize"></a>
+
 1. Edit your dashboard, select **Add card** and type "Canvas". Pick **Halcyon Canvas**.
 2. Select **Arrange the card**. The editor fills the screen. You can also tap a piece in the preview.
 3. Arrange your card, select **Done**, then **Save**.
 
-<img src="../screenshots/canvas-editor.webp" width="820" alt="The Canvas editor: pieces to add and a list of what is on the card on the left, the card in the middle with a lamp button picked, and the button's settings in four tabs on the right">
+<img src="../screenshots/canvas-editor-move.webp" width="500" alt="Dragging a graph up the card, so the buttons and the slider move down, then making the temperature bigger by its corner">
 
-- **On the left** are the pieces you can add, in two lists: **Pieces**, which show and control your home, and **Basic elements**, such as shapes, lines and tables ([Build a card from basic elements](#build-a-card-from-basic-elements)). There is also a list of everything on the card. Select a name in the list to pick that piece.
-- **In the middle** is your card with live values. It looks as it will on your dashboard.
-- **On the right** are the settings of the piece you picked, in tabs: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's: **Look**, **Picture** and **Layout**.
-- **At the top** you switch between **Big screens** and **Phones**, choose **Grid** or **Free** ([Place pieces freely](#place-pieces-freely)), and undo or redo. On a phone, **Grid** and **Free** are under **Whole card**, in **Layout**.
-
-An empty card offers a quick start with a light, a thermostat, a camera or any device, or [a map of your rooms](#start-from-your-rooms). **Whole device** on the left adds a device's name, reading and controls in one go.
-
-Nothing on your dashboard changes until you save. If you close the editor with changes you haven't kept, it asks first.
-
-### Start with a whole card
-
-An empty card offers six that are finished, filled with your own devices: **The weather, on video** (see [The weather on video](#the-weather-on-video)), **A room with its photo**, **A list of rooms**, **A robot vacuum**, **Lamps** and **A speaker**. Pick one, then move, change or remove anything.
-
-## Move and resize
-
-<img src="../screenshots/canvas-drag.gif" width="820" alt="Dragging a graph up the card so the buttons make room, then making a button narrower by its corner and giving it another colour">
-
-- **Add** a piece with a tap, or drag it from the left to where you want it.
-- **Move** it by dragging. The others make room, and lines show when edges meet.
-- **Resize** it with the round corners.
-- **The small bar** above a picked piece copies, locks or removes it. A locked piece stays where it is. When two pieces overlap, the bar also puts one to the front or the back.
-- **Undo** anything with the arrow at the top. Removing a piece also offers **Undo** right away.
-
-| Key | What it does |
-| --- | --- |
-| Arrows | Moves the picked piece |
-| Shift + arrows | Makes it bigger or smaller |
-| Alt while dragging | Drags a copy, the piece itself stays |
-| Ctrl while dragging | With **Free**: doesn't line up with other pieces, and stays out of layouts |
-| Shift on a corner | With **Free**: keeps the piece's shape |
-| Delete | Removes it |
-| Ctrl + D | Makes a copy |
-| Ctrl + C, Ctrl + X, Ctrl + V | Copy, cut and paste, also into another card until you load the page again |
-| Shift + tap | Picks several pieces. So does dragging a box around them |
-| Ctrl + A | Picks everything that isn't locked |
-| Ctrl + G, Ctrl + Shift + G | Makes a group, takes it apart |
-| ] and [ | With **Free**: puts it to the front or the back |
-| Ctrl + scroll, Ctrl + 0 | Zooms, back to actual size |
-| Space + drag | Moves around the page |
-| Ctrl + Z, Ctrl + Shift + Z | Undo and redo |
-| Esc | Lets go of the piece, then closes the editor |
-| ? | Shows these keys |
-
-On a Mac, use ⌘ for Ctrl.
+**[The Canvas editor](../canvas-editor/README.md)** shows everything it can do, one short clip at a time: finding a device, writing on the card, changing a piece into another, styles, free placement, phones and every key.
 
 ### Place pieces freely
 
-On the **Grid**, pieces take whole cells and make room for each other. Choose **Free** at the top of the editor and they go exactly where you drop them, also on top of each other.
+On the **Grid**, pieces take whole cells and make room for each other. Choose **Free** at the top of the editor and they go exactly where you drop them, also on top of each other. [See it in the editor](../canvas-editor/README.md#place-pieces-freely).
 
-<img src="../screenshots/canvas-free.webp" width="820" alt="The Canvas editor with Free chosen: a humidity ring, a big temperature, a tilted sofa icon, and a purple Shelf button dragged over an orange Lamp button, with pink lines where it meets the edges of other pieces">
+On a phone the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own. A piece later in the list lies on top.
 
-- **Move** a piece anywhere, up to the card's edge. It catches lightly when it lines up with another piece, and a pink line shows where. Hold **Ctrl** to place it without that. Between other pieces it also catches where the space is the same on both sides, and shows how much.
-- **Turn** it with the round handle under it. It catches at every 45°. Hold **Shift** for steps of 15°.
-- **What is on top:** a tap picks the piece on top. The small bar puts the picked one to the front or the back, or drag it up or down in the list on the left, where the top one comes first. In YAML, a piece later in the list lies on top.
-- **On a phone** the whole arrangement keeps its shape, only smaller, until you make a phone layout of your own.
-- **Exact numbers** for a piece's place and size are in its **Look** tab.
-- **Back to Grid** rounds every place to whole cells and makes room where pieces covered each other, so the free arrangement is lost. The editor asks first. **Undo** brings it back while the editor is open.
+A free card looks the same at every width. Sizes in pixels, such as **Exact text size**, corners and the thickness of a bar, are the sizes on a card 560 pixels wide, which is how wide the editor draws it. On a narrower or wider card they shrink and grow with everything else. Small text stops shrinking at 10 pixels, so it can still be read on a phone.
 
 In YAML this is `layout: free`. Places are counted the same way as on the grid, and take parts of a cell:
 
@@ -101,29 +55,9 @@ pieces:
   - { type: button, entity: light.shelf, name: Shelf, color: purple, at: [7.4, 3.4, 4.2, 1.7] }
 ```
 
-### Several pieces at once
-
-Drag a box around pieces, or hold **Shift** and tap them. On a phone, hold a piece until it is picked, then tap the others. You can then:
-
-- **Move** them together, on the grid too.
-- **Copy, lock or remove** them with the small bar.
-- **Resize** them together by a corner of the outline around them, with **Free**. **Shift** keeps their shape.
-- **Line up** their edges or middles, or give them the same space, width or height, on the right, with **Free**.
-
-**Make a group** keeps pieces together: a tap picks the whole group, and a second tap picks the one piece in it. **Take apart** ends it.
-
 ### Rows, columns and grids that keep in line
 
-With **Free**, pick a few pieces and choose **Row**, **Column** or **Grid** under **Layout**. They become a group that keeps itself in line, while the rest of the card stays free.
-
-<img src="../screenshots/canvas-groups.webp" width="820" alt="The Canvas editor with a row of three lamp buttons named Lamps: the Sofa button is dragged between Desk and Shelf, which have made room, and the list on the left shows the three under Lamps">
-
-- **Drag** a piece in it to change the order. The others make room.
-- **Drag one out** to take it away, or **drop another in** to add it. Hold **Ctrl** to put a piece over a layout without joining it.
-- **Resize, copy or remove** one and the others close up.
-- **Space between**, how they line up and the number of columns are on the right.
-
-A row that gets wider than the card makes its pieces narrower, so they fit.
+With **Free**, a few pieces can form a row, a column or a grid that keeps itself in line, while the rest of the card stays free. [See it in the editor](../canvas-editor/README.md#rows-columns-and-grids).
 
 In YAML, pieces say which group they are in, and `groups` on the card says how each is laid out. The editor works out the places and writes them in `at`, so the card draws what `at` says. If you change `groups` by hand, the places follow at the next change in the editor. A piece hidden by its [visibility](#show-a-piece-only-sometimes) leaves its space empty.
 
@@ -214,7 +148,7 @@ A shape, a progress piece, moving weather and your own file can have others on t
 
 A text can say what any device, sensor or helper in your home says, in the middle of your own words. In the editor, pick a **Text**, select **Add a value** and choose the device. Its value goes where your cursor is. Then choose what to show of it: its state, any of its details, its name or when it last changed, and how many decimals.
 
-<img src="../screenshots/canvas-text-values.webp" width="820" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
+<img src="../screenshots/canvas-text-values.webp" width="730" alt="The Canvas editor with a text picked that says: It is 21.6 degrees in the living room, set to 22.0. On the right are the text, a button to add a value, and for each value in it what to show and how many decimals">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -318,7 +252,7 @@ pieces:
   - { type: text, text: "Garden, {sensor.garden_temperature}", color: white, bold: true, at: [0, 5, 12, 1] }
 ```
 
-- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
+- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. `src: "{media_player.den.entity_picture}"` shows the cover of what is playing. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
 - **Videos** play without sound, over and over. They stand still when your device asks for less motion.
 - **Drawings** (SVG) keep their own colours, or take one of yours from **Look**. Animations inside them play. Scripts in them never run, and they can't load anything from elsewhere.
 - **Where files go:** photos go to Home Assistant's own pictures, up to 10 MB. Videos and other pictures go to its media folder, up to 20 MB. Only an administrator can upload. Drawings are kept in the card.
@@ -848,6 +782,8 @@ pieces:
 
 ## A gradient behind the card
 
+The quickest way is [one of the ten styles](../canvas-editor/README.md#pick-a-style) in the editor. This is how to make your own.
+
 `gradient` gives the card two or three colours that run into each other. In the editor it is under the whole card's **Look** tab.
 
 ```yaml
@@ -940,7 +876,7 @@ With `style: bars` a graph draws a bar for each hour, day, week or month (`perio
 
 A **Bars** piece shows readings as bars across, each with its name and value, against the largest of them (or 100 for percentages, or your own `max`: a number or an entity). `sort: desc` puts the largest first and `count` keeps that many. With one entity it is a single meter, such as a CPU at 45%.
 
-<img src="../screenshots/canvas-graphs.webp" width="820" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
+<img src="../screenshots/canvas-graphs.webp" width="640" alt="A Canvas card: three temperature lines named Living room, Bedroom and Outdoors with their values on top; bars of grid and solar energy for each of the last seven days; four devices' power as bars across, largest first; and a CPU meter at 45%">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -986,7 +922,7 @@ With nothing picked, open the **Picture** tab and select **Put a picture behind 
 
 The background takes no room, so your pieces can go anywhere on it. Text turns white and boxes turn to dark glass, so both stay readable.
 
-<img src="../screenshots/canvas-picture.webp" width="820" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
+<img src="../screenshots/canvas-picture.webp" width="730" alt="The editor in dark mode with a garden camera behind the whole card, and the Picture tab with the fit, the focus point, zoom, darken and blur">
 
 ```yaml
 type: custom:halcyon-canvas-card
@@ -1149,18 +1085,18 @@ It also takes the [options every card shares](shared-options.md). A pop-up under
 | `tap_action` | action | What a tap does. See [What a tap does](#what-a-tap-does) |
 | `popup` | options and `pieces` | The pop-up for `tap_action: { action: popup }` |
 | `visibility` | conditions | When it shows. See [Show a piece only sometimes](#show-a-piece-only-sometimes) |
-| `group` | text | The group it belongs to, moved and picked as one in the editor. See [Several pieces at once](#several-pieces-at-once) |
+| `group` | text | The group it belongs to, moved and picked as one in the editor. See [Several pieces at once](../canvas-editor/README.md#line-up-several-pieces) |
 | `locked` | true/false | The editor won't move it |
 | `confirm` | `twice` | The first tap only asks; a second within 4 seconds does it. `confirm_text` changes what it asks. For a pop-up question instead, see `confirmation` in [What a tap does](#what-a-tap-does) |
 | `size` | `s`, `m`, `l`, `xl` | Size of the text and icon. Empty: l |
-| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece |
+| `text_size` | 6 to 200 | The text's size in pixels, the same however big the piece is. Empty: the text grows and shrinks with the piece. With `layout: free` it is the size on a card 560 pixels wide, as in the editor, and it grows and shrinks with the card |
 | `label_size` | 6 to 100 | The size of the small text under a reading, clock, weather or progress, in pixels. Empty: it grows and shrinks with the piece |
 | `align` | `left`, `center`, `right` | Where the text goes in its space |
 | `color` | a colour | The text's colour, or the colour of a button and a slider when on, and of a ring's or stages' progress |
 | `background` | `tile`, `chip`, `chip_light`, or a colour | A soft box, a small fully rounded pill (name, text, reading, clock and button), a pill that is light in every theme for on a photo, or a colour behind it. On a button a colour fills the button while it is off, with text that reads on it from a strength of 60 |
 | `background_strength` | 5 to 100 | How strong that colour is. Empty: 22 |
 | `corners` | 0 to 200 | Round corners, in pixels |
-| `padding` | 0 to 60 | Space inside, in pixels |
+| `padding` | 0 to 60 | Space inside, in pixels. With `layout: free`, this, `corners`, `letter_spacing`, borders and thickness grow and shrink with the card too |
 | `opacity` | 5 to 100 | 100 is solid |
 | `border`, `border_color` | `thin`, `medium`, `thick`; a colour | A border |
 | `shadow` | `soft`, `strong` | A shadow |

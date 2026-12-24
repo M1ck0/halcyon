@@ -4,7 +4,7 @@
 
 On a Halcyon dashboard, ready-made or built card by card, each person can move and hide what is on the page and pin their favourite devices at the top. It takes no YAML, no edit mode and no administrator rights, and nobody else's page changes.
 
-<img src="../screenshots/arrange-my-home.webp" width="480" alt="The Arrange my home panel with four pinned devices, the blocks of the page below them, each with buttons to move and hide it, and the buttons Usual layout and Done">
+<img src="../screenshots/arrange-my-home.webp" width="350" alt="The Arrange my home panel with four pinned devices, the blocks of the page below them, each with buttons to move and hide it, and the buttons Usual layout and Done">
 
 ## Open it
 
@@ -31,7 +31,7 @@ On the ready-made Halcyon dashboard every room is a block of its own.
 
 The panel arranges the page that is open, so each page (tab) of the dashboard has its own arrangement.
 
-<img src="../screenshots/arrange-my-home-sections.webp" width="480" alt="The Arrange my home panel on a page with sections: the section Living room is open and lists its four cards, each with buttons to move and hide it, and the first section is hidden">
+<img src="../screenshots/arrange-my-home-sections.webp" width="350" alt="The Arrange my home panel on a page with sections: the section Living room is open and lists its four cards, each with buttons to move and hide it, and the first section is hidden">
 
 - **On a page with sections** the list has your sections, by their heading. Press a section's name to see its cards, and move or hide those too. A card stays in its section: it can't be moved to another one.
 - **On a page without sections**, the older kind with cards in columns, the list has the cards. The order runs through the columns as Home Assistant fills them, and pinned devices are the first card.

@@ -1022,12 +1022,12 @@ views:
 
 Your own photos do the talking: the living room with its readings on it, a list of rooms, the robot vacuum with labels that point at it, a lamp and a speaker. Shown in the Porcelain theme, and it works in every theme.
 
-<img src="../screenshots/layout-photos.webp" width="820" alt="A photo of a living room with readings on it and a list of rooms beside it. Under them a robot vacuum with two labels, a lamp with a slider, and a speaker with a ring around its picture">
+<img src="../screenshots/layout-photos.webp" width="680" alt="A photo of a living room with readings on it and a list of rooms beside it. Under them a robot vacuum with two labels, a lamp with a slider, and a speaker with a ring around its picture">
 
 **What you need:** a few photos in your `config/www` folder (`/local/living-room.jpg` is `config/www/living-room.jpg`), a temperature, a humidity and a power sensor, a robot vacuum, one or more lamps and one or more speakers. A PNG with a see-through background looks best for the vacuum.
 
 - **Rows of cards with different widths** come from the Page card. `widths: 4, 3, 3` makes the first card a bit wider. On a phone they stack. See [Cards side by side](../cards/page.md#cards-side-by-side).
-- **The cards** are Canvas cards, so you can open each one and drag its pieces. The Canvas editor also has them ready-made: see [Start with a whole card](../cards/canvas.md#start-with-a-whole-card).
+- **The cards** are Canvas cards, so you can open each one and drag its pieces. The Canvas editor also has them ready-made: see [Start with a whole card](../canvas-editor/README.md#open-it).
 - **More than one lamp or speaker:** the arrows at the top go from one to the next, and the whole card follows.
 
 <details>

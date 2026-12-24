@@ -4,7 +4,7 @@
 
 Solar panels, the house battery and the grid, in sunlit cream and amber, a rounded font.
 
-<img src="../../screenshots/showcase-solar.webp" width="320" alt="The Solar roof card">
+<img src="../../screenshots/showcase-solar.webp" width="210" alt="The Solar roof card">
 
 A big tile across the top for what the panels make now, with both strings in its foot. Tiles for the battery, the share of the month run on your own power, and the grid (buying or selling, from a template). An aerial photo with the panels, the battery and the car pinned on it, bars for where the power goes, and buttons to send spare sun to the hot water, the car or the pool.
 

@@ -22,6 +22,8 @@ const arc = (r, from, to) => { const at = (d) => { const a = ((d - 90) * Math.PI
   return span >= 360 ? `M${at(from)}A${r} ${r} 0 1 1 ${at(from + 180)}A${r} ${r} 0 1 1 ${at(from + 360)}` : `M${at(from)}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${at(to)}`; };
 const blend = (id, a, b, turn) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1" gradientTransform="rotate(${turn} .5 .5)"><stop offset="0" style="stop-color:${esc(a)}"/><stop offset="1" style="stop-color:${esc(b)}"/></linearGradient></defs>`;
 
+// a size in pixels that grows with the card when its pieces are placed freely (--hu, in halcyon-cards.js)
+const U = (n) => `calc(${n} * var(--hu, 1px))`;
 function shape(p, s, x) {
   const bad = !!p.entity && (!s || s.state === "unavailable"), on = !p.entity || (!bad && (x._isOn(s) || s.state === "home" || Number.isFinite(parseFloat(s.state))));
   const c = on ? reached(p.colors, parseFloat(s?.state)) || own(p) : cvColor(p.color_off) || FAINT, c2 = on ? cvColor(p.color_2) : "", turn = clamp(num(p.gradient_angle, 0), -360, 360);
@@ -29,14 +31,14 @@ function shape(p, s, x) {
   const dash = p.outline_style === "dashed" ? [4, 3] : p.outline_style === "dotted" ? [0.01, 2] : null;
   if (kind === "box") {
     const bg = none ? "none" : c2 ? `linear-gradient(${180 + turn}deg, ${c}, ${c2})` : c;
-    return `<span class="shb" aria-hidden="true"><i style="background:${esc(bg)}; opacity:${strong / 100}"></i>${line ? `<i style="border:${line}px ${dash ? p.outline_style : "solid"} ${esc(lc)}"></i>` : ""}</span>`;
+    return `<span class="shb" aria-hidden="true"><i style="background:${esc(bg)}; opacity:${strong / 100}"></i>${line ? `<i style="border:max(1px, ${U(line)}) ${dash ? p.outline_style : "solid"} ${esc(lc)}"></i>` : ""}</span>`;
   }
   const id = `hxs${++ids}`, paint = c2 ? `url(#${id})` : c, open = kind === "ring" || kind === "arc";
   let vb = [100, 100], el, spin = 0;
   if (open) { const th = clamp(num(p.thickness, 12), 1, 50), from = kind === "ring" ? 0 : num(p.from, -90), to = kind === "ring" ? 360 : clamp(num(p.to, 90), from + 1, from + 360);
     el = `<path d="${arc(50 - th / 2, from, to)}" style="fill:none; stroke:${esc(paint)}; stroke-width:${th}; stroke-linecap:${kind === "ring" || p.rounded === false ? "butt" : "round"}; opacity:${strong / 100}"/>`; }
   else {
-    const st = `fill:${none ? "none" : esc(paint)}; fill-opacity:${strong / 100}${line ? `; stroke:${esc(lc)}; stroke-width:${line}px; stroke-linejoin:round${dash ? `; stroke-dasharray:${dash.map((n) => n * line).join(" ")}; stroke-linecap:${p.outline_style === "dotted" ? "round" : "butt"}` : ""}` : ""}`, more = `vector-effect="non-scaling-stroke" style="${st}"`;
+    const st = `fill:${none ? "none" : esc(paint)}; fill-opacity:${strong / 100}${line ? `; stroke:${esc(lc)}; stroke-width:${U(line)}; stroke-linejoin:round${dash ? `; stroke-dasharray:${dash.map((n) => U(n * line)).join(" ")}; stroke-linecap:${p.outline_style === "dotted" ? "round" : "butt"}` : ""}` : ""}`, more = `vector-effect="non-scaling-stroke" style="${st}"`;
     if (kind === "circle") el = `<circle cx="50" cy="50" r="50" ${more}/>`;
     else if (kind === "half_circle") { const h = HALF[p.direction] || HALF.up; vb = h; el = `<path d="${h[2]}" ${more}/>`; }
     else { spin = (TURNED[p.direction] ?? (kind === "arrow" ? 90 : 0)) - (kind === "arrow" ? 90 : 0);
@@ -70,7 +72,7 @@ function progress(p, s, x, name) {
     const h = look === "ring" ? 100 : look === "half" ? 50 + (soft ? th / 2 : 0) : two(50 + r * Math.SQRT1_2 + th / 2), d = arc(r, from, to), id = `hxs${++ids}`, cap = soft ? "round" : "butt";
     return `<span class="pg2 ${look}" ${role}><svg viewBox="0 0 100 ${h}" aria-hidden="true">${c2 ? blend(id, c, c2, look === "ring" ? 0 : -90) : ""}<path d="${d}" style="stroke:${esc(track)}; stroke-width:${th}; stroke-linecap:${look === "ring" ? "butt" : cap}"/>${g.pc > 0 ? `<path d="${d}" pathLength="100" style="stroke:${c2 ? `url(#${id})` : esc(c)}; stroke-width:${th}; stroke-linecap:${g.pc >= 100 && look === "ring" ? "butt" : cap}; stroke-dasharray:${two(g.pc)} 200"/>` : ""}</svg>${words}</span>`;
   }
-  const up = p.direction === "up", thick = p.thickness != null ? `${clamp(num(p.thickness, 14), 1, 200)}px` : "min(100%, 14px)";
+  const up = p.direction === "up", thick = p.thickness != null ? U(clamp(num(p.thickness, 14), 1, 200)) : `min(100%, ${U(14)})`;
   const n = clamp(Math.round(num(p.steps, 10)), 2, 60), fill = c2 ? `linear-gradient(var(--ga), ${c}, ${c2})` : c;
   const bar = look === "steps" ? `<span class="pgs">${Array.from({ length: n }, (_, k) => `<i style="background:${esc(k < Math.round((g.pc / 100) * n) ? c2 ? `color-mix(in srgb, ${c2} ${Math.round((k / (n - 1)) * 100)}%, ${c})` : c : track)}"></i>`).join("")}</span>`
     : `<span class="pgt" style="background:${esc(track)}"><i style="background:${esc(fill)}"></i></span>`;
@@ -136,7 +138,7 @@ function media(p, s, x, name) {
   const read = (v) => { const t = String(v ?? ""); return /\{[{%]/.test(t) ? x._text(t) : t; }, fill = p.fit === "fill", label = p.name ? name : "", dim = clamp(num(p.dim, 0), 0, 80);
   let t = read(p.svg), src = ""; const from = t.search(/<svg[\s>]/i);
   if (from >= 0) { t = t.slice(from); if (!/^<svg[^>]*\sxmlns=/i.test(t)) t = t.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"'); src = `data:image/svg+xml,${encodeURIComponent(t)}`; }
-  else src = read(p.src).trim().replace(/\{([a-z_]+\.\w+)(?:\.(\w+))?\}/g, (_, id, k) => { const q = x._s(id); return encodeURIComponent(String((k ? q?.attributes?.[k] : q?.state) ?? "")); });
+  else src = read(p.src).trim().replace(/\{([a-z_]+\.\w+)(?:\.(\w+))?\}/g, (m, id, k, _i, all) => { const q = x._s(id), v = String((k ? q?.attributes?.[k] : q?.state) ?? ""); return m === all ? v : encodeURIComponent(v); }); // alone it is the whole address, such as an album cover
   const own = src, over = dim ? `<span class="ddm" style="opacity:${dim / 100}"></span>` : ""; let still = "";
   if (src === "weather") { const w = `${CLIPS}wx-${wxClip(s?.state, x._s("sun.sun")?.state === "below_horizon")}`; src = `${w}.mp4`; still = `${w}.jpg`; }
   else src = linkOf(src, x);
@@ -346,7 +348,7 @@ const css = `
 // fluid: true on the other cards that lie down by nature: how each one stands up once it is narrow
 const box = "ha-card { container-type:inline-size; }", narrow = (css, w = 230) => `@container (max-width:${w}px) { ${css} }`;
 const fluid = {
-  "halcyon-canvas-card": css,
+  "halcyon-canvas-card": css.replace(/@(?:container|media)[^{]*|(-?[\d.]+)px/g, (m, n) => (n ? `calc(${n} * max(.8px, var(--hu, 1px)))` : m)),
   "halcyon-media-card": box + narrow(`
     .wrap { flex-direction:column; align-items:stretch; justify-content:space-between; gap:12px; } .wrap .cover { width:72px; } .wrap .info { flex:none; width:100%; } .wrap .row { justify-content:space-between; }
     .wrap.art .cover { width:100%; height:calc(100cqw - 36px); flex:0 1 auto; min-height:56px; } .wrap.art .cover img { width:100%; height:100%; }`, 260),

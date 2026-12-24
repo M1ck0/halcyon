@@ -45,7 +45,9 @@ fluid: true
 grid_options: { columns: 6, rows: 6 }
 ```
 
-<img src="../screenshots/fluid-cards.webp" width="820" alt="Four cards in a narrow space, first without and then with fluid. The player's picture goes above the title, the modes go under each other with their whole names, the alarm's four buttons become two rows and the weather shows three days">
+<img src="../screenshots/fluid-cards-without.webp" width="820" alt="Four cards in a narrow space without fluid: the player's title and buttons are cut off, only one mode fits, the alarm's four buttons are squeezed into one row and the weather's five days touch each other">
+
+<img src="../screenshots/fluid-cards-with.webp" width="820" alt="The same four cards with fluid: the player's picture goes above the title, the modes go under each other with their whole names, the alarm's four buttons become two rows and the weather shows three days">
 
 | Card | What changes | When it is narrower than |
 | --- | --- | --- |

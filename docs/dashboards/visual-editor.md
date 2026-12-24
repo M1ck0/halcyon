@@ -4,7 +4,7 @@
 
 Every Halcyon card has a form, so you can set up a whole dashboard, colours and spacing included, without YAML. It starts with only the settings most people need, and shows the real card next to it as you work.
 
-<img src="../screenshots/editor-modern-light.webp" width="640" alt="The Welcome card's settings in the Modern theme: the form on the left with Simple and All settings at the top, and the card on the right under a tip">
+<img src="../screenshots/editor-modern-light.webp" width="550" alt="The Welcome card's settings in the Modern theme: the form on the left with Simple and All settings at the top, and the card on the right under a tip">
 
 ## Open it
 
@@ -131,7 +131,7 @@ As with **On** and **Off**, only the preview pretends. Close the part, or pick *
 
 Each card's **Style** part changes how that one card looks, without touching the theme or any other card. [Style one card](../themes/card-style.md) goes through it.
 
-<img src="../screenshots/editor-style-mission.webp" width="600" alt="The Devices card's Style part in the Mission theme, with the preview set to Off">
+<img src="../screenshots/editor-style-mission.webp" width="550" alt="The Devices card's Style part in the Mission theme, with the preview set to Off">
 
 ## Lists and groups
 
@@ -184,7 +184,7 @@ The Adaptive card has the most to set, and has [its own page](../adaptive-card/R
 
 On a phone the preview sits above the form, a little under half the screen tall, with the whole card scaled into it, so you see the card before you scroll down to the fields. The size switch shows icons only. Each one has a name that a screen reader reads out.
 
-<img src="../screenshots/editor-phone-mission.webp" width="300" alt="The Welcome card's settings on a phone, in the Mission theme: the whole card in the preview at the top, the form under it">
+<img src="../screenshots/editor-phone-mission.webp" width="250" alt="The Welcome card's settings on a phone, in the Mission theme: the whole card in the preview at the top, the form under it">
 
 On a tablet the form and the preview sit side by side. When the preview is too narrow for the size names, the switch shows icons only there too.
 

@@ -4,7 +4,7 @@
 
 A wine cellar cooler, in a cream wine label, a serif italic font.
 
-<img src="../../screenshots/showcase-wine-cellar.webp" width="320" alt="The Cave à vin card">
+<img src="../../screenshots/showcase-wine-cellar.webp" width="290" alt="The Cave à vin card">
 
 A photo in an arched frame, outlined tiles for the air and the humidity, and the target.
 
