@@ -80,6 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     looks = _dashboard_themes(entry.options.get(CONF_THEMES, ""))
     ui = "&themes=" + quote(",".join(f"{k}={v}" for k, v in looks.items()), safe="") if looks else ""
     ui += "&scope=all" if entry.options.get(CONF_ALL_DASHBOARDS) else ""
+    ui += "" if entry.options.get(CONF_PAGES, True) else "&pages=off"  # the script then draws only the bottom bar on phones
     ui += "&bars=on" if entry.options.get(CONF_SCROLLBARS) else ""
     for key, conf in (("yes", CONF_HALCYON_DASHBOARDS), ("no", CONF_PLAIN_DASHBOARDS)):
         names = _dashboard_names(entry.options.get(conf, ""))
@@ -88,7 +89,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     urls = [
         f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
         for name in MODULES
-        if name != "halcyon-ui.js" or entry.options.get(CONF_PAGES, True)
     ]
     # older releases can load these too early, so there they go through a small file that waits (halcyon-late.js says why)
     loaded = urls

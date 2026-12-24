@@ -27,19 +27,20 @@
   // Another dashboard keeps Home Assistant's own header. Option "Style every dashboard" (scope=all in this address) turns that off.
   // Home Assistant's own Energy page, kiosk mode and Halcyon's other pages are not affected.
   let scopeAll = false;
+  let barOnly = false; // option "Style Home Assistant's own pages" off (pages=off in this address): only the bottom bar on phones is left
   let bars = "scrollbars-off"; // option "Show scrollbars" (bars=on in this address): which of the style sheet's two blocks about them is used
   let yes = [], no = []; // dashboards the person named: always Halcyon's, never Halcyon's (options "yes" and "no" in this address)
   try {
     const q = new URL(import.meta.url).searchParams;
-    scopeAll = q.get("scope") === "all"; if (q.get("bars") === "on") bars = "scrollbars-on"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
+    scopeAll = q.get("scope") === "all"; barOnly = q.get("pages") === "off"; if (q.get("bars") === "on") bars = "scrollbars-on"; yes = (q.get("yes") || "").split(",").filter(Boolean); no = (q.get("no") || "").split(",").filter(Boolean);
   } catch {}
   const OWN = "halcyon-own:", ownSeen = new WeakMap();
   // true / false once the dashboard's configuration is there, undefined before; the answer is kept in this browser per dashboard
   // so the next load decides at once (a dashboard never seen before counts as Halcyon's until its configuration arrives)
-  window.__halcyonOwn = (root) => {
+  const ownDash = (root) => {
     if (!root) return true;
     const page = location.pathname.split("/")[1] || "", cached = store.get(OWN + page);
-    if (root.getRootNode()?.host?.localName === "ha-panel-energy") return true;
+    if (root.getRootNode()?.host?.localName === "ha-panel-energy") return !barOnly;
     if (no.includes(page)) return false;
     if (scopeAll || yes.includes(page) || new URLSearchParams(location.search).has("kiosk")) return true;
     const l = root.lovelace, cfg = l && (l.rawConfig || l.config);
@@ -52,8 +53,9 @@
     }
     return v;
   };
+  if (!barOnly) window.__halcyonOwn = ownDash;
   const looks = {}; // dashboard -> its own theme (see paintLook)
-  try { for (const p of (new URL(import.meta.url).searchParams.get("themes") || "").split(",")) { const i = p.indexOf("="); if (i > 0) looks[p.slice(0, i)] = p.slice(i + 1); } } catch {}
+  if (!barOnly) try { for (const p of (new URL(import.meta.url).searchParams.get("themes") || "").split(",")) { const i = p.indexOf("="); if (i > 0) looks[p.slice(0, i)] = p.slice(i + 1); } } catch {}
   const page = () => location.pathname.split("/")[1] || "";
   // The person's own theme; before Home Assistant connects, the one it saved in this browser
   const mine = (h) => {
@@ -82,9 +84,11 @@
     else if (kiosk) history.replaceState(history.state, "", location.pathname + (location.search ? location.search + "&kiosk" : "?kiosk") + location.hash);
     if (kiosk) d.dataset.halcyonKiosk = "1"; else delete d.dataset.halcyonKiosk;
   };
-  mark();
-  window.addEventListener("location-changed", mark);
-  window.addEventListener("popstate", mark);
+  if (!barOnly) {
+    mark();
+    window.addEventListener("location-changed", mark);
+    window.addEventListener("popstate", mark);
+  }
 
   const SRC = "/halcyon_static/halcyon-ui.css";
   const KEY = "halcyon-ui-css";
@@ -108,7 +112,7 @@
     }
     // Home Assistant's Energy panel: flag its page frame, so the Energy rules can't touch a user's own view with the same path
     if (el.localName === "hui-root" && el.getRootNode()?.host?.localName === "ha-panel-energy") el.setAttribute("halcyon-energy", "");
-    if (el.localName === "hui-root") r.__halcyonOff = window.__halcyonOwn(el) === false;
+    if (el.localName === "hui-root") r.__halcyonOff = ownDash(el) === false;
     const add = shs.filter((sh) => !mine.includes(sh));
     if (!add.length) return;
     mine.push(...add); // in one go: each time the list is set, the browser works out the element's styles again
@@ -125,7 +129,7 @@
       updated?.call(this, ch);
       const r = this.shadowRoot;
       if (!r?.__halcyonSheets) return;
-      const off = window.__halcyonOwn(this) === false;
+      const off = ownDash(this) === false;
       if (off !== !!r.__halcyonOff) { r.__halcyonOff = off; r.adoptedStyleSheets = [...r.adoptedStyleSheets]; }
     };
   });
@@ -184,19 +188,26 @@
     base.createRenderRoot = function () {
       const root = orig.call(this);
       if (root === this.shadowRoot) adopt(this, ...sheetsFor(this.localName));
-      if (this.localName === "ha-control-circular-slider" && root === this.shadowRoot) dotArcs(root);
+      if (!barOnly && this.localName === "ha-control-circular-slider" && root === this.shadowRoot) dotArcs(root);
       return root;
     };
     walk();
   });
 
+  // Which elements a header in the style sheet names. "bottom-bar" is the dashboard's bar on phones, a part of hui-root that stays
+  // when the pages aren't styled; "bottom-bar-alone" is what it needs then, without the rest of the header's styling
+  const named = (t) => {
+    if (t === "bottom-bar" || (barOnly && t === "bottom-bar-alone")) return ["hui-root"];
+    if (barOnly || t === "bottom-bar-alone") return [];
+    return t === bars ? [":root", "*"] : t.startsWith("scrollbars-") ? [] : [t];
+  };
   const parse = (text) => {
     const map = new Map();
     for (const part of text.split("/*@").slice(1)) {
       const end = part.indexOf("*/");
       const body = part.slice(end + 2);
       const tags = part.slice(0, end).split(",").map((s) => s.trim()).filter(Boolean);
-      for (const tag of tags.flatMap((t) => (t === bars ? [":root", "*"] : t.startsWith("scrollbars-") ? [] : t))) map.set(tag, (map.get(tag) || "") + body);
+      for (const tag of tags.flatMap(named)) map.set(tag, (map.get(tag) || "") + body);
     }
     return map;
   };
@@ -313,7 +324,7 @@
       if (!views) last = null; else if (last?.cfg !== cfg) last = { cfg, dash, bells: bells(cfg) };
       if (last) last.views = views;
     }
-    const bell = !views && !cfg && !!last?.bells.includes(location.pathname);
+    const bell = !barOnly && !views && !cfg && !!last?.bells.includes(location.pathname);
     if (bell) views = last.views;
     const to = bell ? last.dash : dash;
     const room = bell && PHONE.matches ? "92px" : ""; // so the page's end can scroll clear of the bar
@@ -356,6 +367,7 @@
 // that changes with its width (3 tiles a row on the page, 2 in the box) looks different and spills over its rows. Here the
 // preview section gets the width it would have on a mobile, tablet, desktop or wide screen, and is scaled down to fit the box.
 (() => {
+  if (new URL(import.meta.url).searchParams.get("pages") === "off") return; // the pages, and so the editor, are left as they are
   const KEY = "halcyon-preview-size";
   // Home Assistant's own screen sizes (the Screen condition): mobile under 768 px, tablet to 1023, desktop to 1279, wide from 1280.
   // Each previews at a typical screen of its range, or at this screen's own width when this screen is of that size.
