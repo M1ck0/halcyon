@@ -46,7 +46,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
-- **Canvas card: words stay readable on a background colour of your own**, in light and dark themes, and so does the number on a slider over a dark gradient.
+- **Canvas card: words stay readable on a background colour of your own**, in light and dark themes, and so do the icons of devices that are off and the number on a slider over a dark gradient.
 - **Canvas card editor: space between fields that touched**, such as those under Visibility, and a camera is no longer offered as a reading to compare.
 - **Canvas card: a forecast shows right away.** A Weather piece could say "No forecast yet" until its weather entity next changed.
 - **Diagram card canvas: the dots on the bar between tiles move away from the box.** On the line that joins a row or column of tiles, the dots all ran one way along it, so some seemed to flow towards the box. They now run out from where the box's own line meets the bar, to both ends.

@@ -3383,7 +3383,7 @@ test("Canvas editor: a style is one tap, and its words stay readable", async () 
   const { st, r } = await comfy(PAIR(), { see_through: 50, accent: "red" });
   try {
     const go = async (n) => { [...r.querySelectorAll(".stl button")].find((b) => b.textContent === n).click(); await wait(60); if (r.querySelector('.stl [aria-pressed="true"]')?.textContent !== n) fail(`${n} isn't marked`); return getComputedStyle(st._card.shadowRoot.querySelector(".cv")).color; };
-    if ((await go("Night")) !== "rgb(255, 255, 255)" || st._c.see_through != null || st._c.accent !== "red") fail(JSON.stringify(st._c)); const c = (await go("Paper")).match(/\d+/g).map(Number); if (Math.max(...c) > 80) fail(`Paper with ${c}`); await go("Theme's"); if (st._c.gradient || st._c.background) fail(JSON.stringify(st._c));
+    if ((await go("Night")) !== "rgb(255, 255, 255)" || st._c.see_through != null || st._c.accent !== "red") fail(JSON.stringify(st._c)); for (const b of st._card.shadowRoot.querySelectorAll(".bt:not(.on) .bubble")) if (getComputedStyle(b).color !== "rgb(255, 255, 255)") fail(`an icon in ${getComputedStyle(b).color}`); const c = (await go("Paper")).match(/\d+/g).map(Number); if (Math.max(...c) > 80) fail(`Paper with ${c}`); await go("Theme's"); if (st._c.gradient || st._c.background) fail(JSON.stringify(st._c));
   } finally { st.remove(); }
 });
 test("Canvas editor: Try it makes the card real, and editing goes on where it was", async () => {
