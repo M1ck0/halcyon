@@ -1600,6 +1600,14 @@
   // One addition: in numeric_state an attribute that is a list (group_members) counts as how many it holds.
   const isObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
   // the Adaptive card's blocks by name: each is a name, or { part, visibility }
+  // Things a card reads or asks that its owner should know about, shown as "Good to know" in the editor's "What this card needs" box
+  const PRIVACY = "https://github.com/M1ck0/halcyon/blob/main/docs/reference/privacy-and-data.md";
+  const privacyNeeds = (c) => { const s = JSON.stringify(c || {}), out = [];
+    if (/"pi_(head|hint|tiles|chart|lists|devices|answers|types)"|"source":"pihole"/.test(s))
+      out.push({ ok: null, fyi: true, name: "Pi-hole top lists", text: "Pi-hole's integration has no lists, so Halcyon asks your Pi-hole itself, with the address and app password that integration already saved in Home Assistant. It only reads, only for administrators, and the password never reaches the browser. Needs Pi-hole 6.", link: `${PRIVACY}#pi-hole-the-lists-the-integration-doesnt-have`, linkText: "What it reads" });
+    if (/"lookup":true/.test(s))
+      out.push({ ok: null, fyi: true, name: "Posters from other sites", text: "While this is on, each browser that shows the card sends the title of what plays to TVmaze, Wikipedia and Wikidata, and gets pictures from MetaHub.", link: `${PRIVACY}#what-your-browser-asks-other-sites`, linkText: "What it sends" });
+    return out; };
   const partNames = (l) => (Array.isArray(l) ? l : []).map((x) => (isObj(x) ? x.part : x)).filter((x) => typeof x === "string" && x);
   const conds = (c) => (c == null ? [] : Array.isArray(c) ? c : [c]).filter(isObj);
   const isId = (v) => typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v);
@@ -2442,7 +2450,7 @@
     }
     _message() { return /\{[{%]/.test(String(this._c.message || "")) ? this._tplOut || "" : this._c.message; }
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
-    static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []; }
+    static editorNeeds(c, h) { return [...(c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []), ...privacyNeeds(c)]; }
     static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now", "phone_media"]; // options it reads that its editor doesn't show
     _deps() { const pn = this._c.phone_now || {};
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
@@ -3585,7 +3593,7 @@
     .joins .on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); } .joins .on span small { color:inherit; opacity:.85; }
     .joins button:active { transform:scale(.98); }`;
   class MediaCard extends HalcyonCard {
-    static editorNeeds(c, h) { return c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []; }
+    static editorNeeds(c, h) { return [...(c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []), ...privacyNeeds(c)]; }
     static getStubConfig(hass) { return { type: "custom:halcyon-media-card", entity: stub(hass, ["media_player"], (s) => s.state === "playing")[0] || stub(hass, ["media_player"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } },
@@ -6792,7 +6800,7 @@
       ] }];
     }
     static editorNeeds(c, h) {
-      const out = [], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
+      const out = [...privacyNeeds(c)], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
       if (c.pihole || (Array.isArray(c.sections) && partNames(c.sections).some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
         out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The numbers, chart and lists need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
       if (dom !== "media_player" && dom !== "remote") return out;
@@ -10357,6 +10365,7 @@
   // card you pick, as big as the screen allows (a camera, a 3D plan, a map, a picture); on the right the device panel's
   // blocks (hints, tiles, chips, bars, links, updates, lists), set under side: like a device panel card.
   class PageCard extends HalcyonCard {
+    static editorNeeds(c) { return privacyNeeds(c); }
     static options = ["card", "side", "button", "height", "flat", "more", "aspect", "long", "joined", "cards", "widths"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { const cam = stub(hass, ["camera"])[0];
       return { type: "custom:halcyon-page-card", title: "Camera", icon: "mdi:cctv", entity: cam, card: { type: "picture-entity", entity: cam, show_name: false, show_state: false } }; }
