@@ -4,7 +4,7 @@
 
 A heat pump without a climate entity, in an engineer's blueprint, a mono font.
 
-<img src="../../screenshots/showcase-heat-pump.webp" width="320" alt="The Heat pump card">
+<img src="../../screenshots/showcase-heat-pump.webp" width="240" alt="The Heat pump card">
 
 Built on a sensor, with no climate entity at all. A photo with the flow and return temperatures pinned on it, a hero tile for the COP worked out by a template, bars for the water loop, mode buttons and a hot water boost. An alert shows while it defrosts.
 

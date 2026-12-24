@@ -14,7 +14,7 @@ Themes, cards and a pop-up for Home Assistant, plus a matching look for Home Ass
 
 ## Let the wizard make your dashboard
 
-<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+<a href="docs/dashboards/setup-wizard.md"><img src="docs/screenshots/setup-wizard.webp" width="600" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
 
 New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
 
@@ -145,13 +145,13 @@ The cards fit any layout. All six below use only Halcyon cards and Home Assistan
 
 ## Eleven themes
 
-<img src="docs/screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
+<img src="docs/screenshots/home-desktop-dark.webp" width="690" alt="The dashboard in all eleven themes, dark">
 
 Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porcelain and Night. Each changes colour, type and shape. Minimal shows the least, and Condensed fits the most on a screen. **[See them all, in light, dark and on phones](docs/themes/README.md)**, or [make your own](docs/themes/your-own-theme.md). Three more, Volt, Breeze and Meadow, are [files to import](docs/themes/gallery.md).
 
 ## Cards
 
-<img src="docs/screenshots/cards-desktop-dark.webp" width="640" alt="Energy, security and more in all eleven themes">
+<img src="docs/screenshots/cards-desktop-dark.webp" width="820" alt="Energy, security and more in all eleven themes">
 
 | For | Cards |
 | --- | --- |

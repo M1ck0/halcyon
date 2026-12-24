@@ -6,7 +6,7 @@ Tap a device on any Halcyon card and the Halcyon pop-up opens with everything ab
 
 <img src="../screenshots/popup-open.gif" width="560" alt="Tapping the Living room heating on the Devices card opens its panel; tapping the Cinema projector opens its player">
 
-<img src="../screenshots/popup-phone.gif" width="280" alt="On a phone, tapping the Living room heating slides its panel up from the bottom">
+<img src="../screenshots/popup-phone.gif" width="250" alt="On a phone, tapping the Living room heating slides its panel up from the bottom">
 
 ## Pages in this section
 
@@ -51,9 +51,9 @@ The **All settings** line at the end opens Home Assistant's own pop-up. To alway
 
 <details><summary>The pop-up in all eleven themes</summary>
 
-<img src="../screenshots/popup-desktop-light.webp" width="640" alt="The Halcyon pop-up in all eleven themes, light">
+<img src="../screenshots/popup-desktop-light.webp" width="820" alt="The Halcyon pop-up in all eleven themes, light">
 
-<img src="../screenshots/popup-phone-dark.webp" width="640" alt="The Halcyon pop-up on phones in all eleven themes, dark">
+<img src="../screenshots/popup-phone-dark.webp" width="620" alt="The Halcyon pop-up on phones in all eleven themes, dark">
 
 </details>
 

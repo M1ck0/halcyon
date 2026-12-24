@@ -4,7 +4,7 @@
 
 Your energy use today, over the last seven days and this month, and tips on how to use less or pay less. Each tip comes from your own history by a fixed rule, says the numbers behind it and what to do, and only shows when your data backs it up.
 
-<img src="../screenshots/card-energy-tips.webp" width="420" alt="The Energy tips card: today, the last seven days and this month, then tips for the month ahead, the cheap rate, always-on use and a freezer that uses more than usual">
+<img src="../screenshots/card-energy-tips.webp" width="730" alt="The Energy tips card: today, the last seven days and this month, then tips for the month ahead, the cheap rate, always-on use and a freezer that uses more than usual">
 
 ## Basic example
 

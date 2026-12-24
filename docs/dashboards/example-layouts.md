@@ -1022,7 +1022,7 @@ views:
 
 Your own photos do the talking: the living room with its readings on it, a list of rooms, the robot vacuum with labels that point at it, a lamp and a speaker. Shown in the Porcelain theme, and it works in every theme.
 
-<img src="../screenshots/layout-photos.webp" width="820" alt="A photo of a living room with readings on it and a list of rooms beside it. Under them a robot vacuum with two labels, a lamp with a slider, and a speaker with a ring around its picture">
+<img src="../screenshots/layout-photos.webp" width="680" alt="A photo of a living room with readings on it and a list of rooms beside it. Under them a robot vacuum with two labels, a lamp with a slider, and a speaker with a ring around its picture">
 
 **What you need:** a few photos in your `config/www` folder (`/local/living-room.jpg` is `config/www/living-room.jpg`), a temperature, a humidity and a power sensor, a robot vacuum, one or more lamps and one or more speakers. A PNG with a see-through background looks best for the vacuum.
 

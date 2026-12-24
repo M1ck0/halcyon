@@ -8,7 +8,7 @@ Themes, cards and a pop-up for Home Assistant. New here? Start with [Getting sta
 
 ## New: let the wizard make your dashboard
 
-<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="820" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
+<a href="dashboards/setup-wizard.md"><img src="screenshots/setup-wizard.webp" width="600" alt="The setup wizard asking what you have at home, with a button that looks for your devices and tiles for lights, plugs, heating, TV and more"></a>
 
 New to Home Assistant? Answer a few questions and the setup wizard makes a finished dashboard with your own devices on it, without YAML.
 

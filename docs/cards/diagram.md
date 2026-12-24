@@ -4,7 +4,7 @@
 
 Boxes in a tree, joined by lines that draw themselves. Use it for a map of your home network, with the internet, the router, a server with its machines and services, and every device. It works just as well for a house, its floors and rooms, or anything else made of parts. Each box can say whether its device is up, show a few readings, hold boxes of its own or a list of small items, and open something.
 
-<img src="../screenshots/card-diagram.webp" width="820" alt="A Diagram card called Home map: the internet with its ping, the router, and under it a Mini PC holding Umbrel with its services, media add-ons and a vault that is down in red, next to a list of devices on the network with a printer that is offline and faded">
+<img src="../screenshots/card-diagram.webp" width="640" alt="A Diagram card called Home map: the internet with its ping, the router, and under it a Mini PC holding Umbrel with its services, media add-ons and a vault that is down in red, next to a list of devices on the network with a printer that is offline and faded">
 
 ## Basic example
 
@@ -156,7 +156,7 @@ An item given as an entity ID shows its name and icon and has a dot; a tap shows
 
 The switch at the top right turns the same boxes into a canvas: each box and item is a tile on a dotted board, the first box in the middle and what hangs off it spread around it, joined by straight lines. A box with more under it is filled with the theme's accent, a tile whose device is up has a green ring, one that is down a red ring, and one that is off is faded. Lines to devices that are up carry small moving dots. Drag the board to move it, use the minus and plus buttons (or pinch, or Ctrl and the mouse wheel) to zoom, and the middle button to see the whole map again. A tap on a tile does what a tap on its box does.
 
-<img src="../screenshots/card-diagram-canvas.webp" width="820" alt="A Home map as a canvas: the router in the middle with the network devices in a grid to its right, the faded ones offline; the internet and an outdoor camera above it; to its left the Mini PC with media add-ons above, a vault that is down in red and backups below, and Umbrel with its services and their addresses in a grid further left">
+<img src="../screenshots/card-diagram-canvas.webp" width="730" alt="A Home map as a canvas: the router in the middle with the network devices in a grid to its right, the faded ones offline; the internet and an outdoor camera above it; to its left the Mini PC with media add-ons above, a vault that is down in red and backups below, and Umbrel with its services and their addresses in a grid further left">
 
 ```yaml
 type: custom:halcyon-diagram-card

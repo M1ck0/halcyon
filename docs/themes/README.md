@@ -4,7 +4,7 @@
 
 Halcyon has eleven themes. Each changes colour, type and shape, and each person picks their own from the theme menu in a dashboard's header.
 
-<img src="../screenshots/home-desktop-dark.webp" width="640" alt="The dashboard in all eleven themes, dark">
+<img src="../screenshots/home-desktop-dark.webp" width="690" alt="The dashboard in all eleven themes, dark">
 
 ## Pages in this section
 
@@ -36,15 +36,15 @@ Every theme has a light and a dark mode, except Night, which is dark only.
 
 <details><summary>The same in light mode</summary>
 
-<img src="../screenshots/home-desktop-light.webp" width="640" alt="The dashboard in all eleven themes, light">
+<img src="../screenshots/home-desktop-light.webp" width="690" alt="The dashboard in all eleven themes, light">
 
 </details>
 
 <details><summary>On phones</summary>
 
-<img src="../screenshots/home-phone-dark.webp" width="640" alt="The dashboard on phones in all eleven themes, dark">
+<img src="../screenshots/home-phone-dark.webp" width="620" alt="The dashboard on phones in all eleven themes, dark">
 
-<img src="../screenshots/home-phone-light.webp" width="640" alt="The dashboard on phones in all eleven themes, light">
+<img src="../screenshots/home-phone-light.webp" width="620" alt="The dashboard on phones in all eleven themes, light">
 
 </details>
 
