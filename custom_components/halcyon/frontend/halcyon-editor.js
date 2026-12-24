@@ -810,7 +810,7 @@
     /* the left side: what can be added, and what is on the card */
     .pal h2 { font-size:14px; font-weight:650; margin:0 0 8px; } .pal section + section { margin-top:24px; }
     .kinds { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-    .multi { display:grid; gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+    .multi { display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; } .multi > .acts { display:flex; align-items:center; gap:8px; } .multi .mi { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
     .t { display:flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; min-height:44px; padding:6px 8px; border-radius:12px; border:0; background:var(--s2); cursor:grab; font-size:13px; line-height:1.15; text-align:left; touch-action:none; user-select:none; -webkit-user-select:none; --mdc-icon-size:20px; transition:background .15s; }
     .t ha-icon { flex:none; color:var(--mu); } .t:hover { background:color-mix(in srgb, var(--ac) 18%, transparent); } .t:hover ha-icon { color:inherit; } .dev { margin-top:8px; }
     @media (min-width:901px) { .pal { display:grid; grid-template-rows:minmax(160px, 1fr) fit-content(45%); padding:0; overflow:hidden; } .pal section { overflow:auto; padding:16px; min-height:0; scrollbar-width:thin; scrollbar-color:inherit; } .pal section + section { margin:0; border-top:1px solid var(--ln); max-height:calc((100dvh - 60px) * .45); box-sizing:border-box; } }
@@ -1194,7 +1194,7 @@
         el.setAttribute("aria-label", k.n + who + (p.locked ? ", locked in place" : ""));
         // the dragged box follows the pointer itself (see _move); every other box goes to its cells
         if ((d?.i === i || d?.ride.includes(i)) && d.moved) return;
-        const r = this._rect(g, at[i]); Object.assign(el.style, { translate: `${r.l}px ${r.t}px`, width: r.w + "px", height: r.h + "px" });
+        const r = this._rect(g, at[i]); Object.assign(el.style, { translate: `${r.l}px ${r.t}px`, width: r.w + "px", height: r.h + "px", borderRadius: this._round(i) });
       });
       { let el = this._allEl; const on = this._many && !d?.moved; if (!el) { el = this._allEl = document.createElement("div"); el.className = "box all"; el.innerHTML = ["nw", "ne", "sw", "se"].map((c) => `<span class="h h${c}" data-h="${c}"></span>`).join(""); } if (el.parentNode !== ov) ov.append(el); el.hidden = !on;
         if (on) { const q = this._around(this._many.map((k) => this._rect(g, at[k]))); Object.assign(el.style, { translate: `${q.l}px ${q.t}px`, width: q.w + "px", height: q.h + "px" }); } }
@@ -1215,6 +1215,11 @@
       for (const el of had.values()) el.remove();
     }
     // ----- the card's own pieces, moved without drawing the card again, so a drag stays smooth however much is on the card
+    // a piece's own corners, for its outline. Read once for each piece the card draws, so a drag doesn't ask again
+    _round(i) {
+      const pc = this._pc(i); if (!pc) return ""; const was = (this._rounds ||= new WeakMap()).get(pc); if (was != null) return was;
+      const own = pc.querySelector(":scope > .rm.round") ? "50%" : getComputedStyle(pc).borderRadius; this._rounds.set(pc, own); return own;
+    }
     _pc(i) { return this._card.shadowRoot?.querySelector(`.cv > .pc[data-i="${i}"]`); }
     // while something is dragged, new readings wait: the card draws them once it is let go
     _quiet(on) { this._card._drag = on ? { on: true } : null; }
@@ -1233,11 +1238,12 @@
     // a piece put in a new place: pieces it now covers move down out of its way (and the ones they then cover, in turn),
     // so pieces never sit on top of each other by accident. A picture takes the pieces lying on it along, as one group
     _place(c, i, at, ride = this._riders(c, i)) {
-      const old = this._placesOf(c), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
+      const old = this._placesOf(c), on = this._rooms(c).map((k) => [k, this._riders(c, k)]), from = old[i], moves = from[2] === at[2] && from[3] === at[3];
       this._setAt(c, i, at);
       if (moves) ride.forEach((k) => { const a = old[k]; this._setAt(c, k, [a[0] + at[0] - from[0], a[1] + at[1] - from[1], a[2], a[3]].map((n) => Math.round(n * 100) / 100)); });
       else if (!cvFree(c)) this._keepOn(c, at, ride);
       if (cvFree(c)) return; // placed freely, nothing makes room
+      this._roomsMake(c, i, on, moves ? from : null, moves ? ride : []);
       const all = this._placesOf(c), group = new Set(ride), done = new Set([i, ...ride]);
       const end = (k) => (group.has(k) ? Math.max(at[1] + at[3], all[k][1] + all[k][3]) : all[k][1] + all[k][3]); // out from under the whole group
       const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -1252,6 +1258,30 @@
         }
         if (!moved) break;
       }
+    }
+    // rooms of a home map, as boxes: they make room for each other on the grid. One with a shape of its own may reach into
+    // another's box (an L around a hall), so those are left alone
+    _rooms(c) { return c.pieces.flatMap((p, k) => (p.type === "room" && !cvBack(p) && !cvRowRoom(p) && !Array.isArray(p.shape) ? [k] : [])); }
+    // room i was moved or resized. A room it now reaches into gives way: made larger, the wall between them moves (as long as
+    // at least half of the other is left), moved onto one, that one takes the place it left, if it fits there. Otherwise the other goes below. What lies on a room
+    // comes along. from: where a moved room was; on: what lay on each room before
+    _roomsMake(c, i, on, from, ride = [], all = false) {
+      const lies = new Map(on); if (!lies.has(i)) return;
+      const at = this._placesOf(c), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], within = (a, b) => a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3];
+      // a room that lay in a larger one and still does (a bathroom in a bedroom) only minds the others in there
+      const host = [...lies.keys()].filter((k) => k !== i && lies.get(k).includes(i) && within(at[i], at[k])).sort((a, b) => at[a][2] * at[a][3] - at[b][2] * at[b][3])[0], inner = new Set([...lies].flatMap(([k, r]) => (host != null && (k === host || lies.get(k).includes(host)) ? [] : r)));
+      const rest = [...lies.keys()].filter((k) => k !== i && !ride.includes(k) && !lies.get(i).includes(k) && (host == null ? !inner.has(k) : lies.get(host).includes(k) && !inner.has(k)));
+      const set = (k, a) => { const b = at[k]; at[k] = a; this._setAt(c, k, a); if (a[2] !== b[2] || a[3] !== b[3]) this._keepOn(c, a, lies.get(k)); else for (const q of lies.get(k)) { const p = this._placesOf(c)[q]; this._setAt(c, q, [p[0] + a[0] - b[0], p[1] + a[1] - b[1], p[2], p[3]]); } };
+      const [x, y, w, h] = at[i];
+      if (from) { const k = rest.find((q) => hit(at[i], at[q])); if (k != null) { const a = [from[0], from[1], at[k][2], at[k][3]]; if (a[0] + a[2] <= cvCols(c) && !hit(a, at[i]) && !rest.some((q) => q !== k && hit(a, at[q]))) set(k, a); } }
+      else if (!all) for (const k of rest) { const b = at[k]; if (!hit(at[i], b)) continue;
+        const cuts = [[x + w, b[1], b[0] + b[2] - x - w, b[3]], [b[0], b[1], x - b[0], b[3]], [b[0], y + h, b[2], b[1] + b[3] - y - h], [b[0], b[1], b[2], y - b[1]]].filter((a) => a[2] >= b[2] / 2 && a[3] >= b[3] / 2);
+        if (cuts.length) set(k, cuts.sort((p, q) => q[2] * q[3] - p[2] * p[3])[0]); }
+      const moved = new Set([i]);
+      for (let n = 0, more = true; more && n < 400; n++) { more = false;
+        for (const j of [...rest].sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0])) {
+          const over = [...moved].filter((k) => k !== j && hit(at[j], at[k])); if (!over.length) { if (all) moved.add(j); continue; }
+          set(j, [at[j][0], Math.max(...over.map((k) => at[k][1] + at[k][3])), at[j][2], at[j][3]]); moved.add(j); more = true; } }
     }
     // the pieces lying on a picture: above it, and wholly inside it
     _riders(c, i) {
@@ -1696,7 +1726,8 @@
         delete c.layout; const mode = this._mode;
         for (const m of c.pieces.some((p) => cvAt(p.phone)) ? ["wide", "phone"] : ["wide"]) { this._mode = m; const at = this._placesOf(c); let top = -1;
           c.pieces.forEach((p, i) => { if (cvBack(p)) return; p[m === "phone" ? "phone" : "at"] = at[i]; if (!cvLayer(p) && (top < 0 || at[i][1] < at[top][1])) top = i; });
-          if (top >= 0) this._place(c, top, at[top], []); }
+          if (top >= 0) this._place(c, top, at[top], []);
+          const rooms = this._rooms(c); if (rooms.length) this._roomsMake(c, rooms.reduce((a, b) => (at[b][1] < at[a][1] ? b : a)), rooms.map((k) => [k, this._riders(c, k)]), null, [], true); }
         this._mode = mode;
     }
     // pink lines where the piece's edges or middle line up with another piece's

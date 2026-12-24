@@ -1509,6 +1509,30 @@ test("Canvas editor: going back to the grid asks first when a free arrangement w
     st._setFree(true); await wait(60); grid(); if (ask()) fail("it asks although nothing would be lost"); if (st._c.layout) fail("it didn't switch when nothing would be lost");
   } finally { st.remove(); }
 });
+test("Canvas editor: on the grid, rooms of a home map make room for each other", async () => {
+  const room = (at, more) => ({ type: "room", name: "Study", at, ...more }), MAP = () => [room([0, 0, 8, 4]), room([8, 0, 8, 4]), room([0, 4, 8, 4]), { type: "spot", entity: "light.desk", at: [13, 1, 2, 2] }];
+  const go = (pieces, i, at, more = {}) => { const st = studio({ columns: 24, pieces, ...more }); try { st._edit((c) => st._place(c, i, at)); return st._c.pieces.map((p) => String(p.at)).join(" | "); } finally { st.remove(); } };
+  const is = (what, got, want) => { if (got !== want) fail(`${what}: ${got}, not ${want}`); };
+  is("made wider, the next room gets narrower", go(MAP(), 0, [0, 0, 10, 4]), "0,0,10,4 | 10,0,6,4 | 0,4,8,4 | 13,1,2,2");
+  is("made taller, the room below gets lower", go(MAP(), 0, [0, 0, 8, 6]), "0,0,8,6 | 8,0,8,4 | 0,6,8,2 | 13,1,2,2");
+  is("with too little left, the next room goes below, with what lies on it", go(MAP(), 0, [0, 0, 14, 4]), "0,0,14,4 | 8,4,8,4 | 0,4,8,4 | 13,5,2,2");
+  is("moved onto a room, the two trade places", go(MAP(), 0, [8, 0, 8, 4]), "8,0,8,4 | 0,0,8,4 | 0,4,8,4 | 5,1,2,2");
+  is("moved over part of a room, that one goes below", go(MAP(), 0, [5, 0, 8, 4]), "5,0,8,4 | 8,4,8,4 | 0,4,8,4 | 13,5,2,2");
+  is("a room in a room stays", go([room([0, 0, 12, 8]), room([0, 0, 4, 4])], 1, [2, 2, 4, 4]), "0,0,12,8 | 2,2,4,4");
+  is("a room with its own shape may reach into another", go([room([0, 0, 8, 8], { shape: [[0, 0], [100, 0], [100, 50], [50, 50], [50, 100], [0, 100]] }), room([8, 0, 8, 4])], 1, [4, 4, 8, 4]), "0,0,8,8 | 4,4,8,4");
+  is("placed freely, rooms may overlap", go(MAP(), 0, [5, 0, 8, 4], { layout: "free" }), "5,0,8,4 | 8,0,8,4 | 0,4,8,4 | 13,1,2,2");
+  const st = studio({ columns: 24, layout: "free", pieces: [room([0, 0, 8, 4]), room([4, 2, 8, 4])] });
+  try { st._setFree(false); is("back on the grid, overlapping rooms move apart", st._c.pieces.map((p) => String(p.at)).join(" | "), "0,0,8,4 | 4,4,8,4"); } finally { st.remove(); }
+});
+test("Canvas editor: a piece's outline has the piece's corners, and an open device list stays inside the settings", async () => {
+  const st = studio({ pieces: [{ type: "room", name: "Study", corners: 0, at: [0, 0, 6, 3] }, { type: "room", name: "Hall", shape: "round", at: [6, 0, 6, 3] }, { type: "button", entity: "light.desk", corners: 20, at: [0, 3, 6, 2] }] }); await wait(80);
+  try {
+    const got = st._els.map((e) => getComputedStyle(e).borderTopLeftRadius).join(" "); if (got !== "0px 50% 20px") fail(`corners ${got}`);
+    st._edit((c) => { c.pieces[0].corners = 9; }); await wait(80); const now = getComputedStyle(st._els[0]).borderTopLeftRadius; if (now !== "9px") fail(`after a change: ${now}`);
+    st._pick(0); await wait(60); const panel = st.shadowRoot.querySelector(".props"); for (const b of panel.querySelectorAll(".multi .cur")) b.click(); await wait(60);
+    if (!panel.querySelector(".multi .list")) fail("no list opened"); if (panel.scrollWidth > panel.clientWidth) fail(`the settings are ${panel.scrollWidth - panel.clientWidth}px too wide`);
+  } finally { st.remove(); }
+});
 test("Canvas editor: a reading that changes during a drag is drawn after it", async () => {
   const st = studio({ pieces: lamps([0, 0, 4, 2], [4, 1, 4, 2]) }); await wait(80); const h = st._h, id = st._c.pieces[1].entity, s = h.states[id];
   try {

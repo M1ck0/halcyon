@@ -579,7 +579,11 @@ Three pieces build a map of your home: a floor plan with rooms that light up, or
 - A **Spot** is one device on the map, as a round marker. It fills with colour while the device is on, pulses while a motion sensor sees something, shows a sensor's number inside, and turns red when the device is down.
 - A **Line** goes across its space, down it or corner to corner. Make it thick for a wall. With a device, it is coloured while the device is on, dashed while it is off and red while it is down, and with `flow` it moves, like data or power going along it.
 
-Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away. A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
+Pieces on a room belong to it, as they do on a picture: they move with the room in the editor, and rooms, lines and pictures can lie over other pieces without pushing them away.
+
+On the grid, rooms make room for each other. Make one larger and the room next to it gets smaller, as if you moved the wall between them. When less than half of it would be left, it goes below instead. Move a room onto another and the two trade places if they fit, otherwise the other goes below. A room that already lies inside a larger one stays there, and a room with its own `shape` may reach into another. To overlap rooms on purpose, choose [Free](#place-pieces-freely).
+
+A card with a room or a line keeps its shape on a phone, only smaller, until you arrange it for phones yourself.
 
 ### Start from your rooms
 
