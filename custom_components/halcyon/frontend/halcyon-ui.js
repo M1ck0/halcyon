@@ -369,6 +369,8 @@
 (() => {
   if (new URL(import.meta.url).searchParams.get("pages") === "off") return; // the pages, and so the editor, are left as they are
   const KEY = "halcyon-preview-size";
+  // (this block is its own scope: it has its own copy of the storage that never throws)
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked or full */ } } };
   // Home Assistant's own screen sizes (the Screen condition): mobile under 768 px, tablet to 1023, desktop to 1279, wide from 1280.
   // Each previews at a typical screen of its range, or at this screen's own width when this screen is of that size.
   const SIZES = [["mobile", "mdi:cellphone", "Mobile", 0, 390], ["tablet", "mdi:tablet", "Tablet", 768, 820], ["desktop", "mdi:monitor", "Desktop", 1024, 1200], ["wide", "mdi:monitor-screenshot", "Wide", 1280, 1600]];
