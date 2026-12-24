@@ -86,9 +86,18 @@ def check_css() -> int:
     return len(parts) - 1
 
 
+def check_ui_scopes() -> None:
+    """halcyon-ui.js is several separate blocks; each that uses `store.` must define its own `store`."""
+    text = (ROOT / "frontend" / "halcyon-ui.js").read_text(encoding="utf-8")
+    for n, block in enumerate(re.split(r"^\(\(\) => \{$", text, flags=re.M)[1:], 1):
+        if re.search(r"\bstore\.(get|set|del)\(", block) and not re.search(r"\bconst store =", block):
+            problems.append(f"halcyon-ui.js: block {n} uses store but does not define it")
+
+
 def main() -> int:
     themes = check_themes()
     blocks = check_css()
+    check_ui_scopes()
     for p in problems:
         print("FAIL " + p)
     print(f"{themes} themes, {blocks} style blocks: " + ("all good" if not problems else f"{len(problems)} problems"))
