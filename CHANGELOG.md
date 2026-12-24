@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.13.1 (2026-12-24)
+
 ### Added
 
 - **Arrange my home on any dashboard.** It was only on the two ready-made dashboards. Now each person can also move, hide and pin things on a dashboard built card by card, or made by the setup wizard: press the palette button, then **More settings**, **Arrange my home**. On a page with sections you move and hide whole sections, or press one to move and hide its cards. Each page has its own arrangement, saved on the person's account. The dashboard itself isn't changed, and edit mode always shows the real page. See [Arrange my home](docs/dashboards/arrange-my-home.md#on-a-dashboard-you-built-yourself).
