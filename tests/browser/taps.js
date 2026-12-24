@@ -3259,6 +3259,7 @@ test("Canvas card: a file of your own can follow a device, a video goes on playi
   if (!q(".p0 img").src.endsWith("/local/rainy.png") || !v.muted || !v.loop) fail(q(".p0").innerHTML); await comes("the link", () => q(".p2 img")?.src.includes("authSig=1")); if (!q(".p3 video").src.endsWith("wx-rain.mp4")) fail(q(".p3").innerHTML);
   c.hass = { ...c._h, states: { ...states, "weather.home": { ...states["weather.home"], state: "snowy", last_updated: "b" } } }; await comes("the snow", () => q(".p0 img").src.endsWith("/local/snowy.png") && q(".p3 video").src.endsWith("wx-snow.mp4"));
   if (q(".p1 video") !== v || asked !== 1) fail(`it started over, or asked ${asked} times`);
+  const m = canvas([{ type: "media", src: "{media_player.den.entity_picture}" }]); m.hass = { ...m._h, states: { ...m._h.states, "media_player.den": { entity_id: "media_player.den", state: "playing", attributes: { entity_picture: "/api/cover?id=1&t=2" }, last_updated: "a" } } }; await comes("the cover", () => m.shadowRoot.querySelector(".p0 img")?.src.endsWith("/api/cover?id=1&t=2"));
 });
 test("Canvas editor: files, links and drawings dropped or pasted on the card become pieces, or fill the empty one", async () => {
   const st = studio({ pieces: [{ type: "media", at: [0, 0, 6, 4] }, { type: "clock", at: [6, 0, 6, 4] }] }); await wait(80);
@@ -3393,6 +3394,11 @@ test("Canvas editor: Try it makes the card real, and editing goes on where it wa
     find(st._card, ".p0 .k-button, .k-button.p0, .k-button").click(); called(["light.toggle", on("light.desk")]); [...st._card.shadowRoot.querySelectorAll(".k-button")].at(-1).click(); await wait(30); if (location.href !== at || !/\/elsewhere/.test(r.querySelector(".toast")?.textContent)) fail("it left the page");
     key(st._stage, "Delete"); if (JSON.stringify(P()) !== had) fail("a key changed the card"); r.querySelector('[data-do="untry"]').click(); await wait(60); if (st._trying || !st._card._studio || Object.hasOwn(st._card, "_hassAction") || getComputedStyle(st._ov).display === "none") fail("editing isn't back");
   } finally { st.remove(); }
+});
+test("Canvas editor: a photo up to the card's edges stays there while a new piece is dragged in and dropped", async () => {
+  const { st, r } = await comfy([{ type: "shape", edges: true, at: [0, 0, 12, 6] }, { type: "text", text: "Hi", at: [0, 0, 4, 1] }], { layout: "free" }), wide = () => Math.round(st._pc(0).getBoundingClientRect().width), was = wide(), t = r.querySelector('.t[data-kind="text"]'), o = st._ov.getBoundingClientRect(), to = (type, x, y) => t.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true }));
+  t.setPointerCapture = () => {}; const b = t.getBoundingClientRect(); to("pointerdown", b.x + 5, b.y + 5); to("pointermove", o.x + 60, o.y + 60); to("pointermove", o.x + o.width / 2, o.y + o.height / 2); if (!r.querySelector(".ghost")) fail("nothing is dragged"); if (wide() !== was) fail(`${wide()} wide while dragging, not ${was}`);
+  to("pointerup", o.x + o.width / 2, o.y + o.height / 2); await wait(60); if (st._c.pieces.length !== 3) fail("it was not added"); if (wide() !== was) fail(`${wide()} wide after the drop, not ${was}`);
 });
 test("Canvas card: a forecast comes also when the card gets its first state before it is on the page, and again after it was away", async () => {
   const el = document.createElement("halcyon-canvas-card"), h = home(); let asked = 0;

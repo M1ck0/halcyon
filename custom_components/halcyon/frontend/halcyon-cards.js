@@ -11736,7 +11736,7 @@
     .wxd ha-icon { --mdc-icon-size:calc(min(26px, 30cqh, 60cqw) * var(--k)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .wxd b { font-size:calc(min(16px, 18cqh, 34cqw) * var(--k)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; }
     .wxd .wxr { color:var(--halcyon-blue, #4a90e2); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
-    .k-weather[style*="color:"] :is(.wxi, .wxd ha-icon) { color:inherit; }
+    .k-weather[style*="color:"] :is(.wxi, .wxd ha-icon) { color:inherit; } .k-weather[style*="color:"] :is(.muted, .wxr) { color:inherit; opacity:.8; }
     .chd select[aria-disabled] { pointer-events:none; opacity:.5; }
     .chd select option { color:var(--primary-text-color, #1c2430); background:var(--card-background-color, #fff); }
     :is(.cv.hasbg .pc, .pc.onpic) .co.on { text-shadow:none; }

@@ -45,11 +45,11 @@ There's nothing else to install. You don't need card-mod or other custom cards, 
 
 ## Build your own card
 
-<a href="docs/cards/canvas.md"><img src="docs/screenshots/canvas-drag.gif" width="820" alt="The Canvas card's editor: a graph is dragged up the card, a button made narrower by its corner and given another colour"></a>
+<a href="docs/canvas-showcase/README.md"><img src="docs/screenshots/canvas-showcase.webp" width="820" alt="Six Canvas cards in use: a car charging, weather on film, a record that turns, a front door that turns red when unlocked, three energy rings, and a sauna"></a>
 
 Drag names, readings, buttons, sliders, graphs, pictures, progress rings, stages, bars by day where you want them, or build a map of your home from rooms, spots and lines. Pick how each one looks, what a tap does and when it shows. Put a camera behind the whole card, design the pop-up a button opens, and give phones their own layout. All of it in one full-screen editor, without YAML.
 
-**[The Canvas card](docs/cards/canvas.md)**
+**[The Canvas card](docs/cards/canvas.md)** · **[Copy these six cards](docs/canvas-showcase/README.md)** · **[Watch the video](docs/videos/canvas.mp4)**
 
 ## Install
 
@@ -72,6 +72,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
+| See what a card of my own can look like, and copy one | [Canvas cards to copy](docs/canvas-showcase/README.md) |
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](docs/cards/canvas.md#place-pieces-freely) |
 | Use a piece I made again on another card | [Save pieces](docs/cards/canvas.md#save-pieces-to-use-again) |
 | Give my card a ready-made style | [Styles](docs/cards/canvas.md#a-style-in-one-tap) |

@@ -6,7 +6,7 @@ Build your own card with no code. Drag names, readings, buttons, sliders, graphs
 
 <img src="../screenshots/card-canvas.webp" width="820" alt="Two Canvas cards. Living room: a name, the time, big temperature and humidity readings, two lamp buttons, a brightness slider and a graph. Garden: a camera picture behind a name, the outside temperature, three buttons that are on and a gate lock">
 
-Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything).
+Both cards above are on this page to copy: [the living room](#a-room) and [the garden](#a-picture-behind-everything). For more, see [six cards to copy, with a video](../canvas-showcase/README.md).
 
 ## Basic example
 
@@ -347,7 +347,7 @@ pieces:
   - { type: text, text: "Garden, {sensor.garden_temperature}", color: white, bold: true, at: [0, 5, 12, 1] }
 ```
 
-- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
+- **A file for each state:** a device in the address becomes what that device says. `src: /local/sky/{weather.home}.jpg` shows `rainy.jpg` while it rains and `sunny.jpg` when the sun is out. A [template](https://www.home-assistant.io/docs/configuration/templating/) works too. `src: "{media_player.den.entity_picture}"` shows the cover of what is playing. To swap a file you uploaded, see [Pieces that change with a device](#pieces-that-change-with-a-device).
 - **Videos** play without sound, over and over. They stand still when your device asks for less motion.
 - **Drawings** (SVG) keep their own colours, or take one of yours from **Look**. Animations inside them play. Scripts in them never run, and they can't load anything from elsewhere.
 - **Where files go:** photos go to Home Assistant's own pictures, up to 10 MB. Videos and other pictures go to its media folder, up to 20 MB. Only an administrator can upload. Drawings are kept in the card.

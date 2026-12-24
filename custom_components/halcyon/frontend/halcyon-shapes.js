@@ -136,7 +136,7 @@ function media(p, s, x, name) {
   const read = (v) => { const t = String(v ?? ""); return /\{[{%]/.test(t) ? x._text(t) : t; }, fill = p.fit === "fill", label = p.name ? name : "", dim = clamp(num(p.dim, 0), 0, 80);
   let t = read(p.svg), src = ""; const from = t.search(/<svg[\s>]/i);
   if (from >= 0) { t = t.slice(from); if (!/^<svg[^>]*\sxmlns=/i.test(t)) t = t.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"'); src = `data:image/svg+xml,${encodeURIComponent(t)}`; }
-  else src = read(p.src).trim().replace(/\{([a-z_]+\.\w+)(?:\.(\w+))?\}/g, (_, id, k) => { const q = x._s(id); return encodeURIComponent(String((k ? q?.attributes?.[k] : q?.state) ?? "")); });
+  else src = read(p.src).trim().replace(/\{([a-z_]+\.\w+)(?:\.(\w+))?\}/g, (m, id, k, _i, all) => { const q = x._s(id), v = String((k ? q?.attributes?.[k] : q?.state) ?? ""); return m === all ? v : encodeURIComponent(v); }); // alone it is the whole address, such as an album cover
   const own = src, over = dim ? `<span class="ddm" style="opacity:${dim / 100}"></span>` : ""; let still = "";
   if (src === "weather") { const w = `${CLIPS}wx-${wxClip(s?.state, x._s("sun.sun")?.state === "below_horizon")}`; src = `${w}.mp4`; still = `${w}.jpg`; }
   else src = linkOf(src, x);

@@ -1284,7 +1284,9 @@
     _quiet(on) { this._card._drag = on ? { on: true } : null; }
     _lay(at) {
       const cv = this._card.shadowRoot?.querySelector(".cv"), g = this._g; if (!cv || !g) return;
-      if (g.free) { at.forEach((a, i) => { const el = a[2] && i !== this._drag?.i && !this._drag?.ride.includes(i) && this._pc(i), q = el && this._rect(g, a); if (el) Object.assign(el.style, { left: q.l + "px", top: q.t + "px", width: q.w + "px", height: q.h + "px" }); }); return; }
+      if (g.free) { const was = this._placesOf(this._c); at.forEach((a, i) => { const el = a[2] && i !== this._drag?.i && !this._drag?.ride.includes(i) && this._pc(i), q = el && this._rect(g, a); if (!el) return;
+        if (this._c.pieces[i]?.edges && String(a) === String(was[i])) { Object.assign(el.style, { left: "", top: "", width: "", height: "" }); return; } // (one that reaches the card's edges is where the card drew it)
+        Object.assign(el.style, { left: q.l + "px", top: q.t + "px", width: q.w + "px", height: q.h + "px" }); }); return; }
       cv.style.gridTemplateRows = `repeat(${cvRows(this._c, at)}, var(--row))`;
       at.forEach(([x, y, w, h], i) => { const el = w && i !== this._drag?.i && !this._drag?.ride.includes(i) && this._pc(i); if (el) el.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`; });
     }
@@ -1885,7 +1887,7 @@
         if (!a) { el.animate([{ opacity: 0, scale: 0.85, offset: 0 }], { duration: 180, easing: "ease-out" }); return; }
         const there = (q) => Math.abs(q.l - r.l) < 1 && Math.abs(q.t - r.t) < 1, size = Math.abs(a.w - r.w) > 1 || Math.abs(a.h - r.h) > 1;
         if (old?.playState === "running" && old.effect.target === el) { if (a.to && there(a.to)) { this._ans.set(i, old); return; } old.cancel(); }
-        if (!size && !a.up && there(a)) return;
+        if (!a.up && there(a) && (!size || this._c.pieces[i]?.edges)) return; // (one at the card's edges is larger than its place)
         const kf = (q, up) => ({ translate: `${q.l - r.l}px ${q.t - r.t}px`, ...(a.up ? { scale: up ? 1.03 : 1 } : {}), ...(size ? { width: q.w + "px", height: q.h + "px" } : {}) });
         this._ans.set(i, el.animate([kf(a, true), kf(r)], { duration: 280, easing: "cubic-bezier(.3, 1.2, .4, 1)" }));
       });

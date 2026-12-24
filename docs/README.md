@@ -35,6 +35,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Build the finished dashboard myself, step by step | [Build the Home layout](dashboards/home-layout.md) |
 | Copy a dashboard for a phone, a tablet, rooms or energy | [Example layouts](dashboards/example-layouts.md) |
 | Build my own card by dragging pieces | [Canvas card](cards/canvas.md) |
+| See what a card of my own can look like, and copy one | [Canvas cards to copy](canvas-showcase/README.md) |
 | Put pieces anywhere on my own card, also on top of each other | [Place pieces freely](cards/canvas.md#place-pieces-freely) |
 | Use a piece I made again on another card | [Save pieces](cards/canvas.md#save-pieces-to-use-again) |
 | Give my card a ready-made style | [Styles](cards/canvas.md#a-style-in-one-tap) |
