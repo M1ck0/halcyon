@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Update pop-up: release notes showed `[object Object]`.** Newer Home Assistant sends the release notes together with warnings about the update. Halcyon now shows the notes, with any warning in front of them.
+
 ## 1.13.1 (2026-12-24)
 
 ### Added
