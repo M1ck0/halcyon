@@ -1379,6 +1379,9 @@ test("Diagram card: uptime says how long a device has been up, from a sensor, fr
   for (const w of ["Up 3 d 4 h", "Up 2 h 5 min", "Up 2 h", "Up 1 h 30 min"]) if (!text.includes(w)) fail(`no "${w}" in: ${text.slice(0, 600)}`);
   if ((text.match(/Up \d/g) || []).length !== 5) fail(`expected 5 uptimes, got ${(text.match(/Up \d/g) || []).length}: ${text.slice(0, 600)}`);
   if (card("diagram", { nodes: [{ name: "A", entity: "light.desk" }] }).shadowRoot.textContent.includes("Up ")) fail("uptime shows without being asked for");
+  const away = card("diagram", { uptime: true, nodes: [{ name: "D", items_from: { entity: "sensor.map", attribute: "devices", state_key: "on" } }] });
+  put(away, { "sensor.map": st("sensor.map", "2", { devices: [{ name: "Gone", on: false, seen: Math.floor((Date.now() - 3 * 3600e3) / 1000) }, { name: "Here", on: true }] }) });
+  if (!away.shadowRoot.textContent.includes("Seen 3 h ago")) fail(`no "Seen 3 h ago" in: ${away.shadowRoot.textContent.slice(0, 300)}`);
 });
 test("Canvas card: tap_action none makes a piece no button", () => { if (canvas([{ type: "button", entity: "light.desk", tap_action: { action: "none" } }]).shadowRoot.querySelector("[data-act]")) fail("it can still be tapped"); });
 test("Canvas card: a piece with visibility shows only while its conditions hold, and the others keep their taps", () => {
