@@ -378,7 +378,7 @@ A security problem never goes in a public issue: follow [SECURITY.md](../../SECU
 
 ## Changing Halcyon itself
 
-This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
+This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes, no code built from text and no new web addresses without a line in `tests/check_code_safety.py`), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
 
 ## Related
 
