@@ -37,7 +37,7 @@ const on = new WeakMap(); // card: { view, box, el, size, was }
 export function film(card, inside) {
   if (card.isConnected) cards.add(card);
   const bg = card.shadowRoot.querySelector(".bg"), view = card.isConnected && (bg?.dataset.clip || (bg && card._c.image)) ? viewOf(card) : null, box = view?.parentElement;
-  if (!view || (box.__halcyonBackdrop && box.__halcyonBackdrop !== card)) { undo(card); inside(); return; }
+  if (!view || (box.__halcyonBackdrop && box.__halcyonBackdrop !== card)) { undo(card); inside(); tint(card); return; }
   if (on.get(card)?.view !== view) undo(card);
   let b = on.get(card);
   if (!b) {
@@ -66,8 +66,15 @@ function tone(card) {
   // white words need the dark film behind all of the card: further down it has faded into the light page
   const f = el.getBoundingClientRect(), c = card.getBoundingClientRect(), w = card._s(card._c.entity);
   const night = !card._h.themes?.darkMode && !card._c.image && w && wxClip(w.state, partOfDay(card.hour ?? new Date().getHours()) === "night").includes("night") && f.height && c.bottom - f.top <= f.height * .5;
-  card.toggleAttribute("night", !!night); el.lastElementChild.style.background = VEIL[night ? "night" : "page"];
+  card.toggleAttribute("night", !!night); el.lastElementChild.style.background = VEIL[night ? "night" : "page"]; tint(card);
 }
+
+// color_icons: on a light page they are drawn darker, since white clouds would vanish there
+const drew = new WeakMap(), lit = (card) => card.hasAttribute("backdrop") && !card.hasAttribute("night") && !card._h.themes?.darkMode;
+/** Whether the card's coloured icons stand on a light page */
+export function light(card) { drew.set(card, lit(card)); return lit(card); }
+// the film came, went or changed after the icons were drawn
+function tint(card) { if (card._c.color_icons && drew.get(card) !== lit(card)) card._redraw(); }
 
 // the page gets back what it had
 function undo(card) {

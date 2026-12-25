@@ -32,6 +32,7 @@ The film is as wide as the page, keeps its shape and fades out downwards. Your o
 | `name` | text | Your own name for the place |
 | `forecast` | true/false | `false` shows one compact line, without the next days |
 | `video` | true/false | `false` shows a drawn sky in the card, with nothing behind the page |
+| `color_icons` | true/false | `true` draws the weather icons in colour, darker ones on a light page. See [Coloured icons](weather.md#coloured-icons) |
 | `image` | text | A link to a picture, shown behind the page in place of the film |
 | `videos` | a video by kind of sky | Your own clips, in place of Halcyon's. See [Your own videos](weather.md#your-own-videos) |
 | `detail` | true/false | Everything the card can show, as in its pop-up |

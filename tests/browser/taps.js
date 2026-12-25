@@ -703,6 +703,11 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
   a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
+  // coloured icons are darker on a light page than on a dark one, and than in the card's own box
+  const cloud = async (dark) => { b.hass = { ...hass, themes: { ...hass.themes, darkMode: dark } }; await wait(20); return getComputedStyle(find(b, ".big")).backgroundImage; };
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true }); for (let i = 0; i < 40 && !getComputedStyle(find(b, ".big")).backgroundImage.startsWith("url("); i++) await wait(25);
+  const onDark = await cloud(true), onLight = await cloud(false); if (!onLight.startsWith("url(") || onLight === onDark) fail("the icons are the same on a light and a dark page");
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true, video: false }); await wait(40); if (getComputedStyle(find(b, ".big")).backgroundImage !== onDark) fail("in the box the icons stay dark");
   b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
   const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
 });

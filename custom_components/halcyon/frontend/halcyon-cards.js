@@ -12449,6 +12449,7 @@
     }
     disconnectedCallback() { super.disconnectedCallback(); wbd?.leave(this); }
     _film() { if (wbd) wbd.film(this, () => super._film()); else super._film(); }
+    _art() { return this._c.color_icons ? wxDrawn(this, !!wbd?.light(this)) : ""; }
   }
 
   const CARDS = [
