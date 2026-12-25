@@ -103,6 +103,7 @@ It also takes the [options every card shares](shared-options.md).
 
 ## Related
 
+- [Welcome glass card](welcome-glass.md), with a glass edge and small readings only while something is going on
 - [Phones](../dashboards/phones.md#the-welcome-card-on-a-phone): the phone header and the "now" card
 - [Media card](media.md)
 - [Set up your TV](../devices/tv.md)
