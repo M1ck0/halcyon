@@ -74,7 +74,8 @@ const drew = new WeakMap(), lit = (card) => card.hasAttribute("backdrop") && !ca
 /** Whether the card's coloured icons stand on a light page */
 export function light(card) { drew.set(card, lit(card)); return lit(card); }
 // the film came, went or changed after the icons were drawn
-function tint(card) { if (card._c.color_icons && drew.get(card) !== lit(card)) card._redraw(); }
+// Before the card has its states nothing is drawn, so there is nothing to draw again: _redraw() would come straight back here
+function tint(card) { if (card._h && card._c.color_icons && drew.get(card) !== lit(card)) { drew.set(card, lit(card)); card._redraw(); } }
 
 // the page gets back what it had
 function undo(card) {
