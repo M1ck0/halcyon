@@ -92,8 +92,8 @@ async def main():
     await packed()
 
     async with aiohttp.ClientSession() as s:
-      for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
-          kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
+            kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip"}) as r:
                 body = await r.read()
                 check(f"serves {path}", r.status == 200 and len(body) > 1000, f"{r.status}, {len(body)} bytes")
