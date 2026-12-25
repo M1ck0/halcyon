@@ -2130,9 +2130,10 @@
     _paint() {
       if (!this._h || !this._c) return;
       const sig = this._shown() + "|" + this._deps().map((id) => { const s = this._s(id); return s ? s.state + "|" + s.last_updated : "-"; }).join(",")
-        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this) + "|" + numbersOf(this._h);
-      if (sig === this._sig) return;
-      const fresh = this._sig == null; this._sig = sig;
+        + "|" + this._extra() + "|" + (this._h.themes?.darkMode ? 1 : 0) + "|" + speak(this) + "|" + numbersOf(this._h), says = this._h.formatEntityState;
+      // a new formatEntityState: Home Assistant has its words now ("On", not "on"), while no device changed
+      if (sig === this._sig && says === this._says) return;
+      const fresh = this._sig == null; this._sig = sig; this._says = says;
       this.toggleAttribute("one-color", this._c.colors === false);
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
@@ -6051,9 +6052,9 @@
     }
     _html() {
       const h = this._h, areas = h.areas || {}, all = this._list(), large = this._c.style === "large";
-      const rooms = [...new Set(all.map((x) => x.area).filter(Boolean))].map((a) => ({ id: a, name: areas[a]?.name || a }));
+      const rooms = [...new Set(all.map((x) => !x.all_rooms && x.area).filter(Boolean))].map((a) => ({ id: a, name: areas[a]?.name || a }));
       const q = (this._q || "").toLowerCase();
-      const shown = all.filter((x) => (!this._room || x.area === this._room)
+      const shown = all.filter((x) => (!this._room || x.all_rooms || x.area === this._room)
         && (!q || `${this._name(x.entity, x.name)} ${areas[x.area]?.name || ""}`.toLowerCase().includes(q)));
       const on = all.filter((x) => this._isOn(this._s(x.entity))).length;
       const tabs = this._c.tabs !== false && rooms.length > 1 ? `<nav class="tabs${this._c.tabs === "phone" ? " ph" : ""}" role="tablist">${[{ id: "", name: say("all") }, ...rooms].map((r) =>
