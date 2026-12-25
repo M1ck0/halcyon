@@ -11,7 +11,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: more settings.** A glow around things that are on, the shade behind an open dialog, the space between letters in headings, how round the ends of buttons are, and Home Assistant's own status colours for an ordinary theme. **Advanced** also lists rare settings your theme leaves out.
 - **Theme editor: a preview with every card.** A new part, **More cards**, has the ones that were missing, such as Right now, Health, Network and Shutters. **Pop-ups** has curtains and a lock too.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
-- **Five more themes to import: Teal, Sage, Lavender, Amber and Blue.** Clear glass with fine light edges, one accent each, light and dark. They are files to import in the theme editor. See [More themes to import](docs/themes/gallery.md#teal-sage-lavender-amber-and-blue).
+- **Five more themes to import: Teal, Sage, Lavender, Amber and Blue.** Clear glass with fine light edges, one accent each, light and dark. They are files to import in the theme editor, each with a picture to download for the light mode. See [More themes to import](docs/themes/gallery.md#teal-sage-lavender-amber-and-blue).
 - **More settings for a theme of your own:** the page behind the cards in the glass style (`halcyon-page`), the shade and the blurred cover behind a player (`halcyon-media-shade`, `halcyon-media-blur`), the shadow of mode buttons and the chosen room (`halcyon-button-shadow`) and the line around an offline tile (`halcyon-offline-line`). Themes that leave them out look as before. See [Make your own theme](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
 
 ### Fixed

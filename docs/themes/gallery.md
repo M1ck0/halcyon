@@ -33,7 +33,12 @@ Eight more themes, as files. They aren't installed with Halcyon: download the on
 
 These five are one look in five colours. Things that are on are tinted glass, not a solid colour, and the Welcome card is a sheet of the accent colour in place of a sky.
 
-The page behind the cards is a soft light in the accent colour. For your own picture, set `halcyon-page` in the file before you import it, for example `url("/local/beach.webp") center / cover no-repeat`. It is drawn blurred, as in every theme with the glass style.
+Each has a picture for the light mode, a lake between hills in the theme's colour. A theme file can't bring a picture along, so it's a second download:
+
+1. Download the picture that goes with your theme: [Teal](gallery/halcyon-teal.webp), [Sage](gallery/halcyon-sage.webp), [Lavender](gallery/halcyon-lavender.webp), [Amber](gallery/halcyon-amber.webp) or [Blue](gallery/halcyon-blue.webp).
+2. Put it in Home Assistant's `www` folder, next to `configuration.yaml`, and keep its name. `www/halcyon-teal.webp` is `/local/halcyon-teal.webp`, where the theme looks for it. If you have just made the `www` folder, restart Home Assistant once.
+
+Without the picture you see a soft light in the accent colour. For a picture of your own, change its address in `halcyon-page` in the file before you import it. It is drawn blurred, as in every theme with the glass style. The dark mode has no picture.
 
 ## Import one
 

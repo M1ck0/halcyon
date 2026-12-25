@@ -114,7 +114,7 @@ Halcyon Lavender:
       halcyon-art-bg: "#3b3f9a"
       halcyon-swatch: "#6e60be"
       halcyon-warn: "#e0892a"
-      halcyon-page: "radial-gradient(75% 70% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.45) 100%), radial-gradient(70% 70% at 88% 4%, color-mix(in srgb, var(--halcyon-accent) 42%, #ffffff) 0%, transparent 100%), radial-gradient(90% 45% at 20% 100%, color-mix(in srgb, var(--halcyon-accent) 38%, #ffffff) 0%, transparent 100%), linear-gradient(#ffffff, #f4f6f7)"
+      halcyon-page: "radial-gradient(75% 70% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.45) 100%), url('/local/halcyon-lavender.webp') center / cover no-repeat, radial-gradient(70% 70% at 88% 4%, color-mix(in srgb, var(--halcyon-accent) 42%, #ffffff) 0%, transparent 100%), radial-gradient(90% 45% at 20% 100%, color-mix(in srgb, var(--halcyon-accent) 38%, #ffffff) 0%, transparent 100%), linear-gradient(#ffffff, #f4f6f7)"
       # Home Assistant surfaces
       primary-background-color: "#f4f4f4"
       lovelace-background: "#f4f4f4"
