@@ -49,7 +49,7 @@ Every Halcyon look comes from the same named settings, called tokens:
 | `halcyon-menu-text`, `halcyon-menu-icon` | the text and icons in Home Assistant's menu |
 | `halcyon-weight-shift` | makes every font weight lighter or bolder, such as `-20` |
 | `halcyon-less` | `on` hides the extra lines on tiles and in headers, as Minimal does |
-| `halcyon-author` | your name, shown under the theme's name in the theme menu |
+| `halcyon-author` | your name, shown under the theme's name in the theme editor and in the theme menu. Put it in a theme you share, so people know who made it |
 
 ## Skies, photos, players and kinds of device
 

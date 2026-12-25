@@ -12,7 +12,7 @@ Halcyon has eleven themes. Each changes colour, type and shape, and each person 
 | --- | --- |
 | [Style one card](card-style.md) | How do I change one card's colours, corners, spacing and text? |
 | [The theme editor](theme-editor.md) | How do I make, share or import a theme without YAML? |
-| [More themes to import](gallery.md) | Are there more themes than the eleven? Volt, Breeze, Meadow and nine in clear glass, as files |
+| [Community themes](gallery.md) | Are there more themes than the eleven? Volt, Breeze, Meadow and nine in clear glass, as files, with their maker named |
 | [Make your own theme in YAML](your-own-theme.md) | How do I start from a Halcyon theme and change only what I want in a file? |
 | [Home Assistant's own pages](home-assistant-pages.md) | What happens to the sidebar, Settings and History? |
 

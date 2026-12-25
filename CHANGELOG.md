@@ -19,6 +19,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 - **A new card: Weather backdrop.** The weather without a box, with its film behind the top of the whole dashboard. The film is as wide as the page and fades out downwards, and your other cards lie over it. See [Weather backdrop card](docs/cards/weather-backdrop.md).
 
+### Changed
+
+- **The gallery of themes to import is now Community themes.** It says who made each theme, the file carries the same name as `halcyon-author`, and the page explains what a theme file can and can't do. The three that Halcyon made say so too.
+
 ### Fixed
 
 - **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**

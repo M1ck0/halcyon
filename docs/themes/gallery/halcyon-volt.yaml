@@ -2,6 +2,7 @@
 # It then shows in the theme menu and in your profile, with a light and a dark mode. See docs/themes/gallery.md.
 Halcyon Volt:
   <<: &volt-base
+    halcyon-author: "Halcyon"
     # Type
     halcyon-font: '"Figtree", "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     halcyon-font-display: '"Figtree", "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
