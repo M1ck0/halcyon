@@ -2900,7 +2900,7 @@
 
   // ---------- Welcome glass: the Welcome card with the glass edge the theme gives its other cards
   // shade: how dark the sky is under the words, in percent. 100 is the Welcome card's, which reads well on every sky
-  // only_active: a small reading with nothing going on stays away. Numbers, such as a temperature, always show
+  // only_active: a small reading at rest stays away, whatever kind of entity it is. A number is never at rest, so it always shows
   const AT_REST = new Set(["off", "closed", "locked", "disarmed", "not_home", "idle", "standby", "paused", "docked", "unavailable", "unknown", ""]);
   class WelcomeGlassCard extends WelcomeCard {
     static getStubConfig(hass) { return { ...super.getStubConfig(hass), type: "custom:halcyon-welcome-glass-card" }; }
@@ -2913,14 +2913,14 @@
     _html() {
       const c = this._c; this.style.setProperty("--wg-shade", Math.min(100, Math.max(0, num(c.shade, 100))) / 100);
       if (!c.only_active || !Array.isArray(c.entities)) return super._html();
-      this._c = { ...c, entities: c.entities.filter((x) => { const id = x?.entity || x; return /^(sensor|number|input_number)\./.test(id) || !this._s(id) || !AT_REST.has(this._s(id).state); }) };
+      this._c = { ...c, entities: c.entities.filter((x) => { const s = this._s(x?.entity || x); return !s || !AT_REST.has(s.state); }) };
       try { return super._html(); } finally { this._c = c; }
     }
   }
   WelcomeGlassCard.css = WelcomeCard.css + `
     ha-card { position:relative; } ha-card::after { content:""; position:absolute; inset:0; z-index:30; pointer-events:none; border-radius:inherit; box-shadow:var(--halcyon-card-shadow, none); }
     .wrap .bg::after { opacity:var(--wg-shade, 1); }
-    .wrap .pp { width:56px; height:56px; }
+    .wrap .pp { width:56px; height:56px; } /* the pictures under Now playing: square, so an album cover is not cropped */
   `;
 
   // ---------- Weather: the sky of the current condition, the temperature and the next five days, or a compact line

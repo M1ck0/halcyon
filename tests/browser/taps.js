@@ -700,6 +700,8 @@ test("Welcome glass card: only_active leaves out what is at rest, and the plain 
   if (chips(el) !== 2) fail(`${chips(el)} small readings`); reads(el, ".chips", "Desk lamp"); if (el._c.entities.length !== 4) fail("the card's options changed");
   if (chips(card("welcome-glass", { entities: list }, at)) !== 4) fail("without the option some are left out");
   if (chips(card("welcome-glass", { entities: list, only_active: true }, { ...at, "lock.front_door": "unlocked" })) !== 3) fail("an open lock stays away");
+  // a sensor goes by its state too: "off" is at rest, a number never is
+  if (chips(card("welcome-glass", { entities: ["sensor.temperature"], only_active: true }, { "sensor.temperature": "off" })) || chips(card("welcome-glass", { entities: ["sensor.temperature"], only_active: true }, { "sensor.temperature": "0" })) !== 1) fail("a sensor doesn't go by its state");
   const shade = (o) => getComputedStyle(find(card("welcome-glass", o), ".bg"), "::after").opacity; if (shade({}) !== "1" || shade({ shade: 40 }) !== "0.4" || shade({ shade: 900 }) !== "1") fail(`the shade is ${shade({})} and ${shade({ shade: 40 })}`);
 });
 test("Readings just below zero are 0°, not -0°", async () => {

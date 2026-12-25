@@ -20,7 +20,7 @@ entities:
 
 ## Only what is going on
 
-With `only_active: true` a small reading stays away while its device is at rest: a closed window, a locked door, an alarm that is off, a player on pause, somebody who is out. It comes back as soon as that changes. Numbers, such as a temperature, always show.
+With `only_active: true` a small reading stays away while its device is at rest: a closed window, a locked door, an alarm that is off, a player on pause, somebody who is out. It comes back as soon as that changes. It goes by the state, so a sensor that says "idle" stays away too. Numbers, such as a temperature, always show.
 
 A device that is offline stays away too. The [Health card](health.md) lists those.
 
