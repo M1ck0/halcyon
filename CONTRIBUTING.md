@@ -268,6 +268,15 @@ All in `frontend/halcyon-cards.js`:
 
 A theme for yourself doesn't need any of this: see [the theme editor](docs/themes/theme-editor.md).
 
+### A theme for the gallery
+
+For a theme that people import, not one that is built in. These are community themes: the page says who made each one, and they aren't part of the promise that every card reads well in all eleven themes.
+
+1. A YAML file in `docs/themes/gallery`, named `halcyon-<name>.yaml`, with `halcyon-author` set to the maker's name (`check_files` and `test_theme_file.py` read the whole folder).
+2. A picture, if the theme has one, as `halcyon-<name>.webp` next to it, small, and made by you or free to use. Say so in the pull request.
+3. A row in the table on [Community themes](docs/themes/gallery.md) with the maker in the **By** column, and the file name in the list in `tests/test_theme_file.py`.
+4. Real colours for every token, in both modes. A chart or heating colour that matches the page is invisible.
+
 ### Styling a page of Home Assistant
 
 `halcyon-ui.css` is split into blocks, each headed with the elements it goes into:

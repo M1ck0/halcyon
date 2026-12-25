@@ -92,7 +92,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Show scrollbars, or hide them again | [Show or hide scrollbars](reference/integration-options.md#show-or-hide-scrollbars) |
 | Use Halcyon on one dashboard and keep my others as they are | [Keep Halcyon's colours off your other dashboards](reference/integration-options.md#keep-halcyons-colours-off-your-other-dashboards) |
-| Get more themes than the eleven | [More themes to import](themes/gallery.md) |
+| Get more themes than the eleven | [Community themes](themes/gallery.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
 | Put a picture or a soft light behind my cards | [A background behind the cards](themes/theme-editor.md#a-background-behind-the-cards) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |

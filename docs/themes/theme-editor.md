@@ -95,7 +95,7 @@ Halcyon's eleven themes and the themes in your own files can't be changed or del
 
 ## Share a theme
 
-**Export** gives you an ordinary Home Assistant theme file with every value in it. It works in a Home Assistant without Halcyon too: put it in the `themes` folder. **Made by** is optional. It's kept in the file as `halcyon-author`, and the theme menu shows it under the name.
+**Export** gives you an ordinary Home Assistant theme file with every value in it. It works in a Home Assistant without Halcyon too: put it in the `themes` folder. **Made by** is optional. It's kept in the file as `halcyon-author`, and the theme editor and the theme menu show it under the name. If you share a theme, put your name there, so whoever imports it knows who made it.
 
 ```yaml
 Halcyon Harbour:
@@ -109,7 +109,7 @@ Halcyon Harbour:
 
 ## Import a theme
 
-Press **Import a file** and choose a `.yaml` file: one from this page, one of the [twelve more themes](gallery.md), or any Home Assistant theme file. You see what's in it before anything is saved.
+Press **Import a file** and choose a `.yaml` file: one from this page, one of the [community themes](gallery.md), or any Home Assistant theme file. You see what's in it before anything is saved.
 
 - **You already have a theme with that name:** choose to keep both, replace yours or skip it.
 - **The name is one of Halcyon's, or in your own theme files:** the imported one gets a new name.
@@ -132,4 +132,4 @@ In Home Assistant's own storage, in `.storage/halcyon.themes`, so they're in you
 - [Make your own theme in YAML](your-own-theme.md): short themes, and the name of each setting
 - [Style one card](card-style.md)
 - [The eleven themes](README.md)
-- [More themes to import](gallery.md): Volt, Breeze, Meadow and nine in clear glass
+- [Community themes](gallery.md): Volt, Breeze, Meadow and nine in clear glass, each with its maker named

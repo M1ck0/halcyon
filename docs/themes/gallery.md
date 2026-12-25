@@ -1,23 +1,27 @@
-[Docs](../README.md) › [Themes](README.md) › More themes to import
+[Docs](../README.md) › [Themes](README.md) › Community themes
 
-# More themes to import
+# Community themes
 
-Twelve more themes, as files. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
+These themes are files, and most of them are made by people in the community, not by Halcyon's maintainer. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
 
-| Theme | What it's like | File |
-| --- | --- | --- |
-| **Volt** | Near-black panels with an electric lime accent in dark mode, soft grey-green paper in light mode, in the Figtree font, with thin numbers and small capital labels | [halcyon-volt.yaml](gallery/halcyon-volt.yaml) |
-| **Breeze** | Sky blue: pale blue panels on a light blue page, or deep navy in dark mode, with large round corners and light type | [halcyon-breeze.yaml](gallery/halcyon-breeze.yaml) |
-| **Meadow** | Soft greens with a warm orange for what is on, in the rounded Nunito font | [halcyon-meadow.yaml](gallery/halcyon-meadow.yaml) |
-| **Teal** | Clear glass with fine light edges over a pale page, or graphite glass in dark mode, with a teal accent, in the Figtree font. By Coasting24 | [halcyon-teal.yaml](gallery/halcyon-teal.yaml) |
-| **Sage** | The same glass in soft green | [halcyon-sage.yaml](gallery/halcyon-sage.yaml) |
-| **Lavender** | The same glass in violet | [halcyon-lavender.yaml](gallery/halcyon-lavender.yaml) |
-| **Amber** | The same glass in warm gold | [halcyon-amber.yaml](gallery/halcyon-amber.yaml) |
-| **Blue** | The same glass in blue | [halcyon-blue.yaml](gallery/halcyon-blue.yaml) |
-| **Peach** | The same glass in a soft peach | [halcyon-peach.yaml](gallery/halcyon-peach.yaml) |
-| **Dune** | The same glass over a page that runs from water to sand: aqua for what is on, sand for the menu. By Coasting24 | [halcyon-dune.yaml](gallery/halcyon-dune.yaml) |
-| **Cloud** | The same glass over pale pastels: ice blue for what is on, a dusty peach for the menu. By Coasting24 | [halcyon-cloud.yaml](gallery/halcyon-cloud.yaml) |
-| **Apricot** | The same glass over cream, apricot and rose: apricot for what is on, rose for the menu. By Coasting24 | [halcyon-apricot.yaml](gallery/halcyon-apricot.yaml) |
+**Who made what.** The **By** column names the maker. The same name is in the file as `halcyon-author`, so the theme editor shows it under the theme's name, and so does the tooltip in the theme menu. A community theme isn't part of Halcyon's own checks: see [Why these aren't built in](#why-these-arent-built-in).
+
+**What a theme file can do.** It holds colours, sizes, fonts and the address of a picture, and nothing else. When you import, Halcyon refuses anything that isn't a plain value, and you see what's in the file before anything is saved. A theme file can't run code. It is plain text, so you can read it first.
+
+| Theme | By | What it's like | File |
+| --- | --- | --- | --- |
+| **Volt** | Halcyon | Near-black panels with an electric lime accent in dark mode, soft grey-green paper in light mode, in the Figtree font, with thin numbers and small capital labels | [halcyon-volt.yaml](gallery/halcyon-volt.yaml) |
+| **Breeze** | Halcyon | Sky blue: pale blue panels on a light blue page, or deep navy in dark mode, with large round corners and light type | [halcyon-breeze.yaml](gallery/halcyon-breeze.yaml) |
+| **Meadow** | Halcyon | Soft greens with a warm orange for what is on, in the rounded Nunito font | [halcyon-meadow.yaml](gallery/halcyon-meadow.yaml) |
+| **Teal** | Coasting24 | Clear glass with fine light edges over a pale page, or graphite glass in dark mode, with a teal accent, in the Figtree font | [halcyon-teal.yaml](gallery/halcyon-teal.yaml) |
+| **Sage** | Coasting24 | The same glass in soft green | [halcyon-sage.yaml](gallery/halcyon-sage.yaml) |
+| **Lavender** | Coasting24 | The same glass in violet | [halcyon-lavender.yaml](gallery/halcyon-lavender.yaml) |
+| **Amber** | Coasting24 | The same glass in warm gold | [halcyon-amber.yaml](gallery/halcyon-amber.yaml) |
+| **Blue** | Coasting24 | The same glass in blue | [halcyon-blue.yaml](gallery/halcyon-blue.yaml) |
+| **Peach** | Coasting24 | The same glass in a soft peach | [halcyon-peach.yaml](gallery/halcyon-peach.yaml) |
+| **Dune** | Coasting24 | The same glass over a page that runs from water to sand: aqua for what is on, sand for the menu | [halcyon-dune.yaml](gallery/halcyon-dune.yaml) |
+| **Cloud** | Coasting24 | The same glass over pale pastels: ice blue for what is on, a dusty peach for the menu | [halcyon-cloud.yaml](gallery/halcyon-cloud.yaml) |
+| **Apricot** | Coasting24 | The same glass over cream, apricot and rose: apricot for what is on, rose for the menu | [halcyon-apricot.yaml](gallery/halcyon-apricot.yaml) |
 
 ## Volt
 
@@ -67,10 +71,11 @@ The files also work as ordinary Home Assistant theme files: put one in your `the
 
 ## Why these aren't built in
 
-Every built-in theme is checked on every card, in light and dark, with each release. These twelve pass the same contrast checks today, but they aren't part of the promise that every card reads well in all eleven themes. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
+Every built-in theme is checked on every card, in light and dark, with each release. These themes pass the same contrast checks when they are added, but they aren't part of the promise that every card reads well in all eleven themes, and the community themes aren't tested again with each release. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
 
 ## Related
 
 - [The eleven themes](README.md)
+- [Share a theme](theme-editor.md#share-a-theme): how to give your own theme to someone else, with your name on it
 - [The theme editor](theme-editor.md): make, change, share and import themes
 - [Make your own theme in YAML](your-own-theme.md)
