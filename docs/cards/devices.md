@@ -228,6 +228,7 @@ It also takes the [options every card shares](shared-options.md).
 | --- | --- |
 | `name`, `icon` | The name under the readings and the icon in the bubble |
 | `room` | The place after the state ("Heat · 28° · Living room"). Without it, Halcyon uses the device's area. A room here also makes a room tab |
+| `all_rooms` | `true` shows this device in every room's tab, such as a guest mode that belongs to the whole home. It keeps its place in your list and makes no tab of its own |
 | `data` | Up to three readings. Without it, Halcyon picks one for you |
 | `status` | The line under the name, in place of the state and room: plain words or a template. While it says something, the tile takes the busy colour. When the template gives nothing, the tile goes back to the state and room |
 | `color`, `color_ink` | The tile's colour while on, and the text on it |

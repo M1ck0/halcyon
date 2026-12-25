@@ -11,10 +11,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: more settings.** A glow around things that are on, the shade behind an open dialog, the space between letters in headings, how round the ends of buttons are, and Home Assistant's own status colours for an ordinary theme. **Advanced** also lists rare settings your theme leaves out.
 - **Theme editor: a preview with every card.** A new part, **More cards**, has the ones that were missing, such as Right now, Health, Network and Shutters. **Pop-ups** has curtains and a lock too.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
+- **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 
 ### Fixed
 
 - **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**
+- **States no longer stay in raw words after a page loads.** A card that drew before Home Assistant had its words ready kept saying "on" and "off" until its device changed. It now draws again as soon as the words are there.
 
 ## 1.15.0 (2026-12-25)
 
