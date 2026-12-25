@@ -4,6 +4,18 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Theme editor: a background behind the cards.** Plain, a soft light in your theme's colours, or your own picture. See [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards).
+- **Theme editor: colours that no theme could change before.** The colours of charts and tips, heating and cooling, and each kind of coloured reading tile. In YAML they are `halcyon-chart-…`, `halcyon-heat`, `halcyon-cool` and `halcyon-tile-…`. See [Charts, tips and reading tiles](docs/themes/your-own-theme.md#charts-tips-and-reading-tiles).
+- **Theme editor: more settings.** A glow around things that are on, the shade behind an open dialog, the space between letters in headings, how round the ends of buttons are, and Home Assistant's own status colours for an ordinary theme. **Advanced** also lists rare settings your theme leaves out.
+- **Theme editor: a preview with every card.** A new part, **More cards**, has the ones that were missing, such as Right now, Health, Network and Shutters. **Pop-ups** has curtains and a lock too.
+- **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
+
+### Fixed
+
+- **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**
+
 ## 1.15.0 (2026-12-25)
 
 ### Added

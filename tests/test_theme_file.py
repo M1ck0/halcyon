@@ -103,6 +103,16 @@ class Files(unittest.TestCase):
         self.refused("name_empty", T.check_name, 5)
         self.refused("name_long", T.check_name, "a" * 61)
 
+    def test_what_the_editor_writes_comes_back_the_same(self):
+        # its own ways to write a background, a glow, round ends and the colours of tiles and charts (halcyon-theme-model.js)
+        sent = {"halcyon-surface": "#ffffff", "halcyon-pill": "12px", "halcyon-circle": "30%", "halcyon-tile-temp": "#8a1f2b", "halcyon-chart-teal": "#118877", "halcyon-heat": "#dd5511",
+                "halcyon-display-spacing": "-0.03em", "halcyon-on-shadow": "0 4px 18px color-mix(in srgb, var(--halcyon-on, var(--halcyon-accent)) 45%, transparent)",
+                "modes": {"light": {"halcyon-scrim": "rgba(18, 22, 34, 0.55)", "lovelace-background": 'url("/local/a b/beach.jpg?v=2") center / cover no-repeat, #edf0f5'},
+                          "dark": {"lovelace-background": "radial-gradient(1400px 700px at 50% -20%, rgba(142, 157, 255, 0.28) 0%, transparent 65%), #07080c"}}}
+        self.assertEqual(T.check_theme(sent), sent)
+        got = one(T.write_file("Mine", sent))
+        self.assertEqual((got["theme"], got["left_out"]), (sent, []))
+
     def test_the_author_is_only_text(self):
         self.assertEqual(T.check_author(" Ana  @ana-k "), "Ana @ana-k")
         self.assertEqual(T.check_theme({"x": "red", "halcyon-author": ""}), {"x": "red"})

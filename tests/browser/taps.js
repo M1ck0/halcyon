@@ -1923,7 +1923,7 @@ test("Theme editor: every setting changes something in the preview", async () =>
     for (const x of [root, ...root.querySelectorAll("*")]) { if (!x.getBoundingClientRect) continue; const r = x.getBoundingClientRect(); if (r.width && r.height && x.checkVisibility({ visibilityProperty: true })) { out.push(r.x | 0, r.y | 0, r.width | 0, r.height | 0); for (const part of [null, "::before", "::after"]) { const c = getComputedStyle(x, part); if (!part || c.content !== "none") for (const k of LOOK) out.push(c[k]); } } if (x.shadowRoot) walk(x.shadowRoot); } }; walk(find(el, ".stage")); return out.join("|"); };
   const still = async () => { let was = ""; for (let i = 0, same = 0; i < 40 && same < 3; i++) { await wait(40); const now = look(); same = now === was ? same + 1 : 0; was = now; } return was; };
   const row = (key) => [...el.shadowRoot.querySelectorAll(".ctl .set")].find((r) => r.dataset.k === key);
-  const change = (key, to) => { const x = row(key).querySelector("input, select"); if (x.type === "checkbox") { x.click(); return; } x.value = to ?? (x.tagName === "SELECT" ? [...x.options].map((o) => o.value).filter((v) => v && v !== "?" && v !== x.value).pop() : x.type === "color" ? "#ff00aa" : +x.value === +x.max ? x.min : x.max); for (const e of ["input", "change"]) x.dispatchEvent(new Event(e, { bubbles: true })); };
+  const change = (key, to) => { const x = row(key).querySelector("input, select"); if (x.type === "checkbox") { x.click(); return; } x.value = to ?? (row(key).dataset.t === "backdrop" ? "light_corners" : x.tagName === "SELECT" ? [...x.options].map((o) => o.value).filter((v) => v && v !== "?" && v !== x.value).pop() : x.type === "color" ? "#ff00aa" : +x.value === +x.max ? x.min : x.max); for (const e of ["input", "change"]) x.dispatchEvent(new Event(e, { bubbles: true })); };
   try {
     await wait(50); tap(el, "[data-a=new]"); await wait(50); const nothing = [], start = el.d.theme;
     for (const g of M.GROUPS) for (const item of g.items) {
@@ -1935,6 +1935,20 @@ test("Theme editor: every setting changes something in the preview", async () =>
     if (nothing.length) fail(`these change nothing: ${nothing.join(", ")}`);
     if (called.length) fail(`the preview called ${show(called)}`);
   } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
+});
+
+test("Theme editor: a saved theme can be used from the list, and the one in use says so", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const look = { "halcyon-surface": "#ffffff", modes: { light: {}, dark: {} } }, names = ["Halcyon One", "Halcyon Two"], own = Object.fromEntries(names.map((n) => [n, look])), sent = [];
+  const hass = { ...home(), selectedTheme: { theme: names[0], dark: true }, themes: { default_theme: "Halcyon Modern", darkMode: false, themes: { ...own, "Halcyon Modern": look, "Halcyon Later": look } }, callWS: async ({ type }) => (type === "halcyon/themes/list" ? { themes: own, builtin: ["Halcyon Modern", "Halcyon Later"], files: [] } : {}) };
+  const el = document.createElement("halcyon-theme-editor"), use = () => [...el.shadowRoot.querySelectorAll(".card [data-a=use]")].map((b) => b.dataset.n); el.addEventListener("settheme", (e) => sent.push(e.detail)); el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); if (!same(use(), [names[1]]) || el.shadowRoot.querySelectorAll(".now").length !== 1) fail(`offers ${show(use())}`);
+    if (!el.shadowRoot.querySelector('[data-a=new][data-n="Halcyon Later"]')) fail("a built-in theme the page doesn't know is missing");
+    tap(el, ".card [data-a=use]"); await wait(20); if (!same(sent, [{ theme: names[1], dark: true }])) fail(`sent ${show(sent)}`);
+    el.hass = { ...hass, selectedTheme: { theme: names[1], dark: true } }; await wait(20); if (!same(use(), [names[0]])) fail(`then offers ${show(use())}`);
+  } finally { el.remove(); }
 });
 
 // ---------- Home Assistant's own energy distribution card: its flow lines lie in a layer of their own, placed for its own padding, and the ring
