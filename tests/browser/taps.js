@@ -703,6 +703,7 @@ test("Weather card: color_icons draws the icons in colour, in the pop-up too, an
   if (pics(plain, ".big, .d ha-icon").some((x) => x !== "none")) fail("the card without the option has them too");
   tap(el, "[data-act=more]"); await wait(50); const pop = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-weather-card") || fail("no pop-up");
   if (!pics(pop, "button.sw-d > ha-icon").some((x) => x.startsWith("url("))) fail("the pop-up has plain icons"); document.querySelector("halcyon-popup").remove();
+});
 test("Welcome glass card: only_active leaves out what is at rest, and the plain card and the card's own options stay as they are", () => {
   const list = ["sensor.temperature", "light.hall", { entity: "light.desk", name: "Desk lamp" }, "lock.front_door"], at = { "light.desk": "on", "light.hall": "off", "lock.front_door": "locked" };
   const chips = (el) => el.shadowRoot.querySelectorAll(".chip").length, el = card("welcome-glass", { entities: list, only_active: true }, at);
