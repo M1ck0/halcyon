@@ -407,6 +407,7 @@ const ELSE = { "halcyon-on": ["halcyon-accent"], "halcyon-on-ink": ["halcyon-ink
   ...Object.fromEntries(Object.entries(CHART).map(([k, c]) => [`halcyon-chart-${k}`, c])),
   "halcyon-tile-temp": ["halcyon-art-bg", "#d52a3a"], "halcyon-tile-hum": ["halcyon-art-bg", "#216ad4"], "halcyon-tile-air": ["halcyon-art-bg", "#127a5a"], "halcyon-tile-power": ["halcyon-art-bg", "#aa5520"], "halcyon-tile-sky": ["halcyon-art-bg", "#3462e6"], "halcyon-tile-sun": ["halcyon-art-bg", "#be4723"],
   "halcyon-tile-wind": ["halcyon-art-bg", "#8048e6"], "halcyon-tile-rain": ["halcyon-art-bg", "#b2317e"], "halcyon-tile-time": ["halcyon-art-bg", "#5a58da"], "halcyon-tile-net": ["halcyon-art-bg", "#1c7689"], "halcyon-tile-warn": "#c1452f",
+  "halcyon-media-shade": ["halcyon-shade"], "halcyon-media-blur": "0.55", "halcyon-offline-line": ["halcyon-line"],
   ...Object.fromEntries(Object.entries(SKY).map(([k, s]) => [`halcyon-sky-${k}`, gradient(s)])) };
 // Home Assistant's own colours, for a theme that isn't one of Halcyon's and leaves them out
 export const PLAIN = {
@@ -455,7 +456,8 @@ export const PLAIN_GROUPS = [
   GROUPS.find((g) => g.id === "pages"),
 ];
 // Settings the cards read that the page has no control for: they are under Advanced, by name, also when a theme leaves them out
-export const RARE = ["halcyon-warn", "halcyon-num-font", "halcyon-num-weight", "halcyon-num-spacing", "halcyon-label-font", "halcyon-label-spacing", "halcyon-tile-shadow", "halcyon-well-shadow", "halcyon-nav-on-shadow", "halcyon-scrim-filter", "halcyon-net-up", "halcyon-ok-1", "halcyon-ok-ink", "halcyon-tv-1", "halcyon-tv-2"];
+export const RARE = ["halcyon-warn", "halcyon-num-font", "halcyon-num-weight", "halcyon-num-spacing", "halcyon-label-font", "halcyon-label-spacing", "halcyon-tile-shadow", "halcyon-well-shadow", "halcyon-nav-on-shadow", "halcyon-scrim-filter", "halcyon-net-up", "halcyon-ok-1", "halcyon-ok-ink", "halcyon-tv-1", "halcyon-tv-2",
+  "halcyon-page", "halcyon-media-shade", "halcyon-media-blur", "halcyon-button-shadow", "halcyon-offline-line"];
 export const groupsFor = (t) => (isHalcyon(t) ? GROUPS : PLAIN_GROUPS);
 
 /** Cards that aren't in the preview, and why. Any other card has to be in CARDS (tests/test_theme_model.mjs checks it). */

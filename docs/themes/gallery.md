@@ -2,13 +2,18 @@
 
 # More themes to import
 
-Three more themes, as files. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
+Eight more themes, as files. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
 
 | Theme | What it's like | File |
 | --- | --- | --- |
 | **Volt** | Near-black panels with an electric lime accent in dark mode, soft grey-green paper in light mode, in the Figtree font, with thin numbers and small capital labels | [halcyon-volt.yaml](gallery/halcyon-volt.yaml) |
 | **Breeze** | Sky blue: pale blue panels on a light blue page, or deep navy in dark mode, with large round corners and light type | [halcyon-breeze.yaml](gallery/halcyon-breeze.yaml) |
 | **Meadow** | Soft greens with a warm orange for what is on, in the rounded Nunito font | [halcyon-meadow.yaml](gallery/halcyon-meadow.yaml) |
+| **Teal** | Clear glass with fine light edges over a pale page, or graphite glass in dark mode, with a teal accent, in the Figtree font. By Coasting24 | [halcyon-teal.yaml](gallery/halcyon-teal.yaml) |
+| **Sage** | The same glass in soft green | [halcyon-sage.yaml](gallery/halcyon-sage.yaml) |
+| **Lavender** | The same glass in violet | [halcyon-lavender.yaml](gallery/halcyon-lavender.yaml) |
+| **Amber** | The same glass in warm gold | [halcyon-amber.yaml](gallery/halcyon-amber.yaml) |
+| **Blue** | The same glass in blue | [halcyon-blue.yaml](gallery/halcyon-blue.yaml) |
 
 ## Volt
 
@@ -21,6 +26,14 @@ Three more themes, as files. They aren't installed with Halcyon: download the on
 ## Meadow
 
 <img src="../screenshots/theme-meadow.webp" width="720" alt="A dashboard in Halcyon Meadow, light and dark: orange tiles on pale green and on dark green panels">
+
+## Teal, Sage, Lavender, Amber and Blue
+
+<img src="../screenshots/theme-coasting24.webp" width="380" alt="The same cards in Halcyon Teal, Sage, Lavender, Amber and Blue, light and dark: see-through panels with fine light edges, and tiles that are on in the accent colour">
+
+These five are one look in five colours. Things that are on are tinted glass, not a solid colour, and the Welcome card is a sheet of the accent colour in place of a sky.
+
+The page behind the cards is a soft light in the accent colour. For your own picture, set `halcyon-page` in the file before you import it, for example `url("/local/beach.webp") center / cover no-repeat`. It is drawn blurred, as in every theme with the glass style.
 
 ## Import one
 
@@ -39,7 +52,7 @@ The files also work as ordinary Home Assistant theme files: put one in your `the
 
 ## Why these aren't built in
 
-Every built-in theme is checked on every card, in light and dark, with each release. These three pass the same contrast checks today, but they aren't part of the promise that every card reads well in all eleven themes. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
+Every built-in theme is checked on every card, in light and dark, with each release. These eight pass the same contrast checks today, but they aren't part of the promise that every card reads well in all eleven themes. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
 
 ## Related
 
