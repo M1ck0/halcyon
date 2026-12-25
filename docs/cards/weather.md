@@ -31,6 +31,20 @@ videos:
   rain: /local/my-rain.mp4   # sun, pcloud, cloud, cloudnight, night, rain, snow, fog, wind
 ```
 
+## Coloured icons
+
+`color_icons: true` draws a yellow sun, blue drops and white clouds in place of the plain icons, for today, the next days and the pop-up that a tap opens:
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home
+color_icons: true
+```
+
+<img src="../screenshots/card-weather-icons.webp" width="720" alt="The Weather card with coloured icons for today and the next five days, next to the same card with the plain ones">
+
+The pop-up has a light background in a light theme. The clouds, the moon and the wind are darker there, so they stand out.
+
 ## All options
 
 | Option | Takes | What it does |
@@ -39,6 +53,7 @@ videos:
 | `name` | text | Your own name for the place |
 | `forecast` | true/false | `false` shows one compact line, without the next days |
 | `video` | true/false | `false` shows a drawn sky in place of the video |
+| `color_icons` | true/false | `true` draws the weather icons in colour, in the pop-up too. See [Coloured icons](#coloured-icons) |
 | `image` | text | A link to a picture, shown instead of the moving sky |
 | `videos` | a video by kind of sky | Your own clips, in place of Halcyon's. See [Your own videos](#your-own-videos) |
 | `detail` | true/false | Everything this card can show, as in its pop-up |

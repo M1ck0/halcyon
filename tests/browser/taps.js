@@ -706,6 +706,16 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
   const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
 });
+test("Weather card: color_icons draws the icons in colour, in the pop-up too, and other weather cards keep the plain ones", async () => {
+  const days = ["sunny", "rainy", "snowy"].map((condition, i) => ({ datetime: tomorrow(i), condition, temperature: 9, templow: 3 })), hass = sky("cloudy", { temperature: 8 }, days), plain = await drawn("weather", { entity: "weather.home" }, hass);
+  const el = await drawn("weather", { entity: "weather.home", color_icons: true }, hass), pics = (x, s) => [...x.shadowRoot.querySelectorAll(s)].map((i) => getComputedStyle(i).backgroundImage);
+  for (let i = 0; i < 40 && !pics(el, ".big")[0]?.startsWith("url("); i++) await wait(25);
+  const got = pics(el, ".big, .d ha-icon"); if (got.length !== 4 || new Set(got).size !== 4 || got.some((x) => !x.startsWith('url("data:image/svg+xml'))) fail(`the icons are ${show(got.map((x) => x.slice(0, 40)))}`);
+  if ([...el.shadowRoot.querySelectorAll(".big, .d ha-icon")].some((i) => getComputedStyle(i).visibility !== "visible")) fail("an icon stays hidden");
+  if (pics(plain, ".big, .d ha-icon").some((x) => x !== "none")) fail("the card without the option has them too");
+  tap(el, "[data-act=more]"); await wait(50); const pop = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-weather-card") || fail("no pop-up");
+  if (!pics(pop, "button.sw-d > ha-icon").some((x) => x.startsWith("url("))) fail("the pop-up has plain icons"); document.querySelector("halcyon-popup").remove();
+});
 test("Welcome glass card: only_active leaves out what is at rest, and the plain card and the card's own options stay as they are", () => {
   const list = ["sensor.temperature", "light.hall", { entity: "light.desk", name: "Desk lamp" }, "lock.front_door"], at = { "light.desk": "on", "light.hall": "off", "lock.front_door": "locked" };
   const chips = (el) => el.shadowRoot.querySelectorAll(".chip").length, el = card("welcome-glass", { entities: list, only_active: true }, at);

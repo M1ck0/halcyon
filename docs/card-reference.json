@@ -1972,6 +1972,11 @@
      "help": "Off: a drawn sky.",
      "kind": "boolean"
     },
+    "color_icons": {
+     "label": "Coloured icons",
+     "help": "Drawn icons in place of the plain ones, in the pop-up too.",
+     "kind": "boolean"
+    },
     "image": {
      "label": "Background picture",
      "help": "A link to a picture, shown instead of the moving sky.",

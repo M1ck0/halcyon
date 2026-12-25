@@ -2138,7 +2138,7 @@
       // `css:` in a card's config is added last, so users can restyle any card without card-mod
       // color: in any card's config is its own accent (tiles that are on, buttons, bars)
       const fl = this._c.fluid || this._basic?.(); if (fl && !cvB) cvBasic().then(() => this._redraw(), () => {});
-      const own = lookCss(this._c, this.constructor) + (fl && cvB?.fluid[this.localName] || "") + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
+      const own = lookCss(this._c, this.constructor) + (fl && cvB?.fluid[this.localName] || "") + (this._art?.() || "") + (this._c.css || ""), r = this.shadowRoot, html = this._safeHtml();
       if (this._relight(html, own, fresh)) return;
       holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
@@ -2924,15 +2924,20 @@
   `;
 
   // ---------- Weather: the sky of the current condition, the temperature and the next five days, or a compact line
+  // color_icons: drawn weather icons, in halcyon-weather-icons.js, read by the first card that asks. The plain icons show until then
+  let wxArt = null, wxArtL = null;
+  const wxDrawn = (el, light) => { if (wxArt) return wxArt(light);
+    wxArtL ||= import(new URL("halcyon-weather-icons.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => m.css, () => () => "").then((f) => { wxArt = f; });
+    wxArtL.then(() => el._redraw()); return ""; };
   class WeatherCard extends HalcyonCard {
     static options = ["videos", "detail", "close", "locale"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "weather" } } }, { name: "name", selector: { text: {} } },
-        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }] },
+        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }, { name: "color_icons", selector: { boolean: {} } }] },
         { name: "image", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", image: "Background picture" })[s.name],
-        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
+        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", color_icons: "Coloured icons", image: "Background picture" })[s.name],
+        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", color_icons: "Drawn icons in place of the plain ones, in the pop-up too.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a weather entity"); }
     getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 2 }; }
@@ -2944,6 +2949,8 @@
     // The card is redrawn when the weather changes. The video element is kept and moved into the new card in the
     // same step, so it plays on without restarting; a new one is made only when the clip itself changes.
     _paint() { super._paint(); this._film(); }
+    _art() { return this._c.color_icons ? wxDrawn(this, !!this._c.detail && !this._h.themes?.darkMode) : ""; }
+    _more(id) { if (this._c.color_icons && id && this._c.more_info !== "home-assistant") popup(id, { ...POPUP_OPTS.get(id), color_icons: true }); else super._more(id); }
     // The clip only loads and plays while the card is on the screen or close to it, and never with "reduce motion" on:
     // the still picture behind it shows then
     _film() {
