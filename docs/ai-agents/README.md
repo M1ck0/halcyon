@@ -31,7 +31,7 @@ Written for Halcyon 1.15.0 and Home Assistant 2026.12. Each card's options are i
 
 Halcyon is a Home Assistant integration, installed from the Marketplace or by copying `custom_components/halcyon` into the config folder. It adds four things you work with:
 
-- **Twenty-nine cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
+- **Thirty cards**, `custom:halcyon-<name>-card`. They work with any theme and look their best with a Halcyon one.
 - **Eleven themes**, `Halcyon Modern`, `Halcyon Mono`, `Halcyon Mission`, `Halcyon Tactile`, `Halcyon Dot`, `Halcyon Monochrome`, `Halcyon Minimal`, `Halcyon Condensed`, `Halcyon Glass`, `Halcyon Porcelain` and `Halcyon Night`, each light and dark (Night is dark only). Each person picks their own from the theme menu in the dashboard header. You don't set the theme in the dashboard's YAML. To give one dashboard a fixed theme for everyone, the person sets it in the [integration options](../reference/integration-options.md) (`halcyon-home=Halcyon Glass`).
 - **A theme editor** at `/halcyon-themes`, for administrators. When someone wants a look of their own, point them there, or give them a [short theme in YAML](../themes/your-own-theme.md) or a theme file to import. A picture or a soft light behind the cards, and the colours of charts and reading tiles, are theme settings too. See [The theme editor](../themes/theme-editor.md).
 - **Two dashboard strategies** that build a whole dashboard from the person's areas and devices: `custom:halcyon-home` and `custom:halcyon`. See [Ready-made dashboards](#ready-made-dashboards).
