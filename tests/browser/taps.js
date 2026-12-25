@@ -724,6 +724,7 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true }); for (let i = 0; i < 40 && !getComputedStyle(find(b, ".big")).backgroundImage.startsWith("url("); i++) await wait(25);
   const onDark = await cloud(true), onLight = await cloud(false); if (!onLight.startsWith("url(") || onLight === onDark) fail("the icons are the same on a light and a dark page");
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true, video: false }); await wait(40); if (getComputedStyle(find(b, ".big")).backgroundImage !== onDark) fail("in the box the icons stay dark");
+  (await make({ color_icons: true })).remove(); // set up before it has its states, with the film's file already read, as on a second visit to the page
   b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
   const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
 });
