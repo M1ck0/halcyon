@@ -2062,6 +2062,135 @@
     "type": "custom:halcyon-welcome-card",
     "entities": []
    }
+  },
+  "custom:halcyon-welcome-glass-card": {
+   "options": {
+    "name": {
+     "label": "Name",
+     "help": "Empty: your first name.",
+     "kind": "text"
+    },
+    "clock": {
+     "label": "Show the time",
+     "kind": "boolean"
+    },
+    "weather": {
+     "label": "Weather",
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "message": {
+     "label": "Message",
+     "help": "Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on.",
+     "kind": "text"
+    },
+    "entities": {
+     "label": "Small readings",
+     "help": "Small readings along the bottom, such as the inside temperature or the alarm.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "only_active": {
+     "label": "Small readings only while active",
+     "help": "A closed window or an alarm that is off stays away. Temperatures and other numbers always show.",
+     "kind": "boolean"
+    },
+    "shade": {
+     "label": "Shade under the words",
+     "help": "Less shows more of the sky. Keep it at 100 on a light sky, so the words stay easy to read.",
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "step": 5,
+     "unit_of_measurement": "%"
+    },
+    "media": {
+     "label": "Players",
+     "help": "Shown in a panel on the right.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "media_player"
+     ],
+     "multiple": true
+    },
+    "media_title": {
+     "label": "Panel title",
+     "help": "Empty: Now playing.",
+     "group": "Now playing",
+     "kind": "text"
+    },
+    "recent": {
+     "label": "Recently watched",
+     "help": "What you watched lately, shown when nothing plays. Needs a sensor that keeps that list.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "player": {
+     "label": "Turn into the player",
+     "help": "While one of the players plays, the card becomes its player.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "remote": {
+     "label": "Remote",
+     "help": "Its arrows and OK drive the player.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "remote"
+     ]
+    },
+    "lookup": {
+     "label": "Look up posters online",
+     "help": "Posters and episode details from TVmaze and Wikipedia.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "now": {
+     "label": "What a TV app plays",
+     "help": "Only if you have one: a reading with the title that a TV app is playing.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "now_seek": {
+     "label": "Jump in a video",
+     "help": "Only if you have one: a script that moves to a point in that app. Most people leave this empty.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "script"
+     ]
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, such as /local/sky.jpg. Empty: a sky that follows the time of day.",
+     "group": "Background",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "bell",
+    "commands",
+    "locale",
+    "now_apps",
+    "phone_head",
+    "phone_media",
+    "phone_now",
+    "play"
+   ],
+   "example": {
+    "type": "custom:halcyon-welcome-glass-card",
+    "entities": []
+   }
   }
  }
 }

@@ -704,6 +704,7 @@ skies: (w) => [
   ...Object.entries(SKIES).map(([id, [, hour]]) => [3, { type: "halcyon-weather-card", entity: `weather.halcyon_${id}`, video: false, forecast: false }, 3, hour]),
 ],
 more: (w) => [
+  [12, { type: "halcyon-welcome-glass-card", name: w("name"), weather: "weather.halcyon_sky", entities: ["sensor.halcyon_outside", "lock.halcyon_door"] }, 5],
   [12, { type: "halcyon-right-now-card" }], [12, { type: "halcyon-health-card" }],
   [6, { type: "halcyon-today-card" }], [6, { type: "halcyon-todo-card", entity: "todo.halcyon_list" }],
   [6, { type: "halcyon-energy-tips-card", entity: "sensor.halcyon_energy", power: "sensor.halcyon_power", devices: ["sensor.halcyon_heat_energy", "sensor.halcyon_tv_energy"], tariff: { day_price: 0.25, night_price: 0.12, night_from: "23:00", night_to: "07:00" } }],

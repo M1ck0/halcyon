@@ -13,6 +13,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
 - **Five more themes to import: Teal, Sage, Lavender, Amber and Blue.** Clear glass with fine light edges, one accent each, light and dark. They are files to import in the theme editor, each with a picture to download for the light mode. See [More themes to import](docs/themes/gallery.md#teal-sage-lavender-amber-and-blue).
 - **More settings for a theme of your own:** the page behind the cards in the glass style (`halcyon-page`), the shade and the blurred cover behind a player (`halcyon-media-shade`, `halcyon-media-blur`), the shadow of mode buttons and the chosen room (`halcyon-button-shadow`) and the line around an offline tile (`halcyon-offline-line`). Themes that leave them out look as before. See [Make your own theme](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
+- **A new card: Welcome glass.** The Welcome card with the glass edge of the theme's other cards, and `shade` for a lighter sky. With `only_active: true` a closed window or an alarm that is off stays out of its small readings until something is going on. See [Welcome glass card](docs/cards/welcome-glass.md).
 - **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 
 ### Fixed
