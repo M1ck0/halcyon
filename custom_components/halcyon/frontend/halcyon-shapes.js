@@ -367,4 +367,5 @@ const fluid = {
   "halcyon-welcome-card": narrow(".chips { flex-direction:column; align-items:stretch; } .chips .chip { max-width:100%; min-width:0; box-sizing:border-box; } .chips .chip > :first-child { flex:none; } .chips .chip span { min-width:0; } .chips .chip :is(b, small) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }", 260),
   "halcyon-network-totals": narrow(".th { flex-direction:column; align-items:flex-start; gap:8px; } .th .nowc { max-width:100%; box-sizing:border-box; padding-inline:8px; } .tg { grid-template-columns:minmax(0, 1fr) !important; } .tt { min-width:0; max-width:100%; box-sizing:border-box; } .th .nowc i { flex:none; }"),
 };
+fluid["halcyon-welcome-glass-card"] = fluid["halcyon-welcome-card"];
 export default { shape, progress, loader, table, callout, effect, media, films, edges, motion, now, words, step, part, fluid };

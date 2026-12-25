@@ -2898,6 +2898,31 @@
     }
   `;
 
+  // ---------- Welcome glass: the Welcome card with the glass edge the theme gives its other cards
+  // shade: how dark the sky is under the words, in percent. 100 is the Welcome card's, which reads well on every sky
+  // only_active: a small reading at rest stays away, whatever kind of entity it is. A number is never at rest, so it always shows
+  const AT_REST = new Set(["off", "closed", "locked", "disarmed", "not_home", "idle", "standby", "paused", "docked", "unavailable", "unknown", ""]);
+  class WelcomeGlassCard extends WelcomeCard {
+    static getStubConfig(hass) { return { ...super.getStubConfig(hass), type: "custom:halcyon-welcome-glass-card" }; }
+    static getConfigForm() {
+      const f = super.getConfigForm(), at = f.schema.findIndex((x) => x.name === "entities") + 1;
+      return { schema: f.schema.toSpliced(at, 0, { name: "only_active", selector: { boolean: {} } }, { name: "shade", selector: { number: { min: 0, max: 100, step: 5, unit_of_measurement: "%", mode: "slider" } }, default: 100 }),
+        computeLabel: (s) => ({ only_active: "Small readings only while active", shade: "Shade under the words" })[s.name] || f.computeLabel(s),
+        computeHelper: (s) => ({ only_active: "A closed window or an alarm that is off stays away. Temperatures and other numbers always show.", shade: "Less shows more of the sky. Keep it at 100 on a light sky, so the words stay easy to read." })[s.name] || f.computeHelper(s) };
+    }
+    _html() {
+      const c = this._c; this.style.setProperty("--wg-shade", Math.min(100, Math.max(0, num(c.shade, 100))) / 100);
+      if (!c.only_active || !Array.isArray(c.entities)) return super._html();
+      this._c = { ...c, entities: c.entities.filter((x) => { const s = this._s(x?.entity || x); return !s || !AT_REST.has(s.state); }) };
+      try { return super._html(); } finally { this._c = c; }
+    }
+  }
+  WelcomeGlassCard.css = WelcomeCard.css + `
+    ha-card { position:relative; } ha-card::after { content:""; position:absolute; inset:0; z-index:30; pointer-events:none; border-radius:inherit; box-shadow:var(--halcyon-card-shadow, none); }
+    .wrap .bg::after { opacity:var(--wg-shade, 1); }
+    .wrap .pp { width:56px; height:56px; } /* the pictures under Now playing: square, so an album cover is not cropped */
+  `;
+
   // ---------- Weather: the sky of the current condition, the temperature and the next five days, or a compact line
   class WeatherCard extends HalcyonCard {
     static options = ["videos", "detail", "close", "locale"]; // options it reads that its editor doesn't show
@@ -12406,6 +12431,7 @@
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
+    ["halcyon-welcome-glass-card", WelcomeGlassCard, "Halcyon Welcome glass", "The Welcome card with a glass edge, a sky as light as you like, and small readings that can stay away until something is going on."],
     ["halcyon-right-now-card", RightNowCard, "Halcyon Right now", "Only what matters at this moment: a door left open, the washing machine, the lights that are on, what plays. One calm line when nothing goes on."],
     ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline, the batteries that run low, a backup that failed and Home Assistant's repairs, with what to try."],
     ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
