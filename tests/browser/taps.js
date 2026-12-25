@@ -77,6 +77,22 @@ for (const [id, service, more] of [
   ["vacuum.robot", "vacuum.start"], ["vacuum.upstairs", "vacuum.return_to_base"],
 ]) test(`Devices card: ${id} calls ${service}`, () => { tap(card("devices", { entities: [id] }), `[data-act=toggle][data-e="${id}"]`); called([service, on(id, more)]); });
 
+// ---------- Settings a theme can leave out
+test("Settings a theme can leave out: each is drawn where it says, and without them nothing changes", () => {
+  const root = document.documentElement, css = (el, sel, prop, part) => getComputedStyle(find(el, sel), part)[prop];
+  const looks = () => {
+    const mode = css(card("modes", { entities: ["scene.movie", "input_boolean.guests"] }), ".m", "boxShadow");
+    const d = card("devices", { style: "large", entities: [{ entity: "light.desk", room: "Office" }, { entity: "switch.kettle", room: "Kitchen" }] }, { "switch.kettle": "unavailable" });
+    return { mode, tab: css(d, ".tab.on", "boxShadow"), gone: css(d, ".dev.gone", "boxShadow") };
+  };
+  const own = { "--halcyon-button-shadow": "inset 0 0 0 1px rgb(4, 5, 6)", "--halcyon-offline-line": "rgb(7, 8, 9)" }, was = looks();
+  if (was.mode !== "none" || was.tab !== "none" || !was.gone.includes("rgba(127, 127, 127, 0.2)")) fail(`without them: ${show(was)}`);
+  try {
+    for (const [k, v] of Object.entries(own)) root.style.setProperty(k, v);
+    const now = looks(); if (!now.mode.includes("rgb(4, 5, 6)") || !now.tab.includes("rgb(4, 5, 6)") || !now.gone.includes("rgb(7, 8, 9)")) fail(show(now));
+  } finally { for (const k of Object.keys(own)) root.style.removeProperty(k); }
+});
+
 // ---------- States in Home Assistant's own words
 test("A card drawn before Home Assistant has its words for states says them once it does, and draws once", () => {
   const el = card("devices", { entities: ["light.desk"] }), h = ha.hass, line = () => find(el, ".tx small").textContent, was = line(), html = el._html; let drawn = 0;
@@ -3005,7 +3021,7 @@ test("Canvas card: the new pieces read well in all eleven themes, light and dark
       for (const gradient of [undefined, { colors: ["accent", "card", "blue"] }]) {
         const el = canvas(PIECES, { gradient, css: "* { transition:none !important; }" }); find(el, "ha-card").style.cssText = "background:var(--ha-card-background, var(--card-background-color)); color:var(--primary-text-color)";
         for (const [sel, min] of LOOK) for (const x of el.shadowRoot.querySelectorAll(sel)) for (const g of under(x)) { const b = paint(g), c = contrast(paint([...g, getComputedStyle(x).color]), b); seen++; if (c < min) bad.push(`${name} ${mode}${gradient ? ", gradient" : ""}, ${sel}: ${c.toFixed(2)}`); }
-        const so = find(el, ".sl.solid"), fill = (v) => { so.style.color = `var(${v})`; const c = getComputedStyle(so).color; so.style.color = ""; return c; }, c = contrast(fill("--sk"), fill("--sf")); seen++; if (c < 4.5) bad.push(`${name} ${mode}, on the slider's fill: ${c.toFixed(2)}`);
+        const so = find(el, ".sl.solid"), fill = (v) => { so.style.color = `var(${v})`; const c = getComputedStyle(so).color; so.style.color = ""; return c; }, sf = fill("--sf"), sk = fill("--sk"), c = Math.min(...under(so).map((g) => contrast(paint([...g, sf, sk]), paint([...g, sf])))); seen++; if (c < 4.5) bad.push(`${name} ${mode}, on the slider's fill: ${c.toFixed(2)}`);
         for (const [s, k] of [[".tk.on", ".tk.on i"], [".tk:not(.on)", ".tk:not(.on) i"]]) { const t = find(el, s), i = find(el, k), g = under(t); for (const y of g) { const c2 = contrast(paint([...y, getComputedStyle(i).backgroundColor]), paint(y)); const ring = colours(getComputedStyle(t).boxShadow)[0], c3 = ring ? Math.min(...under(t.parentElement).map((z) => contrast(paint([...z, ring]), paint(z)))) : 0; if (c3 < 3) bad.push(`${name} ${mode}, the edge of ${s}: ${c3.toFixed(2)}`); if (c2 < 3) bad.push(`${name} ${mode}, the knob of ${s}: ${c2.toFixed(2)}`); } }
       }
     }

@@ -109,7 +109,7 @@ Halcyon Harbour:
 
 ## Import a theme
 
-Press **Import a file** and choose a `.yaml` file: one from this page, one of the [three more themes](gallery.md), or any Home Assistant theme file. You see what's in it before anything is saved.
+Press **Import a file** and choose a `.yaml` file: one from this page, one of the [eight more themes](gallery.md), or any Home Assistant theme file. You see what's in it before anything is saved.
 
 - **You already have a theme with that name:** choose to keep both, replace yours or skip it.
 - **The name is one of Halcyon's, or in your own theme files:** the imported one gets a new name.
@@ -132,4 +132,4 @@ In Home Assistant's own storage, in `.storage/halcyon.themes`, so they're in you
 - [Make your own theme in YAML](your-own-theme.md): short themes, and the name of each setting
 - [Style one card](card-style.md)
 - [The eleven themes](README.md)
-- [More themes to import](gallery.md): Volt, Breeze and Meadow
+- [More themes to import](gallery.md): Volt, Breeze, Meadow and five colours of clear glass
