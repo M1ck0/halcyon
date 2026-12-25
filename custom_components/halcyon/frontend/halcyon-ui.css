@@ -517,15 +517,15 @@ ha-button[slot=actions]::part(base) { border-radius: calc(var(--halcyon-pill, 99
 /*@ hui-grid-section */
 /* Phones: a welcome card with its own header (phone_head) and the devices card are as tall as what they show */
 /* A tablet: the player with its remote underneath grows the card to fit, instead of cutting the remote off */
-.card:has(> hui-card > halcyon-welcome-card[np][narrow]) { grid-row: auto !important; height: auto !important; }
+.card:has(> hui-card > :is(halcyon-welcome-card, halcyon-welcome-glass-card)[np][narrow]) { grid-row: auto !important; height: auto !important; }
 :host { container-type: inline-size; }
 /* the Modes card with slim buttons (style: compact), in a narrow section too: as tall as its buttons, whatever height was set for a computer */
 @container (max-width: 600px) { .card:has(> hui-card > halcyon-modes-card[slim]) { grid-row: auto !important; height: auto !important; } }
 /* a narrow section (a phone, or the phone preview in the card editor): those two grow with what they show */
-@container (max-width: 600px) { .card:has(> hui-card > halcyon-welcome-card[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
+@container (max-width: 600px) { .card:has(> hui-card > :is(halcyon-welcome-card, halcyon-welcome-glass-card)[phead]), .card:has(> hui-card > halcyon-devices-card) { grid-row: auto !important; height: auto !important; } }
 /* a phone (the width at which the card shows its "now" card): a welcome card with phone_now is as tall as that card, so a height set for
    the greeting on a computer leaves no empty block under it. With phone_media it grows while it lists what plays */
-@media (max-width: 640px) { .card:has(> hui-card > halcyon-welcome-card:is([pnow], [pmedia]):not([np])) { grid-row: auto !important; height: auto !important; } }
+@media (max-width: 640px) { .card:has(> hui-card > :is(halcyon-welcome-card, halcyon-welcome-glass-card):is([pnow], [pmedia]):not([np])) { grid-row: auto !important; height: auto !important; } }
 /* "Add card": a full-width button at the section's end with its name written out (from Home Assistant's own label, so it follows
    the language), instead of a lone "+" tile the size of a small card */
 .add { grid-column: 1 / -1 !important; min-height: 52px; height: 52px !important; display: flex !important; align-items: center; justify-content: center; gap: 8px; font: inherit; font-family: var(--halcyon-font, var(--ha-font-family-body)); font-size: 14.5px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
@@ -1012,13 +1012,13 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
   .dev, .tog, .more, .panel { padding: 10px !important; }
   .dn { margin-top: 6px !important; } .dd { margin-top: 8px !important; }
   /* the welcome card's badges: one line of smaller badges */
-  :host(halcyon-welcome-card) .chips { max-height: 40px !important; }
-  :host(halcyon-welcome-card) .chip { height: 40px !important; padding: 4px 12px 4px 4px !important; gap: 8px !important; }
-  :host(halcyon-welcome-card) .chip ha-state-icon { width: 30px !important; height: 30px !important; }
-  :host(halcyon-welcome-card) .chip b { font-size: 14px !important; line-height: 1.2 !important; }
-  :host(halcyon-welcome-card) .chip small { font-size: 11.5px !important; line-height: 1.2 !important; }
-  :host(halcyon-welcome-card) .chip > span { min-width: 0; }
-  :host(halcyon-welcome-card) .chip b, :host(halcyon-welcome-card) .chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chips { max-height: 40px !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip { height: 40px !important; padding: 4px 12px 4px 4px !important; gap: 8px !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip ha-state-icon { width: 30px !important; height: 30px !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip b { font-size: 14px !important; line-height: 1.2 !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip small { font-size: 11.5px !important; line-height: 1.2 !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip > span { min-width: 0; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip b, :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bubble { width: 34px !important; height: 34px !important; --mdc-icon-size: 18px !important; }
   h1 { margin: 2px 0 6px !important; }
   /* short cards keep their padding: a slimmer brightness slider, and the player's bar and buttons closer together */
@@ -1028,10 +1028,10 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
 }
 /* Show less (halcyon-less: on in a theme of your own): no icons where a name already says it, no descriptions, room or count lines */
 @container style(--halcyon-less: on) {
-  .dev .dt .bubble, .tog .bubble, .m .bubble, :host(halcyon-welcome-card) .chip ha-state-icon, .ph ha-icon, :host(halcyon-weather-card) .big { display: none !important; }
+  .dev .dt .bubble, .tog .bubble, .m .bubble, :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip ha-state-icon, .ph ha-icon, :host(halcyon-weather-card) .big { display: none !important; }
   .dev .dt { justify-content: flex-end !important; }
   .dd, .mt small, :host(halcyon-devices-card) .head > span, .pp, .px .pa, :host(halcyon-weather-card) .d ha-state-icon, :host(halcyon-weather-card) .d ha-icon { display: none !important; }
-  :host(halcyon-welcome-card) .chip { padding: 10px 18px !important; }
+  :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip { padding: 10px 18px !important; }
   .m, .row.cols .m { min-height: 0 !important; justify-content: center !important; }
   /* device panels: buttons and tiles keep their words, not their icons */
   :host(halcyon-control-card) .chips button ha-icon, :host(halcyon-control-card) .wb .art { display: none !important; }

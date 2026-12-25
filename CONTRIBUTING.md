@@ -59,6 +59,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-theme-editor.js` | The theme editor's page. Loaded only when that page opens |
 | `frontend/halcyon-theme-model.js` | The theme editor's words, the settings it offers and which go together, contrast, and the made-up home in its preview. No Home Assistant calls, so Node can test it |
 | `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |
+| `frontend/halcyon-late.js` | For Home Assistant before 2026.12 only: loads each script once Home Assistant is ready for new elements. Newer releases never load it |
 | `frontend/fonts`, `frontend/weather` | Bundled fonts and the weather videos |
 
 Outside it:
@@ -69,6 +70,7 @@ Outside it:
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
 - `tests/test_slim.py` tests how the smaller copies are made, that only comment lines and indentation are left out of each file, and when a gzip or a brotli copy is made again.
 - `tests/check_size.py` prints what a page downloads, and fails when that is more than the limit in it.
+- `tests/check_code_safety.py` fails when a script builds code from text, names a site that is not on its list, or when a workflow uses an action that is not pinned to a full commit. A new site needs a line in that file and on the [privacy page](docs/reference/privacy-and-data.md).
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
 - `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes. It also fails when a card isn't in the editor's preview, or a `--halcyon-` setting is read that the editor doesn't have.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
@@ -159,6 +161,7 @@ What a page downloads, which may not be more than the limit in the file. It weig
 
 ```bash
 python3 tests/check_size.py
+python3 tests/check_code_safety.py
 ```
 
 The words on the cards, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:
@@ -221,6 +224,7 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **CSS first, as little JavaScript as possible.** If a style rule can do it, use the rule. JavaScript is for data and behaviour, not for looks.
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
+- **Nothing built from text, no new sites without a line.** The scripts never use `eval`, `new Function` or `document.write`, and never load code from another site. A web address in a script has to be on the list in `tests/check_code_safety.py` and on the [privacy page](docs/reference/privacy-and-data.md). Anything that goes into `innerHTML` from a device name, a state or a config goes through `esc()`. Third-party actions in `.github/workflows` are pinned to a full commit; Dependabot keeps the pins current.
 - **Mind the download.** Every page gets the whole file with the cards, so each line there is paid for on every first visit. `tests/check_size.py` fails when a page would download more than its limit. When your change needs more room, see first if it can load later, as the visual editors do. Raise the limit only when the change is worth it, in the same pull request, and say why there.
 - **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow. A new one also goes in the theme editor: in `GROUPS` in `frontend/halcyon-theme-model.js`, or in `RARE` when almost nobody needs it, with what the cards use without it in `ELSE`.
 - **Readable in all eleven themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
