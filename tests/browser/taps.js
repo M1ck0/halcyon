@@ -2009,6 +2009,26 @@ test("Theme editor: every setting changes something in the preview", async () =>
   } finally { el.remove(); clearTimeout(el._later); localStorage.removeItem("halcyon-theme-draft"); }
 });
 
+test("Theme editor: the community themes are asked for only on a press, from the repository, and import like a file", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js");
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
+  const look = { "halcyon-surface": "#ffffff", modes: { light: {}, dark: {} } }, asked = [], real = window.fetch;
+  const sw = { bg: "#ffffff", surface: "#f0f0f0", on: "#3344cc" }, entry = (name, file, extra) => ({ name, file, by: "Someone", community: true, text: "A theme", swatch: { light: sw, dark: sw }, ...extra });
+  window.fetch = async (url) => { const u = String(url); if (!u.includes("raw.githubusercontent.com")) return real(url); asked.push(u);
+    if (u.endsWith("index.json")) return new Response(JSON.stringify([entry("Halcyon Good", "halcyon-good.yaml"), entry("Halcyon Bad", "../evil.yaml"), entry("Halcyon Odd", "halcyon-odd.yaml", { swatch: { light: { ...sw, bg: "url(//evil)" }, dark: sw } }), entry("Halcyon Pic", "halcyon-pic.yaml", { picture: "x.webp" })]));
+    return new Response("Halcyon Good:\n  halcyon-surface: '#fff'\n"); };
+  const reads = [], hass = { ...home(), themes: { default_theme: "Halcyon Modern", darkMode: false, themes: { "Halcyon Modern": look } }, callWS: async ({ type, filename }) => { if (type === "halcyon/themes/read") { reads.push(filename); return { themes: [], problems: [] }; } return type === "halcyon/themes/list" ? { themes: {}, builtin: ["Halcyon Modern"], files: [] } : {}; } };
+  const el = document.createElement("halcyon-theme-editor"); el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); if (asked.length) fail(`asked before a press: ${show(asked)}`);
+    tap(el, "[data-a=community]"); await wait(80);
+    const names = [...el.shadowRoot.querySelectorAll("[data-a=get]")].map((b) => b.dataset.n);
+    if (!same(names, ["halcyon-good.yaml", "halcyon-pic.yaml"])) fail(`offers ${show(names)}`);
+    if (!asked.every((u) => u.startsWith("https://raw.githubusercontent.com/M1ck0/halcyon/"))) fail(`asked ${show(asked)}`);
+    tap(el, "[data-a=get]"); await wait(80); if (!same(reads, ["halcyon-good.yaml"])) fail(`read ${show(reads)}`);
+  } finally { window.fetch = real; el.remove(); }
+});
+
 test("Theme editor: a saved theme can be used from the list, and the one in use says so", async () => {
   await import("/halcyon_static/halcyon-theme-editor.js");
   document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");

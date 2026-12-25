@@ -274,7 +274,7 @@ For a theme that people import, not one that is built in. These are community th
 
 1. A YAML file in `docs/themes/gallery`, named `halcyon-<name>.yaml`, with `halcyon-author` set to the maker's name (`check_files` and `test_theme_file.py` read the whole folder).
 2. A picture, if the theme has one, as `halcyon-<name>.webp` next to it, small, and made by you or free to use. Say so in the pull request.
-3. A row in the table on [Community themes](docs/themes/gallery.md) with the maker in the **By** column, and the file name in the list in `tests/test_theme_file.py`.
+3. A row in the table on [Community themes](docs/themes/gallery.md) with the maker in the **By** column, and an entry in `docs/themes/gallery/index.json`, which the theme editor's Community themes tab lists: the name, the file, the maker (the same as `halcyon-author`), `community: true`, one line of text, and three colours for each mode (`bg`, `surface`, `on`). `tests/test_theme_file.py` checks that the index and the files agree.
 4. Real colours for every token, in both modes. A chart or heating colour that matches the page is invisible.
 
 ### Styling a page of Home Assistant

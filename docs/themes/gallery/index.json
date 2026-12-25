@@ -1,0 +1,236 @@
+[
+ {
+  "name": "Halcyon Volt",
+  "file": "halcyon-volt.yaml",
+  "by": "Halcyon",
+  "community": false,
+  "text": "Near-black panels with an electric lime accent, soft grey-green paper in light mode",
+  "swatch": {
+   "light": {
+    "bg": "#f1f2ee",
+    "surface": "#ffffff",
+    "on": "#c8ff3c"
+   },
+   "dark": {
+    "bg": "#0a0b0d",
+    "surface": "#111316",
+    "on": "#c8ff3c"
+   }
+  }
+ },
+ {
+  "name": "Halcyon Breeze",
+  "file": "halcyon-breeze.yaml",
+  "by": "Halcyon",
+  "community": false,
+  "text": "Sky blue panels on a light blue page, or deep navy in dark mode, with large round corners",
+  "swatch": {
+   "light": {
+    "bg": "#e9f2fe",
+    "surface": "#f7fbff",
+    "on": "#2a6ff0"
+   },
+   "dark": {
+    "bg": "#07101e",
+    "surface": "#0f1b2e",
+    "on": "#5aa4ff"
+   }
+  }
+ },
+ {
+  "name": "Halcyon Meadow",
+  "file": "halcyon-meadow.yaml",
+  "by": "Halcyon",
+  "community": false,
+  "text": "Soft greens with a warm orange for what is on, in the rounded Nunito font",
+  "swatch": {
+   "light": {
+    "bg": "#eef4e5",
+    "surface": "#fbfdf6",
+    "on": "#ffa424"
+   },
+   "dark": {
+    "bg": "#0e130d",
+    "surface": "#161e14",
+    "on": "#ffb13d"
+   }
+  }
+ },
+ {
+  "name": "Halcyon Teal",
+  "file": "halcyon-teal.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "Clear glass with fine light edges, with a teal accent",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(18, 122, 140, 0.26)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(82, 203, 217, 0.30)"
+   }
+  },
+  "picture": "halcyon-teal.webp"
+ },
+ {
+  "name": "Halcyon Sage",
+  "file": "halcyon-sage.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass in soft green",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(74, 128, 96, 0.26)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(127, 211, 159, 0.30)"
+   }
+  },
+  "picture": "halcyon-sage.webp"
+ },
+ {
+  "name": "Halcyon Lavender",
+  "file": "halcyon-lavender.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass in violet",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(110, 96, 190, 0.26)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(168, 156, 242, 0.30)"
+   }
+  },
+  "picture": "halcyon-lavender.webp"
+ },
+ {
+  "name": "Halcyon Amber",
+  "file": "halcyon-amber.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass in warm gold",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(176, 122, 40, 0.26)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(235, 180, 92, 0.30)"
+   }
+  },
+  "picture": "halcyon-amber.webp"
+ },
+ {
+  "name": "Halcyon Blue",
+  "file": "halcyon-blue.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass in blue",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(46, 104, 184, 0.26)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(111, 168, 238, 0.30)"
+   }
+  },
+  "picture": "halcyon-blue.webp"
+ },
+ {
+  "name": "Halcyon Peach",
+  "file": "halcyon-peach.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass in a soft peach",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(255, 160, 138, 0.50)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(255, 160, 138, 0.30)"
+   }
+  },
+  "picture": "halcyon-peach.webp"
+ },
+ {
+  "name": "Halcyon Dune",
+  "file": "halcyon-dune.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass over a page from water to sand: aqua for what is on, sand for the menu",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(131, 206, 208, 0.60)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(131, 206, 208, 0.30)"
+   }
+  }
+ },
+ {
+  "name": "Halcyon Cloud",
+  "file": "halcyon-cloud.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass over pale pastels: ice blue for what is on, a dusty peach for the menu",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(190, 216, 236, 0.80)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(212, 228, 241, 0.28)"
+   }
+  }
+ },
+ {
+  "name": "Halcyon Apricot",
+  "file": "halcyon-apricot.yaml",
+  "by": "Coasting24",
+  "community": true,
+  "text": "The same glass over cream, apricot and rose: apricot for what is on, rose for the menu",
+  "swatch": {
+   "light": {
+    "bg": "#f4f4f4",
+    "surface": "rgba(232, 234, 237, 0.55)",
+    "on": "rgba(254, 190, 152, 0.62)"
+   },
+   "dark": {
+    "bg": "#1c1f23",
+    "surface": "rgba(62, 66, 72, 0.46)",
+    "on": "rgba(254, 190, 152, 0.30)"
+   }
+  }
+ }
+]

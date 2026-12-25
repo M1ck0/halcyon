@@ -56,6 +56,8 @@ The same glass, with a small palette in place of one accent. What is on has one 
 
 ## Import one
 
+The quickest way is the theme editor's own tab: **Show community themes**, then **Import** on the one you like. See [Community themes in the editor](theme-editor.md#community-themes). Or by hand:
+
 1. Open the file from the table above and download it. On GitHub that is the **Download raw file** button at the top right of the file.
 2. In Home Assistant, open the theme editor: the **+** after the styles in the theme menu, or the address `/halcyon-themes`. [The theme editor](theme-editor.md#open-it) lists every way in.
 3. Press **Import a file** and choose the file. You see what's in it before anything is saved.
