@@ -706,6 +706,16 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
   const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
 });
+test("Welcome glass card: only_active leaves out what is at rest, and the plain card and the card's own options stay as they are", () => {
+  const list = ["sensor.temperature", "light.hall", { entity: "light.desk", name: "Desk lamp" }, "lock.front_door"], at = { "light.desk": "on", "light.hall": "off", "lock.front_door": "locked" };
+  const chips = (el) => el.shadowRoot.querySelectorAll(".chip").length, el = card("welcome-glass", { entities: list, only_active: true }, at);
+  if (chips(el) !== 2) fail(`${chips(el)} small readings`); reads(el, ".chips", "Desk lamp"); if (el._c.entities.length !== 4) fail("the card's options changed");
+  if (chips(card("welcome-glass", { entities: list }, at)) !== 4) fail("without the option some are left out");
+  if (chips(card("welcome-glass", { entities: list, only_active: true }, { ...at, "lock.front_door": "unlocked" })) !== 3) fail("an open lock stays away");
+  // a sensor goes by its state too: "off" is at rest, a number never is
+  if (chips(card("welcome-glass", { entities: ["sensor.temperature"], only_active: true }, { "sensor.temperature": "off" })) || chips(card("welcome-glass", { entities: ["sensor.temperature"], only_active: true }, { "sensor.temperature": "0" })) !== 1) fail("a sensor doesn't go by its state");
+  const shade = (o) => getComputedStyle(find(card("welcome-glass", o), ".bg"), "::after").opacity; if (shade({}) !== "1" || shade({ shade: 40 }) !== "0.4" || shade({ shade: 900 }) !== "1") fail(`the shade is ${shade({})} and ${shade({ shade: 40 })}`);
+});
 test("Readings just below zero are 0°, not -0°", async () => {
   const el = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.4 }));
   const t = find(el, ".t").textContent; if (t !== "0°") fail(`-0.4° is shown as ${t}`);
@@ -1180,6 +1190,7 @@ test("Shutters card: one that is offline doesn't count, and with all of them off
 
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
+  "welcome-glass": [{ weather: "weather.home", entities: ["light.desk", "lock.front_door"], only_active: true }],
   "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], "weather-backdrop": [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { entities: ["cover.blinds"] }],

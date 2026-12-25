@@ -10,6 +10,7 @@ Halcyon has twenty-nine cards. Add one from **Add card** by typing "Halcyon", an
 | --- | --- | --- |
 | **The top of a page** | | |
 | A greeting or a big clock | [Welcome](welcome.md) | A greeting with the date or a clock, a summary of your home, small readings, and what's playing |
+| A greeting that goes with a glass theme | [Welcome glass](welcome-glass.md) | The Welcome card with a glass edge and a lighter sky if you like, and small readings only while something is going on |
 | The weather | [Weather](weather.md) | Today on a looping video of the weather outside, and the next five days or one compact line |
 | The weather behind the whole page | [Weather backdrop](weather-backdrop.md) | The weather without a box, on a film that runs behind the top of the dashboard |
 | Your next events | [Agenda](agenda.md) | What's coming up on your calendars |

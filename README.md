@@ -156,7 +156,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porc
 
 | For | Cards |
 | --- | --- |
-| The top of a page | [Welcome](docs/cards/welcome.md), [Weather](docs/cards/weather.md), [Weather backdrop](docs/cards/weather-backdrop.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md), [Right now](docs/cards/right-now.md) |
+| The top of a page | [Welcome](docs/cards/welcome.md), [Welcome glass](docs/cards/welcome-glass.md), [Weather](docs/cards/weather.md), [Weather backdrop](docs/cards/weather-backdrop.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md), [Right now](docs/cards/right-now.md) |
 | Devices and rooms | [Devices](docs/cards/devices.md), [Room](docs/cards/room.md), [Light](docs/cards/light.md), [Climate](docs/cards/climate.md), [Shutters](docs/cards/shutters.md), [Vacuum](docs/cards/vacuum.md), [Camera](docs/cards/camera.md), and the [Adaptive card](docs/adaptive-card/README.md) for anything else |
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Diagram](docs/cards/diagram.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md), [Health](docs/cards/health.md), [Today](docs/cards/today.md) |

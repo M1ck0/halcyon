@@ -1,6 +1,6 @@
 # Halcyon
 
-> Themes, cards, device panels and a pop-up for Home Assistant 2026.12 or newer, with a matching look for Home Assistant's own pages. Cards are `custom:halcyon-*-card` in a sections view; any device without a card of its own gets the Adaptive card (`custom:halcyon-adaptive-card`).
+> Themes, cards, device panels and a pop-up for Home Assistant 2026.6 or newer, with a matching look for Home Assistant's own pages. Cards are `custom:halcyon-*-card` in a sections view; any device without a card of its own gets the Adaptive card (`custom:halcyon-adaptive-card`).
 
 Start with the guide for AI agents. Use only entity IDs that exist in the person's Home Assistant, keep their existing dashboard unless they ask to replace it, and check that every card draws before handing it over.
 
@@ -16,10 +16,10 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 - [Cards](docs/cards/README.md): all 29 cards. Each has its own page, `docs/cards/<name>.md` for `custom:halcyon-<name>-card`, with an example and every option
 - [Options every card shares](docs/cards/shared-options.md): colours, look, css, pop-ups, lists of entities, items shown only sometimes (visibility) and default sizes
 - [The Adaptive card](docs/adaptive-card/README.md): a panel for any device, [why each entity lands where it does](docs/adaptive-card/entities.md), [blocks](docs/adaptive-card/blocks.md) and [every option](docs/adaptive-card/options.md)
-- [The Canvas card](docs/cards/canvas.md): a card from freely placed pieces (readings, buttons, sliders, graphs with several lines or bars by period, bars to compare readings, pictures, rings, days, fields to type in, lists, pills to pick a mode or an option, the weather, and rooms, spots and lines for a home map), with every option in YAML
+- [The Canvas card](docs/cards/canvas.md): a card from freely placed pieces (readings, buttons, sliders, graphs with several lines or bars by period, bars to compare readings, pictures, rings, days, fields to type in, lists, pills to pick a mode or an option, the weather, rooms, spots and lines for a home map, and basic elements such as shapes, progress, loaders and tables), with every option in YAML. [Canvas cards to copy](docs/canvas-showcase/README.md) has finished ones, and [The Canvas editor](docs/canvas-editor/README.md) shows a person how to build one
 - [Adaptive card examples](docs/adaptive-card/examples/README.md): thirteen finished cards with their YAML
 - [The setup wizard](docs/dashboards/setup-wizard.md): asks a person a few questions at `/halcyon-setup`, connects their devices and makes their dashboard
-- [Example layouts](docs/dashboards/example-layouts.md): four complete dashboards to copy, with what each needs
+- [Example layouts](docs/dashboards/example-layouts.md): seven complete dashboards to copy, with what each needs
 - [Dashboard options](docs/dashboards/dashboard-options.md): the ready-made dashboards in YAML
 - [Phones](docs/dashboards/phones.md) and [wall tablets](docs/dashboards/wall-tablets.md)
 - [Pop-ups](docs/popups/README.md) and [your own pop-ups](docs/popups/your-own.md)
