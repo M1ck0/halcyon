@@ -17,7 +17,7 @@ export const EN = {
     "themes.files": "From your own theme files",
     "themes.files_text": "These stay as they are. You can start a new theme from one.",
     "themes.community": "Community themes",
-    "themes.community_text": "Made by people in the community, and not built in. Nothing is asked from the internet until you press the button. You see what is in a theme before you import it.",
+    "themes.community_text": "Mostly made by people in the community, and not built in. Nothing is asked from the internet until you press the button. You see what is in a theme before you import it.",
     "themes.community_show": "Show community themes",
     "themes.community_loading": "Loading the list",
     "themes.community_failed": "The list could not be loaded ({detail}). The same themes are on the Community themes page of the docs, as files.",
