@@ -91,6 +91,7 @@ test("Settings a theme can leave out: each is drawn where it says, and without t
     for (const [k, v] of Object.entries(own)) root.style.setProperty(k, v);
     const now = looks(); if (!now.mode.includes("rgb(4, 5, 6)") || !now.tab.includes("rgb(4, 5, 6)") || !now.gone.includes("rgb(7, 8, 9)")) fail(show(now));
   } finally { for (const k of Object.keys(own)) root.style.removeProperty(k); }
+});
 
 // ---------- States in Home Assistant's own words
 test("A card drawn before Home Assistant has its words for states says them once it does, and draws once", () => {
