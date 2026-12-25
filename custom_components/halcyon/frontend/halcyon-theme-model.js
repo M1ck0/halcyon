@@ -459,7 +459,7 @@ export const RARE = ["halcyon-warn", "halcyon-num-font", "halcyon-num-weight", "
 export const groupsFor = (t) => (isHalcyon(t) ? GROUPS : PLAIN_GROUPS);
 
 /** Cards that aren't in the preview, and why. Any other card has to be in CARDS (tests/test_theme_model.mjs checks it). */
-export const NO_PREVIEW = { "halcyon-camera-card": "it needs a real camera, and its picture covers it" };
+export const NO_PREVIEW = { "halcyon-camera-card": "it needs a real camera, and its picture covers it", "halcyon-weather-backdrop-card": "its film lies behind a dashboard page, and the preview is not one" };
 
 /** The part of the preview that shows a setting best, or "" when any does. */
 export const viewOf = (group, [, , o]) => o.view || group.view || "";

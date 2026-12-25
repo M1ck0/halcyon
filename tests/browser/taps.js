@@ -677,6 +677,18 @@ test("Weather pop-up: a day without a low, or an hour without a temperature, is 
   never(el, "NaN", "–°"); reads(el, ".sw-dtemp", "8°", "↑ 9°"); if (/↓/.test(find(el, ".sw-dtemp").textContent)) fail(`a low that isn't there: ${find(el, ".sw-dtemp").textContent}`);
   tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
 });
+test("Weather backdrop card: the film goes behind the page, one card has it, and it leaves no trace", async () => {
+  const hass = sky("rainy", { temperature: 8 }, []), box = document.createElement("div"), view = document.createElement("hui-view"); box.id = "view"; box.style.cssText = "position:relative; width:800px;"; box.append(view); document.body.append(box);
+  const make = async (o) => { const el = document.createElement("halcyon-weather-backdrop-card"); el.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", ...o }); el.hass = hass; view.append(el); await wait(60); return el; };
+  const films = () => box.querySelectorAll(":scope > .halcyon-backdrop"), a = await make(), b = await make();
+  if (films().length !== 1 || !a.hasAttribute("backdrop") || b.hasAttribute("backdrop")) fail(`${films().length} films, ${a.hasAttribute("backdrop")} ${b.hasAttribute("backdrop")}`);
+  if (films()[0].offsetHeight !== 450) fail(`the film is ${films()[0].offsetHeight}px high on a page of 800px`);
+  if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
+  a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
+  b.remove(); if (view.style.position || view.style.zIndex) fail("the page keeps its styles"); box.remove();
+  const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
+});
 test("Readings just below zero are 0°, not -0°", async () => {
   const el = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.4 }));
   const t = find(el, ".t").textContent; if (t !== "0°") fail(`-0.4° is shown as ${t}`);
@@ -1151,7 +1163,7 @@ test("Shutters card: one that is offline doesn't count, and with all of them off
 
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
-  "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
+  "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], "weather-backdrop": [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { entities: ["cover.blinds"] }],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],

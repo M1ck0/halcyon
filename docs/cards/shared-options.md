@@ -53,7 +53,7 @@ grid_options: { columns: 6, rows: 6 }
 | --- | --- | --- |
 | Media | The picture goes above the title, as wide as the card, and the buttons go under it | 260 px |
 | Welcome | The chips go under each other | 260 px |
-| Weather | Three days instead of five, and the icon under the temperature | 230 px |
+| Weather, Weather backdrop | Three days instead of five, and the icon under the temperature | 230 px |
 | Compact weather | The icon goes under the temperature | 200 px |
 | Modes | One button to a row, with its icon beside the name | 285 px |
 | Energy | Day and Week go under the title | 230 px |
@@ -131,7 +131,7 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 | Card | Default `columns` × `rows` | Smallest |
 | --- | --- | --- |
 | Welcome | 12 × 4 | 6 × 3 |
-| Weather | 12 × 4 | 6 × 2 |
+| Weather, Weather backdrop | 12 × 4 | 6 × 2 |
 | Room | 6 × auto | 6 wide |
 | Shutters | 6 × auto | 6 wide |
 | Climate | 6 × 5 | 6 × 4 |
