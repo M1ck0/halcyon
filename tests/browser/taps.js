@@ -677,6 +677,16 @@ test("Weather pop-up: a day without a low, or an hour without a temperature, is 
   never(el, "NaN", "–°"); reads(el, ".sw-dtemp", "8°", "↑ 9°"); if (/↓/.test(find(el, ".sw-dtemp").textContent)) fail(`a low that isn't there: ${find(el, ".sw-dtemp").textContent}`);
   tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
 });
+test("Weather card: color_icons draws the icons in colour, in the pop-up too, and other weather cards keep the plain ones", async () => {
+  const days = ["sunny", "rainy", "snowy"].map((condition, i) => ({ datetime: tomorrow(i), condition, temperature: 9, templow: 3 })), hass = sky("cloudy", { temperature: 8 }, days), plain = await drawn("weather", { entity: "weather.home" }, hass);
+  const el = await drawn("weather", { entity: "weather.home", color_icons: true }, hass), pics = (x, s) => [...x.shadowRoot.querySelectorAll(s)].map((i) => getComputedStyle(i).backgroundImage);
+  for (let i = 0; i < 40 && !pics(el, ".big")[0]?.startsWith("url("); i++) await wait(25);
+  const got = pics(el, ".big, .d ha-icon"); if (got.length !== 4 || new Set(got).size !== 4 || got.some((x) => !x.startsWith('url("data:image/svg+xml'))) fail(`the icons are ${show(got.map((x) => x.slice(0, 40)))}`);
+  if ([...el.shadowRoot.querySelectorAll(".big, .d ha-icon")].some((i) => getComputedStyle(i).visibility !== "visible")) fail("an icon stays hidden");
+  if (pics(plain, ".big, .d ha-icon").some((x) => x !== "none")) fail("the card without the option has them too");
+  tap(el, "[data-act=more]"); await wait(50); const pop = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-weather-card") || fail("no pop-up");
+  if (!pics(pop, "button.sw-d > ha-icon").some((x) => x.startsWith("url("))) fail("the pop-up has plain icons"); document.querySelector("halcyon-popup").remove();
+});
 test("Readings just below zero are 0°, not -0°", async () => {
   const el = await drawn("weather", { entity: "weather.home", forecast: false }, sky("snowy", { temperature: -0.4 }));
   const t = find(el, ".t").textContent; if (t !== "0°") fail(`-0.4° is shown as ${t}`);

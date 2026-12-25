@@ -11,6 +11,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: more settings.** A glow around things that are on, the shade behind an open dialog, the space between letters in headings, how round the ends of buttons are, and Home Assistant's own status colours for an ordinary theme. **Advanced** also lists rare settings your theme leaves out.
 - **Theme editor: a preview with every card.** A new part, **More cards**, has the ones that were missing, such as Right now, Health, Network and Shutters. **Pop-ups** has curtains and a lock too.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
+- **Weather card: coloured icons.** A yellow sun, blue drops and white clouds in place of the plain icons, on the card and in its pop-up. It is `color_icons: true`, and off unless you turn it on. See [Coloured icons](docs/cards/weather.md#coloured-icons).
 
 ### Fixed
 

@@ -42,6 +42,7 @@ Everything that ships is in `custom_components/halcyon`:
 | `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
 | `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
 | `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
+| `frontend/halcyon-weather-icons.js` | The drawn icons for `color_icons` on the Weather card. `halcyon-cards.js` loads it the first time a card asks for them |
 | `frontend/halcyon-shapes.js` | The Canvas card's basic elements (shapes, progress, loaders, tables), its **Step up or down** tap, a device panel piece's own sizes, and how each fluid card changes its layout. `halcyon-cards.js` loads it the first time a card needs it. A card that gets a fluid layout goes in `fluid` there, in `FLUID` in `halcyon-editor.js` and in the table in `docs/cards/shared-options.md` |
 | `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
