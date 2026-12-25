@@ -89,14 +89,14 @@ editor_words = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:
 if len(lines) != len(editor_words):
     problems.append("the theme editor's table: one \"key\": \"text\", per line, and no key twice")
 code = re.sub(r"^\s*//.*$", "", model[:at] + model[to:] + (FRONTEND / "halcyon-theme-editor.js").read_text(encoding="utf-8"), flags=re.M)
-offered = set(re.findall(r'"((?:halcyon|app|sidebar|ha|primary|secondary|accent|card|divider|warning)-[\w-]+)"', code))
+offered = set(re.findall(r'"((?:halcyon|app|sidebar|ha|primary|secondary|accent|card|divider|warning|success|error|info|state|lovelace)-[\w-]+)"', code))
 used = set(re.findall(r'"(themes\.[\w.-]*\w)"', code)) | set(re.findall(r'say\(`(themes\.[\w.]+)`', code))
 shapes = [re.compile(r"[\w-]*".join(re.escape(p) for p in re.split(r"\$\{[^}]*\}", x))) for x in set(re.findall(r"`(themes\.[^`]*\$\{[^`]*)`", code)) if x not in ("themes.set.${key}", "themes.hint.${key}")]
 stems = {k.rpartition(".")[0] if k.rpartition(".")[2] in PLURALS and f"{k.rpartition('.')[0]}.other" in editor_words else k for k in editor_words}
 for key in sorted(used - stems):
     problems.append(f"the theme editor: \"{key}\" is not in its table")
 for key in sorted(k for k in stems - used if not any(s.fullmatch(k) for s in shapes)):
-    if key.startswith(("themes.set.", "themes.hint.")) and (key.rpartition(".")[2] in offered or key.startswith("themes.set.halcyon-sky-")):
+    if key.startswith(("themes.set.", "themes.hint.")) and (key.rpartition(".")[2] in offered or key.startswith(("themes.set.halcyon-sky-", "themes.set.halcyon-chart-", "themes.hint.halcyon-chart-", "themes.set.halcyon-tile-"))):
         continue
     problems.append(f"the theme editor's table: nothing uses {key}")
 for key, text in editor_words.items():

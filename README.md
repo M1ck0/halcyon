@@ -114,6 +114,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
 | Show lights in the colour they give, and let the room glow | [Lights in their own colour](docs/cards/room.md#lights-in-their-own-colour) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](docs/themes/theme-editor.md) |
+| Put a picture or a soft light behind my cards | [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards) |
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |

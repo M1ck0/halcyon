@@ -34,7 +34,7 @@ A page needs four scripts and a style sheet. The browser keeps them until Halcyo
 
 The brotli copies are made a few seconds after Home Assistant has started, once after each update. They need the brotli module, which Home Assistant OS and the Home Assistant container have. Without it, every browser gets the gzip copies.
 
-A check that runs on every change to Halcyon fails when a page would download more than 350 KB, so it can't grow unnoticed.
+A check that runs on every change to Halcyon fails when a page would download more than 352 KB, so it can't grow unnoticed.
 
 On every visit, Home Assistant also sends the home itself over its live connection: about 140 KB on the wire in the demo home. Halcyon's themes are about 15 KB of that.
 

@@ -39,7 +39,9 @@ Every Halcyon look comes from the same named settings, called tokens:
 | `halcyon-round`, `halcyon-line-width`, `halcyon-blur` | corner roundness, hairlines, glass |
 | `halcyon-scrim-filter` | what happens to the page behind an open dialog in the glass style, for example `blur(14px)` (none by default) |
 | `halcyon-pad`, `halcyon-gap` | space inside and between cards |
-| `halcyon-font`, `halcyon-font-display`, `halcyon-label-case` | type |
+| `halcyon-font`, `halcyon-font-display`, `halcyon-display-spacing`, `halcyon-label-case` | type |
+| `halcyon-pill`, `halcyon-circle` | the ends of buttons and chips (`999px` is fully round), and round buttons and icons (`50%`) |
+| `lovelace-background` | what is behind the cards: a colour, a gradient, or a picture such as `url("/local/beach.jpg") center / cover no-repeat, #0b0e13`. The Glass style draws its own |
 | `halcyon-number-font`, `halcyon-number-weight` | every big number, on every card: temperatures, energy, readings |
 | `halcyon-num-font`, `halcyon-num-weight`, `halcyon-num-spacing` | the big numbers on tiles only |
 | `halcyon-zoom` | the size of everything on Halcyon's cards: `1.1` is 10% bigger |
@@ -73,6 +75,17 @@ Halcyon Dusk:
   halcyon-sky-panel: "rgba(30, 12, 40, 0.5)"
   halcyon-kind-climate: "#8a3b12"
 ```
+
+## Charts, tips and reading tiles
+
+No built-in theme sets these. The cards use the colour in the last column until yours does:
+
+| Tokens | What they set | Without it |
+| --- | --- | --- |
+| `halcyon-chart-green`, `-orange`, `-red` | good or cheap, take a look, bad or a lot | `#7ee2a8`, `#ffb36b`, `#ff7a90` |
+| `halcyon-chart-cyan`, `-yellow`, `-purple`, `-teal`, `-blue` | cold and rain, mild, a sixth device, upload and wind, neutral tips. All of them are also the dots of devices on the Energy card | `#6fd3ff`, `#f5d76e`, `#c79bff`, `#5ec4b6`, `#8e9dff` |
+| `halcyon-heat`, `halcyon-cool` | heating and cooling on the Climate card and in tips | Home Assistant's `state-climate-heat-color` and `-cool-color` on the dial |
+| `halcyon-tile-temp`, `-hum`, `-air`, `-power`, `-sky`, `-sun`, `-wind`, `-rain`, `-time`, `-net`, `-warn` | the coloured tile of each kind of reading. The text on it is white, so keep it dark | `halcyon-art-bg` where the theme has it (not for `-warn`), else a colour for each kind |
 
 The full list, with notes, is at the top of `halcyon.yaml`.
 

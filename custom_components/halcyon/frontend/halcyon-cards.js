@@ -2990,10 +2990,10 @@
     const sun = this._s("sun.sun")?.attributes || {}, wu = a.wind_speed_unit || "km/h", pu = a.precipitation_unit || "mm";
     const lo = Math.min(...days.map((d) => num(d.templow, num(d.temperature, 0)))), hi = Math.max(...days.map((d) => num(d.temperature, 0))), span = Math.max(1, hi - lo);
     const sel = this._wxDay ?? 0;
-    const CC = { sunny: "#f5d76e", "clear-night": "#b9c4ff", partlycloudy: "#f2c76b", cloudy: "#a9b6cc", fog: "#b7c0cf", rainy: "#6fb8ff", pouring: "#5a9dff",
-      lightning: "#c79bff", "lightning-rainy": "#c79bff", snowy: "#e3ecff", "snowy-rainy": "#cfe0ff", hail: "#cfe0ff", windy: "#5ec4b6", "windy-variant": "#5ec4b6", exceptional: "#ff7a90" };
+    const CC = { sunny: "var(--halcyon-chart-yellow, #f5d76e)", "clear-night": "#b9c4ff", partlycloudy: "#f2c76b", cloudy: "#a9b6cc", fog: "#b7c0cf", rainy: "var(--halcyon-chart-cyan, #6fb8ff)", pouring: "var(--halcyon-chart-cyan, #5a9dff)",
+      lightning: "var(--halcyon-chart-purple, #c79bff)", "lightning-rainy": "var(--halcyon-chart-purple, #c79bff)", snowy: "#e3ecff", "snowy-rainy": "#cfe0ff", hail: "#cfe0ff", windy: "var(--halcyon-chart-teal, #5ec4b6)", "windy-variant": "var(--halcyon-chart-teal, #5ec4b6)", exceptional: "var(--halcyon-chart-red, #ff7a90)" };
     const cc = (st, t) => (st === "sunny" && t && isNight(t) ? CC["clear-night"] : CC[st] || "#a9b6cc");
-    const F = this._unit?.() === "°F" || /F/.test(a.temperature_unit || ""), tc = (t) => { if (F) t = (t - 32) / 1.8; return t <= 0 ? "#9cc2ff" : t <= 7 ? "#6fd3ff" : t <= 14 ? "#7ee2a8" : t <= 21 ? "#f5d76e" : t <= 27 ? "#ffb36b" : "#ff7a90"; };
+    const F = this._unit?.() === "°F" || /F/.test(a.temperature_unit || ""), tc = (t) => { if (F) t = (t - 32) / 1.8; return t <= 0 ? "var(--halcyon-chart-cyan, #9cc2ff)" : t <= 7 ? "var(--halcyon-chart-cyan, #6fd3ff)" : t <= 14 ? "var(--halcyon-chart-green, #7ee2a8)" : t <= 21 ? "var(--halcyon-chart-yellow, #f5d76e)" : t <= 27 ? "var(--halcyon-chart-orange, #ffb36b)" : "var(--halcyon-chart-red, #ff7a90)"; };
     const ic = (st, t) => `<ha-icon icon="${icon(st, t)}" style="color:${cc(st, t)}"></ha-icon>`;
     const dayName = (d, i) => (i === 0 ? say("today") : i === 1 ? say("tomorrow") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "short" }));
     const tile = (cls, label, value, unit, art, foot) => `<div class="wb ${cls}"><small>${esc(label)}</small><b>${value}${unit ? `<i>${esc(unit)}</i>` : ""}</b><div class="art">${art}</div><span>${foot}</span></div>`;
@@ -3004,9 +3004,9 @@
       const rain = wet.length ? say("rain.from", { time: hm(wet[0].datetime), mm: `${fmt(mm, mm < 10 ? 1 : 0)} ${pu}` }) : mm >= 0.5 ? say("rain.about", { mm: `${Math.round(mm)} ${pu}` }) : today ? say("rain.none_today") : say("rain.dry_day");
       const st = today ? w.state : d.condition, wind = num(today ? a.wind_speed : d.wind_speed, NaN), uv = num(today ? a.uv_index : d.uv_index, NaN);
       const hum = num(today ? a.humidity : d.humidity, NaN), bear = today ? a.wind_bearing : d.wind_bearing, hiT = num(d.temperature, 0);
-      const tip = wet.length || mm >= 0.5 ? [say("tip.umbrella"), "mdi:umbrella", "#6fb8ff"] : (F ? hiT < 37 : hiT < 3) ? [say("tip.cold"), "mdi:snowflake-thermometer", "#9cc2ff"]
-        : Number.isFinite(wind) && wind >= 30 ? [say("tip.windy"), "mdi:weather-windy", "#5ec4b6"] : (F ? hiT >= 50 : hiT >= 10) ? [say("tip.laundry"), "mdi:tshirt-crew-outline", "#7ee2a8"]
-        : [say("tip.walk"), "mdi:walk", "#7ee2a8"];
+      const tip = wet.length || mm >= 0.5 ? [say("tip.umbrella"), "mdi:umbrella", "var(--halcyon-chart-cyan, #6fb8ff)"] : (F ? hiT < 37 : hiT < 3) ? [say("tip.cold"), "mdi:snowflake-thermometer", "var(--halcyon-chart-cyan, #9cc2ff)"]
+        : Number.isFinite(wind) && wind >= 30 ? [say("tip.windy"), "mdi:weather-windy", "var(--halcyon-chart-teal, #5ec4b6)"] : (F ? hiT >= 50 : hiT >= 10) ? [say("tip.laundry"), "mdi:tshirt-crew-outline", "var(--halcyon-chart-green, #7ee2a8)"]
+        : [say("tip.walk"), "mdi:walk", "var(--halcyon-chart-green, #7ee2a8)"];
       // the tiles: humidity ring, daylight arc, wind compass, rain by the hour
       const hv = Number.isFinite(hum) ? Math.max(0, Math.min(100, hum)) : null;
       const tiles = [tile("hum", say("humidity"), hv == null ? "–" : Math.round(hv), "%", ART.ring(hv ?? NaN), hv == null ? "" : hv < 35 ? say("air.dry") : hv <= 60 ? say("air.comfortable") : hv <= 80 ? say("air.humid") : say("air.very_humid"))];
@@ -3161,7 +3161,7 @@
   `;
   const MOVE_CSS = `
     .crow .tx small.warn { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.3; color:color-mix(in srgb, #ff8a3d 62%, var(--halcyon-text, var(--primary-text-color))); }
-    .crow .tx small.warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#ff8a3d; vertical-align:1px; }
+    .crow .tx small.warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--halcyon-chart-orange, #ff8a3d); vertical-align:1px; }
     @container style(--halcyon-style: tactile) { .crow { box-shadow:var(--halcyon-well-shadow, none); } }
     .crows { display:flex; flex-direction:column; gap:8px; }
     .crow { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 8px 8px 10px; box-sizing:border-box; min-width:0;
@@ -3438,7 +3438,7 @@
   const MI = { off: "mdi:power", heat: "mdi:fire", cool: "mdi:snowflake", heat_cool: "mdi:sun-snowflake-variant", auto: "mdi:thermostat-auto", dry: "mdi:water-percent", fan_only: "mdi:fan" };
   const DIAL_CSS = `
     .wrap { height:100%; box-sizing:border-box; padding:16px; display:flex; flex-direction:column; gap:6px; --tone:var(--halcyon-accent, var(--primary-color)); }
-    .heat { --tone:var(--state-climate-heat-color, #ff8a3d); } .cool { --tone:var(--state-climate-cool-color, #4aa3ff); } .off { --tone:var(--halcyon-muted, #888); }
+    .heat { --tone:var(--halcyon-heat, var(--state-climate-heat-color, #ff8a3d)); } .cool { --tone:var(--halcyon-cool, var(--state-climate-cool-color, #4aa3ff)); } .off { --tone:var(--halcyon-muted, #888); }
     .name { display:flex; flex-direction:column; } .name b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .name small { font-size:13px; }
     .dial { position:relative; flex:1; min-height:170px; display:grid; place-items:center; }
     .dial svg { width:min(100%, 230px); height:auto; max-height:100%; }
@@ -3456,7 +3456,7 @@
     .mode { width:44px; height:40px; border-radius:calc(12px * var(--halcyon-round, 1)); display:grid; place-items:center; --mdc-icon-size:19px; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .mode.on { background:var(--tone); color:#fff; }
     .tk { height:100%; box-sizing:border-box; padding:calc(22px * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:10px; --tone:var(--halcyon-accent, var(--primary-color)); }
-    .tk.heat { --tone:#ff9a52; } .tk.cool { --tone:#6cb6ff; }
+    .tk.heat { --tone:var(--halcyon-heat, #ff9a52); } .tk.cool { --tone:var(--halcyon-cool, #6cb6ff); }
     .hd { display:flex; justify-content:space-between; align-items:baseline; gap:12px; width:100%; }
     .hd b { font-size:19px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .hd span { font-size:14px; }
     .td { position:relative; flex:1; min-height:0; display:grid; place-items:center; }
@@ -3480,7 +3480,7 @@
     @container (max-width: 250px) { .hv button ha-icon { display:none; } }
     .hv button ha-icon { opacity:.75; } .hv button.on ha-icon { opacity:1; }
     .hv button.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
-    .hv .m-heat.on { background:#ff9a52; color:#24140a; } .hv .m-cool.on { background:#6cb6ff; color:#0a1624; }
+    .hv .m-heat.on { background:var(--halcyon-heat, #ff9a52); color:#24140a; } .hv .m-cool.on { background:var(--halcyon-cool, #6cb6ff); color:#0a1624; }
   `;
   ClimateCard.css = DIAL_CSS;
 
@@ -3529,7 +3529,7 @@
   ShuttersCard.css = `${MOVE_CSS}${DIAL_CSS}
     .shd { display:flex; flex-direction:column; width:100%; text-align:left; } .shd b { display:flex; align-items:center; gap:2px; font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tk .shd b { font-size:19px; }
     .shd small { font-size:13px; } .shd .warn { color:color-mix(in srgb, #ff8a3d 62%, var(--halcyon-text, var(--primary-text-color))); }
-    .shd .warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#ff8a3d; vertical-align:1px; }
+    .shd .warn::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--halcyon-chart-orange, #ff8a3d); vertical-align:1px; }
     .chev { --mdc-icon-size:18px; opacity:.6; transition:transform .2s; } .chev.up { transform:rotate(180deg); }
     .sh .dial, .sh .td { flex:1 0 auto; min-height:170px; } .sh .td svg { height:auto; max-width:250px; } .sh .tt b span { font-size:.55em; color:inherit; }
     .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
@@ -4304,7 +4304,7 @@
   `;
 
   // ---------- Energy: today or this week, a bar for each day or hour, the cost, and which devices used it (Home Assistant's long-term statistics)
-  const E_COLORS = ["var(--halcyon-accent, var(--primary-color))", "#6fd3a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
+  const E_COLORS = ["var(--halcyon-accent, var(--primary-color))", "var(--halcyon-chart-green, #6fd3a8)", "var(--halcyon-chart-orange, #ffb36b)", "var(--halcyon-chart-cyan, #6fd3ff)", "var(--halcyon-chart-red, #ff7a90)", "var(--halcyon-chart-purple, #c79bff)", "var(--halcyon-chart-yellow, #f5d76e)", "var(--halcyon-chart-teal, #5ec4b6)"];
   // coloured reading tiles and a tip line, shared by the device panels and the energy page
   const TIP_CSS = `
     .tip { display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 12%, var(--halcyon-surface-2, rgba(127,127,127,.08))); }
@@ -4326,13 +4326,13 @@
     .wb > b.wrap, .bento .wb > b.wrap { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:clamp(15px, 3.8cqi, 19px); line-height:1.12; }
     .wb > span { grid-column:1 / -1; grid-row:3; align-self:end; margin-top:6px; font-size:12px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .art { grid-column:2; grid-row:1 / 3; width:48px; height:46px; display:flex; align-items:center; justify-content:center; } .art svg { width:100%; height:100%; } .art .big { --mdc-icon-size:34px; opacity:.9; }
-    /* each kind has its colour; a theme with halcyon-art-bg gives every tile but a warning that one colour */
-    .wb { background:var(--hx-g, none), var(--halcyon-art-bg, var(--wbg, var(--halcyon-surface-2, rgba(127,127,127,.14)))); } .wb.warn { background:var(--hx-g, none), var(--wbg); } .wb.idle { background-image:none; }
-    .wb.temp { --wbg:#d52a3a; } .wb.power { --wbg:#aa5520; } .wb.air { --wbg:#127a5a; }
-    .wb.sky { --wbg:#3462e6; } .wb.time { --wbg:#5a58da; } .wb.net { --wbg:#1c7689; }
-    .wb.warn { --wbg:#c1452f; } .wb.hum { --wbg:#216ad4; } .wb.sun { --wbg:#be4723; }
-    .wb.wind { --wbg:#8048e6; } .wb.rain { --wbg:#b2317e; } .wb.own { --wbg:var(--c); }
-    .wb.idle { --wbg:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; box-shadow:none; } .wb.idle::before { display:none; } .wb.idle > b, .wb.idle .art { opacity:.7; }
+    /* each kind has its colour, or the theme's own for that kind (halcyon-tile-temp and so on); a theme with halcyon-art-bg gives every other tile but a warning that one colour */
+    .wb { background:var(--hx-g, none), var(--wbt, var(--halcyon-art-bg, var(--wbg, var(--halcyon-surface-2, rgba(127,127,127,.14))))); } .wb.warn { background:var(--hx-g, none), var(--wbt, var(--wbg)); } .wb.idle { background-image:none; }
+    .wb.temp { --wbt:var(--halcyon-tile-temp); --wbg:#d52a3a; } .wb.power { --wbt:var(--halcyon-tile-power); --wbg:#aa5520; } .wb.air { --wbt:var(--halcyon-tile-air); --wbg:#127a5a; }
+    .wb.sky { --wbt:var(--halcyon-tile-sky); --wbg:#3462e6; } .wb.time { --wbt:var(--halcyon-tile-time); --wbg:#5a58da; } .wb.net { --wbt:var(--halcyon-tile-net); --wbg:#1c7689; }
+    .wb.warn { --wbt:var(--halcyon-tile-warn); --wbg:#c1452f; } .wb.hum { --wbt:var(--halcyon-tile-hum); --wbg:#216ad4; } .wb.sun { --wbt:var(--halcyon-tile-sun); --wbg:#be4723; }
+    .wb.wind { --wbt:var(--halcyon-tile-wind); --wbg:#8048e6; } .wb.rain { --wbt:var(--halcyon-tile-rain); --wbg:#b2317e; } .wb.own { --wbt:initial; --wbg:var(--c); }
+    .wb.idle { --wbt:initial; --wbg:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:inherit; box-shadow:none; } .wb.idle::before { display:none; } .wb.idle > b, .wb.idle .art { opacity:.7; }
     .wb.idle .art svg { filter:invert(var(--halcyon-dark-invert, 0)); }
     /* the styled looks (Glass, Mono and the rest): a quiet tile keeps white text on the tile colour */
     @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) { .wb.idle { color:#fff; } .wb.idle .art svg { filter:none; } }
@@ -4347,7 +4347,7 @@
     .sw-d { display:grid; grid-template-columns:76px 24px 40px 30px 1fr 30px; align-items:center; gap:8px; height:48px; padding:0 14px; border:0; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12));
       font:inherit; font-size:14.5px; color:inherit; text-align:left; cursor:pointer; --mdc-icon-size:21px; }
     .sw-d:hover { background:color-mix(in srgb, var(--halcyon-hi, #fff) 7%, transparent); }
-    .sw-d > span { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .sw-d em { font-style:normal; font-size:12px; color:#6fd3ff; }
+    .sw-d > span { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); } .sw-d em { font-style:normal; font-size:12px; color:var(--halcyon-chart-cyan, #6fd3ff); }
     .sw-d i { font-style:normal; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:right; font-variant-numeric:tabular-nums; } .sw-d i:last-child { color:inherit; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:left; }
     .sw-d.open { display:flex; flex-direction:column; align-items:stretch; gap:0; height:auto; padding:0; border-radius:calc(22px * var(--halcyon-round, 1)); overflow:hidden; cursor:default; margin:4px 0; }
     .sw-d.open:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); }
@@ -4366,7 +4366,7 @@
     .sw-hours::after { content:""; flex:none; width:16px; } .sw-hours::-webkit-scrollbar { display:none; }
     .sw-hours > div { flex:none; width:50px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 0; border-radius:calc(14px * var(--halcyon-round, 1)); scroll-snap-align:start; --mdc-icon-size:22px; }
     .sw-hours > div.cur { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, transparent); }
-    .sw-hours span { font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); } .sw-hours b { font-size:15.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .sw-hours em { font-size:10.5px; font-style:normal; color:#6fb8ff; margin-top:-3px; }
+    .sw-hours span { font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); } .sw-hours b { font-size:15.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .sw-hours em { font-size:10.5px; font-style:normal; color:var(--halcyon-chart-cyan, #6fb8ff); margin-top:-3px; }
     .sw .wb.sun .art { width:48px; margin-right:-7px; } .sw .wb.rain .art { width:70px; flex-direction:column; }
     .dots { display:grid; grid-template-columns:repeat(var(--n), 1fr); gap:2px; width:100%; } .dots > div { display:flex; flex-direction:column; align-items:center; gap:2px; }
     .dots i { width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.22); } .dots i.on { background:#fff; box-shadow:0 0 6px rgba(255,255,255,.7); }
@@ -4378,8 +4378,8 @@
   // ---- grid carbon: how much CO2 a kWh from the grid stands for, such as from Electricity Maps
   // a level by the two limits (150 and 400 g/kWh when not given): its word, colour and icon
   const carbonLimits = (o) => { const clean = num(o?.clean_below, 150); return { clean, dirty: Math.max(clean, num(o?.dirty_above, 400)) }; };
-  const carbonLevel = (g, L) => (!Number.isFinite(g) ? { key: "none", col: "#9aa3b2", icon: "mdi:molecule-co2" } : g < L.clean ? { key: "clean", col: "#7ee2a8", icon: "mdi:leaf" }
-    : g <= L.dirty ? { key: "mixed", col: "#ffb36b", icon: "mdi:transmission-tower" } : { key: "dirty", col: "#ff7a90", icon: "mdi:factory" });
+  const carbonLevel = (g, L) => (!Number.isFinite(g) ? { key: "none", col: "#9aa3b2", icon: "mdi:molecule-co2" } : g < L.clean ? { key: "clean", col: "var(--halcyon-chart-green, #7ee2a8)", icon: "mdi:leaf" }
+    : g <= L.dirty ? { key: "mixed", col: "var(--halcyon-chart-orange, #ffb36b)", icon: "mdi:transmission-tower" } : { key: "dirty", col: "var(--halcyon-chart-red, #ff7a90)", icon: "mdi:factory" });
   // a sensor in kg for each kWh, as grams
   const carbonScale = (s) => (/^\s*kg/i.test(s?.attributes.unit_of_measurement || "") ? 1000 : 1);
   const grams = (g) => (!Number.isFinite(g) ? "–" : g < 1000 ? `${fmt(g, g < 10 ? 1 : 0)} g` : `${fmt(g / 1000, g < 1e5 ? 1 : 0)} kg`);
@@ -4618,7 +4618,7 @@
         <b class="disp">${esc(this._c.name || say("energy.energy"))}</b><span>${Number.isFinite(watts) ? say("energy.w_right_now", { w: fmt(watts, 0) }) : say("energy.no_live_power")}${rate ? ` · ${say(night ? "energy.cheap_rate_at" : "energy.day_rate_at", { price: esc(rate) })}` : ""}</span></div>
         <button class="pill" data-act="nav" data-path="/energy" aria-label="${say("energy.detailed_charts")}" title="${say("energy.detailed_charts")}"><ha-icon icon="mdi:chart-box-outline"></ha-icon><span>${say("energy.detailed_charts")}</span></button></header>`;
       const sunNow = sunday && now.getDay() === 0;
-      const tip = !Number.isFinite(pDay) ? "" : `<div class="tip" style="--c:${night ? "#7ee2a8" : "#ffb36b"}"><span><ha-icon icon="${sunNow ? "mdi:calendar-star" : night ? "mdi:weather-night" : "mdi:white-balance-sunny"}"></ha-icon></span><div>
+      const tip = !Number.isFinite(pDay) ? "" : `<div class="tip" style="--c:${night ? "var(--halcyon-chart-green, #7ee2a8)" : "var(--halcyon-chart-orange, #ffb36b)"}"><span><ha-icon icon="${sunNow ? "mdi:calendar-star" : night ? "mdi:weather-night" : "mdi:white-balance-sunny"}"></ha-icon></span><div>
         <b>${!two ? say("energy.price_per_kwh") : sunNow ? say("energy.cheap_all_day_today") : night ? say("energy.cheap_rate_now") : say("energy.day_rate_now")}</b>
         <small>${esc(!two ? say("energy.per_kwh", { price: money(pDay, 4) }) : sunNow ? say("energy.sunday_until_midnight", { price: money(pNight, 4) }) : night ? say("energy.per_kwh_until", { price: money(pNight, 4), time: nE }) : say(sunday ? "energy.cheap_starts_sunday" : "energy.cheap_starts", { price: money(pDay, 4), time: nS }))}</small></div></div>`;
       const maxV = Math.max(0.001, ...bars.map((b) => b.v));
@@ -4644,7 +4644,7 @@
       // more: [{ entity, name, max, foot }], each under its own heading; with max, a bar of how much of max is used
       const more = (this._c.entities || []).map(item).filter((x) => this._s(x.entity)).map((x) => { const st = this._s(x.entity), n = num(st.state), pct = x.max > 0 && Number.isFinite(n) ? Math.min(100, (n / x.max) * 100) : null;
         return `<h3><span>${esc(this._name(x.entity, x.name))}</span></h3><button class="box" data-act="more" data-e="${esc(x.entity)}"><span class="row"><span>${esc(x.label || say("now"))}</span>
-          ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "#ffb36b" : "#7ee2a8"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
+          ${pct != null ? `<span class="br"><em style="width:${Math.max(2, pct).toFixed(1)}%;background:${pct >= 100 ? "var(--halcyon-chart-orange, #ffb36b)" : "var(--halcyon-chart-green, #7ee2a8)"}"></em></span>` : ""}<b>${esc(((r) => r.v + r.u)(this._value(st, x)))}</b></span>${x.foot ? `<small>${esc(this._text(x.foot))}</small>` : ""}</button>`; }).join("");
       // two panels of their own, each an ha-card, so the theme draws them like any other card
       return `<div class="pg"><ha-card class="main">${head}${tip}${tiles}${chart}<h3><span>${say("energy.where_it_went")}<small>${esc(label.toLowerCase())}</small></span></h3><div class="dvs">${where}</div></ha-card>
         <ha-card class="side">${this._co2Box()}<h3><span>${say("energy.right_now")}</span><b class="w">${Number.isFinite(watts) ? fmt(watts, 0) + " W" : "–"}</b></h3><div class="lvs">${lives}</div>${tariff}${more}</ha-card></div>`;
@@ -4690,7 +4690,7 @@
     ${TIP_CSS}
     ${BENTO_CSS}
     /* the theme's art colour where it sets one (the styled looks), else a deep tint of the accent */
-    .bento .wb { min-height:112px; padding:14px 16px; background:var(--hx-g, none), var(--halcyon-art-bg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 42%, #171a40));
+    .bento .wb { min-height:112px; padding:14px 16px; background:var(--hx-g, none), var(--wbt, var(--halcyon-art-bg, color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 42%, #171a40)));
       box-shadow:var(--halcyon-tile-shadow, inset 0 0 0 1px color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 45%, transparent)); } .bento .wb > b { font-size:clamp(21px, 4.6cqi, 26px); } .bento .art { width:52px; height:52px; }
     /* narrow (a phone): smaller tiles, so the numbers fit beside their picture */
     @container (max-width:560px) { .bento .wb { min-height:0; padding:calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); } .bento .wb small { font-size:11.5px; } .bento .art { width:50px; height:46px; } .bento .wb > span { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } }
@@ -4703,13 +4703,13 @@
     .eh .sq { color:var(--halcyon-accent, var(--primary-color)); }
     .pill { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap;
       background:color-mix(in srgb, currentColor 6%, transparent); border:1px solid color-mix(in srgb, currentColor 12%, transparent); --mdc-icon-size:17px; }
-    .pill.ok.on { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 12%, transparent); border-color:color-mix(in srgb, #7ee2a8 30%, transparent); }
+    .pill.ok.on { color:var(--halcyon-chart-green, #7ee2a8); background:color-mix(in srgb, var(--halcyon-chart-green, #7ee2a8) 12%, transparent); border-color:color-mix(in srgb, var(--halcyon-chart-green, #7ee2a8) 30%, transparent); }
     .ec { display:flex; flex-direction:column; gap:14px; padding:18px 18px 14px; border-radius:calc(22px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, color-mix(in srgb, currentColor 5%, transparent)); }
     .et { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
     .tot b { font-size:clamp(38px, 8cqi, 44px); font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; } .tot span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:6px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:8px; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); } .meta b { color:var(--halcyon-text, var(--primary-text-color)); }
     .meta em { font-style:normal; font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); padding:3px 9px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); }
-    .meta em.down { color:#7ee2a8; background:color-mix(in srgb, #7ee2a8 14%, transparent); } .meta em.up { color:#ff7a90; background:color-mix(in srgb, #ff7a90 14%, transparent); }
+    .meta em.down { color:var(--halcyon-chart-green, #7ee2a8); background:color-mix(in srgb, var(--halcyon-chart-green, #7ee2a8) 14%, transparent); } .meta em.up { color:var(--halcyon-chart-red, #ff7a90); background:color-mix(in srgb, var(--halcyon-chart-red, #ff7a90) 14%, transparent); }
     .ec .seg button { min-height:44px; padding:6px 20px; font-size:15px; }
     .chart { display:grid; grid-template-columns:36px 1fr; grid-template-rows:180px auto; column-gap:8px; row-gap:8px; }
     .grid { display:flex; flex-direction:column; justify-content:space-between; font-size:11px; color:var(--halcyon-muted, var(--secondary-text-color)); text-align:right; }
@@ -4717,10 +4717,10 @@
       background:linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 1px, transparent 1px) 0 0 / 100% 50%; }
     .cbar { flex:1; height:100%; display:flex; align-items:flex-end; min-width:0; }
     .cbar i { width:100%; min-height:3px; border-radius:calc(6px * var(--halcyon-round, 1)) calc(6px * var(--halcyon-round, 1)) 0 0; background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); }
-    .cbar.cheap i { background:color-mix(in srgb, #7ee2a8 65%, transparent); } .cbar.now i { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
+    .cbar.cheap i { background:color-mix(in srgb, var(--halcyon-chart-green, #7ee2a8) 65%, transparent); } .cbar.now i { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .cx { grid-column:2; display:flex; gap:4px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); } .cx span { flex:1; min-width:0; white-space:nowrap; overflow:visible; }
     .lg { display:flex; gap:18px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); } .lg i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; }
-    .lg .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .lg .c { background:#7ee2a8; } .lg .n { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
+    .lg .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .lg .c { background:var(--halcyon-chart-green, #7ee2a8); } .lg .n { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
     .dvs, .lvs { display:flex; flex-direction:column; gap:8px; }
     .dv, .lv, .box { display:grid; align-items:center; gap:12px; width:100%; box-sizing:border-box; border-radius:calc(16px * var(--halcyon-round, 1)); text-align:left;
       background:color-mix(in srgb, currentColor 5%, transparent); border:1px solid color-mix(in srgb, currentColor 6%, transparent); }
@@ -4743,7 +4743,7 @@
     .co2 { gap:12px; } .ct { display:flex; align-items:center; gap:14px; min-width:0; } .co2 .sq, .co2l > span { background:var(--c); color:#10141c; }
     .cv { flex:1; min-width:0; display:flex; flex-direction:column; } .cv b { font-size:22px; font-weight:calc(700 + var(--halcyon-weight-shift, 0)); line-height:1.2; white-space:nowrap; } .cv i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .cv small { font-size:13.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .ct em { font-style:normal; font-size:13.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-align:right; }
-    .cs { position:relative; display:block; height:8px; margin:3px 0; border-radius:999px; background:linear-gradient(90deg, #7ee2a8 0 calc(var(--a) - 1px), transparent 0 calc(var(--a) + 1px), #ffb36b 0 calc(var(--b) - 1px), transparent 0 calc(var(--b) + 1px), #ff7a90 0); }
+    .cs { position:relative; display:block; height:8px; margin:3px 0; border-radius:999px; background:linear-gradient(90deg, var(--halcyon-chart-green, #7ee2a8) 0 calc(var(--a) - 1px), transparent 0 calc(var(--a) + 1px), var(--halcyon-chart-orange, #ffb36b) 0 calc(var(--b) - 1px), transparent 0 calc(var(--b) + 1px), var(--halcyon-chart-red, #ff7a90) 0); }
     .cs i { position:absolute; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; box-sizing:border-box; border-radius:50%; background:#fff; border:3px solid #10141c; }
     .co2l { display:flex; align-items:center; gap:8px; width:100%; min-height:32px; font-size:14px; text-align:left; white-space:nowrap; } .co2l > span { flex:none; width:26px; height:26px; display:grid; place-items:center; border-radius:var(--halcyon-circle, 50%); --mdc-icon-size:16px; }
     .co2l b { font-weight:calc(600 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .co2l em { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font-style:normal; color:var(--halcyon-muted, var(--secondary-text-color)); } .co2l small { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
@@ -5116,7 +5116,7 @@
       const tot = (a) => sumOf(D.days.filter(([t]) => t < d0), a) + sumOf(D.hours, Math.max(a, d0));
       const stat = (label, kwh) => `<div class="st"><small>${esc(label)}</small><b>${D.hours.length || D.days.length ? esc(F.kwh(kwh)) : "–"}</b><span>${Number.isFinite(price) && kwh > 0 ? esc(F.money(kwh * price)) : "&nbsp;"}</span></div>`;
       const stats = `<div class="sts">${stat(say("tips.today"), tot(d0))}${stat(say("tips.week"), tot(wk))}${stat(say("tips.month"), tot(m1))}</div>`;
-      const line = ([k, v]) => say(`tips.${k}`, v), COL = { save: "#ffb36b", warn: "#ff7a90", info: "#6fd3ff", good: "#7ee2a8" };
+      const line = ([k, v]) => say(`tips.${k}`, v), COL = { save: "var(--halcyon-chart-orange, #ffb36b)", warn: "var(--halcyon-chart-red, #ff7a90)", info: "var(--halcyon-chart-cyan, #6fd3ff)", good: "var(--halcyon-chart-green, #7ee2a8)" };
       const max = Math.max(1, num(this._c.max, 4)), shown = this._all ? tips : tips.slice(0, max);
       const full = new Set(D.days.filter(([t, x]) => t < d0 && x > 0).map(([t]) => new Date(t).setHours(0, 0, 0, 0))).size; // days with use
       const list = tips.length ? shown.map((t) => `<div class="tp ${t.kind}" style="--c:${COL[t.kind]}" data-tip="${t.id}"><span class="ic"><ha-icon icon="${t.icon}"></ha-icon></span><div>
@@ -5281,8 +5281,8 @@
       const hd = `<span class="sq"><ha-icon icon="mdi:map-marker-radius-outline"></ha-icon></span><div><small>${say("people.places")}</small><b class="disp">${esc(this._c.title || say("people.map"))}</b>
         <span>${!info.length ? say("people.none") : away.length ? say("people.some_away", { n: away.length, all: info.length }) : say("people.all_home")}</span></div>`;
       const tip = !f ? this._tipHtml(say("people.no_one"), say("people.add"), "mdi:account-question-outline", "#8a93a5")
-        : f.p.state === "home" ? this._tipHtml(say("people.is_home", { name: f.name }), say("people.since", { ago: ago(f.p.last_changed) }), "mdi:home-account", "#7ee2a8")
-        : this._tipHtml(f.p.state === "not_home" ? say("people.is_away", { name: f.name }) : say("people.is_at", { name: f.name, place: where(f.p), place_low: where(f.p).toLowerCase() }), say("people.left", { km: km(f.d), ago: ago(f.p.last_changed) }), "mdi:walk", "#8e9dff");
+        : f.p.state === "home" ? this._tipHtml(say("people.is_home", { name: f.name }), say("people.since", { ago: ago(f.p.last_changed) }), "mdi:home-account", "var(--halcyon-chart-green, #7ee2a8)")
+        : this._tipHtml(f.p.state === "not_home" ? say("people.is_away", { name: f.name }) : say("people.is_at", { name: f.name, place: where(f.p), place_low: where(f.p).toLowerCase() }), say("people.left", { km: km(f.d), ago: ago(f.p.last_changed) }), "mdi:walk", "var(--halcyon-chart-blue, #8e9dff)");
       const tile = (cls, l, v, u, art, foot) => `<div class="wb ${cls}"><small>${esc(l)}</small><b>${esc(v ?? "–")}${u ? `<i>${esc(u)}</i>` : ""}</b><div class="art">${art}</div><span>${esc(foot || "")}&nbsp;</span></div>`;
       const tiles = f ? `<div class="bento">${tile(f.p.state === "home" ? "net" : "sky", say("people.from_home"), f.p.state === "home" ? say("home") : km(f.d), "", ART.icon(f.p.state === "home" ? "mdi:home-outline" : "mdi:map-marker-distance"), where(f.p))}
         ${tile(f.bat < 20 ? "warn" : "air", say("people.battery"), Number.isFinite(f.bat) ? Math.round(f.bat) : null, "%", ART.battery(f.bat), f.tr?.attributes.friendly_name || "")}</div>` : "";
@@ -5551,7 +5551,7 @@
     .day { font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); text-transform:var(--halcyon-label-case, none); letter-spacing:.02em; margin-top:4px; }
     .ev { display:flex; gap:12px; align-items:stretch; }
     .ev i { width:4px; border-radius:2px; background:var(--cc); flex:none; }
-    .c0 { --cc:var(--halcyon-accent, var(--primary-color)); } .c1 { --cc:#f5a524; } .c2 { --cc:#3ec46d; } .c3 { --cc:#e5484d; }
+    .c0 { --cc:var(--halcyon-accent, var(--primary-color)); } .c1 { --cc:var(--halcyon-chart-orange, #f5a524); } .c2 { --cc:var(--halcyon-chart-green, #3ec46d); } .c3 { --cc:var(--halcyon-chart-red, #e5484d); }
     .tx { display:flex; flex-direction:column; min-width:0; } .tx b { font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .tx small { font-size:12px; }
   `;
 
@@ -6153,7 +6153,7 @@
     ${LAMP_ON}
     .tog.busy.alert { background:var(--hx-g, none), #c0563a; }
     .tog.busy .bubble { background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; } .tog.busy .muted { color:color-mix(in srgb, currentColor 82%, transparent); }
-    .dd .warn b { color:#ffb36b; } .tog.busy .dd .warn b { color:#ffe08a; }
+    .dd .warn b { color:var(--halcyon-chart-orange, #ffb36b); } .tog.busy .dd .warn b { color:#ffe08a; }
     .tog:active, .more:active { transform:scale(.98); }
     .more { display:flex; flex-direction:column; justify-content:flex-end; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
       border:1px dashed color-mix(in srgb, var(--halcyon-hi, currentColor) 22%, transparent); }
@@ -6635,7 +6635,7 @@
     return PI.data;
   };
   const short = (x) => (!Number.isFinite(x) ? "–" : x >= 1e6 ? fmt(x / 1e6, 1) + "M" : x >= 1e4 ? Math.round(x / 1e3) + "k" : x >= 1e3 ? fmt(x / 1e3, 1) + "k" : String(Math.round(x)));
-  const PI_COLS = ["#8e9dff", "#7ee2a8", "#ffb36b", "#6fd3ff", "#ff7a90", "#c79bff", "#f5d76e", "#5ec4b6"];
+  const PI_COLS = ["var(--halcyon-chart-blue, #8e9dff)", "var(--halcyon-chart-green, #7ee2a8)", "var(--halcyon-chart-orange, #ffb36b)", "var(--halcyon-chart-cyan, #6fd3ff)", "var(--halcyon-chart-red, #ff7a90)", "var(--halcyon-chart-purple, #c79bff)", "var(--halcyon-chart-yellow, #f5d76e)", "var(--halcyon-chart-teal, #5ec4b6)"];
 
   // a smooth line through points (monotone, so it never goes past them), as an SVG path
   const curveOf = (Q) => { const k = Q.length, dx = [], m = [], t = [];
@@ -7320,7 +7320,7 @@
       const out = this._alerts();
       if (out || !this._c.ok) return out;
       const o = this._c.ok;
-      return this._hint([this._text(o.title) || say("adaptive.all_good"), this._text(o.text || ""), o.icon || "mdi:check-circle-outline", o.color || "#7ee2a8"]);
+      return this._hint([this._text(o.title) || say("adaptive.all_good"), this._text(o.text || ""), o.icon || "mdi:check-circle-outline", o.color || "var(--halcyon-chart-green, #7ee2a8)"]);
     }
     // an alert with entities: [...] instead of entity checks each and shows one line for all that hold: {names} is their
     // names joined with "and", {value} the reading of the first, {count} how many
@@ -7334,13 +7334,13 @@
           const names = hit.map(({ x }) => this._name(x.entity, x.name)), lower = a.lower ? names.map((n) => n.toLowerCase()) : names;
           const joined = lower.length > 1 ? say("adaptive.list_and", { list: lower.slice(0, -1).join(", "), last: lower.at(-1) }) : lower[0], r = this._value(hit[0].st, a);
           const fill = (t) => String(t || "").replace(/\{names\}/g, joined).replace(/\{value\}/g, r.v + r.u).replace(/\{count\}/g, hit.length);
-          return this._hint([fill(a.title || "{names}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "#ffb36b"]);
+          return this._hint([fill(a.title || "{names}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "var(--halcyon-chart-orange, #ffb36b)"]);
         }
         const st = this._s(a?.entity); if (!st || (a.state == null && a.above == null && a.below == null)) return "";
         const n = num(st.state), hit = (a.state == null || [].concat(a.state).map(String).includes(st.state)) && (a.above == null || n > num(a.above)) && (a.below == null || n < num(a.below));
         if (!hit) return "";
         const r = this._value(st, a), fill = (t) => String(t || "").replace(/\{name\}/g, this._name(a.entity, a.name)).replace(/\{value\}/g, r.v + r.u);
-        return this._hint([fill(a.title || "{name} is {value}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "#ffb36b"]);
+        return this._hint([fill(a.title || "{name} is {value}"), fill(a.text), a.icon || "mdi:alert-circle-outline", a.color || "var(--halcyon-chart-orange, #ffb36b)"]);
       }).join("");
     }
     // links: [{ name, icon, entity, url, path, ok: { entity, state } }]: a row each that opens the page (url or path) or the entity,
@@ -7446,9 +7446,9 @@
       const pc = (f) => (f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%");
       if (k === "head") return this._head(this._c.icon || "mdi:shield-check-outline", on, on ? say("adaptive.blocking_on") : say("adaptive.ads_paused"), "", this._svc(on ? "switch.turn_off" : "switch.turn_on"));
       if (k === "hint") { const one = pct > 0 ? Math.round(100 / pct) : null;
-        return this._hint(!on ? [say("adaptive.ad_blocking_is_paused"), say("adaptive.ads_paused_text"), "mdi:shield-off-outline", "#ffb36b"]
-          : PI.err && !A ? [say("adaptive.detailed_numbers_unavailable"), say("adaptive.pihole_basic"), "mdi:alert-outline", "#ffb36b"]
-          : [say("adaptive.ads_stopped_today", { n: short(blocked) }), one ? say("adaptive.one_in", { n: one }) : say("adaptive.watching"), "mdi:shield-check", "#7ee2a8"]); }
+        return this._hint(!on ? [say("adaptive.ad_blocking_is_paused"), say("adaptive.ads_paused_text"), "mdi:shield-off-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+          : PI.err && !A ? [say("adaptive.detailed_numbers_unavailable"), say("adaptive.pihole_basic"), "mdi:alert-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+          : [say("adaptive.ads_stopped_today", { n: short(blocked) }), one ? say("adaptive.one_in", { n: one }) : say("adaptive.watching"), "mdi:shield-check", "var(--halcyon-chart-green, #7ee2a8)"]); }
       if (k === "tiles") { const ago = (t) => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? say("adaptive.under_an_hour_ago") : h < 48 ? say("ago.h", { n: Math.round(h) }) : say("ago.days", { n: Math.round(h / 24) }); };
         return this._tiles([
           { cls: "sky", e: P.queries, label: say("adaptive.requests"), value: short(total), art: ART.bars(Math.min(5, Math.ceil((Q.frequency || 0) * 2))), foot: Number.isFinite(Q.frequency) ? say("adaptive.a_minute_now", { n: fmt(Q.frequency * 60, 0) }) : say("adaptive.last_24_hours") },
@@ -7468,7 +7468,7 @@
           <div class="pc-legend"><span><i class="d"></i>${say("adaptive.allowed")}</span><span><i class="b"></i>${say("adaptive.blocked")}</span></div></div>`; }
       if (k === "lists") { const list = (L, col, empty) => { L = L || []; const m = Math.max(...L.map((d) => d.count), 1);
           return L.length ? L.map((d, i) => `<div class="pr"><i>${i + 1}</i><span title="${esc(d.domain)}">${esc(d.domain)}</span><span class="br"><em style="width:${Math.max(2, (d.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(d.count)}</b></div>`).join("") : wait(empty); };
-        return `<div class="ptwo"><section><h3 class="sh">${say("adaptive.most_blocked")}</h3><div class="pl">${list(A?.blocked?.domains, "#ff7a90", say("adaptive.nothing_blocked_yet"))}</div></section>
+        return `<div class="ptwo"><section><h3 class="sh">${say("adaptive.most_blocked")}</h3><div class="pl">${list(A?.blocked?.domains, "var(--halcyon-chart-red, #ff7a90)", say("adaptive.nothing_blocked_yet"))}</div></section>
           <section><h3 class="sh">${say("adaptive.most_visited")}</h3><div class="pl">${list(A?.allowed?.domains, "var(--halcyon-accent, var(--primary-color))", say("adaptive.no_requests_yet"))}</div></section></div>`; }
       if (k === "devices") { const bl = new Map((A?.clients_blocked?.clients || []).map((c) => [c.ip, c.count])), self = (ip) => ["::", "::1", "127.0.0.1"].includes(ip);
         const nice = (c) => { if (self(c.ip)) return "Pi-hole itself"; const n = (c.name || "").replace(/\.(tailscale|lan|local|home)$/i, "").replace(/-/g, " "); return n && n !== c.ip ? n.charAt(0).toUpperCase() + n.slice(1) : c.ip; };
@@ -7477,7 +7477,7 @@
           return `<div class="pd"><i class="dot" style="background:${col}"></i><span class="n"><b title="${esc(c.name || c.ip)}">${esc(nice(c))}</b><small>${((p) => (self(c.ip) ? say("adaptive.pct_blocked_own", { p }) : say("adaptive.pct_blocked", { p })))(Math.round((b / Math.max(c.count, 1)) * 100))}</small></span>
             <span class="br"><em style="width:${Math.max(2, (c.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(c.count)}</b></div>`; }).join("") : wait(say("adaptive.no_devices_yet"))}</div>`; }
       if (k === "answers") { const U = (A?.upstreams?.upstreams || []).filter((u) => u.count > 0), tot = U.reduce((a, u) => a + u.count, 0) || 1; if (!U.length) return "";
-        const col = (u, i) => ({ blocklist: "#ff7a90", cache: "#7ee2a8" })[u.ip] || ["#8e9dff", "#6fd3ff", "#c79bff", "#f5d76e"][i % 4];
+        const col = (u, i) => ({ blocklist: "var(--halcyon-chart-red, #ff7a90)", cache: "var(--halcyon-chart-green, #7ee2a8)" })[u.ip] || ["var(--halcyon-chart-blue, #8e9dff)", "var(--halcyon-chart-cyan, #6fd3ff)", "var(--halcyon-chart-purple, #c79bff)", "var(--halcyon-chart-yellow, #f5d76e)"][i % 4];
         const nm = (u) => (u.ip === "blocklist" ? say("adaptive.blocked") : u.ip === "cache" ? say("adaptive.from_cache") : say("adaptive.asked", { name: u.name && u.name !== u.ip ? u.name : u.ip }));
         return `<h3 class="sh">${say("adaptive.how_requests_were_answered")}</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${u.count};background:${col(u, i)}"></i>`).join("")}</div>
           <div class="pl">${U.map((u, i) => `<div class="pk"><i style="background:${col(u, i)}"></i><span>${esc(nm(u))}</span><b>${pc(u.count / tot)}</b></div>`).join("")}</div>`; }
@@ -7701,10 +7701,10 @@
       if (D && !on) { const t = [hourT, ...[...D.hours.keys()].sort((a, b) => b - a)].find((k) => hv(k) > 0.002);
         if (t) { const d = new Date(t + H); lastUsed = t >= today.getTime() ? say("adaptive.today_around", { time: hh(d) }) : t >= today.getTime() - 864e5 ? say("adaptive.yesterday_around", { time: hh(d) }) : d.toLocaleDateString(C.locale || lang, { day: "numeric", month: "short" }); } }
       const year = Number.isFinite(avgC) && T.priced ? ` · ${say("adaptive.a_year_usual", { cost: eur(avgC * 365, avgC * 365 < 10 ? 2 : 0) })}` : "";
-      const tip = on && T.priced ? [say("adaptive.an_hour_now", { cost: eur((w / 1000) * pNow) }), `${(!T.two ? say("adaptive.price_at", { price: money(pNow, 4) }) : cheap ? say("adaptive.cheap_rate_at", { price: money(pNow, 4) }) : say("adaptive.day_rate_at", { price: money(pNow, 4), time: T.nS }))}${year}`, "mdi:cash-clock", cheap ? "#7ee2a8" : "#ffb36b"]
-        : on ? [say("adaptive.using_w_now", { w: watt(w) }), "", "mdi:flash", "#ffb36b"]
-        : Number.isFinite(w) && w > 0.2 ? [say("adaptive.standby_w", { w: watt(w) }), T.priced ? say("adaptive.a_year_waiting", { cost: eur((w / 1000) * 24 * 365 * T.pDay, (w / 1000) * 24 * 365 * T.pDay < 10 ? 2 : 0) }) : "", "mdi:power-sleep", "#8e9dff"]
-        : [say("adaptive.off_right_now"), lastUsed ? say("adaptive.last_used", { when: lastUsed }) : say("adaptive.not_used_recently"), "mdi:power-off", "#8e9dff"];
+      const tip = on && T.priced ? [say("adaptive.an_hour_now", { cost: eur((w / 1000) * pNow) }), `${(!T.two ? say("adaptive.price_at", { price: money(pNow, 4) }) : cheap ? say("adaptive.cheap_rate_at", { price: money(pNow, 4) }) : say("adaptive.day_rate_at", { price: money(pNow, 4), time: T.nS }))}${year}`, "mdi:cash-clock", cheap ? "var(--halcyon-chart-green, #7ee2a8)" : "var(--halcyon-chart-orange, #ffb36b)"]
+        : on ? [say("adaptive.using_w_now", { w: watt(w) }), "", "mdi:flash", "var(--halcyon-chart-orange, #ffb36b)"]
+        : Number.isFinite(w) && w > 0.2 ? [say("adaptive.standby_w", { w: watt(w) }), T.priced ? say("adaptive.a_year_waiting", { cost: eur((w / 1000) * 24 * 365 * T.pDay, (w / 1000) * 24 * 365 * T.pDay < 10 ? 2 : 0) }) : "", "mdi:power-sleep", "var(--halcyon-chart-blue, #8e9dff)"]
+        : [say("adaptive.off_right_now"), lastUsed ? say("adaptive.last_used", { when: lastUsed }) : say("adaptive.not_used_recently"), "mdi:power-off", "var(--halcyon-chart-blue, #8e9dff)"];
       const use = `<div class="edh" style="--c:${esc(col)}"><div class="edh-top"><div class="edh-t"><small>${say("today")}</small><b>${D ? kwh(tK) : "–"}<i>kWh</i></b><span>${D ? (T.priced ? say("adaptive.cost_so_far", { cost: eur(tC) }) : say("adaptive.so_far")) : say("loading_now")}</span></div>
           ${C.power ? `<div class="edh-l ${on ? "on" : ""}"><b><i></i>${Number.isFinite(w) ? watt(w) : "–"}</b><small>${on ? say("adaptive.using_now_small") : Number.isFinite(w) && w > 0.2 ? say("adaptive.standby_now") : say("adaptive.off_now")}</small></div>` : ""}</div>
           ${Number.isFinite(share) ? `<div class="edh-s"><div><i style="width:${Math.max(1.5, share)}%"></i></div><span>${say("adaptive.share_of_home", { p: `<b>${Math.round(share)}%</b>` })}</span></div>` : ""}</div>`;
@@ -7764,7 +7764,7 @@
             tip: d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }), now: k === 0 }; });
       const seen = bars.filter((b) => b.v != null), N = bars.length, max = Math.max(10, ...seen.map((b) => b.v)) * 1.1, mean = avg(seen.map((b) => b.v)), total = bars.reduce((a, b) => a + (Number.isFinite(b.c) ? b.c : 0), 0);
       const Y = (v) => 100 - (v / max) * 100, cut = (v) => Math.min(100, Math.max(0, Y(v))).toFixed(1), P = bars.map((b, i) => [((i + 0.5) / N) * 1000, b.v]).filter((p) => p[1] != null).map(([x, v]) => [x, Y(v)]);
-      const line = P.length > 1 ? curveOf(P) : "", gid = `cog${(this._gid ||= Math.random().toString(36).slice(2, 8))}`, stop = (at, key) => `<stop offset="${at}%" style="stop-color:${{ clean: "#7ee2a8", mixed: "#ffb36b", dirty: "#ff7a90" }[key]}"/>`;
+      const line = P.length > 1 ? curveOf(P) : "", gid = `cog${(this._gid ||= Math.random().toString(36).slice(2, 8))}`, stop = (at, key) => `<stop offset="${at}%" style="stop-color:${{ clean: "var(--halcyon-chart-green, #7ee2a8)", mixed: "var(--halcyon-chart-orange, #ffb36b)", dirty: "var(--halcyon-chart-red, #ff7a90)" }[key]}"/>`;
       const plot = seen.length ? `<div class="edc-p"><div class="edc-y"><span>${fmt(max, 0)}</span><span>${fmt(max / 2, 0)}</span><span>0</span></div>
           <div class="edc-g"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stop(0, "dirty")}${stop(cut(L.dirty), "dirty")}${stop(cut(L.dirty), "mixed")}${stop(cut(L.clean), "mixed")}${stop(cut(L.clean), "clean")}${stop(100, "clean")}</linearGradient></defs>
             ${line ? `<path fill="url(#${gid})" fill-opacity=".2" d="${line}L${P[P.length - 1][0].toFixed(1)},100L${P[0][0].toFixed(1)},100Z"/><path class="l" style="stroke:url(#${gid})" d="${line}"/>` : ""}</svg>
@@ -7775,8 +7775,8 @@
           <div class="edc-lg"><span>${esc(say(R === "day" ? "carbon.each_hour" : "carbon.each_day"))}</span></div></div>`;
       // usual: the average of what is known, up to 30 days, once there is a day of it; the cleanest time once there are three
       const all = [...(D?.means || [])], usual = all.length >= 24 ? avg(all.map(([, v]) => v)) : NaN, r = g / usual, u = { v: fmt(usual, 0) };
-      const tip = !ok ? null : !Number.isFinite(usual) ? (D ? [say("carbon.learning"), say("carbon.learning_text"), "mdi:chart-timeline-variant", "#8e9dff"] : null)
-        : r < 0.9 ? [say("carbon.cleaner"), say("carbon.cleaner_text", u), "mdi:leaf", "#7ee2a8"] : r > 1.1 ? [say("carbon.dirtier"), say("carbon.dirtier_text", u), "mdi:timer-sand", "#ffb36b"] : [say("carbon.usual"), say("carbon.usual_text", u), "mdi:approximately-equal", "#8e9dff"];
+      const tip = !ok ? null : !Number.isFinite(usual) ? (D ? [say("carbon.learning"), say("carbon.learning_text"), "mdi:chart-timeline-variant", "var(--halcyon-chart-blue, #8e9dff)"] : null)
+        : r < 0.9 ? [say("carbon.cleaner"), say("carbon.cleaner_text", u), "mdi:leaf", "var(--halcyon-chart-green, #7ee2a8)"] : r > 1.1 ? [say("carbon.dirtier"), say("carbon.dirtier_text", u), "mdi:timer-sand", "var(--halcyon-chart-orange, #ffb36b)"] : [say("carbon.usual"), say("carbon.usual_text", u), "mdi:approximately-equal", "var(--halcyon-chart-blue, #8e9dff)"];
       const by = new Map(); if (all.length >= 72) for (const [t, v] of all) { const h = new Date(t).getHours(); by.set(h, [...(by.get(h) || []), v]); }
       const best = [...by].map(([h, v]) => [h, avg(v)]).sort((a, b) => a[1] - b[1])[0], kwhT = used(today, Infinity).reduce((a, [, v]) => a + v, 0);
       const part = (x) => { const [value, unit] = grams(x).split(" "); return Number.isFinite(x) ? { value, unit: ` ${unit}` } : { value: null }; }, since = Number.isFinite(first) && first >= back(28);
@@ -7821,7 +7821,7 @@
       const [c0, c1] = Array.isArray(C.comfort) ? C.comfort.map(Number) : F ? [68, 75] : [20, 24];
       const [S0, S1] = Array.isArray(C.scale) ? C.scale.map(Number) : F ? [57, 90] : [14, 32];
       const band = (t) => (t < c0 - 2 * k ? 0 : t < c0 ? 1 : t <= c1 ? 2 : t <= c1 + 2 * k ? 3 : t <= c1 + 4 * k ? 4 : 5);
-      const tc = (t) => ["#6fd3ff", "#8ec9ff", "#7ee2a8", "#f5d76e", "#ffb36b", "#ff7a90"][band(t)];
+      const tc = (t) => ["var(--halcyon-chart-cyan, #6fd3ff)", "var(--halcyon-chart-cyan, #8ec9ff)", "var(--halcyon-chart-green, #7ee2a8)", "var(--halcyon-chart-yellow, #f5d76e)", "var(--halcyon-chart-orange, #ffb36b)", "var(--halcyon-chart-red, #ff7a90)"][band(t)];
       const feel = (t) => (Number.isFinite(t) ? [say("adaptive.cold"), say("adaptive.a_bit_cool"), say("air.comfortable"), say("adaptive.a_bit_warm"), say("adaptive.warm"), say("adaptive.hot")][band(t)] : "");
       const ac = this._s(C.climate), acOn = !!ac && !["off", "unavailable", "unknown"].includes(ac.state), want = num(ac?.attributes?.temperature, NaN);
       const acName = C.climate_name || (ac ? this._name(C.climate) : ""), acShort = C.climate_short || acName;
@@ -7839,11 +7839,11 @@
         <div class="ins-ticks"><span>${f1(S0)}°</span><span class="ok">${say("adaptive.comfortable_range", { from: f1(c0), to: f1(c1) })}</span><span>${f1(S1)}°</span></div></div>`;
       const gap = Number.isFinite(want) && Number.isFinite(temp) ? temp - want : NaN, outTxt = Number.isFinite(out) ? say("adaptive.and_outside", { t: fmt(out, 0) }) : "";
       const tip = !Number.isFinite(temp) ? null : acOn && Number.isFinite(gap)
-        ? (Math.abs(gap) <= k ? [say("adaptive.right_at", { t: fmt(want, 0) }), say(`adaptive.holding.${doing}`, { name: acShort }), "mdi:check-circle-outline", "#7ee2a8"]
-          : [say(gap < 0 ? "adaptive.below_your" : "adaptive.above_your", { gap: fmt(Math.abs(gap), 1), t: fmt(want, 0) }), say(`adaptive.is.${doing}`, { name: acShort }) + outTxt, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "#8e9dff"])
-        : temp < c0 - k ? [say("adaptive.cold_inside"), ac ? say("adaptive.turn_on_heat", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:snowflake-thermometer", "#6fd3ff"]
-        : temp > c1 + 2 * k ? [say("adaptive.warm_inside"), Number.isFinite(out) && out < temp - 3 * k ? say("adaptive.open_window", { t: fmt(out, 0) }) : ac ? say("adaptive.turn_on_cool", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:sun-thermometer-outline", "#ffb36b"]
-        : [say("air.comfortable"), say("adaptive.nothing_needed") + outTxt, "mdi:sofa-outline", "#7ee2a8"];
+        ? (Math.abs(gap) <= k ? [say("adaptive.right_at", { t: fmt(want, 0) }), say(`adaptive.holding.${doing}`, { name: acShort }), "mdi:check-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"]
+          : [say(gap < 0 ? "adaptive.below_your" : "adaptive.above_your", { gap: fmt(Math.abs(gap), 1), t: fmt(want, 0) }), say(`adaptive.is.${doing}`, { name: acShort }) + outTxt, gap < 0 ? "mdi:thermometer-chevron-up" : "mdi:thermometer-chevron-down", "var(--halcyon-chart-blue, #8e9dff)"])
+        : temp < c0 - k ? [say("adaptive.cold_inside"), ac ? say("adaptive.turn_on_heat", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:snowflake-thermometer", "var(--halcyon-chart-cyan, #6fd3ff)"]
+        : temp > c1 + 2 * k ? [say("adaptive.warm_inside"), Number.isFinite(out) && out < temp - 3 * k ? say("adaptive.open_window", { t: fmt(out, 0) }) : ac ? say("adaptive.turn_on_cool", { name: acShort }) + outTxt : say("adaptive.in_here", { t: fmt(temp, 1) }) + outTxt, "mdi:sun-thermometer-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+        : [say("air.comfortable"), say("adaptive.nothing_needed") + outTxt, "mdi:sofa-outline", "var(--halcyon-chart-green, #7ee2a8)"];
       const tiles = this._userTiles() || [
         C.humidity ? { e: C.humidity, cls: "hum", label: say("humidity"), value: Number.isFinite(hum) ? Math.round(hum) : null, unit: "%", art: ART.ring(hum), foot: !Number.isFinite(hum) ? this._text(C.humidity_off) || "" : hum < 35 ? say("air.dry") : hum > 60 ? say("air.humid") : say("air.comfortable") } : null,
         Number.isFinite(out) || this._weather() ? { e: this._weather(), cls: "sky", label: say("outside"), value: Number.isFinite(out) ? Math.round(out) : null, unit: "°", art: ART.icon("mdi:weather-partly-cloudy"), foot: Number.isFinite(out) && Number.isFinite(temp) ? say(temp >= out ? "adaptive.warmer_inside" : "adaptive.cooler_inside", { t: fmt(Math.abs(temp - out), 0) }) : "" } : null,
@@ -7913,7 +7913,7 @@
         this._seen.add(x.id);
         const r = this._value(st, o), fill = (t) => String(t || "").replace(/\{name\}/g, x.name).replace(/\{value\}/g, r.v + r.u);
         return this._hint([o.title ? fill(o.title) : x.name, o.text ? fill(o.text) : `${r.v}${r.u}`, o.icon || ICON[dc] || "mdi:alert-circle-outline",
-          o.color || (["smoke", "gas", "carbon_monoxide", "moisture", "heat", "safety"].includes(dc) ? "#ff7a90" : "#ffb36b")]);
+          o.color || (["smoke", "gas", "carbon_monoxide", "moisture", "heat", "safety"].includes(dc) ? "var(--halcyon-chart-red, #ff7a90)" : "var(--halcyon-chart-orange, #ffb36b)")]);
       }).join("");
     }
     // everything no other block showed (and what you placed in More), folded away under one line
@@ -7992,18 +7992,18 @@
       const sub = on ? (Number.isFinite(target) ? say("adaptive.mode_to", { mode: label(CTL_MODE, mode), t: fmt(target, a.target_temp_step >= 1 || Math.abs(target - Math.round(target)) < 0.05 ? 0 : 1) }) : label(CTL_MODE, mode)) : this._state(s);
       const f1 = (x) => fmt(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
       let tip = null;
-      if (!Number.isFinite(room)) tip = on ? [say("adaptive.running"), sub, "mdi:thermostat", "#8e9dff"] : null;
+      if (!Number.isFinite(room)) tip = on ? [say("adaptive.running"), sub, "mdi:thermostat", "var(--halcyon-chart-blue, #8e9dff)"] : null;
       else if (on && Number.isFinite(target)) { const gap = target - room;
-        tip = Math.abs(gap) < 0.5 ? [say("adaptive.room_at", { t: f1(room) }), say("adaptive.holding_t", { t: f1(target) }), "mdi:check-circle-outline", "#7ee2a8"]
+        tip = Math.abs(gap) < 0.5 ? [say("adaptive.room_at", { t: f1(room) }), say("adaptive.holding_t", { t: f1(target) }), "mdi:check-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"]
           // the mode decides what can happen: a heater with the room already warmer waits, it doesn't cool
-          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [say("adaptive.room_under", { gap: f1(gap), t: f1(target) }), say("adaptive.cooling_waits_warmer"), "mdi:pause-circle-outline", "#7ee2a8"]
-            : [say("adaptive.heating_to_go", { gap: f1(gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:fire", "#ff9f7a"])
-          : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [say("adaptive.room_over", { gap: f1(-gap), t: f1(target) }), (d === "climate" && mode !== "heat" ? say("adaptive.it_waits_cooler") : say("adaptive.heating_waits_cooler")), "mdi:pause-circle-outline", "#7ee2a8"]
-            : [say("adaptive.cooling_to_go", { gap: f1(-gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:snowflake", "#6fd3ff"]; }
+          : gap > 0 ? (d === "climate" && /^(cool|dry|fan_only)$/.test(mode) ? [say("adaptive.room_under", { gap: f1(gap), t: f1(target) }), say("adaptive.cooling_waits_warmer"), "mdi:pause-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"]
+            : [say("adaptive.heating_to_go", { gap: f1(gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:fire", "var(--halcyon-heat, #ff9f7a)"])
+          : d !== "climate" || /^(heat|dry|fan_only)$/.test(mode) ? [say("adaptive.room_over", { gap: f1(-gap), t: f1(target) }), (d === "climate" && mode !== "heat" ? say("adaptive.it_waits_cooler") : say("adaptive.heating_waits_cooler")), "mdi:pause-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"]
+            : [say("adaptive.cooling_to_go", { gap: f1(-gap) }), say("adaptive.room_to", { from: f1(room), to: f1(target) }), "mdi:snowflake", "var(--halcyon-cool, #6fd3ff)"]; }
       else if (Number.isFinite(target)) { const gap = room - target, o = Number.isFinite(out) ? say("adaptive.and_outside", { t: Math.round(out) }) : "";
-        tip = gap < -1 ? [say("adaptive.below_your", { gap: f1(-gap), t: f1(target) }), say("adaptive.inside_reach", { t: f1(room), out: o }), "mdi:snowflake-alert", "#6fd3ff"]
-          : gap > 1 ? [say("adaptive.above_your", { gap: f1(gap), t: f1(target) }), say("adaptive.inside_cool", { t: f1(room), out: o }), "mdi:sun-thermometer-outline", "#ffb36b"]
-          : [say("adaptive.right_at", { t: f1(target) }), say("adaptive.inside_no_need", { t: f1(room), out: o }), "mdi:sofa-outline", "#7ee2a8"]; }
+        tip = gap < -1 ? [say("adaptive.below_your", { gap: f1(-gap), t: f1(target) }), say("adaptive.inside_reach", { t: f1(room), out: o }), "mdi:snowflake-alert", "var(--halcyon-chart-cyan, #6fd3ff)"]
+          : gap > 1 ? [say("adaptive.above_your", { gap: f1(gap), t: f1(target) }), say("adaptive.inside_cool", { t: f1(room), out: o }), "mdi:sun-thermometer-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+          : [say("adaptive.right_at", { t: f1(target) }), say("adaptive.inside_no_need", { t: f1(room), out: o }), "mdi:sofa-outline", "var(--halcyon-chart-green, #7ee2a8)"]; }
       const range = !Number.isFinite(target) && Number.isFinite(num(a.target_temp_low)) ? `${f1(num(a.target_temp_low))}–${f1(num(a.target_temp_high))}` : null;
       const power = (on ? (a.hvac_modes || []).includes("off") || d === "water_heater" : true) ? this._svc(on ? `${d}.turn_off` : `${d}.turn_on`) : "";
       return {
@@ -8032,9 +8032,9 @@
     _humidifierBlocks(s) {
       const a = s.attributes, on = s.state === "on", now = num(a.current_humidity, num(this._s(this._sensorOf("humidity"))?.state)), target = this._target();
       const dry = a.device_class === "dehumidifier";
-      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? [say("adaptive.humidity_right"), say("adaptive.pct_now", { p: Math.round(now) }), "mdi:check-circle-outline", "#7ee2a8"]
-        : (now > target) === dry ? [on ? say(dry ? "adaptive.drying_to_go" : "adaptive.moist_to_go", { p: Math.abs(Math.round(now - target)) }) : say("adaptive.now_your_target", { p: Math.round(now), t: Math.round(target) }), on ? `${Math.round(now)}% → ${Math.round(target)}%` : say("adaptive.turn_on_reach"), "mdi:water-percent", "#6fb6ff"]
-        : [say("adaptive.no_need"), say("adaptive.now_target", { p: Math.round(now), t: Math.round(target) }), "mdi:sofa-outline", "#7ee2a8"];
+      const tip = !Number.isFinite(now) || !Number.isFinite(target) ? null : Math.abs(now - target) < 3 ? [say("adaptive.humidity_right"), say("adaptive.pct_now", { p: Math.round(now) }), "mdi:check-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"]
+        : (now > target) === dry ? [on ? say(dry ? "adaptive.drying_to_go" : "adaptive.moist_to_go", { p: Math.abs(Math.round(now - target)) }) : say("adaptive.now_your_target", { p: Math.round(now), t: Math.round(target) }), on ? `${Math.round(now)}% → ${Math.round(target)}%` : say("adaptive.turn_on_reach"), "mdi:water-percent", "var(--halcyon-chart-cyan, #6fb6ff)"]
+        : [say("adaptive.no_need"), say("adaptive.now_target", { p: Math.round(now), t: Math.round(target) }), "mdi:sofa-outline", "var(--halcyon-chart-green, #7ee2a8)"];
       return {
         head: this._head(dry ? "mdi:air-humidifier-off" : "mdi:air-humidifier", on, on ? `${a.mode ? label(CTL_PRESET, a.mode) + " · " : ""}${Number.isFinite(target) ? say("adaptive.to_pct", { p: Math.round(target) }) : say("on")}` : this._state(s), this._svc("humidifier.toggle")),
         hint: this._hint(tip),
@@ -8052,9 +8052,9 @@
       const aq = sensors.find((id) => ["pm25", "aqi", "pm10"].includes(this._s(id).attributes.device_class));
       const aqv = num(this._s(aq)?.state), bad = Number.isFinite(aqv) && aqv > 35;
       const filt = sensors.find((id) => /filter/.test(id) && this._s(id).attributes.unit_of_measurement === "%"), fv = num(this._s(filt)?.state);
-      const tip = Number.isFinite(fv) && fv < 15 ? [say("adaptive.replace_the_filter_soon"), say("adaptive.pct_left", { p: Math.round(fv) }), "mdi:air-filter", "#ffb36b"]
-        : aq ? (bad ? [on ? say("adaptive.cleaning_the_air") : say("adaptive.the_air_needs_cleaning"), `${this._h.entities?.[aq]?.name || say("adaptive.air_quality")} ${Math.round(aqv)}`, on ? "mdi:air-purifier" : "mdi:alert-outline", "#ffb36b"]
-          : [say("adaptive.the_air_is_clean"), on ? say("adaptive.keeping_it_that_way") : say("adaptive.no_need"), "mdi:leaf", "#7ee2a8"]) : null;
+      const tip = Number.isFinite(fv) && fv < 15 ? [say("adaptive.replace_the_filter_soon"), say("adaptive.pct_left", { p: Math.round(fv) }), "mdi:air-filter", "var(--halcyon-chart-orange, #ffb36b)"]
+        : aq ? (bad ? [on ? say("adaptive.cleaning_the_air") : say("adaptive.the_air_needs_cleaning"), `${this._h.entities?.[aq]?.name || say("adaptive.air_quality")} ${Math.round(aqv)}`, on ? "mdi:air-purifier" : "mdi:alert-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+          : [say("adaptive.the_air_is_clean"), on ? say("adaptive.keeping_it_that_way") : say("adaptive.no_need"), "mdi:leaf", "var(--halcyon-chart-green, #7ee2a8)"]) : null;
       const steps = num(a.percentage_step, 0) >= 10 ? Math.round(100 / a.percentage_step) : 4;
       const manual = (a.preset_modes || []).find((m) => /^manual$/i.test(m)), speedNow = !manual || (on && a.preset_mode === manual);
       return {
@@ -8089,11 +8089,11 @@
       const area = num(this._s(C.area)?.state, NaN), dur = num(this._s(C.duration)?.state, NaN), room = this._s(C.room)?.state;
       const water = this._s(C.water), mop = C.mop ? this._s(C.mop)?.state === "on" : !!water;
       const SN = (f) => C.suction_names?.[f] || label(CTL_SUCTION, f);
-      const tip = off ? [say("adaptive.vacuum_is_offline"), say("adaptive.it_left_the_wifi_check"), "mdi:wifi-off", "#ff7a90"]
-        : st === "error" ? [say("adaptive.vacuum_needs_help"), a.status || say("adaptive.vacuum_check"), "mdi:alert-circle-outline", "#ff7a90"]
-        : st === "cleaning" ? [room && room !== "None" ? say("adaptive.cleaning_the", { room: room.toLowerCase() }) : say("vacuum.cleaning"), Number.isFinite(area) && area > 0 ? say("adaptive.m2_so_far", { n: Math.round(area) }) : say("adaptive.just_started"), "mdi:robot-vacuum", "#8e9dff"]
-        : worn.length ? [(worn[0].v <= 1 ? say("adaptive.needs_attention", { name: pn(worn[0]) }) : say("adaptive.needs_replacing", { name: pn(worn[0]) })), worn.map((p) => `${pn(p)} ${Math.round(p.v)}%`).join(" · "), "mdi:wrench-outline", "#ffb36b"]
-        : [say("adaptive.ready_to_clean"), parts.length ? say("adaptive.parts_good") : "", "mdi:check-circle-outline", "#7ee2a8"];
+      const tip = off ? [say("adaptive.vacuum_is_offline"), say("adaptive.it_left_the_wifi_check"), "mdi:wifi-off", "var(--halcyon-chart-red, #ff7a90)"]
+        : st === "error" ? [say("adaptive.vacuum_needs_help"), a.status || say("adaptive.vacuum_check"), "mdi:alert-circle-outline", "var(--halcyon-chart-red, #ff7a90)"]
+        : st === "cleaning" ? [room && room !== "None" ? say("adaptive.cleaning_the", { room: room.toLowerCase() }) : say("vacuum.cleaning"), Number.isFinite(area) && area > 0 ? say("adaptive.m2_so_far", { n: Math.round(area) }) : say("adaptive.just_started"), "mdi:robot-vacuum", "var(--halcyon-chart-blue, #8e9dff)"]
+        : worn.length ? [(worn[0].v <= 1 ? say("adaptive.needs_attention", { name: pn(worn[0]) }) : say("adaptive.needs_replacing", { name: pn(worn[0]) })), worn.map((p) => `${pn(p)} ${Math.round(p.v)}%`).join(" · "), "mdi:wrench-outline", "var(--halcyon-chart-orange, #ffb36b)"]
+        : [say("adaptive.ready_to_clean"), parts.length ? say("adaptive.parts_good") : "", "mdi:check-circle-outline", "var(--halcyon-chart-green, #7ee2a8)"];
       const busy = ["cleaning", "paused", "returning"].includes(st);
       const btn = (icon, text, svc, cls = "", dis = false) => `<button class="${cls}" ${this._svc(svc)} ${dis ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${text}</button>`;
       return {
@@ -8119,7 +8119,7 @@
         water: water ? this._chips(mop ? say("adaptive.mop_water") : say("adaptive.mop_water_off"), (water.attributes.options || []).map((o) => ({ label: word(o), on: water.state === o,
           icon: { low: "mdi:water-outline", medium: "mdi:water", high: "mdi:water-plus", ultrahigh: "mdi:waves" }[o] || "mdi:water", attrs: this._svc("select.select_option", { option: o }, C.water) }))) : "",
         parts: parts.length ? `<div class="sec"><small>${(parts.some((p) => p.reset && this._s(p.reset)) ? say("adaptive.parts_reset") : say("adaptive.parts"))}</small><div class="rbars slim">${parts.map((p) => `<div class="rb ${p.v < 15 ? "warn" : ""}"><span>${esc(pn(p))}</span>
-          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "#ffb36b" : p.v < 40 ? "#f5d76e" : "#7ee2a8"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="${say("adaptive.part_reset", { name: esc(pn(p)) })}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
+          <span class="br"><em style="width:${Math.max(2, Math.min(100, p.v))}%;background:${p.v < 15 ? "var(--halcyon-chart-orange, #ffb36b)" : p.v < 40 ? "var(--halcyon-chart-yellow, #f5d76e)" : "var(--halcyon-chart-green, #7ee2a8)"}"></em></span><b>${Math.round(p.v)}%</b>${p.reset && this._s(p.reset) ? `<button class="pr" data-act="partreset" data-e="${esc(p.reset)}" data-name="${esc(pn(p))}" aria-label="${say("adaptive.part_reset", { name: esc(pn(p)) })}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>`).join("")}</div></div>` : "",
         more: `<button class="more" data-act="more" data-e="${esc(C.entity)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${say("popup.all_settings")}</button>`,
       };
     }
@@ -8234,7 +8234,7 @@
     .edc { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:14px 14px 10px; margin:10px 0; display:flex; flex-direction:column; gap:10px; }
     .edc-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
     .edc-s b { display:flex; align-items:baseline; gap:6px; font-size:24px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .edc-s b i { font-style:normal; font-size:13px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); opacity:.8; }
-    .edc-s em { font-style:normal; font-size:12px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:99px; align-self:center; } .edc-s em.up { color:#ffb36b; background:rgba(255,179,107,.14); } .edc-s em.down { color:#7ee2a8; background:rgba(126,226,168,.14); }
+    .edc-s em { font-style:normal; font-size:12px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); padding:2px 7px; border-radius:99px; align-self:center; } .edc-s em.up { color:var(--halcyon-chart-orange, #ffb36b); background:color-mix(in srgb, var(--halcyon-chart-orange, #ffb36b) 14%, transparent); } .edc-s em.down { color:var(--halcyon-chart-green, #7ee2a8); background:color-mix(in srgb, var(--halcyon-chart-green, #7ee2a8) 14%, transparent); }
     .edc-s span { display:block; font-size:12.5px; color:var(--halcyon-muted); margin-top:2px; }
     .edc-seg { display:flex; gap:2px; padding:3px; border-radius:calc(12px * var(--halcyon-round, 1)); background:rgba(127,127,127,.12); } .edc-seg button { white-space:nowrap; padding:5px 10px; border-radius:calc(9px * var(--halcyon-round, 1)); font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted); }
     .edc-seg button.on { background:rgba(127,127,127,.22); color:inherit; }
@@ -8245,23 +8245,23 @@
     .edc-g svg .l { fill:none; stroke:var(--c); stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
     .edc-c { position:absolute; inset:0; display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); }
     .edc-c .b { position:relative; height:100%; } .edc-c .b i { position:absolute; left:50%; width:9px; height:9px; margin:0 0 -4.5px -4.5px; border-radius:50%; background:var(--c); border:2px solid #fff; display:none; }
-    .edc-c .b.now i, .edc-c .b:hover i { display:block; } .edc-c .b u { position:absolute; left:1px; right:1px; bottom:0; height:3px; border-radius:2px; text-decoration:none; } .edc-c .b u.cheap { background:#7ee2a8; opacity:.8; }
+    .edc-c .b.now i, .edc-c .b:hover i { display:block; } .edc-c .b u { position:absolute; left:1px; right:1px; bottom:0; height:3px; border-radius:2px; text-decoration:none; } .edc-c .b u.cheap { background:var(--halcyon-chart-green, #7ee2a8); opacity:.8; }
     .edc-c .b::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 9px; border-radius:10px; background:#0f1218; color:#fff; font-size:12px; display:none; pointer-events:none; z-index:2; }
     .edc-c .b:hover::after { display:block; } .edc-c .b:nth-child(-n+5):hover::after { left:0; transform:none; } .edc-c .b:nth-last-child(-n+5):hover::after { left:auto; right:0; transform:none; }
     .edc-x { display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); margin-left:40px; } .edc-x span { display:flex; justify-content:center; font-size:11px; color:var(--halcyon-muted); white-space:nowrap; overflow:visible; }
     .edc-x[style*="30"] span:last-child { justify-content:flex-end; } /* a date under a narrow column stays inside the box */
-    .edc-lg { display:flex; gap:14px; font-size:12px; color:var(--halcyon-muted); } .edc-lg span { display:flex; align-items:center; gap:6px; } .edc-lg i { width:12px; height:4px; border-radius:2px; } .edc-lg i.ch { background:#7ee2a8; }
+    .edc-lg { display:flex; gap:14px; font-size:12px; color:var(--halcyon-muted); } .edc-lg span { display:flex; align-items:center; gap:6px; } .edc-lg i { width:12px; height:4px; border-radius:2px; } .edc-lg i.ch { background:var(--halcyon-chart-green, #7ee2a8); }
     .edc-w { height:140px; display:grid; place-items:center; color:var(--halcyon-muted); font-size:13px; }
     /* a room's temperature: the reading on a comfort scale, and the last 24 hours */
     .ins { display:flex; flex-direction:column; gap:14px; padding:16px; margin:4px 0 10px; border-radius:calc(22px * var(--halcyon-round, 1)); background:linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--halcyon-surface-2, rgba(127,127,127,.14))), var(--halcyon-surface-2, rgba(127,127,127,.14)) 70%); }
     .ins-now { display:flex; align-items:baseline; gap:12px; } .ins-now b { font-size:52px; font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.04em; line-height:1; color:var(--c); font-variant-numeric:tabular-nums; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); }
     .ins-now b i { font-style:normal; font-size:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:2px; opacity:.8; } .ins-now span { font-size:17px; font-weight:calc(620 + var(--halcyon-weight-shift, 0)); }
-    .ins-bar { position:relative; height:10px; border-radius:calc(999px * var(--halcyon-round, 1)); background:linear-gradient(90deg, #6fd3ff 0%, #8ec9ff 22%, #7ee2a8 33%, #7ee2a8 56%, #f5d76e 67%, #ffb36b 78%, #ff7a90 100%); }
+    .ins-bar { position:relative; height:10px; border-radius:calc(999px * var(--halcyon-round, 1)); background:linear-gradient(90deg, var(--halcyon-chart-cyan, #6fd3ff) 0%, var(--halcyon-chart-cyan, #8ec9ff) 22%, var(--halcyon-chart-green, #7ee2a8) 33%, var(--halcyon-chart-green, #7ee2a8) 56%, var(--halcyon-chart-yellow, #f5d76e) 67%, var(--halcyon-chart-orange, #ffb36b) 78%, var(--halcyon-chart-red, #ff7a90) 100%); }
     .ins-bar::before { content:""; position:absolute; inset:0; border-radius:inherit; background:rgba(13,16,22,.45); }
     .ins-bar .rng { position:absolute; top:0; bottom:0; border-radius:inherit; background:rgba(255,255,255,.35); }
     .ins-bar .now { position:absolute; top:50%; width:18px; height:18px; border-radius:50%; background:var(--c); border:3px solid #fff; transform:translate(-50%,-50%); box-shadow:0 2px 8px rgba(0,0,0,.4); }
     .ins-bar .want { position:absolute; top:-5px; bottom:-5px; width:2px; border-radius:2px; background:#fff; opacity:.75; transform:translateX(-50%); }
-    .ins-ticks { display:flex; justify-content:space-between; font-size:11.5px; color:var(--halcyon-muted); margin-top:-6px; } .ins-ticks .ok { color:#7ee2a8; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .ins-ticks { display:flex; justify-content:space-between; font-size:11.5px; color:var(--halcyon-muted); margin-top:-6px; } .ins-ticks .ok { color:var(--halcyon-chart-green, #7ee2a8); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .inc { background:var(--halcyon-surface-2, rgba(127,127,127,.14)); border-radius:calc(20px * var(--halcyon-round, 1)); padding:14px 14px 10px; margin:10px 0; display:flex; flex-direction:column; gap:10px; }
     .inc-h { display:flex; align-items:center; justify-content:space-between; } .inc-h b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     .inc-h span { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--halcyon-muted); } .inc-h i { width:14px; height:4px; border-radius:2px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
@@ -8301,7 +8301,7 @@
     .vent .vp { display:flex; flex-direction:column; gap:2px; min-width:0; padding:10px 12px; text-align:left; border-radius:calc(16px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--c) 20%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
     .vent .vp small { font-size:12px; color:var(--halcyon-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .vent .vp b { font-size:20px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 650) + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; white-space:nowrap; } .vent .vp b i { font-style:normal; font-size:13px; opacity:.8; margin-left:1px; }
-    .vent .vp.none { visibility:hidden; } .vent .cold { --c:#6fb6ff; } .vent .warm { --c:#ffb36b; }
+    .vent .vp.none { visibility:hidden; } .vent .cold { --c:var(--halcyon-chart-cyan, #6fb6ff); } .vent .warm { --c:var(--halcyon-chart-orange, #ffb36b); }
     .vent .ar { display:grid; place-items:center; color:var(--halcyon-muted); --mdc-icon-size:16px; }
     .vent .vu { grid-column:3; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:10px; text-align:center;
       border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 14%, var(--halcyon-surface-2, rgba(127,127,127,.14))); }
@@ -8339,21 +8339,21 @@
     .lks { display:flex; flex-direction:column; gap:8px; }
     .grps { display:flex; flex-direction:column; gap:12px; }
     .grp { padding:14px; border-radius:calc(18px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); display:flex; flex-direction:column; gap:10px; }
-    .grp.down { box-shadow:inset 0 0 0 1px color-mix(in srgb, #ff7a90 50%, transparent); }
+    .grp.down { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--halcyon-chart-red, #ff7a90) 50%, transparent); }
     .gh { display:flex; align-items:center; gap:12px; width:100%; text-align:left; }
     .gh .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 9%, transparent); --mdc-icon-size:20px; }
     .gh .tx { flex:1; min-width:0; display:flex; flex-direction:column; } .gh b { font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .gh small { font-size:12.5px; }
-    .gh .dot { width:8px; height:8px; border-radius:50%; flex:none; } .gh .dot.ok { background:var(--success-color, #3ec46d); box-shadow:0 0 0 3px color-mix(in srgb, var(--success-color, #3ec46d) 25%, transparent); } .gh .dot.bad { background:#ff7a90; } .gh .dot.idle { background:color-mix(in srgb, currentColor 30%, transparent); }
+    .gh .dot { width:8px; height:8px; border-radius:50%; flex:none; } .gh .dot.ok { background:var(--success-color, #3ec46d); box-shadow:0 0 0 3px color-mix(in srgb, var(--success-color, #3ec46d) 25%, transparent); } .gh .dot.bad { background:var(--halcyon-chart-red, #ff7a90); } .gh .dot.idle { background:color-mix(in srgb, currentColor 30%, transparent); }
     .gh .dot.c { background:var(--gc); box-shadow:0 0 0 3px color-mix(in srgb, var(--gc) 25%, transparent); } .gh .ic.c { color:var(--gc); background:color-mix(in srgb, var(--gc) 16%, transparent); }
     .grp .rb { background:none; padding:4px 2px; }
     .lk { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; box-sizing:border-box; text-align:left; border-radius:calc(14px * var(--halcyon-round, 1));
       background:color-mix(in srgb, currentColor 5%, transparent); }
     .lk .ic { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:calc(12px * var(--halcyon-round, 1)); background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, #fff); --mdc-icon-size:20px; }
     .lk .ic.off { background:color-mix(in srgb, currentColor 8%, transparent); color:inherit; }
-    .lk .ic.up { background:color-mix(in srgb, #ffb36b 22%, transparent); color:#ffb36b; } .lk .ic.ok { background:color-mix(in srgb, var(--success-color, #3ec46d) 20%, transparent); color:var(--success-color, #3ec46d); }
+    .lk .ic.up { background:color-mix(in srgb, var(--halcyon-chart-orange, #ffb36b) 22%, transparent); color:var(--halcyon-chart-orange, #ffb36b); } .lk .ic.ok { background:color-mix(in srgb, var(--success-color, #3ec46d) 20%, transparent); color:var(--success-color, #3ec46d); }
     .lk .tx { flex:1; min-width:0; display:flex; flex-direction:column; } .lk .tx b { font-size:14.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .lk .tx small { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .lk .dot { width:8px; height:8px; border-radius:50%; flex:none; } .lk .dot.ok { background:var(--success-color, #3ec46d); } .lk .dot.bad { background:#ffb36b; }
+    .lk .dot { width:8px; height:8px; border-radius:50%; flex:none; } .lk .dot.ok { background:var(--success-color, #3ec46d); } .lk .dot.bad { background:var(--halcyon-chart-orange, #ffb36b); }
     .lk .chev { flex:none; opacity:.5; --mdc-icon-size:18px; } .lk.none { cursor:default; }
     .rk { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; counter-reset:rk; }
     .rk li { counter-increment:rk; display:grid; grid-template-columns:22px minmax(0, 1.4fr) minmax(40px, 1fr) auto; align-items:center; gap:10px; padding:7px 4px; font-size:13.5px; }
@@ -8363,13 +8363,13 @@
     .rk-none { font-size:13.5px; padding:6px 2px; }
     .rb { display:grid; grid-template-columns:minmax(0, 1fr) minmax(60px, 1.2fr) auto; align-items:center; gap:12px; width:100%; padding:10px 14px; box-sizing:border-box; text-align:left;
       border-radius:calc(14px * var(--halcyon-round, 1)); background:color-mix(in srgb, currentColor 5%, transparent); font-size:14.5px; }
-    @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) { .rbars.slim .br em { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)) !important; } .rbars.slim .warn .br em { background:#ffb36b !important; } }
+    @container style(--halcyon-style: glass) or style(--halcyon-style: mono) or style(--halcyon-style: mission) or style(--halcyon-style: tactile) or style(--halcyon-style: dot) or style(--halcyon-style: monochrome) or style(--halcyon-style: minimal) or style(--halcyon-style: condensed) { .rbars.slim .br em { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)) !important; } .rbars.slim .warn .br em { background:var(--halcyon-chart-orange, #ffb36b) !important; } }
     .rbars.slim { gap:8px; } .rbars.slim .rb { grid-template-columns:92px minmax(0, 1fr) 44px; gap:10px; padding:0; background:none; font-size:13.5px; border-radius:0; }
     .rbars.slim .rb > span:first-child { color:var(--halcyon-muted, var(--secondary-text-color)); } .rbars.slim .rb b { text-align:right; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
     .rbars.slim .rb:has(.pr) { grid-template-columns:92px minmax(0, 1fr) 44px 34px; } .rb .pr { width:34px; height:34px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:18px; }
     .rb > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rb b { font-variant-numeric:tabular-nums; white-space:nowrap; }
     .rb .br { height:6px; border-radius:3px; background:color-mix(in srgb, currentColor 10%, transparent); overflow:hidden; }
-    .rb .br em { display:block; height:100%; border-radius:3px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .rb.warn .br em { background:#ffb36b; } .rb.warn b { color:#ffb36b; }
+    .rb .br em { display:block; height:100%; border-radius:3px; background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); } .rb.warn .br em { background:var(--halcyon-chart-orange, #ffb36b); } .rb.warn b { color:var(--halcyon-chart-orange, #ffb36b); }
     ${TIP_CSS}
     div.big { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 4px; } /* the big number row only: icons and logos also carry the class big */
     div.big > div { text-align:center; display:flex; flex-direction:column; }
@@ -8405,16 +8405,16 @@
     .pc-big span { font-size:15px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta { display:flex; align-items:center; gap:10px; height:26px; margin-top:8px; overflow:hidden; white-space:nowrap; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-meta b { color:var(--halcyon-text, var(--primary-text-color)); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
-    .pc-meta em { font-style:normal; font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); padding:3px 9px; border-radius:999px; background:color-mix(in srgb, #ffb36b 14%, transparent); color:#ffb36b; }
+    .pc-meta em { font-style:normal; font-size:12.5px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); padding:3px 9px; border-radius:999px; background:color-mix(in srgb, var(--halcyon-chart-orange, #ffb36b) 14%, transparent); color:var(--halcyon-chart-orange, #ffb36b); }
     .pc-chart { display:grid; grid-template-columns:36px 1fr; grid-template-rows:180px 26px; column-gap:8px; }
     .pc-grid { display:flex; flex-direction:column; justify-content:space-between; font-size:11px; text-align:right; color:var(--halcyon-muted, var(--secondary-text-color)); font-variant-numeric:tabular-nums; }
     .pc-bars, .pc-x { grid-column:2; display:grid; grid-template-columns:repeat(24, minmax(0, 1fr)); gap:clamp(2px, .6vw, 6px); align-items:end; }
     .pcb { height:100%; display:flex; align-items:flex-end; } .pcb i { display:block; width:100%; border-radius:6px 6px 2px 2px;
-      background:linear-gradient(to top, #ff7a90 0 var(--bl), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent) var(--bl) 100%); }
-    .pcb.now i { background:linear-gradient(to top, #ff7a90 0 var(--bl), var(--halcyon-accent, var(--primary-color)) var(--bl) 100%); }
+      background:linear-gradient(to top, var(--halcyon-chart-red, #ff7a90) 0 var(--bl), color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent) var(--bl) 100%); }
+    .pcb.now i { background:linear-gradient(to top, var(--halcyon-chart-red, #ff7a90) 0 var(--bl), var(--halcyon-accent, var(--primary-color)) var(--bl) 100%); }
     .pc-x { line-height:16px; } .pc-x span { font-size:11.5px; white-space:nowrap; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pc-legend { display:flex; gap:16px; font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); } .pc-legend span { display:flex; align-items:center; gap:6px; }
-    .pc-legend i { width:9px; height:9px; border-radius:3px; } .pc-legend .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .pc-legend .b { background:#ff7a90; }
+    .pc-legend i { width:9px; height:9px; border-radius:3px; } .pc-legend .d { background:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 55%, transparent); } .pc-legend .b { background:var(--halcyon-chart-red, #ff7a90); }
     .ptwo { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap:18px; } .ptwo section { display:flex; flex-direction:column; gap:10px; min-width:0; }
     .pl { display:flex; flex-direction:column; gap:6px; }
     .pr, .pd, .pk { background:var(--halcyon-surface-2, rgba(127,127,127,.12)); border-radius:calc(14px * var(--halcyon-round, 1)); font-size:13.5px; align-items:center; }
@@ -8432,7 +8432,7 @@
     .pw-h { display:flex; flex-direction:column; } .pw-h b { font-size:14.5px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .pw-h small { font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pw-k { display:flex; flex-wrap:wrap; gap:6px; } .pw-k span { font-size:12.5px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .pw-k i { font-style:normal; font-size:12.5px; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--halcyon-green, #7ee2a8) 12%, transparent); color:var(--halcyon-green, #7ee2a8); }
-    .pw-k i.new { background:color-mix(in srgb, #ff7a90 16%, transparent); color:#ff7a90; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
+    .pw-k i.new { background:color-mix(in srgb, var(--halcyon-chart-red, #ff7a90) 16%, transparent); color:var(--halcyon-chart-red, #ff7a90); font-weight:calc(650 + var(--halcyon-weight-shift, 0)); }
     @container (max-width: 420px) { .pr { grid-template-columns:18px minmax(0, 1fr) 44px; } .pr .br { display:none; } .pc-chart { grid-template-rows:150px 26px; } } .acts.one .pri:disabled { opacity:1; background:var(--halcyon-surface-2, rgba(127,127,127,.12)); color:var(--halcyon-muted, var(--secondary-text-color)); }
     .more { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.12)); font-size:14px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); --mdc-icon-size:18px; }
     .acts .pri { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); }
@@ -8539,7 +8539,7 @@
     .tvk-h { width:100%; margin-top:-8px; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .keys { display:flex; justify-content:center; gap:14px; }
     .keys .tk { width:50px; height:50px; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
-    .keys .tk.muted { background:color-mix(in srgb, #ff7a90 20%, transparent); color:#ff9aac; }
+    .keys .tk.muted { background:color-mix(in srgb, var(--halcyon-chart-red, #ff7a90) 20%, transparent); color:var(--halcyon-chart-red, #ff9aac); }
     .vol { width:100%; display:flex; align-items:center; gap:10px; } .vol .tk { width:44px; height:44px; flex:none; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
     .bar { flex:1; position:relative; height:44px; border-radius:calc(14px * var(--halcyon-round, 1)); overflow:hidden; background:color-mix(in srgb, var(--halcyon-hi, #fff) 6%, transparent); }
     .bar i { position:absolute; inset:0 auto 0 0; width:var(--p); border-radius:inherit; opacity:.9; background:var(--hx-g, none), var(--halcyon-volume, var(--halcyon-accent, #8e9dff)); }
@@ -10328,7 +10328,7 @@
     .k { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); --mdc-icon-size:16px; }
     .k i { width:9px; height:9px; border-radius:50%; flex:none; }
     .dl { background:var(--hx-g, none), var(--halcyon-accent, var(--primary-color)); }
-    .ul { background:var(--halcyon-net-up, #3fae9f); }
+    .ul { background:var(--halcyon-net-up, var(--halcyon-chart-teal, #3fae9f)); }
     small { font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
     b small { font-size:.5em; margin-left:4px; opacity:.7; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); }
     .now { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -10339,7 +10339,7 @@
     .a { fill:color-mix(in srgb, var(--halcyon-accent, var(--primary-color)) 16%, transparent); }
     .l, .lu { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
     .l { stroke:var(--halcyon-accent, var(--primary-color)); }
-    .lu { stroke:var(--halcyon-net-up, #3fae9f); }
+    .lu { stroke:var(--halcyon-net-up, var(--halcyon-chart-teal, #3fae9f)); }
     .g { stroke:color-mix(in srgb, currentColor 9%, transparent); stroke-width:1; stroke-dasharray:3 4; }
     .chips { display:flex; gap:8px; }
     .chip { flex:1; min-width:0; display:flex; align-items:center; gap:7px; padding:8px 12px; min-height:40px; box-sizing:border-box; border-radius:calc(14px * var(--halcyon-round, 1));
