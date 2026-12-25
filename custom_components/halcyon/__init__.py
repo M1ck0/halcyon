@@ -171,7 +171,7 @@ def _compress(folder: Path) -> dict[str, str]:
     """Keep a small gzip copy next to each script and the style sheet (slim.py), and return a short hash of each file by name."""
     hashes = gzip_copies(folder)
     # a file that loads another one does so at its own ?v=, so a change to either gives both a new address
-    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), ("halcyon-cards.js", "halcyon-shapes.js"), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
+    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), ("halcyon-cards.js", "halcyon-shapes.js"), ("halcyon-cards.js", "halcyon-weather-icons.js"), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
                           ("halcyon-theme-menu.js", "halcyon-wizard-after.js"), ("halcyon-theme-menu.js", "halcyon-wizard-build.js"),
                           ("halcyon-theme-menu.js", "halcyon-arrange.js")):
         if first in hashes and second in hashes:
