@@ -148,7 +148,7 @@ class Files(unittest.TestCase):
         """The themes in docs/themes/gallery: each file reads as one theme, with nothing refused or left out, a light and
         a dark mode, every setting Halcyon Modern has, and a name none of the built-in themes has."""
         files = sorted((HERE.parent.parent / "docs" / "themes" / "gallery").glob("*.yaml"))
-        self.assertEqual([f.name for f in files], ["halcyon-amber.yaml", "halcyon-blue.yaml", "halcyon-breeze.yaml", "halcyon-lavender.yaml", "halcyon-meadow.yaml", "halcyon-sage.yaml", "halcyon-teal.yaml", "halcyon-volt.yaml"])
+        self.assertEqual([f.name for f in files], ["halcyon-amber.yaml", "halcyon-apricot.yaml", "halcyon-blue.yaml", "halcyon-breeze.yaml", "halcyon-cloud.yaml", "halcyon-dune.yaml", "halcyon-lavender.yaml", "halcyon-meadow.yaml", "halcyon-peach.yaml", "halcyon-sage.yaml", "halcyon-teal.yaml", "halcyon-volt.yaml"])
         modern = BUILTIN["Halcyon Modern"]
         for f in files:
             got = T.read_file(f.read_text(encoding="utf-8"), f.name, BUILTIN)

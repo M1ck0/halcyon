@@ -2,7 +2,7 @@
 
 # More themes to import
 
-Eight more themes, as files. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
+Twelve more themes, as files. They aren't installed with Halcyon: download the one you like and import it in the theme editor. Each has a light and a dark mode, and after the import it's in the theme menu like the built-in eleven.
 
 | Theme | What it's like | File |
 | --- | --- | --- |
@@ -14,6 +14,10 @@ Eight more themes, as files. They aren't installed with Halcyon: download the on
 | **Lavender** | The same glass in violet | [halcyon-lavender.yaml](gallery/halcyon-lavender.yaml) |
 | **Amber** | The same glass in warm gold | [halcyon-amber.yaml](gallery/halcyon-amber.yaml) |
 | **Blue** | The same glass in blue | [halcyon-blue.yaml](gallery/halcyon-blue.yaml) |
+| **Peach** | The same glass in a soft peach | [halcyon-peach.yaml](gallery/halcyon-peach.yaml) |
+| **Dune** | The same glass over a page that runs from water to sand: aqua for what is on, sand for the menu. By Coasting24 | [halcyon-dune.yaml](gallery/halcyon-dune.yaml) |
+| **Cloud** | The same glass over pale pastels: ice blue for what is on, a dusty peach for the menu. By Coasting24 | [halcyon-cloud.yaml](gallery/halcyon-cloud.yaml) |
+| **Apricot** | The same glass over cream, apricot and rose: apricot for what is on, rose for the menu. By Coasting24 | [halcyon-apricot.yaml](gallery/halcyon-apricot.yaml) |
 
 ## Volt
 
@@ -27,18 +31,24 @@ Eight more themes, as files. They aren't installed with Halcyon: download the on
 
 <img src="../screenshots/theme-meadow.webp" width="720" alt="A dashboard in Halcyon Meadow, light and dark: orange tiles on pale green and on dark green panels">
 
-## Teal, Sage, Lavender, Amber and Blue
+## Teal, Sage, Lavender, Amber, Blue and Peach
 
 <img src="../screenshots/theme-coasting24.webp" width="380" alt="The same cards in Halcyon Teal, Sage, Lavender, Amber and Blue, light and dark: see-through panels with fine light edges, and tiles that are on in the accent colour">
 
-These five are one look in five colours. Things that are on are tinted glass, not a solid colour, and the Welcome card is a sheet of the accent colour in place of a sky.
+These six are one look in six colours (Peach is in the picture further down). Things that are on are tinted glass, not a solid colour, and the Welcome card is a sheet of the accent colour in place of a sky.
 
 Each has a picture for the light mode, a lake between hills in the theme's colour. A theme file can't bring a picture along, so it's a second download:
 
-1. Download the picture that goes with your theme: [Teal](gallery/halcyon-teal.webp), [Sage](gallery/halcyon-sage.webp), [Lavender](gallery/halcyon-lavender.webp), [Amber](gallery/halcyon-amber.webp) or [Blue](gallery/halcyon-blue.webp).
+1. Download the picture that goes with your theme: [Teal](gallery/halcyon-teal.webp), [Sage](gallery/halcyon-sage.webp), [Lavender](gallery/halcyon-lavender.webp), [Amber](gallery/halcyon-amber.webp), [Blue](gallery/halcyon-blue.webp) or [Peach](gallery/halcyon-peach.webp).
 2. Put it in Home Assistant's `www` folder, next to `configuration.yaml`, and keep its name. `www/halcyon-teal.webp` is `/local/halcyon-teal.webp`, where the theme looks for it. If you have just made the `www` folder, restart Home Assistant once.
 
 Without the picture you see a soft light in the accent colour. For a picture of your own, change its address in `halcyon-page` in the file before you import it. It is drawn blurred, as in every theme with the glass style. The dark mode has no picture.
+
+## Dune, Cloud and Apricot
+
+<img src="../screenshots/theme-coasting24-palettes.webp" width="380" alt="The same cards in Halcyon Peach, Dune, Cloud and Apricot, light and dark: see-through panels with fine light edges over a page in soft colours, and tiles that are on in the theme's main colour">
+
+The same glass, with a small palette in place of one accent. What is on has one colour, and the menu and the chosen tab have a second. Charts, heating and cooling, and the coloured reading tiles take theirs from the same palette. The page is a soft blend of its colours, so there is no picture to download.
 
 ## Import one
 
@@ -57,7 +67,7 @@ The files also work as ordinary Home Assistant theme files: put one in your `the
 
 ## Why these aren't built in
 
-Every built-in theme is checked on every card, in light and dark, with each release. These eight pass the same contrast checks today, but they aren't part of the promise that every card reads well in all eleven themes. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
+Every built-in theme is checked on every card, in light and dark, with each release. These twelve pass the same contrast checks today, but they aren't part of the promise that every card reads well in all eleven themes. If one of them shows something that's hard to read, [report it](../help/report-a-problem.md).
 
 ## Related
 
