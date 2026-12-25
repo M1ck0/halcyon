@@ -39,6 +39,7 @@ python3 tests/test_themes.py
 python3 tests/test_theme_file.py
 python3 tests/test_slim.py
 python3 tests/check_size.py
+python3 tests/check_code_safety.py
 python3 tests/check_languages.py
 python3 tests/test_texts.py
 python3 tests/test_health_rules.py

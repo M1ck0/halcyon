@@ -15,15 +15,15 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: home-assistant/actions/hassfest@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
   hacs:
     # HACS can only check public repositories
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
-      - uses: hacs/action@main
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: integration
 
@@ -32,7 +32,7 @@ jobs:
     # the style sheet's blocks are well formed, and short themes fill in as they should. Needs no Home Assistant.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Scripts parse
         run: |
           for f in custom_components/halcyon/frontend/*.js; do
@@ -81,6 +81,9 @@ jobs:
         run: node tests/test_wizard.mjs
       - name: What the theme editor makes of a theme
         run: node tests/test_theme_model.mjs
+      - name: Nothing unseen in the scripts and workflows
+        # no code built from text, only the known sites, every action pinned to a commit, owners for the risky paths
+        run: python3 tests/check_code_safety.py
       - name: Docs match the code
         # every link and anchor works, every YAML example loads in the real cards, and the card reference is current
         run: python3 tests/check_docs.py
@@ -95,7 +98,7 @@ jobs:
       matrix:
         tag: [stable, beta, "2026.6"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run the install test
         id: test
         continue-on-error: ${{ matrix.tag == 'beta' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
