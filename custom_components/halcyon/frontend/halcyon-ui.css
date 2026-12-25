@@ -1028,9 +1028,9 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
 }
 /* Show less (halcyon-less: on in a theme of your own): no icons where a name already says it, no descriptions, room or count lines */
 @container style(--halcyon-less: on) {
-  .dev .dt .bubble, .tog .bubble, .m .bubble, :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip ha-state-icon, .ph ha-icon, :host(halcyon-weather-card) .big { display: none !important; }
+  .dev .dt .bubble, .tog .bubble, .m .bubble, :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip ha-state-icon, .ph ha-icon, :host(:is(halcyon-weather-card, halcyon-weather-backdrop-card)) .big { display: none !important; }
   .dev .dt { justify-content: flex-end !important; }
-  .dd, .mt small, :host(halcyon-devices-card) .head > span, .pp, .px .pa, :host(halcyon-weather-card) .d ha-state-icon, :host(halcyon-weather-card) .d ha-icon { display: none !important; }
+  .dd, .mt small, :host(halcyon-devices-card) .head > span, .pp, .px .pa, :host(:is(halcyon-weather-card, halcyon-weather-backdrop-card)) .d :is(ha-state-icon, ha-icon) { display: none !important; }
   :host(:is(halcyon-welcome-card, halcyon-welcome-glass-card)) .chip { padding: 10px 18px !important; }
   .m, .row.cols .m { min-height: 0 !important; justify-content: center !important; }
   /* device panels: buttons and tiles keep their words, not their icons */

@@ -11967,7 +11967,7 @@
   `;
 
   // What halcyon-editor.js uses of this file
-  window.__halcyonShared = { CLIPS, wxClip, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+  window.__halcyonShared = { CLIPS, wxClip, partOfDay, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf, cvSlide, CV_FONTS };
 
@@ -12436,6 +12436,22 @@
     }
   `;
 
+  // ---------- Weather backdrop: the Weather card as words and icons only, with its film behind the top of the whole dashboard
+  // How is in halcyon-weather-backdrop.js, read by the first one on a page. The card waits for it, so its box never flashes up
+  let wbd = null, wbdL = null;
+  class WeatherBackdropCard extends WeatherCard {
+    static getStubConfig(hass) { return { ...super.getStubConfig(hass), type: "custom:halcyon-weather-backdrop-card" }; }
+    connectedCallback() {
+      super.connectedCallback(); if (wbd) return;
+      this.style.visibility = "hidden";
+      wbdL ||= import(new URL("halcyon-weather-backdrop.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { wbd = m; }, () => { wbdL = null; }); // without it the film stays in the card
+      wbdL.then(() => { this._film(); this.style.visibility = ""; });
+    }
+    disconnectedCallback() { super.disconnectedCallback(); wbd?.leave(this); }
+    _film() { if (wbd) wbd.film(this, () => super._film()); else super._film(); }
+    _art() { return this._c.color_icons ? wxDrawn(this, !!wbd?.light(this)) : ""; }
+  }
+
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
     ["halcyon-welcome-glass-card", WelcomeGlassCard, "Halcyon Welcome glass", "The Welcome card with a glass edge, a sky as light as you like, and small readings that can stay away until something is going on."],
@@ -12443,6 +12459,7 @@
     ["halcyon-health-card", HealthCard, "Halcyon Health", "One line that says whether everything at home is working. When something isn't, a tap lists the devices that are offline, the batteries that run low, a backup that failed and Home Assistant's repairs, with what to try."],
     ["halcyon-today-card", TodayCard, "Halcyon Today", "A short list of what happened at home today: who came home, doors that opened, the alarm, a washing machine that finished."],
     ["halcyon-weather-card", WeatherCard, "Halcyon Weather", "Today's weather on a matching sky, and the next five days."],
+    ["halcyon-weather-backdrop-card", WeatherBackdropCard, "Halcyon Weather backdrop", "The weather without a box: its film runs behind the top of the whole dashboard."],
     ["halcyon-room-card", RoomCard, "Halcyon Room", "A room's temperature and humidity, with a toggle for each device."],
     ["halcyon-climate-card", ClimateCard, "Halcyon Climate", "A dial for a thermostat or air conditioner, with its modes."],
     ["halcyon-shutters-card", ShuttersCard, "Halcyon Shutters", "A room's shutters, blinds or curtains on one dial: up, stop and down for all of them, presets, and a row for each."],

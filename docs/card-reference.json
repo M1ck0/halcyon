@@ -1908,6 +1908,51 @@
     "type": "custom:halcyon-vacuum-card"
    }
   },
+  "custom:halcyon-weather-backdrop-card": {
+   "options": {
+    "entity": {
+     "label": "Weather",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "forecast": {
+     "label": "Next five days",
+     "help": "Off: one compact line.",
+     "kind": "boolean"
+    },
+    "video": {
+     "label": "Weather video",
+     "help": "Off: a drawn sky.",
+     "kind": "boolean"
+    },
+    "color_icons": {
+     "label": "Coloured icons",
+     "help": "Drawn icons in place of the plain ones, in the pop-up too.",
+     "kind": "boolean"
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, shown instead of the moving sky.",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "close",
+    "detail",
+    "locale",
+    "videos"
+   ],
+   "example": {
+    "type": "custom:halcyon-weather-backdrop-card"
+   }
+  },
   "custom:halcyon-weather-card": {
    "options": {
     "entity": {

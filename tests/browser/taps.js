@@ -694,6 +694,23 @@ test("Weather pop-up: a day without a low, or an hour without a temperature, is 
   never(el, "NaN", "–°"); reads(el, ".sw-dtemp", "8°", "↑ 9°"); if (/↓/.test(find(el, ".sw-dtemp").textContent)) fail(`a low that isn't there: ${find(el, ".sw-dtemp").textContent}`);
   tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
 });
+test("Weather backdrop card: the film goes behind the page, one card has it, and it leaves no trace", async () => {
+  const hass = sky("rainy", { temperature: 8 }, []), box = document.createElement("div"), view = document.createElement("hui-view"); box.id = "view"; box.style.cssText = "position:relative; width:800px;"; box.append(view); document.body.append(box); view.style.zIndex = "3";
+  const make = async (o) => { const el = document.createElement("halcyon-weather-backdrop-card"); el.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", ...o }); el.hass = hass; view.append(el); await wait(60); return el; };
+  const films = () => box.querySelectorAll(":scope > .halcyon-backdrop"), a = await make(), b = await make();
+  if (films().length !== 1 || !a.hasAttribute("backdrop") || b.hasAttribute("backdrop")) fail(`${films().length} films, ${a.hasAttribute("backdrop")} ${b.hasAttribute("backdrop")}`);
+  if (films()[0].offsetHeight !== 450) fail(`the film is ${films()[0].offsetHeight}px high on a page of 800px`);
+  if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
+  a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
+  // coloured icons are darker on a light page than on a dark one, and than in the card's own box
+  const cloud = async (dark) => { b.hass = { ...hass, themes: { ...hass.themes, darkMode: dark } }; await wait(20); return getComputedStyle(find(b, ".big")).backgroundImage; };
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true }); for (let i = 0; i < 40 && !getComputedStyle(find(b, ".big")).backgroundImage.startsWith("url("); i++) await wait(25);
+  const onDark = await cloud(true), onLight = await cloud(false); if (!onLight.startsWith("url(") || onLight === onDark) fail("the icons are the same on a light and a dark page");
+  b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true, video: false }); await wait(40); if (getComputedStyle(find(b, ".big")).backgroundImage !== onDark) fail("in the box the icons stay dark");
+  b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
+  const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
+});
 test("Weather card: color_icons draws the icons in colour, in the pop-up too, and other weather cards keep the plain ones", async () => {
   const days = ["sunny", "rainy", "snowy"].map((condition, i) => ({ datetime: tomorrow(i), condition, temperature: 9, templow: 3 })), hass = sky("cloudy", { temperature: 8 }, days), plain = await drawn("weather", { entity: "weather.home" }, hass);
   const el = await drawn("weather", { entity: "weather.home", color_icons: true }, hass), pics = (x, s) => [...x.shadowRoot.querySelectorAll(s)].map((i) => getComputedStyle(i).backgroundImage);
@@ -1189,7 +1206,7 @@ test("Shutters card: one that is offline doesn't count, and with all of them off
 const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   "welcome-glass": [{ weather: "weather.home", entities: ["light.desk", "lock.front_door"], only_active: true }],
-  "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
+  "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], "weather-backdrop": [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
   shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { entities: ["cover.blinds"] }],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],

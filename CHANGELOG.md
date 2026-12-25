@@ -14,6 +14,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **A new card: Welcome glass.** The Welcome card with the glass edge of the theme's other cards, and `shade` for a lighter sky. With `only_active: true` a closed window or an alarm that is off stays out of its small readings until something is going on. See [Welcome glass card](docs/cards/welcome-glass.md).
 - **Weather card: coloured icons.** A yellow sun, blue drops and white clouds in place of the plain icons, on the card and in its pop-up. It is `color_icons: true`, and off unless you turn it on. See [Coloured icons](docs/cards/weather.md#coloured-icons).
 - **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
+- **A new card: Weather backdrop.** The weather without a box, with its film behind the top of the whole dashboard. The film is as wide as the page and fades out downwards, and your other cards lie over it. See [Weather backdrop card](docs/cards/weather-backdrop.md).
 
 ### Fixed
 
