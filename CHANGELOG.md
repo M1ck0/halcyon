@@ -13,10 +13,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
 - **Five more themes to import: Teal, Sage, Lavender, Amber and Blue.** Clear glass with fine light edges, one accent each, light and dark. They are files to import in the theme editor, each with a picture to download for the light mode. See [More themes to import](docs/themes/gallery.md#teal-sage-lavender-amber-and-blue).
 - **More settings for a theme of your own:** the page behind the cards in the glass style (`halcyon-page`), the shade and the blurred cover behind a player (`halcyon-media-shade`, `halcyon-media-blur`), the shadow of mode buttons and the chosen room (`halcyon-button-shadow`) and the line around an offline tile (`halcyon-offline-line`). Themes that leave them out look as before. See [Make your own theme](docs/themes/your-own-theme.md#skies-photos-players-and-kinds-of-device).
+- **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 
 ### Fixed
 
 - **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**
+- **States no longer stay in raw words after a page loads.** A card that drew before Home Assistant had its words ready kept saying "on" and "off" until its device changed. It now draws again as soon as the words are there.
 
 ## 1.15.0 (2026-12-25)
 

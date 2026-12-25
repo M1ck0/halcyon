@@ -91,6 +91,22 @@ test("Settings a theme can leave out: each is drawn where it says, and without t
     for (const [k, v] of Object.entries(own)) root.style.setProperty(k, v);
     const now = looks(); if (!now.mode.includes("rgb(4, 5, 6)") || !now.tab.includes("rgb(4, 5, 6)") || !now.gone.includes("rgb(7, 8, 9)")) fail(show(now));
   } finally { for (const k of Object.keys(own)) root.style.removeProperty(k); }
+
+// ---------- States in Home Assistant's own words
+test("A card drawn before Home Assistant has its words for states says them once it does, and draws once", () => {
+  const el = card("devices", { entities: ["light.desk"] }), h = ha.hass, line = () => find(el, ".tx small").textContent, was = line(), html = el._html; let drawn = 0;
+  el._html = function () { drawn++; return html.call(this); };
+  const words = { ...h, formatEntityState: (s) => `In words: ${s.state}` };
+  el.hass = words; if (!line().startsWith("In words: ")) fail(`it still says ${line()}, as before (${was})`);
+  el.hass = { ...words }; el.hass = { ...words }; if (drawn !== 1) fail(`drawn ${drawn} times`);
+});
+
+// ---------- A device in every room's tab
+test("Devices card: a device with all_rooms is in every room's tab, in its own place, and makes no tab", () => {
+  const el = card("devices", { rows: 1, columns: 2, entities: [{ entity: "input_boolean.guests", room: "Whole home", all_rooms: true }, { entity: "light.desk", room: "Office" }, { entity: "switch.kettle", room: "Kitchen" }, { entity: "fan.bedroom", room: "Bedroom" }] });
+  const tabs = [...el.shadowRoot.querySelectorAll(".tab")].map((b) => b.dataset.room), tiles = () => [...el.shadowRoot.querySelectorAll(".tog [data-act=toggle]")].map((b) => b.dataset.e);
+  if (!same(tabs, ["", "Office", "Kitchen", "Bedroom"])) fail(`the tabs are ${show(tabs)}`);
+  for (const [room, id] of [["Office", "light.desk"], ["Kitchen", "switch.kettle"], ["Bedroom", "fan.bedroom"]]) { tap(el, `[data-room="${room}"]`); if (!same(tiles(), ["input_boolean.guests", id])) fail(`${room} shows ${show(tiles())}`); }
 });
 
 // ---------- Holding a tile
