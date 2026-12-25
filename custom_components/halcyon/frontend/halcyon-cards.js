@@ -2899,11 +2899,11 @@
   `;
 
   // ---------- Weather: the sky of the current condition, the temperature and the next five days, or a compact line
-  // color_icons: drawn weather icons, in halcyon-weather-icons.js, read by the first card that asks. Until then no icon shows, so none changes
+  // color_icons: drawn weather icons, in halcyon-weather-icons.js, read by the first card that asks. The plain icons show until then
   let wxArt = null, wxArtL = null;
   const wxDrawn = (el, light) => { if (wxArt) return wxArt(light);
     wxArtL ||= import(new URL("halcyon-weather-icons.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => m.css, () => () => "").then((f) => { wxArt = f; });
-    wxArtL.then(() => el._redraw()); return ".big, .d ha-icon { visibility:hidden; }"; };
+    wxArtL.then(() => el._redraw()); return ""; };
   class WeatherCard extends HalcyonCard {
     static options = ["videos", "detail", "close", "locale"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
