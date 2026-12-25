@@ -12,10 +12,12 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: a preview with every card.** A new part, **More cards**, has the ones that were missing, such as Right now, Health, Network and Shutters. **Pop-ups** has curtains and a lock too.
 - **Theme editor: Use it now, right in the list of your themes**, and a mark on the one you use.
 - **A new card: Welcome glass.** The Welcome card with the glass edge of the theme's other cards, and `shade` for a lighter sky. With `only_active: true` a closed window or an alarm that is off stays out of its small readings until something is going on. See [Welcome glass card](docs/cards/welcome-glass.md).
+- **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 
 ### Fixed
 
 - **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**
+- **States no longer stay in raw words after a page loads.** A card that drew before Home Assistant had its words ready kept saying "on" and "off" until its device changed. It now draws again as soon as the words are there.
 
 ## 1.15.0 (2026-12-25)
 
