@@ -695,7 +695,7 @@ test("Weather pop-up: a day without a low, or an hour without a temperature, is 
   tap(el, '.sw-d[data-i="1"]'); await wait(20); never(el, "NaN", "–°");
 });
 test("Weather backdrop card: the film goes behind the page, one card has it, and it leaves no trace", async () => {
-  const hass = sky("rainy", { temperature: 8 }, []), box = document.createElement("div"), view = document.createElement("hui-view"); box.id = "view"; box.style.cssText = "position:relative; width:800px;"; box.append(view); document.body.append(box);
+  const hass = sky("rainy", { temperature: 8 }, []), box = document.createElement("div"), view = document.createElement("hui-view"); box.id = "view"; box.style.cssText = "position:relative; width:800px;"; box.append(view); document.body.append(box); view.style.zIndex = "3";
   const make = async (o) => { const el = document.createElement("halcyon-weather-backdrop-card"); el.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", ...o }); el.hass = hass; view.append(el); await wait(60); return el; };
   const films = () => box.querySelectorAll(":scope > .halcyon-backdrop"), a = await make(), b = await make();
   if (films().length !== 1 || !a.hasAttribute("backdrop") || b.hasAttribute("backdrop")) fail(`${films().length} films, ${a.hasAttribute("backdrop")} ${b.hasAttribute("backdrop")}`);
@@ -703,7 +703,7 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
   a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
-  b.remove(); if (view.style.position || view.style.zIndex) fail("the page keeps its styles"); box.remove();
+  b.remove(); if (view.style.position || view.style.zIndex !== "3") fail(`the page had z-index 3 and has ${view.style.position} ${view.style.zIndex} now`); box.remove();
   const own = await drawn("weather-backdrop", { entity: "weather.home" }, sky("rainy", { temperature: 8 }, [])); if (own.hasAttribute("backdrop") || getComputedStyle(find(own, ".bg")).display === "none") fail("outside a dashboard page the film is gone");
 });
 test("Readings just below zero are 0°, not -0°", async () => {

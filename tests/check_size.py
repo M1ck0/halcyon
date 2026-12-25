@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from const import MODULES  # noqa: E402
 from slim import SLIM, _brotli, packed, slim_css, slim_js  # noqa: E402
 
-LIMIT = 354  # KB in gzip, for everything a page needs
+LIMIT = 352  # KB in gzip, for everything a page needs
 
 PAGE = [*MODULES, "halcyon-ui.css"]
 brotli = _brotli()

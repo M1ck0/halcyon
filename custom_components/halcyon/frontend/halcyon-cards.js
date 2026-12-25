@@ -11935,7 +11935,7 @@
   `;
 
   // What halcyon-editor.js uses of this file
-  window.__halcyonShared = { CLIPS, wxClip, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
+  window.__halcyonShared = { CLIPS, wxClip, partOfDay, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf, cvSlide, CV_FONTS };
 
@@ -12405,74 +12405,19 @@
   `;
 
   // ---------- Weather backdrop: the Weather card as words and icons only, with its film behind the top of the whole dashboard
-  // The film is as wide as the page, keeps its shape and fades out downwards. One per page: a second card keeps its own, and so
-  // does a card in a pop-up, a preview or another kind of page
-  const BACKDROPS = new Set(), PAGE_BG = "var(--halcyon-bg, var(--primary-background-color))", mixTo = (c, n) => `color-mix(in srgb, ${c} ${n}%, transparent)`;
-  // what lies over the film. night: a night film on a light page stays dark, under white words
-  const BACKDROP_VEIL = { page: mixTo(PAGE_BG, 58), night: mixTo("var(--halcyon-shade, rgb(13,16,22))", 30) };
-  const BACKDROP_MASK = "linear-gradient(180deg, #000 34%, rgba(0,0,0,.55) 58%, rgba(0,0,0,.18) 78%, transparent 97%), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)";
+  // How is in halcyon-weather-backdrop.js, read by the first one on a page. The card waits for it, so its box never flashes up
+  let wbd = null, wbdL = null;
   class WeatherBackdropCard extends WeatherCard {
     static getStubConfig(hass) { return { ...super.getStubConfig(hass), type: "custom:halcyon-weather-backdrop-card" }; }
-    connectedCallback() { BACKDROPS.add(this); super.connectedCallback(); }
-    disconnectedCallback() { BACKDROPS.delete(this); super.disconnectedCallback(); this._unband(); for (const c of BACKDROPS) c._film(); } // another one may take over
-    // the dashboard page this card is on, and what holds it
-    _page() {
-      for (let n = this; n; n = n.parentNode || n.host) if (n.localName === "hui-view") return n.parentElement?.id === "view" ? n : null;
-      return null;
+    connectedCallback() {
+      super.connectedCallback(); if (wbd) return;
+      this.style.visibility = "hidden";
+      wbdL ||= import(new URL("halcyon-weather-backdrop.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { wbd = m; }, () => { wbdL = null; }); // without it the film stays in the card
+      wbdL.then(() => { this._film(); this.style.visibility = ""; });
     }
-    _film() {
-      const bg = this.shadowRoot.querySelector(".bg"), view = this.isConnected && (bg?.dataset.clip || (bg && this._c.image)) ? this._page() : null, box = view?.parentElement;
-      if (!view || (box.__halcyonBackdrop && box.__halcyonBackdrop !== this)) { this._unband(); super._film(); return; }
-      if (this._view !== view) this._unband();
-      let el = this._band;
-      if (!el) {
-        el = this._band = document.createElement("div"); el.className = "halcyon-backdrop"; el.setAttribute("aria-hidden", "true"); el.innerHTML = "<div></div>";
-        el.style.cssText = `position:absolute; inset:0 0 auto; aspect-ratio:16/9; z-index:0; pointer-events:none; overflow:hidden; opacity:.85; -webkit-mask:${BACKDROP_MASK}; -webkit-mask-composite:source-in; mask:${BACKDROP_MASK}; mask-composite:intersect;`;
-        el.firstChild.style.cssText = "position:absolute; inset:0;";
-        this._bandSize = new ResizeObserver(() => this._tone()); this._bandSize.observe(el); this._bandSize.observe(this);
-        this._view = view; box.__halcyonBackdrop = this; view.style.position = "relative"; view.style.zIndex = "1";
-      }
-      if (el.parentNode !== box) box.prepend(el);
-      Object.assign(el.style, { backgroundImage: bg.style.backgroundImage, backgroundSize: "cover", backgroundPosition: "center" });
-      let v = this._vid;
-      if (!bg.dataset.clip || matchMedia("(prefers-reduced-motion: reduce)").matches) { v?.remove(); this._vid = null; }
-      else super._film(); // it makes the video, or pauses it while the card is far away
-      v = this._vid; if (v && v.parentNode !== el) { v.style.cssText = "position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"; el.prepend(v); if (this._far === false || !NEAR) v.play().catch(() => {}); }
-      this.toggleAttribute("backdrop", true); this._tone();
-    }
-    _tone() {
-      const el = this._band; if (!el) return;
-      const high = `${Math.floor(el.clientWidth * 9 / 16)}px`; // whole pixels: half a pixel shows as a thin line under the film
-      if (el.clientWidth && el.style.height !== high) { el.style.aspectRatio = "auto"; el.style.height = high; }
-      // white words need the dark film behind all of the card: further down it has faded into the light page
-      const b = el.getBoundingClientRect(), c = this.getBoundingClientRect(), w = this._s(this._c.entity);
-      const night = !this._h.themes?.darkMode && !this._c.image && w && wxClip(w.state, partOfDay(this.hour ?? new Date().getHours()) === "night").includes("night") && b.height && c.bottom - b.top <= b.height * .5;
-      this.toggleAttribute("night", !!night); el.querySelector("div").style.background = BACKDROP_VEIL[night ? "night" : "page"];
-    }
-    _unband() {
-      this.toggleAttribute("backdrop", false); this.toggleAttribute("night", false); this._bandSize?.disconnect();
-      const v = this._view; if (!v) return;
-      const box = this._band.parentNode; if (box?.__halcyonBackdrop === this) box.__halcyonBackdrop = null;
-      if (this._vid) { this._vid.pause(); this._vid.remove(); this._vid = null; }
-      this._band.remove(); this._band = this._view = null; v.style.removeProperty("position"); v.style.removeProperty("z-index");
-    }
+    disconnectedCallback() { super.disconnectedCallback(); wbd?.leave(this); }
+    _film() { if (wbd) wbd.film(this, () => super._film()); else super._film(); }
   }
-  WeatherBackdropCard.css = WeatherCard.css + `
-    :host([backdrop]) { --bd-text:var(--halcyon-text, var(--primary-text-color)); --bd-glow:${PAGE_BG}; }
-    :host([backdrop][night]) { --bd-text:#fff; --bd-glow:var(--halcyon-shade, rgb(13,16,22)); }
-    :host([backdrop]) .bg { display:none; }
-    :host([backdrop]) ha-card { background:none !important; border-color:transparent !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
-    :host([backdrop]) ha-card::before, :host([backdrop]) ha-card::after { display:none !important; }
-    :host([backdrop]) .wrap, :host([backdrop]) .days { color:var(--bd-text); }
-    :host([backdrop]) .wrap .muted, :host([backdrop]) .days small { color:color-mix(in srgb, var(--bd-text) 88%, #888); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
-    :host([backdrop]) .days { background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:4px 6px; }
-    :host([backdrop]) .wrap > div:not(.bg) { text-shadow:${[3, 10].map((r) => `0 0 ${r}px color-mix(in srgb, var(--bd-glow) 80%, transparent)`).join(", ")}; }
-    :host([backdrop]) ha-icon { filter:drop-shadow(0 1px 2px rgba(0,0,0,.28)) drop-shadow(0 2px 8px rgba(0,0,0,.22)); }
-    /* with the next five days: everything fits a card of four rows */
-    :host([backdrop]) .wrap:has(.days) { padding-top:18px; padding-bottom:12px; gap:4px; }
-    :host([backdrop]) .wrap:has(.days) .t { font-size:clamp(44px, 5vw, 60px); }
-    :host([backdrop]) .days .d { gap:2px; }
-  `;
 
   const CARDS = [
     ["halcyon-welcome-card", WelcomeCard, "Halcyon Welcome", "A greeting with the date or a clock, a summary of your home and a few chips, on a sky that follows the time of day."],
