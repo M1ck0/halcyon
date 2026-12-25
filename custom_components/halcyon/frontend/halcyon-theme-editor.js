@@ -6,6 +6,18 @@ const here = new URL(import.meta.url), V = here.search;
 const M = await import(new URL(`halcyon-theme-model.js${V}`, here).href);
 const { say, has, value, parse, flat, modesOf, isHalcyon, copy, same } = M;
 
+// The community themes: the files of this repository's gallery. Nothing is asked until the button is pressed, only from here, and at the
+// tag of the installed version, so what is offered is what was reviewed with it. A file goes through the same import as one from disk.
+const REPO = "https://raw.githubusercontent.com/M1ck0/halcyon/", REF = /^\?v=(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)(?:-[0-9a-f]+)?$/.exec(V)?.[1];
+const gallery = (file) => `${REPO}${REF ? "v" + REF : "beta"}/docs/themes/gallery/${file}`;
+const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i, text = (x, n) => typeof x === "string" && x.length > 0 && x.length <= n;
+/** The index, as far as it is well formed: a name, a file name of the gallery, a maker and three colours for each mode. The rest is dropped. */
+const clean = (list) => (Array.isArray(list) ? list : []).flatMap((x) => {
+  const sw = (m) => x?.swatch?.[m], ok = (m) => ["bg", "surface", "on"].every((k) => COLOUR.test(sw(m)?.[k] ?? ""));
+  if (!x || !text(x.name, 60) || !/^halcyon-[a-z0-9-]+\.yaml$/.test(x.file) || !text(x.by, 60) || !text(x.text, 200) || !ok("light") || !ok("dark")) return [];
+  return [{ name: x.name, file: x.file, by: x.by, community: x.community !== false, text: x.text, swatch: { light: sw("light"), dark: sw("dark") }, picture: /^halcyon-[a-z0-9-]+\.webp$/.test(x.picture) ? x.picture : "" }];
+});
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const t = (key, v) => esc(say(key, v));
 const icon = (i, cls = "") => `<ha-icon icon="${esc(i)}"${cls ? ` class="${cls}"` : ""} aria-hidden="true"></ha-icon>`;
@@ -133,7 +145,10 @@ class HalcyonThemeEditor extends HTMLElement {
       <section><div class="row wrap"><h2 class="grow">${t("themes.mine")}</h2><button class="btn" data-a="import">${icon("mdi:tray-arrow-up")}${t("themes.import")}</button></div>
         ${mine.length ? `<div class="grid">${mine.map((n) => { const th = this.list.themes[n]; return `<div class="card">${this._mini(th)}<div><b>${esc(n)}</b>${by(th)}</div>${n === now ? `<p class="sm row now">${icon("mdi:check-circle")}${t("themes.in_use")}</p>` : `<button class="btn" data-a="use" data-n="${esc(n)}" aria-label="${t("themes.use")}: ${esc(n)}">${t("themes.use")}</button>`}<div class="row" style="gap:6px"><button class="btn grow" data-a="edit" data-n="${esc(n)}" aria-label="${t("themes.edit")}: ${esc(n)}">${t("themes.edit")}</button>${act("duplicate", "mdi:content-copy", n)}${act("export", "mdi:tray-arrow-down", n)}${act("delete", "mdi:trash-can-outline", n)}</div></div>`; }).join("")}</div>` : `<p class="mu">${t("themes.mine_none")}</p>`}</section>
       <section><h2>${t("themes.start")}</h2><div class="grid">${base.map(start).join("")}</div></section>
-      ${files.length ? `<section><div><h2>${t("themes.files")}</h2><p class="mu">${t("themes.files_text")}</p></div><div class="grid">${files.map(start).join("")}</div></section>` : ""}</div>`;
+      ${files.length ? `<section><div><h2>${t("themes.files")}</h2><p class="mu">${t("themes.files_text")}</p></div><div class="grid">${files.map(start).join("")}</div></section>` : ""}
+      <section><div><h2>${t("themes.community")}</h2><p class="mu">${t("themes.community_text")}</p></div>${Array.isArray(this._gal) ? `<div class="grid">${this._gal.map((x) => { const s = x.swatch[this._h.themes?.darkMode ? "dark" : "light"];
+        return `<div class="card">${this._mini({ "halcyon-bg": s.bg, "halcyon-surface": s.surface, "halcyon-surface-2": s.surface, "halcyon-on": s.on, "halcyon-text": "#888" })}<div><b>${esc(short(x.name))}</b><span class="mu sm" style="display:block">${t("themes.by", { name: x.by })}</span><span class="sm" style="display:block">${t(x.community ? "themes.community_tag" : "themes.community_own")}</span></div><p class="mu sm">${esc(x.text)}</p>${x.picture ? `<p class="mu sm"><a href="${esc(gallery(x.picture))}" target="_blank" rel="noopener noreferrer">${t("themes.community_picture")}</a></p>` : ""}<button class="btn" data-a="get" data-n="${esc(x.file)}" aria-label="${t("themes.import_go")}: ${esc(x.name)}">${t("themes.import_go")}</button></div>`; }).join("")}</div>`
+        : `<div class="row"><button class="btn" data-a="community" ${this._gal === "loading" ? "disabled" : ""}>${t(this._gal === "loading" ? "themes.community_loading" : "themes.community_show")}</button></div>`}</section></div>`;
   }
 
   // ---------- The draft: the theme on screen, how it was, and the steps between
@@ -324,6 +339,8 @@ class HalcyonThemeEditor extends HTMLElement {
       case "save": this._save(); break;
       case "export": this._export(x.n || this._full(), x.n ? this.list.themes[x.n] : d.theme); break;
       case "delete": this._delete(x.n); break;
+      case "community": await this._community(); break;
+      case "get": await this._get(x.n); break;
       case "import": { const f = this._q("input[type=file]"); f.value = ""; f.click(); break; }
       case "use": this._use(x.n); break;
       case "close": this._toast(""); break;
@@ -365,6 +382,17 @@ class HalcyonThemeEditor extends HTMLElement {
       const { text } = await this._ws("write", { name, theme }), a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: "application/yaml" }));
       a.href = url; a.download = `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "theme"}.yaml`; this.shadowRoot.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (e) { this._toast(this._why(e), "", true); }
+  }
+  async _community() {
+    this._gal = "loading"; this._draw();
+    try { const r = await fetch(gallery("index.json"), { credentials: "omit", referrerPolicy: "no-referrer" }); if (!r.ok) throw new Error(`${r.status}`); this._gal = clean(await r.json()); if (!this._gal.length) throw new Error("empty"); }
+    catch (e) { this._gal = null; this._toast(say("themes.community_failed", { detail: e?.message || "" }), "", true); }
+    this._draw();
+  }
+  async _get(file) {
+    const one = Array.isArray(this._gal) && this._gal.find((x) => x.file === file); if (!one) return;
+    let body; try { const r = await fetch(gallery(one.file), { credentials: "omit", referrerPolicy: "no-referrer" }); if (!r.ok) throw new Error(`${r.status}`); body = await r.text(); } catch (e) { this._toast(say("themes.community_failed", { detail: e?.message || "" }), "", true); return; }
+    await this._read(new File([body], one.file, { type: "application/yaml" }));
   }
   async _read(file) {
     this._toast("");

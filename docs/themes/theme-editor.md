@@ -107,6 +107,12 @@ Halcyon Harbour:
       primary-color: "#c2410c"
 ```
 
+## Community themes
+
+Under your themes is **Community themes**. Press **Show community themes** and the editor asks GitHub for the list of the themes in [the gallery](gallery.md), at the version of Halcyon you have installed. Each shows its colours, who made it and **Community theme**, or **Made by Halcyon, not built in**. **Import** goes through the same window as a file from disk: you see what's in the theme before anything is saved.
+
+Nothing is asked from the internet until you press the button, and only `raw.githubusercontent.com` is asked, with no cookies and no referrer. [Privacy and data](../reference/privacy-and-data.md) lists it. If the list can't be loaded, for example without internet, download the file from [the gallery](gallery.md) and use **Import a file**. A theme's picture is a separate download, linked on its card.
+
 ## Import a theme
 
 Press **Import a file** and choose a `.yaml` file: one from this page, one of the [community themes](gallery.md), or any Home Assistant theme file. You see what's in it before anything is saved.

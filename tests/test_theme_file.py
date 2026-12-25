@@ -165,6 +165,26 @@ class Files(unittest.TestCase):
             again = T.read_file(T.write_file(theme["name"], theme["theme"]), "", BUILTIN)["themes"][0]
             self.assertEqual(again["theme"], theme["theme"], f.name)
 
+    def test_the_gallery_index_matches_the_files(self):
+        """index.json is what the theme editor's Community themes tab lists: one entry for each file, the maker the file names,
+        and colours the editor accepts. It's read without YAML, so the colours are checked against the file's own."""
+        import json, re
+        folder = HERE.parent.parent / "docs" / "themes" / "gallery"
+        index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(x["file"] for x in index), sorted(f.name for f in folder.glob("*.yaml")))
+        colour = re.compile(r"^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$", re.I)
+        for x in index:
+            text = (folder / x["file"]).read_text(encoding="utf-8")
+            self.assertEqual(re.search(r'halcyon-author: "([^"]+)"', text).group(1), x["by"], x["file"])
+            self.assertEqual(x["community"], x["by"] != "Halcyon", x["file"])
+            self.assertIn(f"Halcyon {x['file'].split('-')[1].split('.')[0].capitalize()}:", text, x["file"])
+            for mode in ("light", "dark"):
+                self.assertEqual(set(x["swatch"][mode]), {"bg", "surface", "on"}, x["file"])
+                for v in x["swatch"][mode].values():
+                    self.assertRegex(v, colour, x["file"])
+            if x.get("picture"):
+                self.assertTrue((folder / x["picture"]).exists(), x["file"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

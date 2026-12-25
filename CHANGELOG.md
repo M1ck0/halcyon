@@ -18,6 +18,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Weather card: coloured icons.** A yellow sun, blue drops and white clouds in place of the plain icons, on the card and in its pop-up. It is `color_icons: true`, and off unless you turn it on. See [Coloured icons](docs/cards/weather.md#coloured-icons).
 - **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 - **A new card: Weather backdrop.** The weather without a box, with its film behind the top of the whole dashboard. The film is as wide as the page and fades out downwards, and your other cards lie over it. See [Weather backdrop card](docs/cards/weather-backdrop.md).
+- **Theme editor: a Community themes tab.** **Show community themes** lists the themes of the gallery with their maker, and **Import** brings one in through the same window as a file. Nothing is asked from the internet until you press it, and only from `raw.githubusercontent.com`, at the tag of your version. A new check keeps the list and the files in step.
 
 ### Changed
 

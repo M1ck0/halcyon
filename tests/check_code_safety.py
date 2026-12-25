@@ -21,7 +21,7 @@ FRONTEND = ROOT / "custom_components" / "halcyon" / "frontend"
 
 # Sites the scripts may name. Add one only together with its line on the privacy page.
 HOSTS = {
-    "api.tvmaze.com", "en.wikipedia.org", "www.wikidata.org", "images.metahub.space", "www.youtube.com", "github.com",
+    "api.tvmaze.com", "en.wikipedia.org", "www.wikidata.org", "images.metahub.space", "www.youtube.com", "github.com", "raw.githubusercontent.com",
     "homeassistant.local",
     "www.w3.org",  # the XML namespace of an SVG, not an address that is fetched
 }
