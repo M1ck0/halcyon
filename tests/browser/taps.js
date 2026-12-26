@@ -11,8 +11,12 @@ addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) 
 addEventListener("unhandledrejection", (e) => errors.push(e.reason?.message || String(e.reason)));
 await import("/halcyon_static/halcyon-cards.js");
 // the editors load the first time one is asked for, as when Home Assistant opens Edit card, and not before
-const lazy = !customElements.get("halcyon-card-editor");
+const lazy = !customElements.get("halcyon-card-editor"), FILES = window.Halcyon._cardFiles;
 const firstEditor = await customElements.get("halcyon-light-card").getConfigElement();
+// so do the cards with a file of their own, the first time one is made. A test looks at a card right after it made one, so all
+// their files are read here; how they arrive is tested further down, in pages of their own
+const tooSoon = performance.getEntriesByType("resource").map((e) => /halcyon-card-[\w-]+\.js/.exec(e.name)?.[0]).filter(Boolean);
+await Promise.all([...FILES.values()].map((f) => f.load()));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const show = (v) => JSON.stringify(v);
@@ -1115,6 +1119,122 @@ for (const off of [false, true]) {
     if ("halcyonPage" in w.document.documentElement.dataset === off) fail("the page's mark is wrong");
   });
 }
+
+// ---------- Cards with a file of their own (cardFile in halcyon-cards.js), and how they wait for it. On this page every file is there
+// already, so each of these has a page of its own. The files take over what is on the main script's address, and the server in
+// test_cards.mjs listens to it: slow=200 sends them that many ms late, gone=1 not at the first try, newer=1 one that needs more of the
+// main script than it has, as after an update
+const KEPT = "halcyon-card-files", today = () => Math.floor(Date.now() / 864e5);
+const newPage = async (query = "", at = "/page/lovelace/0") => {
+  document.querySelectorAll("body > iframe").forEach((x) => x.remove());
+  const f = document.createElement("iframe"), failed = []; f.src = at; f.style.cssText = "width:1000px; height:800px";
+  await new Promise((ok) => { f.onload = ok; document.body.append(f); });
+  const w = f.contentWindow, d = w.document, ha = d.createElement("home-assistant"), s = d.createElement("script"); ha.hass = home(); d.body.append(ha);
+  w.addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) failed.push(e.message); }); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
+  w.console.warn = (...x) => warned.push(x.join(" ")); const warned = [];
+  w.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = d.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
+  s.type = "module"; s.src = `/halcyon_static/halcyon-cards.js?v=test${query}`;
+  await new Promise((ok, no) => { s.onload = ok; s.onerror = () => no(new Error("the cards didn't load")); d.head.append(s); });
+  const make = (tag, config) => { const el = d.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); return el; };
+  return { w, d, ha, warned, make, add: (tag, config) => { const el = make(tag, config); el.hass = ha.hass; d.body.append(el); return el; },
+    drawn: (el, what = "the card") => comes(what, () => el.shadowRoot.querySelector("ha-card") && !el.shadowRoot.querySelector(".oops")),
+    asked: () => w.performance.getEntriesByType("resource").map((e) => /halcyon-card-([\w-]+)\.js/.exec(e.name) && e.name.replace(/^.*halcyon-card-([\w-]+)\.js.*?(&try=\d+)?$/, "$1$2")).filter(Boolean),
+    done: () => { f.remove(); if (failed.length) fail(`error on the page: ${failed.join("; ")}`); } };
+};
+// what is kept in this browser about pages is this test's own, and put back after it
+const keeping = (run) => async () => { const was = localStorage.getItem(KEPT); localStorage.removeItem(KEPT); try { await run(); } finally { if (was == null) localStorage.removeItem(KEPT); else localStorage.setItem(KEPT, was); } };
+const LATE = { network: { download: "sensor.temperature", upload: "sensor.temperature" }, page: { title: "Page", entity: "light.desk", card: { type: "custom:halcyon-light-card", entity: "light.desk" }, side: { entity: "light.desk", sections: ["head"] } } };
+const lateConf = (name) => LATE[name] || (SWEEP[name] || fail(`no settings to try ${name} with`)).at(-1);
+test("Cards with a file of their own: none is read with the cards, or on a page without one", keeping(async () => {
+  if (tooSoon.length) fail(`read with the cards: ${tooSoon}`);
+  const p = await newPage(); await p.drawn(p.add("halcyon-light-card", { entity: "light.desk" })); await wait(200); if (p.asked().length) fail(`asked for ${p.asked()}`); p.done();
+}));
+for (const name of FILES.keys()) {
+  test(`${name} card: made before its file is there, it keeps its place, then draws the same as one made after`, keeping(async () => {
+    const p = await newPage("&slow=200"), tag = `halcyon-${name}-card`, conf = lateConf(name), first = p.make(tag, { ...conf, css: "ha-card { color:red }" }), same3 = (el) => [el.getCardSize(), show(el.getGridOptions()), el._realH === p.ha.hass];
+    // the settings and the states that count are the last ones it got
+    first.hass = { ...p.ha.hass, states: {} }; first.setConfig({ type: `custom:${tag}`, ...conf }); first.hass = p.ha.hass; p.d.body.append(first);
+    if (first.shadowRoot.querySelector("ha-card")) fail("it drew without its file"); const was = same3(first), high = first.offsetHeight; if (high !== first.getCardSize() * 50) fail(`${high}px high, for a size of ${first.getCardSize()}`);
+    await p.drawn(first); const second = p.add(tag, conf); await wait(120);
+    if (!same(same3(first), was) || !same(same3(second), was)) fail(`size, place and states: ${show([was, same3(first), same3(second)])}`);
+    const html = (el) => el.shadowRoot.innerHTML; if (html(first) !== html(second)) { let i = 0; while (html(first)[i] === html(second)[i]) i++; fail(`they differ: ${html(first).slice(Math.max(0, i - 80), i + 80)} / ${html(second).slice(Math.max(0, i - 80), i + 80)}`); }
+    const look = (el) => [getComputedStyle(el).minHeight, el.offsetWidth, el.offsetHeight, getComputedStyle(el.shadowRoot.querySelector("ha-card")).color]; if (!same(look(first), look(second))) fail(`they look different: ${show([look(first), look(second)])}`);
+    if (!same(p.asked().filter((x) => x === name), [name])) fail(`asked for ${p.asked()}`); if (p.warned.length) fail(p.warned.join("; ")); p.done();
+  }));
+}
+test("Ready-made setups wait for the file of the card they are made of", keeping(async () => {
+  const p = await newPage("&slow=100"), a = p.add("halcyon-network-page", { ...LATE.network, detail: true, style: "cards" }), b = p.add("halcyon-server-page", LATE.page);
+  await p.drawn(a); await p.drawn(b); if (!a.shadowRoot.querySelector(".n-page") || !b.shadowRoot.querySelector(".pg")) fail(`not the cards they should be: ${a.shadowRoot.innerHTML.slice(0, 300)} / ${b.shadowRoot.innerHTML.slice(0, 300)}`);
+  const s = p.w.customElements.get("halcyon-network-page").getStubConfig(p.ha.hass); if (s.type !== "custom:halcyon-network-card" || !s.detail) fail(show(s)); p.done();
+}));
+test("A card that waited for its file listens once, and works", keeping(async () => {
+  const p = await newPage("&slow=150"), h = p.ha.hass, c = h.connection, el = p.make("halcyon-todo-card", { entity: "todo.shopping" }); let on = 0, off = 0;
+  p.ha.hass = { ...h, connection: { ...c, subscribeMessage: (cb, q) => { on++; c.subscribeMessage(cb, q); return Promise.resolve(() => { off++; }); } } };
+  el.hass = p.ha.hass; p.d.body.append(el); if (on) fail("it listened without its file"); await p.drawn(el); await wait(30); if (on !== 1) fail(`it listens ${on} times`);
+  const f = find(el, "input.entry"); f.value = "Tea"; f.dispatchEvent(new p.w.InputEvent("input", { bubbles: true })); f.dispatchEvent(new p.w.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  find(el, "button.it").click(); await wait(30); const got = h.calls.map((x) => x.service); if (!same(got, ["todo.add_item", "todo.update_item"])) fail(`called ${show(got)}`);
+  el.remove(); await wait(30); if (off !== 1) fail(`stopped listening ${off} times`); p.done();
+}));
+test("A card taken off the page before its file came stays quiet, and draws once it is back", keeping(async () => {
+  const p = await newPage("&slow=100"), el = p.make("halcyon-canvas-card", { pieces: [{ type: "text", text: "Hi" }] }), other = p.add("halcyon-canvas-card", { pieces: [{ type: "text", text: "Hi" }] });
+  el.hass = p.ha.hass; p.d.body.append(el); el.remove(); await p.drawn(other); await wait(30); if (el.shadowRoot.querySelector("ha-card")) fail("it drew while it was away");
+  p.d.body.append(el); if (!el.shadowRoot.querySelector("ha-card")) fail("it didn't draw at once when it came back"); if (el.shadowRoot.innerHTML !== other.shadowRoot.innerHTML) fail("it drew something else");
+  // one that got its settings first, and is given new ones or its states once the file is there
+  const q = await newPage("&slow=100"), a = q.make("halcyon-todo-card", { entity: "todo.none" }), b = q.make("halcyon-todo-card", { entity: "todo.shopping" }); await q.drawn(q.add("halcyon-todo-card", { entity: "todo.shopping" }));
+  a.setConfig({ type: "custom:halcyon-todo-card", entity: "todo.shopping" }); a.hass = q.ha.hass; b.hass = q.ha.hass; q.d.body.append(a, b);
+  for (const x of [a, b]) if (x.shadowRoot.querySelectorAll(".open .it").length !== 2) fail("a list isn't there"); q.done();
+}));
+test("A card whose file doesn't come says so, tries again and draws", keeping(async () => {
+  const p = await newPage("&gone=1"), el = p.add("halcyon-diagram-card", lateConf("diagram")); await comes("the message", () => el.shadowRoot.querySelector(".oops"));
+  const said = el.shadowRoot.querySelector(".oops").textContent; if (!said.includes("Halcyon Diagram card could not be loaded") || el.shadowRoot.querySelector(".oops button")) fail(said);
+  if (p.warned.length !== 1 || !p.warned[0].includes("halcyon-card-diagram.js")) fail(`in the console: ${show(p.warned)}`);
+  await p.drawn(el); if (!same(p.asked(), ["diagram", "diagram&try=1"]) && !same(p.asked(), ["diagram&try=1"])) fail(`asked for ${p.asked()}`); if (!el.shadowRoot.querySelector(".box")) fail("nothing in it"); p.done();
+}));
+test("A card whose file is from a newer version asks to reload the page, also one made later", keeping(async () => {
+  const p = await newPage("&newer=1"), el = p.add("halcyon-network-card", LATE.network); await comes("the message", () => el.shadowRoot.querySelector(".oops"));
+  const next = p.add("halcyon-network-card", LATE.network); for (const x of [el, next]) if (!/Halcyon was updated/.test(find(x, ".oops").textContent) || find(x, ".oops button").textContent !== "Reload") fail(find(x, ".oops").textContent);
+  let no = ""; await p.w.customElements.get("halcyon-network-card").getConfigElement().catch((e) => { no = e.message; }); if (!/^Halcyon was updated\. Reload this page/.test(no)) fail(`the editor says: ${no}`);
+  if (p.asked().length > 1) fail(`asked for ${p.asked()}`); const gone = new Promise((ok) => p.w.addEventListener("pagehide", ok, { once: true })); find(el, ".oops button").click(); await Promise.race([gone, wait(3000).then(() => fail("the button doesn't reload the page"))]); p.done();
+}));
+test("Settings a card can't use: said at once where they can be, and once its file is there Home Assistant makes the card again", keeping(async () => {
+  const p = await newPage("&slow=100"), said = (fn) => { try { fn(); return ""; } catch (e) { return e.message; } }, bad = { entity: "light.desk" };
+  if (said(() => p.make("halcyon-todo-card", {})) !== "Pick a to-do list" || !said(() => p.d.createElement("halcyon-todo-card").setConfig(null))) fail("no word about settings that are missing");
+  const log = p.w.console.error; let told = 0, again = 0; p.w.console.error = () => { told++; };
+  const el = p.add("halcyon-todo-card", bad); el.addEventListener("ll-rebuild", () => { again++; }); const text = await comes("what is wrong", () => el.shadowRoot.querySelector(".oops")?.textContent);
+  if (!text.includes("light.desk is a light entity") || again !== 1 || told !== 1) fail(`${text}, ${again} times, ${told} in the console`); p.w.console.error = log;
+  if (!said(() => p.make("halcyon-todo-card", bad)).includes("light.desk is a light entity")) fail("a card made again doesn't say it");
+  el.setConfig({ type: "custom:halcyon-todo-card", entity: "todo.shopping" }); await p.drawn(el, "the list, with the right settings"); p.done();
+}));
+test("Edit card and Add card work before a card's file is there", keeping(async () => {
+  const p = await newPage("&slow=100"), get = (tag) => p.w.customElements.get(tag), stubs = [...FILES.keys()].map((n) => get(`halcyon-${n}-card`).getStubConfig(p.ha.hass)?.type);
+  if (!same(stubs, [...FILES.keys()].map((n) => `custom:halcyon-${n}-card`)) || p.asked().length) fail(`starting settings: ${show(stubs)}, asked for ${p.asked()}`);
+  const [form, studio] = await Promise.all(["halcyon-todo-card", "halcyon-canvas-card"].map((t) => get(t).getConfigElement()));
+  if (form.localName !== "halcyon-card-editor" || form.card !== get("halcyon-todo-card") || !form.card.getConfigForm().schema.length || !form.card.editParts?.length) fail("no form for To-do"); if (studio.localName !== "halcyon-canvas-editor") fail("no studio for Canvas");
+  studio.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "text", text: "Hi", at: [0, 0, 6, 1] }, { type: "graph", entity: "sensor.temperature", at: [0, 1, 12, 3] }] }); studio.hass = p.ha.hass; p.d.body.append(studio); studio.shadowRoot.querySelector("button").click();
+  const st = await comes("the studio", () => p.d.querySelector("halcyon-canvas-studio") || p.ha.shadowRoot?.querySelector("halcyon-canvas-studio")); await wait(80); if (st._els?.length !== 2) fail(`${st._els?.length} pieces in the studio`); st._pick(1); st.remove(); p.done();
+}));
+test("A list's pop-up shows the list once the To-do card's file is there", keeping(async () => {
+  const p = await newPage("&slow=100"); p.w.Halcyon.popup("todo.shopping"); const el = p.d.querySelector("halcyon-popup").shadowRoot.querySelector("halcyon-todo-card"); await p.drawn(el);
+  if (el.shadowRoot.querySelectorAll(".open .it").length !== 2 || getComputedStyle(el.shadowRoot.querySelector(".h")).display !== "none") fail("not the list as a pop-up shows it"); p.done();
+}));
+test("Which page needed which file is kept for a month, and asked for at once on the next visit", keeping(async () => {
+  const here = "/page/lovelace/0", kept = () => JSON.parse(localStorage.getItem(KEPT)), at = (o) => localStorage.setItem(KEPT, typeof o === "string" ? o : JSON.stringify(o)), T = today();
+  let p = await newPage(); if (kept()) fail("kept something without such a card"); await p.drawn(p.add("halcyon-network-card", LATE.network)); await p.drawn(p.add("halcyon-todo-card", lateConf("todo")));
+  if (!same(kept(), { [here]: { network: T, todo: T } })) fail(show(kept()));
+  p.w.history.pushState(null, "", "/page/lovelace/map"); p.add("halcyon-diagram-card", lateConf("diagram")); if (kept()["/page/lovelace/map"]?.diagram !== T) fail(show(kept())); p.done();
+  // the next visit: only what this page needed, before there is any card. A page that needed none asks for none
+  at({ [here]: { network: T - 3 }, "/page/lovelace/map": { diagram: T } }); p = await newPage(); await comes("the file", () => p.asked().length); await wait(60); if (!same(p.asked(), ["network"])) fail(`asked for ${p.asked()}`);
+  if (!p.w.Halcyon._cardFiles.has("network")) fail("no such file"); const el = p.add("halcyon-network-card", LATE.network); if (!el.shadowRoot.querySelector("ha-card")) fail("it isn't drawn at once"); if (kept()[here].network !== T) fail("the day isn't new"); p.done();
+  p = await newPage("", "/page/lovelace/other"); await wait(120); if (p.asked().length) fail(`another page asked for ${p.asked()}`); p.done();
+  // Add card shows one of every kind, which says nothing about the page
+  for (const where of [`${here}?edit=1`, "/page/halcyon-themes"]) { at("{}"); p = await newPage("", where); if (where.endsWith("themes")) p.w.history.replaceState(null, "", "/halcyon-themes/mine"); p.add("halcyon-todo-card", lateConf("todo")); if (!same(Object.keys(kept()).filter((k) => !k.startsWith("/page/halcyon-themes")), [])) fail(`kept in ${where}: ${show(kept())}`); p.done(); }
+  // what is old, unknown or not ours is let go
+  for (const odd of [{ [here]: { network: T - 31, clock: T, todo: "x" }, "/old": { todo: T - 40 }, "/odd": 3 }, "[1", "null", "[3]", '"x"']) { at(odd); p = await newPage(); await wait(40); if (p.asked().length) fail(`${show(odd)}: asked for ${p.asked()}`); p.add("halcyon-diagram-card", lateConf("diagram")); if (!same(kept(), { [here]: { diagram: T } })) fail(`${show(odd)}: ${show(kept())}`); p.done(); }
+}));
+test("Storage that is blocked: a card with a file of its own still draws", async () => {
+  const { w, failed } = await frameWith(STORAGE.blocked, "halcyon-cards.js?v=test"), el = w.document.createElement("halcyon-network-card"); el.setConfig({ type: "custom:halcyon-network-card", ...LATE.network }); el.hass = home(); w.document.body.append(el);
+  await comes("the card", () => el.shadowRoot.querySelector("ha-card")); if (failed.length) fail(failed[0]);
+});
 
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
 // ---------- Drag and drop in the editor's preview: a device dragged onto another takes its place in the list

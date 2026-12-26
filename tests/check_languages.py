@@ -42,14 +42,15 @@ def check_text(where: str, key: str, text: object) -> None:
 
 editor = (FRONTEND / "halcyon-editor.js").read_text(encoding="utf-8")
 arrange = (FRONTEND / "halcyon-arrange.js").read_text(encoding="utf-8")
-code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor + arrange, flags=re.M)
+cards = "".join(p.read_text(encoding="utf-8") for p in sorted(FRONTEND.glob("halcyon-card-*.js")))  # the cards with a file of their own
+code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor + arrange + cards, flags=re.M)
 keys = {base(k) for k in english}
 used = set(re.findall(r'\bsay\("([^"]+)"', code))
 used |= {k for a, b in re.findall(r'\bsay\([^"`()]*\? "([^"]+)" : "([^"]+)"', code) for k in (a, b)}
 # say(`hvac.${...}`) and word2("mode", ...) pick from a group of keys
 groups = set(re.findall(r"\bsay\(`([\w.]+\.)\$\{", code)) | {g + "." for g in re.findall(r'\bword2\("(\w+)"', code)}
 for key in sorted(used - keys):
-    problems.append(f"halcyon-cards.js, halcyon-editor.js or halcyon-arrange.js: say(\"{key}\") is not in the English table")
+    problems.append(f"halcyon-cards.js, a halcyon-card-*.js, halcyon-editor.js or halcyon-arrange.js: say(\"{key}\") is not in the English table")
 for key in sorted(k for k in keys - used if not any(k.startswith(g) for g in groups)):
     problems.append(f"English table: no card uses {key}")
 for key, text in english.items():

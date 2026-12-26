@@ -1,4 +1,4 @@
-// Loads halcyon-cards.js in Node, with just enough of a browser for the cards to register and read a config.
+// Loads halcyon-cards.js in Node, and the cards with a file of their own, with just enough of a browser for the cards to register and read a config.
 // Nothing is drawn. Used by check_docs.py (every YAML example loads) and by card_reference.mjs.
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +23,12 @@ export function loadCards(file = CARDS) {
   });
   for (let i = 0; i < 60; i++) {
     reg.clear(); delete globalThis.__halcyonCards;
-    try { (0, eval)(src); return reg; } catch (e) {
+    try {
+      (0, eval)(src);
+      // each card with a file of its own, as when that file has arrived (cardFile in halcyon-cards.js)
+      for (const [name, f] of globalThis.Halcyon._cardFiles) f.put((0, eval)(`(() => { ${fs.readFileSync(path.join(path.dirname(file), `halcyon-card-${name}.js`), "utf8").replace(/^export default (\w+);$/m, "return $1;")} })()`));
+      return reg;
+    } catch (e) {
       const m = /^(\w+) is not defined/.exec(e.message);
       if (!(e instanceof ReferenceError && m)) throw e;
       globalThis[m[1]] = /^[A-Z]/.test(m[1]) ? class { constructor() { return any(); } } : any();
