@@ -40,7 +40,8 @@ Everything that ships is in `custom_components/halcyon`:
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
-| `frontend/halcyon-cards.js` | The cards, but for those with a file of their own (the next row), the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/halcyon-cards.js` | The cards, but for those with a file of their own (the next two rows), the pop-up, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/halcyon-card-adaptive.js` | The Adaptive card: the panel for one device, and with it most pop-ups. `halcyon-cards.js` loads it about two seconds after it has started, with the first touch, or for the first such card, whichever is sooner |
 | `frontend/halcyon-card-*.js` | Cards that many pages do without, each in a file of its own: Canvas, Diagram, Energy tips, Network, Page and To-do. Only a page with that card loads it. What Home Assistant asks before the file is there stays in `halcyon-cards.js`, in a short class that extends `cardFile("<name>")`. What the file uses of `halcyon-cards.js` is listed in `window.__halcyonShared`. A name that is missing there shows as "Halcyon was updated" in place of the card, and the console says which one |
 | `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
 | `frontend/halcyon-weather-backdrop.js` | The Weather backdrop card's film behind the dashboard. `halcyon-cards.js` loads it for the first such card |
@@ -260,9 +261,12 @@ For a card of more than a few KB that many pages do without. `halcyon-card-todo.
 1. The class goes in `frontend/halcyon-card-<name>.js`, with its drawing, its styles and its form for the editor. The file takes what it needs from `window.__halcyonShared` in its first line of code and ends with `export default`. Add what isn't on that list yet, at the end of `halcyon-cards.js`.
 2. In `halcyon-cards.js` stays `class <Name>Card extends cardFile("<name>")`, with only what is asked before the file is there: `getStubConfig`, `_check` and its size (`getGridOptions`, `getCardSize`). Its line in `CARDS` and its words in `EN` stay there too.
 3. Code that other cards use stays in `halcyon-cards.js`. They can't wait for this file.
-4. Add a row to the table in [Performance](docs/reference/performance.md#what-gets-downloaded). The integration and the tests find the file by its name.
+4. A card that a pop-up shows is made with `popCard`, so that the page isn't noted as one that needs the file before it draws.
+5. Add a row to the table in [Performance](docs/reference/performance.md#what-gets-downloaded). The integration and the tests find the file by its name.
 
 ### An Adaptive card block, or a new kind of device
+
+All in `frontend/halcyon-card-adaptive.js`.
 
 1. A device's blocks come from `_<domain>Blocks(s)` (such as `_climateBlocks`), or `_genericBlocks(s)` for any other kind. Each returns an object from block name to HTML. A block that works on any device goes in the `own` map in the control card's draw code instead.
 2. The default order for a kind of device is in `CTL_SECTIONS`.

@@ -1138,7 +1138,8 @@ const newPage = async (query = "", at = "/page/lovelace/0", first) => { // first
   const make = (tag, config) => { const el = d.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); return el; };
   return { w, d, ha, warned, make, add: (tag, config) => { const el = make(tag, config); el.hass = ha.hass; d.body.append(el); return el; },
     drawn: (el, what = "the card") => comes(what, () => el.shadowRoot.querySelector("ha-card") && !el.shadowRoot.querySelector(".oops")),
-    asked: () => w.performance.getEntriesByType("resource").map((e) => /halcyon-card-([\w-]+)\.js/.exec(e.name) && e.name.replace(/^.*halcyon-card-([\w-]+)\.js.*?(&try=\d+)?$/, "$1$2")).filter(Boolean),
+    // (the Adaptive card's file comes by itself too, a moment after the cards, so it is only told when it is asked about)
+    asked: (all) => w.performance.getEntriesByType("resource").map((e) => /halcyon-card-([\w-]+)\.js/.exec(e.name) && e.name.replace(/^.*halcyon-card-([\w-]+)\.js.*?(&try=\d+)?$/, "$1$2")).filter((x) => x && (all || !x.startsWith("adaptive"))),
     done: () => { f.remove(); if (failed.length) fail(`error on the page: ${failed.join("; ")}`); } };
 };
 // what is kept in this browser about pages is this test's own, and put back after it
@@ -1159,7 +1160,7 @@ for (const name of FILES.keys()) {
     if (!same(same3(first), was) || !same(same3(second), was)) fail(`size, place and states: ${show([was, same3(first), same3(second)])}`);
     const html = (el) => el.shadowRoot.innerHTML.replace(/\d+\.\d+/g, (n) => Math.round(n * 10) / 10); if (html(first) !== html(second)) { let i = 0; while (html(first)[i] === html(second)[i]) i++; fail(`they differ: ${html(first).slice(Math.max(0, i - 80), i + 80)} / ${html(second).slice(Math.max(0, i - 80), i + 80)}`); }
     const look = (el) => [getComputedStyle(el).minHeight, el.offsetWidth, el.offsetHeight, getComputedStyle(el.shadowRoot.querySelector("ha-card")).color]; if (!same(look(first), look(second))) fail(`they look different: ${show([look(first), look(second)])}`);
-    if (!same(p.asked().filter((x) => x === name), [name])) fail(`asked for ${p.asked()}`); if (p.warned.length) fail(p.warned.join("; ")); p.done();
+    if (!same(p.asked(true).filter((x) => x === name), [name])) fail(`asked for ${p.asked()}`); if (p.warned.length) fail(p.warned.join("; ")); p.done();
   }));
 }
 test("Ready-made setups wait for the file of the card they are made of", keeping(async () => {
@@ -1219,8 +1220,45 @@ test("Diagram card: its lines follow its width, also when nothing else changes",
   el.remove(); document.body.append(el); await wait(40); el.style.width = "420px"; await comes("a narrow card without lines, after it was away", () => !d());
 });
 test("A list's pop-up shows the list once the To-do card's file is there", keeping(async () => {
-  const p = await newPage("&slow=100"); p.w.Halcyon.popup("todo.shopping"); const el = p.d.querySelector("halcyon-popup").shadowRoot.querySelector("halcyon-todo-card"); await p.drawn(el);
+  const p = await newPage("&slow=100"); p.w.Halcyon.popup("todo.shopping"); const el = p.d.querySelector("halcyon-popup").shadowRoot.querySelector("halcyon-todo-card"); if (el.offsetHeight !== el.getCardSize() * 50) fail(`${el.offsetHeight}px kept for the list`); await p.drawn(el);
   if (el.shadowRoot.querySelectorAll(".open .it").length !== 2 || getComputedStyle(el.shadowRoot.querySelector(".h")).display !== "none") fail("not the list as a pop-up shows it"); p.done();
+}));
+// ---- most pop-ups are an Adaptive card, on every page
+const inPopup = (p) => { const d = p.d.querySelector("halcyon-popup")?.shadowRoot.querySelector("dialog"); return d && { d, card: d.querySelector(".body > *"), head: d.querySelector("header"), x: d.querySelector("header .x") }; };
+test("The Adaptive card's file comes by itself once a page is up, or with the first touch if that is sooner", keeping(async () => {
+  let p = await newPage(); const el = p.add("halcyon-light-card", { entity: "light.desk" }); if (p.asked(true).length) fail(`asked for ${p.asked(true)} with the cards`);
+  for (let i = 0; i < 2; i++) el.dispatchEvent(new p.w.PointerEvent("pointerdown", { bubbles: true, composed: true })); await comes("the file, after a touch", () => p.asked(true).length); await wait(60); if (!same(p.asked(true), ["adaptive"])) fail(`asked for ${p.asked(true)}`); p.done();
+  p = await newPage(); await comes("the file, by itself", () => p.asked(true).length); if (!same(p.asked(true), ["adaptive"])) fail(`asked for ${p.asked(true)}`); if (localStorage.getItem(KEPT)) fail(`kept ${localStorage.getItem(KEPT)}`); p.done();
+}));
+test("A pop-up opened before the Adaptive card's file is there has a name and a way out, then draws the same as one opened later", keeping(async () => {
+  const p = await newPage("&slow=400"), id = "climate.living_room"; p.w.Halcyon.popup(id); let q = inPopup(p) || fail("no pop-up"); const name = p.ha.hass.states[id].attributes.friendly_name;
+  if (!q.d.open || q.d.classList.contains("own") || q.head.offsetHeight < 40 || !q.head.textContent.includes(name) || q.x.offsetWidth < 40) fail(`while it waits: ${q.head.offsetHeight}px of header, "${q.head.textContent.trim()}"`); if (q.card.offsetHeight !== 400) fail(`${q.card.offsetHeight}px kept for the panel`);
+  if (q.card.shadowRoot.querySelector("ha-card")) fail("the file was there already"); q.x.click(); await comes("the end of the pop-up", () => !p.d.querySelector("halcyon-popup"));
+  p.w.Halcyon.popup(id); q = inPopup(p); const early = q.card; await p.drawn(early, "the panel"); if (!q.d.classList.contains("own") || q.head.offsetHeight) fail("two headers"); find(early, ".ctl [data-act=close]");
+  const look = (x) => [x.card.offsetHeight, x.d.className, x.card.shadowRoot.innerHTML.replace(/\d+\.\d+/g, (n) => Math.round(n * 10) / 10)]; await wait(120); const one = look(q); p.d.querySelector("halcyon-popup").remove();
+  p.w.Halcyon.popup(id); q = inPopup(p); if (!q.d.classList.contains("own") || !q.card.shadowRoot.querySelector("ha-card .ctl")) fail("the second one isn't drawn at once"); await wait(120); if (!same(look(q), one)) fail(`they differ: ${show(one).slice(0, 300)} / ${show(look(q)).slice(0, 300)}`);
+  // the page itself needed no Adaptive card, so its next visit doesn't hurry for the file
+  if (!same(JSON.parse(localStorage.getItem(KEPT)), { "pop-up": { adaptive: today() } })) fail(`kept ${localStorage.getItem(KEPT)}`); p.done();
+}));
+test("A pop-up whose file doesn't come says so under its own header, tries again and draws", keeping(async () => {
+  const p = await newPage("&gone=1"); p.w.Halcyon.popup("climate.living_room"); const q = inPopup(p); await comes("the message", () => q.card.shadowRoot.querySelector(".oops"));
+  if (!q.card.shadowRoot.querySelector(".oops").textContent.includes("Halcyon Adaptive card could not be loaded") || q.head.offsetHeight < 40 || q.x.offsetWidth < 40) fail("no word, or no way out");
+  await p.drawn(q.card, "the panel"); if (q.head.offsetHeight || !q.d.classList.contains("own")) fail("two headers"); p.done();
+}));
+test("The Adaptive card's other name, and the setups made of it, wait for its file too", keeping(async () => {
+  const p = await newPage("&slow=150"), conf = { entity: "climate.living_room" }, all = ["halcyon-control-card", "halcyon-server", "halcyon-adaptive-card"].map((t) => p.add(t, conf)); for (const el of all) await p.drawn(el);
+  if (new Set(all.map((el) => el.shadowRoot.innerHTML)).size !== 1) fail("they differ"); if (!same(p.asked(true), ["adaptive"])) fail(`asked for ${p.asked(true)}`); p.done();
+}));
+test("A device's panel in a Canvas or Page card takes no more room while its file is on the way", keeping(async () => {
+  const p = await newPage("&slow=500"), T = p.w.Halcyon._cardFiles; await Promise.all([T.get("canvas").load(), T.get("page").load()]);
+  const el = p.add("halcyon-canvas-card", { pieces: [{ type: "part", entity: "climate.living_room", part: "head", at: [0, 0, 12, 2] }, { type: "text", text: "Hi", at: [0, 2, 12, 1] }] }); await wait(40); const high = () => [el.offsetHeight, el.shadowRoot.querySelector(".slot").scrollHeight <= el.shadowRoot.querySelector(".slot").clientHeight + 1], before = high();
+  const kid = find(el, ".slot > halcyon-adaptive-card"); if (kid.shadowRoot.querySelector("ha-card")) fail("the file was there already"); if (!before[1]) fail("the empty piece has something to scroll");
+  const page = p.add("halcyon-page-card", LATE.page), side = await comes("the panel on the right", () => page.shadowRoot.querySelector(".side > halcyon-adaptive-card")); if (side.shadowRoot.querySelector("ha-card")) fail("the file was there already"); if (side.offsetHeight) fail(`${side.offsetHeight}px kept on the right`);
+  await p.drawn(kid); await p.drawn(side); await wait(60); if (high()[0] !== before[0]) fail(`the card went from ${before[0]} to ${high()[0]}px`); p.done();
+}));
+test("The Canvas studio knows which parts a device's panel has, as its editor waits for the Adaptive card's file", keeping(async () => {
+  const p = await newPage("&slow=200"), ed = await p.w.customElements.get("halcyon-canvas-card").getConfigElement(); ed.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "part", entity: "climate.living_room", part: "head", at: [0, 0, 12, 2] }] }); ed.hass = p.ha.hass; p.d.body.append(ed); ed.shadowRoot.querySelector("button").click();
+  const st = await comes("the studio", () => p.d.querySelector("halcyon-canvas-studio") || p.ha.shadowRoot?.querySelector("halcyon-canvas-studio")), parts = st._partsOf("climate.living_room").map(([k]) => k); if (!["head", "target"].every((k) => parts.includes(k)) || st._firstPart("climate.living_room") !== "target") fail(show(parts)); st.remove(); p.done();
 }));
 test("Which page needed which file is kept for a month, and asked for at once on the next visit", keeping(async () => {
   const here = "/page/lovelace/0", kept = () => JSON.parse(localStorage.getItem(KEPT)), at = (o) => localStorage.setItem(KEPT, typeof o === "string" ? o : JSON.stringify(o)), T = today();

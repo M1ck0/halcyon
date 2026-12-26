@@ -11,7 +11,7 @@
 const shared = window.__halcyonShared;
 const { esc, num, hourOf, fmt, hm, partOfDay, say, wx, WX_ICON, cssVal, hexOf, inkFor, gradCss, gradInk, gradMuted, cvBasic, isObj, meets, inPreview,
   editorEl, HalcyonCard, CTL_MODE, CTL_FAN, CTL_SWING, CTL_PRESET, label, icn, popupHost, CV, cvPx, cvU, CV_FULL, cvFree, cvAt, cvInside, cvCols,
-  cvRow, CV_NONE, cvBack, cvRowRoom, cvRows, cvWide, CV_COLORS, cvColor, CV_FONTS, CV_FOCUS, cvSlide, cvPoly, cvPops } = shared;
+  cvRow, CV_NONE, cvBack, cvRowRoom, cvRows, cvWide, CV_COLORS, cvColor, CV_FONTS, CV_FOCUS, cvSlide, cvPoly, cvPops, bring } = shared;
 
 // layout: free: places are counted the same, in parts of a cell too, and pieces may lie over each other (the later in the
 // list on top). The whole arrangement grows and shrinks with the card's width, like a picture, so nothing in it shifts.
@@ -176,7 +176,8 @@ const cvFromEntity = (hass, id, top = 0, cols = CV.cols) => {
 const CV_BASIC = ["shape", "progress", "loader", "table", "callout", "effect", "media"];
 class CanvasCard extends HalcyonCard {
   static options = ["pieces", "layout", "groups", "columns", "rows", "row_height", "min_rows", "background", "gradient", "see_through", "glass", "outline", "accent"]; // its editor is the studio, not a form
-  static getConfigElement() { return editorEl("halcyon-canvas-editor"); }
+  // (the studio looks which parts a device's panel has by drawing them, so it needs the Adaptive card's file)
+  static async getConfigElement() { const [el] = await Promise.all([editorEl("halcyon-canvas-editor"), bring("adaptive")]); return el; }
   // Pieces with "Show it" conditions: the card works them out itself, so the list keeps its order (a tap knows its piece)
   // and the studio can draw a hidden piece faint instead of leaving it out. Returns what showed, so a change draws again
   // A switcher shows one of several devices: every piece about the first device in its list shows the one picked instead,
