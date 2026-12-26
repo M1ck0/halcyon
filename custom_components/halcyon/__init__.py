@@ -86,10 +86,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         names = _dashboard_names(entry.options.get(conf, ""))
         ui += f"&{key}=" + quote(",".join(names), safe="") if names else ""
     extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
-    urls = [
-        f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
-        for name in MODULES
-    ]
+    ends = {name: f"?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "") for name in MODULES}
+    # the first script asks for the cards with a file of their own that a page needed before, at the address halcyon-cards.js has for them
+    ends["halcyon-strategies.js"] += "&cards=" + quote(ends["halcyon-cards.js"], safe="")
+    urls = [f"{URL_BASE}/{name}{end}" for name, end in ends.items()]
     # older releases can load these too early, so there they go through a small file that waits (halcyon-late.js says why)
     loaded = urls
     if (MAJOR_VERSION, MINOR_VERSION) < (2026, 12):
@@ -171,7 +171,8 @@ def _compress(folder: Path) -> dict[str, str]:
     """Keep a small gzip copy next to each script and the style sheet (slim.py), and return a short hash of each file by name."""
     hashes = gzip_copies(folder)
     # a file that loads another one does so at its own ?v=, so a change to either gives both a new address
-    for first, second in (("halcyon-cards.js", "halcyon-editor.js"), ("halcyon-cards.js", "halcyon-shapes.js"), ("halcyon-cards.js", "halcyon-weather-backdrop.js"), ("halcyon-cards.js", "halcyon-weather-icons.js"), ("halcyon-cards.js", "halcyon-light.js"), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
+    late = ("halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-light.js", *sorted(n for n in hashes if n.startswith("halcyon-card-")))
+    for first, second in (*(("halcyon-cards.js", name) for name in late), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
                           ("halcyon-theme-menu.js", "halcyon-wizard-after.js"), ("halcyon-theme-menu.js", "halcyon-wizard-build.js"),
                           ("halcyon-theme-menu.js", "halcyon-arrange.js")):
         if first in hashes and second in hashes:

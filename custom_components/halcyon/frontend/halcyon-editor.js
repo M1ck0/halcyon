@@ -5,8 +5,10 @@
   if (window.__halcyonEditor) return;
   window.__halcyonEditor = true;
   const { cvSlide, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf } = window.__halcyonShared;
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvRows, cvWide, cvFree, CV_FULL, CV_COLORS, cvColor, CV_FOCUS,
+    cvRowRoom, cvPoly, gradOf } = window.__halcyonShared;
+  // the Canvas card's own, from halcyon-card-canvas.js: there once its studio opens, and other cards' editors do without
+  let cvOn, cvHolds, cvLayer, cvRoom, cvPhone, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, cvChoiceList, cvSeries, cvDevs;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
   // form can't draw. Chips and tiles with their own options ({entity, name, icon}) show by their device and keep those
@@ -965,6 +967,7 @@
   // a device panel with nothing in it
   const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
   class CanvasStudio extends HTMLElement {
+    constructor() { super(); ({ cvOn, cvHolds, cvLayer, cvRoom, cvPhone, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, cvChoiceList, cvSeries, cvDevs } = window.__halcyonShared); }
     set hass(h) {
       this._h = h; for (const el of this._live || []) el.hass = h;
       if (!this._card) return; if (this._card._drag) { this._card.hass = h; return; } const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;

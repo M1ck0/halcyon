@@ -59,6 +59,12 @@ const server = http.createServer((req, res) => {
     frame(); const t = setInterval(frame, 200); res.on("close", () => clearInterval(t)); return;
   }
   if (url.pathname === "/themes.yaml") { const g = path.join(HERE, "..", "docs", "themes", "gallery"); res.end(Buffer.concat([fs.readFileSync(path.join(HERE, "..", "custom_components", "halcyon", "themes", "halcyon.yaml")), ...fs.readdirSync(g).filter((f) => f.endsWith(".yaml")).map((f) => fs.readFileSync(path.join(g, f)))])); return; }
+  if (url.pathname.startsWith("/page/")) { res.setHeader("content-type", "text/html"); res.end('<!doctype html><meta charset="utf-8"><title>A page of its own</title><body style="margin:0">'); return; }
+  // the cards with a file of their own: how it arrives, for the tests about that in tests/browser/taps.js
+  const q = url.searchParams, ask = /^\/halcyon_static\/halcyon-card-/.test(url.pathname);
+  if (ask && q.has("slow") && !req.late) { req.late = true; setTimeout(() => server.emit("request", req, res), +q.get("slow")); return; }
+  if (ask && +q.get("gone") > +q.get("try")) { res.statusCode = 404; res.end(); return; }
+  if (ask && q.has("newer")) { res.setHeader("content-type", "text/javascript"); res.end("const { somethingNew } = window.__halcyonShared; export default class {}"); return; }
   const [, top, ...rest] = url.pathname.split("/"), root = { halcyon_static: FRONTEND, tests: path.join(HERE, "browser") }[top], file = root && path.join(root, ...rest);
   if (!file?.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));

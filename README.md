@@ -202,7 +202,7 @@ Chrome slowed down to match a low-end phone (Moto G Power 2022) and a tablet jus
 | The same page, after that | 3.7 s | 3.5 s |
 | Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.3 ms |
 
-The times include Home Assistant's own start. Halcyon is about 330 KB to download, once, or about 255 KB over HTTPS. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
+The times include Home Assistant's own start. Halcyon is about 260 KB to download, once, or about 205 KB over HTTPS. A few cards, such as Canvas, add a little to the pages that have one. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
 
 ## Requirements
 

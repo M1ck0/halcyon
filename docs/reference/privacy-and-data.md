@@ -55,7 +55,7 @@ Nothing else leaves your network. In particular, a camera's picture is fetched f
 
 ## What your browser keeps
 
-A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, and the switch that turns the styling off (see [Install](../getting-started/install.md)).
+A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, which pages needed a card with a file of its own (for a month, so the file is asked for right away the next time), and the switch that turns the styling off (see [Install](../getting-started/install.md)).
 
 ## Check it yourself
 

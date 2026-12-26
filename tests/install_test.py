@@ -10,6 +10,7 @@ import json
 import logging
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
@@ -86,13 +87,17 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
+    asked = [parse_qs(urlsplit(u).query).get("src", [u])[0] for u in urls]  # (older releases load each one through halcyon-late.js)
+    first, cards = (urlsplit(next(u for u in asked if name in u)).query for name in ("halcyon-strategies.js", "halcyon-cards.js"))
+    check("the first script knows the address of the cards with a file of their own", parse_qs(first).get("cards") == [f"?{cards}"], f"{first} and {cards}")
+
     # the brotli copies are made once Home Assistant has started, where it has the brotli module
     if not brotli:
         print("NOTE this Home Assistant has no brotli module, so Halcyon keeps gzip copies only", flush=True)
     await packed()
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-light.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-light.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2", *sorted(p.name for p in front.glob("halcyon-card-*.js"))):
             kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip"}) as r:
                 body = await r.read()

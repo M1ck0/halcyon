@@ -24,4 +24,16 @@
     const tag = `ll-strategy-dashboard-${type}`;
     if (!customElements.get(tag)) customElements.define(tag, standIn(type));
   }
+  // The cards with a file of their own (halcyon-card-*.js) that this page needed before: their files are asked for here, next to
+  // the large one. That one would only ask once it has arrived itself, which on a slow connection shows right after an update.
+  // It keeps the list (FILES_KEPT there), and ?cards= is the end of its address, so that both ask for the same file.
+  window.__halcyonOpened = location.pathname; // Home Assistant goes on from / to a dashboard, often before the cards are there
+  try {
+    const cards = new URL(import.meta.url).searchParams.get("cards"), day = Math.floor(Date.now() / 864e5);
+    const files = JSON.parse(localStorage.getItem("halcyon-card-files"))?.[location.pathname] || {};
+    for (const [name, at] of Object.entries(files)) if (cards && /^[\w-]+$/.test(name) && day - at < 30) {
+      const link = document.createElement("link"); link.rel = "modulepreload";
+      link.href = new URL(`halcyon-card-${name}.js${cards}`, import.meta.url).href; document.head.append(link);
+    }
+  } catch { /* storage that is blocked, or holds something else: the files come after the cards */ }
 })();
