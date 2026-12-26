@@ -349,7 +349,7 @@ You may open an issue on [github.com/M1ck0/halcyon](https://github.com/M1ck0/hal
 
 1. **Reproduce it.** Make it happen again on purpose, on the newest Halcyon release, after a refresh that loads the new files. Write down the steps.
 2. **Rule out the setup.** Try it with a Halcyon theme and with Home Assistant's default theme, and without other custom cards on the page. If you can, try it with the [demo integration](../../CONTRIBUTING.md#set-up-a-test-home-assistant) or a second device of the same kind.
-3. **Find the cause, if you can.** Point at the option, the card and, where you found it, the line in `custom_components/halcyon/frontend/halcyon-cards.js`. If you have a fix, test it in a test Home Assistant as [Contributing](../../CONTRIBUTING.md) describes, and say so in the issue.
+3. **Find the cause, if you can.** Point at the option, the card and, where you found it, the line in `custom_components/halcyon/frontend/halcyon-cards.js` (the Adaptive card and a few others are in a `halcyon-card-<name>.js` next to it). If you have a fix, test it in a test Home Assistant as [Contributing](../../CONTRIBUTING.md) describes, and say so in the issue.
 4. **Search first.** Look through [open and closed issues](https://github.com/M1ck0/halcyon/issues?q=is%3Aissue) for the card's name. If one exists, add what's new there as a comment instead of a new issue.
 5. **Ask the person you work for.** An issue is public and goes out under their GitHub account. Show them what you'll post and post it only once they agree.
 
