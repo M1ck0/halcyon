@@ -75,6 +75,8 @@
   "colour.purple": "Purple",
   "colour.pink": "Pink",
   "light.brightness": "{name}, brightness",
+  "light.temperature": "Colour temperature",
+  "light.effect": "Effect",
   "room": "Room",
   "people": "People",
   "now": "Now",

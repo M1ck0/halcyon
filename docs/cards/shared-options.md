@@ -61,7 +61,8 @@ grid_options: { columns: 6, rows: 6 }
 | Security | The alarm's buttons take two rows, and each lock's state goes under its name | 230 px |
 | Network totals | The speed goes under the title, and the totals stay in the card | 230 px |
 | Vacuum | The picture goes above the name | 200 px |
-| Light | The bulb goes above the name | 160 px |
+| Light | The slider stands up, and you drag it up and down | Its slider is at least three quarters as tall as it is wide |
+| Light | The bulb goes above the name, and it can be 3 columns wide instead of 6 | 160 px |
 
 It is the card's own width that counts, not the screen's. A card that stands up is taller, so give it more rows, or `rows: auto`. Leave `fluid` out and the card is drawn as before.
 

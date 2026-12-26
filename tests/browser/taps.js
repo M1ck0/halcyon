@@ -186,26 +186,197 @@ test("Adaptive card: two quick taps on plus make one call", async () => {
 });
 test("Light card: the bulb", () => { tap(card("light", { entity: "light.desk" }), "[data-act=toggle]"); called(["light.toggle", on("light.desk")]); });
 test("Light card: a colour", () => { tap(card("light", { entity: "light.desk" }), "[data-act=color]"); called(["light.turn_on", on("light.desk", { rgb_color: [255, 180, 107] })]); });
-const slide = (el, part) => {
-  const bar = find(el, ".slider"), r = bar.getBoundingClientRect();
-  bar.setPointerCapture = () => {}; // a made-up pointer can't be captured
-  for (const type of ["pointerdown", "pointermove", "pointerup"]) bar.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: r.left + r.width * part, clientY: r.top + 5, bubbles: true, composed: true }));
+// drags a light's slider by a part of its width, with the light at 50%
+const lamp50 = async (state = "on") => {
+  const el = card("light", { entity: "light.desk" }), was = ha.hass.states["light.desk"]; el.style.cssText = "display:block; width:300px; height:200px";
+  el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state, last_updated: `l${Math.random()}`, attributes: { ...was.attributes, brightness: state === "on" ? 128 : null } } } };
+  await comes("the handle", () => getComputedStyle(find(el, ".slider i"), "::after").height === "28px"); return el;
 };
-test("Light card: the slider calls once, when you let go", () => { slide(card("light", { entity: "light.desk" }), 0.75); called(["light.turn_on", on("light.desk", { brightness_pct: 75 })]); });
-test("Light card: the slider lets a vertical swipe scroll without changing the light", () => {
-  const el = card("light", { entity: "light.desk" }), bar = find(el, ".slider"), r = bar.getBoundingClientRect();
-  if (getComputedStyle(bar).touchAction !== "pan-y") fail("the slider blocks the browser's vertical scroll");
-  const before = bar.getAttribute("aria-valuenow"), x = Math.round(r.left + r.width * (before === "25" ? 0.75 : 0.25));
+const slide = (el, by, down = 0, pointerType = "mouse", last = "pointerup") => {
+  const bar = find(el, ".slider"), r = bar.getBoundingClientRect(), x = r.left + r.width / 2;
   bar.setPointerCapture = () => {}; // a made-up pointer can't be captured
-  press(bar, "pointerdown", { clientX: x });
-  if (bar.getAttribute("aria-valuenow") === before) fail("the preview did not move");
-  press(bar, "pointercancel", { clientX: x });
-  const again = find(el, ".slider");
-  if (again.getAttribute("aria-valuenow") !== before || again.querySelector("b").textContent !== `${before}%`) fail("the preview did not reset");
-  press(again, "pointerup", { clientX: x });
-  called();
+  for (const [type, k] of [["pointerdown", 0], ["pointermove", 0.5], ["pointermove", 1], [last, 1]]) bar.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType, clientX: x + (r.width - 8) * by * k, clientY: r.top + 5 + down * k, bubbles: true, composed: true }));
+};
+const level = (el) => find(el, ".slider").getAttribute("aria-valuenow");
+test("Light card: the slider moves as far as the finger, and calls when you let go", async () => {
+  const el = await lamp50(); if (find(el, ".tx small").innerText.trim() !== "50%") fail(`under the name is ${find(el, ".tx small").innerText}`);
+  slide(el, 0.25); called(["light.turn_on", on("light.desk", { brightness_pct: 75 })]); if (level(el) !== "75") fail("it jumps back before the light answers");
 });
-test("Light card: the slider at zero turns it off", () => { slide(card("light", { entity: "light.desk" }), 0); called(["light.turn_off", on("light.desk")]); });
+test("Light card: a tap beside the handle sets the light, one on the handle changes nothing", async () => {
+  const tapAt = async (el, k, kind, { by = 0, held = 0, last = "pointerup" } = {}) => { // k: how far along the slider, by: how far the finger slips
+    const bar = find(el, ".slider"), r = bar.getBoundingClientRect(), tall = r.height > r.width, long = (tall ? r.height : r.width) - 8; bar.setPointerCapture = () => {};
+    const send = (type, off) => bar.dispatchEvent(new PointerEvent(type, { pointerId: 7, isPrimary: true, pointerType: kind, bubbles: true, composed: true, cancelable: true, clientX: tall ? r.left + r.width / 2 : r.left + 4 + long * k + off, clientY: tall ? r.bottom - 4 - long * k - off : r.top + r.height / 2 }));
+    ha.hass.calls.length = 0; send("pointerdown", 0); if (held) await wait(held); if (by) send("pointermove", by); send(last, by); return long;
+  };
+  for (const tall of [false, true]) for (const kind of ["mouse", "touch"]) {
+    const make = async (state) => { const el = await lamp50(state); if (!tall) return el;
+      const up = card("light", { entity: "light.desk", fluid: true, css: "ha-card { display:block; }" }); up.style.cssText = "display:block; width:104px; height:440px"; up.hass = ha.hass; await comes("an upright slider", () => { const r = up.shadowRoot.querySelector(".slider")?.getBoundingClientRect(); return r && r.height > r.width; }); return up; };
+    const where = `${kind}, ${tall ? "upright" : "lying"}`;
+    for (const k of [0.2, 0.8, 1]) { const el = await make(), long = await tapAt(el, k, kind), want = Math.min(100, k * 100 + 1000 / long), c = ha.hass.calls; if (c.length !== 1 || Math.abs(c[0].data.brightness_pct - want) > 1.1 || level(el) !== String(c[0].data.brightness_pct)) fail(`${where}: a tap at ${k} sent ${show(c)}, shows ${level(el)}`); }
+    let el = await make(); const long = find(el, ".slider").getBoundingClientRect()[tall ? "height" : "width"] - 8; await tapAt(el, 0.5 - 10 / long, kind); called(); if (level(el) !== "50") fail(`${where}: a tap on the handle made it ${level(el)}`);
+    el = await make(); await tapAt(el, 0.8, kind, { last: "pointercancel" }); called(); if (level(el) !== "50") fail(`${where}: the browser scrolled, and it is at ${level(el)}`);
+    el = await make("off"); await tapAt(el, 0.6, kind); if (ha.hass.calls.length !== 1 || ha.hass.calls[0].service && ha.hass.calls[0].data.brightness_pct < 60) fail(`${where}: off, ${show(ha.hass.calls)}`);
+    for (const [k, by] of [[0.2, 60], [0.8, -60]]) { // pressed beside the handle and dragged: it comes to the finger at once, and stays with it
+      el = await make(); const held = tall && kind === "touch" ? 320 : 0; let first; const seen = new MutationObserver(() => { first ??= level(el); }); seen.observe(find(el, ".slider"), { attributes: true, attributeFilter: ["aria-valuenow"] });
+      await tapAt(el, k, kind, { held, by: 0, last: "pointermove" }); await wait(0); if (kind === "mouse" || held) { if (Math.abs(first - k * 100 - 1000 / long) > 1.1) fail(`${where}: pressed at ${k} it shows ${first}`); called(); }
+      seen.disconnect(); const bar = find(el, ".slider"), r = bar.getBoundingClientRect(), to = (type) => bar.dispatchEvent(new PointerEvent(type, { pointerId: 7, isPrimary: true, pointerType: kind, bubbles: true, composed: true, clientX: tall ? r.left + r.width / 2 : r.left + 4 + long * k + by, clientY: tall ? r.bottom - 4 - long * k - by : r.top + r.height / 2 }));
+      to("pointermove"); to("pointerup"); const want = k * 100 + (by + 10) / long * 100, c = ha.hass.calls; if (c.length !== 1 || Math.abs(c[0].data.brightness_pct - want) > 1.1) fail(`${where}: dragged from ${k} by ${by} px: ${show(c)}, not ${want}`);
+    }
+  }
+});
+test("Light card: a finger that drags sideways moves the slider at once", async () => { const el = await lamp50(); slide(el, 0.4, 0, "touch"); const c = ha.hass.calls; if (c.length !== 1 || c[0].data.brightness_pct < 65 || c[0].data.brightness_pct > 90) fail(show(c)); });
+test("Light card: the light follows while you drag", async () => { const el = await lamp50(); slide(el, 0.2, 0, "mouse", "pointermove"); called(); await wait(450); called(["light.turn_on", on("light.desk", { brightness_pct: 70 })]); });
+test("Light card: controls switches the slider between brightness, colour and temperature, and picks an effect", async () => {
+  const base = { ...ha.hass.states["light.desk"], state: "on", attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], rgb_color: [102, 204, 255], supported_color_modes: ["color_temp", "hs"], min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500, effect: "off", effect_list: ["off", "candle"] } };
+  const draw = async (attributes = {}, config = {}) => { const el = card("light", { entity: "light.desk", controls: true, ...config }); el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...base, last_updated: `c${Math.random()}`, attributes: { ...base.attributes, ...attributes } } } };
+    for (let i = 0; i < 40 && config.controls !== false && !el.shadowRoot.querySelector(".lt, .fx"); i++) await wait(25); return el; };
+  const set = async (el, value) => { const x = find(el, ".ls input"); x.value = value; x.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); };
+  let el = await draw(); if (el.shadowRoot.querySelectorAll(".lt button").length !== 3 || !el.shadowRoot.querySelector(".slider")) fail("it doesn't start with brightness");
+  tap(el, "[data-m=hue]"); if (find(el, ".ls input").value !== "200") fail(`the colour is ${find(el, ".ls input").value}`); await set(el, 120); called(["light.turn_on", on("light.desk", { hs_color: [120, 60] })]);
+  el = await draw(); tap(el, "[data-m=temp]"); if (!el.shadowRoot.querySelector(".ls.none")) fail("a coloured light shows a temperature"); await set(el, 3000); called(["light.turn_on", on("light.desk", { color_temp_kelvin: 3000 })]);
+  el = await draw(); const fx = find(el, ".fx select"); fx.value = "candle"; fx.dispatchEvent(new Event("change", { bubbles: true })); called(["light.turn_on", on("light.desk", { effect: "candle" })]);
+  el = await draw({ supported_color_modes: ["color_temp"], effect_list: undefined }); if (el.shadowRoot.querySelectorAll(".lt button").length !== 2 || el.shadowRoot.querySelector(".fx")) fail("it shows what the light can't do");
+  el = await draw({}, { controls: false }); await wait(40); if (el.shadowRoot.querySelector(".lt, .fx")) fail("without controls there is more than before");
+});
+test("Light card: the colours stay inside a narrow card", async () => {
+  for (const controls of [false, true]) for (const width of [160, 200, 230, 454]) {
+    const el = card("light", { entity: "light.desk", controls }), h = ha.hass, d = h.states["light.desk"]; el.style.cssText = `display:block; width:${width}px; height:312px`;
+    el.hass = ha.hass = { ...h, states: { ...h.states, "light.desk": { ...d, state: "on", last_updated: `n${width}${controls}`, attributes: { ...d.attributes, supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    for (let i = 0; i < 40 && controls && !el.shadowRoot.querySelector(".fx"); i++) await wait(25);
+    const box = el.getBoundingClientRect(), row = find(el, ".sws"), r = row.getBoundingClientRect(), at = `at ${width} px, controls ${controls}`;
+    const dots = () => [...el.shadowRoot.querySelectorAll(".sw")].map((x) => x.getBoundingClientRect());
+    if (r.right > box.right - 4 || r.bottom > box.bottom) fail(`${at}: the row goes over the card's edge`);
+    if (dots().length !== 6 || dots().some((x) => x.width !== 36 || x.height !== 36)) fail(`${at}: the colours changed size`);
+    row.scrollLeft = 999; if (dots()[5].right > r.right - 17) fail(`${at}: the last colour can't be reached`);
+    const was = row.scrollLeft; el._redraw(); if (find(el, ".sws").scrollLeft !== was) fail(`${at}: the row jumps back when the card is drawn again`);
+  }
+});
+test("Light card: a fluid card's slider stands up on a tall, narrow card", async () => {
+  const base = { ...ha.hass.states["light.desk"], state: "on", attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], rgb_color: [102, 204, 255], supported_color_modes: ["color_temp", "hs"], min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 } };
+  for (const [fluid, width, height, up] of [[true, 230, 440, true], [true, 230, 208, false], [true, 454, 208, false], [false, 230, 440, false]]) {
+    const el = card("light", { entity: "light.desk", controls: true, fluid }), at = `fluid ${fluid}, ${width}x${height}`; el.style.cssText = `display:block; width:${width}px; height:${height}px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...base, last_updated: `v${width}${fluid}` } } };
+    await comes("the controls", () => el.shadowRoot.querySelector(".lt")); if (fluid) await comes("the fluid layout", () => getComputedStyle(find(el, ".sv")).containerType === "size");
+    const bar = find(el, ".slider"), r = bar.getBoundingClientRect(), box = el.getBoundingClientRect(); if (r.width < 100 || r.height < 52 || r.bottom > box.bottom) fail(`${at}: the slider is ${r.width}x${r.height}`);
+    bar.setPointerCapture = () => {};
+    const at2 = (type, dy, more) => find(el, ".slider").dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: "mouse", clientX: r.left + r.width * 0.2, clientY: r.bottom - r.height * 0.7 - dy, bubbles: true, composed: true, ...more }));
+    if (up) {
+      const h = (r.height - 8) / 100, touch = { pointerType: "touch" }, now = () => find(el, ".slider").getAttribute("aria-valuenow");
+      at2("pointerdown", 0, touch); at2("pointermove", -20, touch); at2("pointermove", -90, touch); at2("pointerup", -90, touch); called(); if (now() !== "50") fail(`a swipe changed it to ${now()}`);
+      at2("pointerdown", 0, touch); await wait(320); const want = Math.round((r.height * 0.7 + 6) / h + 10); at2("pointermove", 10 * h, touch); at2("pointerup", 10 * h, touch); called(["light.turn_on", on("light.desk", { brightness_pct: want })]); if (now() !== String(want)) fail("it jumps back before the light answers");
+      await wait(250); const says = (b) => { el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], last_updated: `s${b}`, attributes: { ...ha.hass.states["light.desk"].attributes, brightness: b } } } }; return now(); };
+      if (says(140) !== String(want)) fail("it moves for a step on the way"); if (says(Math.round((want - 1) * 2.55)) !== String(want)) fail("it moves for the rounding"); if (says(128) !== "50") fail("it doesn't follow the light"); const bar2 = find(el, ".slider"); bar2.setPointerCapture = () => {};
+      const go = (type, dy) => bar2.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: "mouse", clientY: r.bottom - 50 * h + 6 - dy, bubbles: true, composed: true }));
+      ha.hass.calls.length = 0; go("pointerdown", 0); for (let i = 1; i <= 10; i++) go("pointermove", -i * h); el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], last_updated: "mid" } } };
+      if (find(el, ".slider") !== bar2) fail("the card was drawn again under the finger"); called(); await wait(450); called(["light.turn_on", on("light.desk", { brightness_pct: 40 })]);
+      go("pointermove", -200 * h); go("pointerup", -200 * h); called(["light.turn_on", on("light.desk", { brightness_pct: 40 })], ["light.turn_on", on("light.desk", { brightness_pct: 1 })]);
+    }
+    for (const s of [".slider", ".slider i"]) { const c = getComputedStyle(find(el, s)); if (s === ".slider" ? c.cursor !== (up ? "ns-resize" : "ew-resize") : c.borderRadius !== "14px") fail(`${at}: ${s} has ${c.cursor}, ${c.borderRadius}`); }
+    const last = find(el, ".slider"); last.dispatchEvent(new FocusEvent("focus")); if (last.getAttribute("aria-orientation") !== (up ? "vertical" : "horizontal")) fail(`${at}: a screen reader hears ${last.getAttribute("aria-orientation")}`);
+    tap(el, "[data-m=hue]"); if (getComputedStyle(find(el, ".ls input")).writingMode.startsWith("vertical") !== up) fail(`${at}: the colour's slider`);
+  }
+});
+test("Light card: a fluid card can be a quarter of its section, and everything stays inside it", async () => {
+  for (const [width, height, controls] of [[104, 304, false], [104, 440, true], [104, 248, false], [150, 440, true]]) {
+    const el = card("light", { entity: "light.desk", controls, fluid: true, css: "ha-card { display:block; }" }), h = ha.hass, d = h.states["light.desk"], at = `${width}x${height}, controls ${controls}`; el.style.cssText = `display:block; width:${width}px; height:${height}px`;
+    if (el.getGridOptions().min_columns !== 3) fail("it can't be 3 columns wide");
+    el.hass = ha.hass = { ...h, states: { ...h.states, "light.desk": { ...d, state: "on", last_updated: `q${width}${height}`, attributes: { ...d.attributes, friendly_name: "A lamp with a long name", brightness: 128, supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    await comes("the fluid layout", () => getComputedStyle(find(el, ".top")).flexDirection === "column"); if (controls) await comes("the controls", () => el.shadowRoot.querySelector(".fx") && el.shadowRoot.querySelector(".lt"));
+    const box = el.getBoundingClientRect(); for (const s of [".bubble", ".tx", ".tx b", ".sv", ".slider", width < 130 ? (controls ? ".fx" : ".pick") : ".sws", ...(controls ? [".lt", ".lt button:last-child", ".fx"] : [])]) { const r = find(el, s).getBoundingClientRect(); if (r.left < box.left + 4 || r.right > box.right - 4 || r.bottom > box.bottom || r.width < 15) fail(`${at}: ${s} is at ${r.left - box.left}–${r.right - box.left}, ${r.bottom - box.top}`); }
+  }
+  const base = { ...ha.hass.states["light.desk"], state: "on", attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], rgb_color: [102, 204, 255], supported_color_modes: ["hs"] } };
+  // the handle grows around its own centre, on a slider that lies and on one that stands
+  for (const [width, height] of [[380, 180], [104, 440]]) {
+    const el = card("light", { entity: "light.desk", fluid: true, css: "ha-card { display:block; }" }); el.style.cssText = `display:block; width:${width}px; height:${height}px`; el.hass = ha.hass;
+    const tall = height > width, bar = await comes("the slider", () => { const b = el.shadowRoot.querySelector(".slider"), r = b?.getBoundingClientRect(); return r?.width && r.height > r.width === tall && b; });
+    const middle = () => { const g = getComputedStyle(bar.querySelector("i"), "::after"), n = (v) => (v === "none" ? [] : v.split(" ").map(parseFloat)), size = [parseFloat(g.width), parseFloat(g.height)];
+      const m = new DOMMatrix(g.transform === "none" ? "" : g.transform), sc = n(g.scale), go = [sc[0] ?? 1, sc[1] ?? sc[0] ?? 1], by = g.translate === "none" ? [] : g.translate.split(" ");
+      return [0, 1].map((k) => parseFloat(k ? g.top : g.left) + size[k] / 2 + (by[k]?.endsWith("%") ? size[k] * parseFloat(by[k]) / 100 : parseFloat(by[k] ?? 0)) + go[k] * (k ? m.f : m.e)).concat(go); };
+    const still = middle(); bar.classList.add("go"); await comes("a grown handle", () => Math.max(...middle().slice(2)) >= (tall ? 1.49 : 1.19)); const big = middle();
+    if (Math.abs(big[0] - still[0]) > 0.5 || Math.abs(big[1] - still[1]) > 0.5) fail(`${width} px wide: the handle's middle moves from ${still.slice(0, 2)} to ${big.slice(0, 2)}`);
+    const i = bar.querySelector("i").getBoundingClientRect(); if (Math.abs(still[tall ? 0 : 1] - (tall ? i.width : i.height) / 2) > 0.5) fail(`${width} px wide: the handle is not in the middle: ${still}`);
+  }
+  for (const effect of ["off", "candle"]) {
+    const el = card("light", { entity: "light.desk", controls: true, fluid: true, css: "ha-card { display:block; }" }), was = ha.hass.states["light.desk"]; el.style.cssText = "display:block; width:82px; height:436px";
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `e${effect}`, attributes: { ...was.attributes, brightness: 128, effect, effect_list: ["off", "candle"] } } } };
+    await comes("the effects as a round button", () => Math.round(el.shadowRoot.querySelector(".fx")?.getBoundingClientRect().width) === 40);
+    const box = el.getBoundingClientRect(), f = find(el, ".fx"), r = f.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - box.left - box.width / 2) > 1.5) fail(`the effects' button is at ${r.left - box.left} of ${box.width}`);
+    if (getComputedStyle(find(el, ".fx span")).display !== "none" || getComputedStyle(find(el, ".fx ha-icon")).display === "none") fail("the effects' button shows its words, or no icon"); if (f.classList.contains("on") !== (effect !== "off")) fail(`${effect}: lit ${f.className}`);
+  }
+  for (const [width, modes, seen] of [[104, ["hs"], ".pick"], [230, ["hs"], ".sws"], [104, ["brightness"], ""]]) {
+    const el = card("light", { entity: "light.desk", fluid: true, css: "ha-card { display:block; }" }); el.style.cssText = `display:block; width:${width}px; height:360px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...base, last_updated: `p${width}${modes}`, attributes: { ...base.attributes, supported_color_modes: modes } } } };
+    await comes("the fluid layout", () => getComputedStyle(find(el, ".sv")).containerType === "size"); if (seen) await comes("the button for the colour", () => el.shadowRoot.querySelector(".pick")); else await wait(60);
+    const shown = [".pick", ".sws"].filter((s) => el.shadowRoot.querySelector(s)?.getBoundingClientRect().width).join(); if (shown !== seen) fail(`at ${width} px a light with ${modes} shows ${shown || "nothing"}`);
+    if (seen !== ".pick") continue;
+    tap(el, ".pick"); const x = find(el, ".ls input"); if (x.value !== "200") fail(`the colour is ${x.value}`); x.value = 120; x.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); called(["light.turn_on", on("light.desk", { hs_color: [120, 60] })]);
+    el.style.width = "230px"; await wait(40); if (!find(el, ".pick").getBoundingClientRect().width) fail("no way back on a wider card");
+    tap(el, ".pick"); if (!el.shadowRoot.querySelector(".slider")) fail("it doesn't go back to brightness");
+  }
+  if (card("light", { entity: "light.desk" }).getGridOptions().min_columns !== 6) fail("without fluid it can be narrower than before");
+});
+test("Light card: the slider lets a vertical swipe scroll without changing the light", async () => {
+  const el = await lamp50(); if (getComputedStyle(find(el, ".slider")).touchAction !== "pan-y") fail("the slider blocks the browser's vertical scroll");
+  slide(el, 0.1, 90, "touch"); called(); if (level(el) !== "50") fail(`a swipe changed it to ${level(el)}`);
+  slide(el, 0.3, 0, "touch", "pointercancel"); called(); if (level(el) !== "50") fail(`a drag the browser took over left it at ${level(el)}`);
+});
+test("Light card: the slider goes back when the light never answers", async () => { const el = await lamp50(); slide(el, 0.2); await wait(1700); if (level(el) !== "70") fail(`after 1.7 s: ${level(el)}`); await wait(3600); if (level(el) !== "50") fail(`after 5.3 s: ${level(el)}`); });
+test("Light card: two rows high, everything stays inside", async () => {
+  for (const [width, more] of [[300, { fluid: true }], [230, { fluid: true }], [190, { fluid: true }], [380, {}], [230, {}], [380, { controls: true }], [380, { controls: true, fluid: true }], [243, { controls: true, fluid: true }], [190, { controls: true, fluid: true }], [243, { controls: true }]]) {
+    const el = card("light", { entity: "light.desk", grid_options: { columns: 6, rows: 2 }, css: "ha-card { display:block; }", ...more }), was = ha.hass.states["light.desk"], where = `${width} px, ${show(more)}`; el.style.cssText = `display:block; width:${width}px; height:120px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `t${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    const button = more.controls && width > 330 ? ".lt" : ".pick"; await comes("the button", () => el.shadowRoot.querySelector(button)?.getBoundingClientRect().width); await wait(40);
+    const box = el.getBoundingClientRect(), s = find(el, ".slider").getBoundingClientRect(), b = find(el, button).getBoundingClientRect(), t = find(el, ".tx").getBoundingClientRect();
+    if (s.bottom > box.bottom - 10 || s.height < 40 || b.right > box.right - 10 || b.bottom > s.top || t.right > b.left + 1 || t.bottom > s.top + 1) fail(`${where}: slider ${s.top - box.top}–${s.bottom - box.top}, button ${b.left - box.left}–${b.right - box.left}, ${b.bottom - box.top}, name to ${t.right - box.left}, ${t.bottom - box.top}`);
+    for (const q of [".pick", ".lt", ".fx"]) if (q !== button && el.shadowRoot.querySelector(q)?.getBoundingClientRect().width) fail(`${where}: ${q} shows too`);
+    if (find(el, ".sws").getBoundingClientRect().width) fail(`${where}: the row of colours shows`);
+  }
+});
+test("Light card: the one button goes through what the light has", async () => {
+  const icons = { bright: "mdi:brightness-6", hue: "mdi:palette-outline", temp: "mdi:sun-thermometer-outline" };
+  for (const [modes, steps] of [[["color_temp", "hs"], ["bright", "hue", "temp"]], [["hs"], ["bright", "hue"]], [["color_temp"], ["bright", "temp"]], [["brightness"], []]]) for (const [width, height, rows] of [[360, 56, 1], [300, 120, 2], [104, 360, 6]]) {
+    const el = card("light", { entity: "light.desk", fluid: true, grid_options: { rows }, css: "ha-card { display:block; }" }), was = ha.hass.states["light.desk"], where = `${width} px, ${modes}`; el.style.cssText = `display:block; width:${width}px; height:${height}px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `c${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: modes[0], supported_color_modes: modes } } } };
+    if (!steps.length) { await wait(60); if (el.shadowRoot.querySelector(".pick")) fail(`${where}: a button`); continue; }
+    await comes("the button", () => el.shadowRoot.querySelector(".pick")?.getBoundingClientRect().width);
+    for (const step of [...steps, steps[0]]) {
+      const b = find(el, ".pick"), at = b.querySelector("ha-icon").getAttribute("icon"), bar = step === "bright" ? ".slider" : `.ls.${step}`;
+      if (at !== icons[step] || !b.getBoundingClientRect().width || !el.shadowRoot.querySelector(bar) || b.classList.contains("on") === (step === "bright") || !b.getAttribute("aria-label")) fail(`${where}: at ${step} the button is ${b.outerHTML}`);
+      tap(el, ".pick");
+    }
+  }
+});
+test("Light card: three rows high, everything stays inside", async () => {
+  for (const [width, more] of [[380, {}], [380, { fluid: true }], [380, { controls: true }], [230, {}], [230, { fluid: true }], [230, { controls: true }], [230, { controls: true, fluid: true }], [190, { controls: true, fluid: true }]]) {
+    const el = card("light", { entity: "light.desk", grid_options: { rows: 3 }, css: "ha-card { display:block; } :host { --halcyon-pad:1.3; }", ...more }), was = ha.hass.states["light.desk"], where = `${width} px, ${show(more)}`; el.style.cssText = `display:block; width:${width}px; height:184px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `m${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    if (more.controls || more.fluid) await comes("the controls", () => el.shadowRoot.querySelector(more.controls ? ".fx" : ".pick")); await wait(40);
+    const box = el.getBoundingClientRect(), at = (q) => el.shadowRoot.querySelector(q)?.getBoundingClientRect(), one = more.controls && width < 300, shown = [".sws", ".pick", ".lt", ".fx"].filter((q) => at(q)?.width).join();
+    if (shown !== (one ? ".pick,.fx" : more.controls ? ".sws,.lt,.fx" : ".sws")) fail(`${where}: it shows ${shown}`);
+    const s = at(".slider"), low = at(one ? ".pick" : ".sw"); if (at(".top").bottom > s.top || s.height < 44 || s.bottom > low.top || low.bottom > box.bottom - 8) fail(`${where}: slider ${s.top - box.top}–${s.bottom - box.top}, below it ${low.top - box.top}–${low.bottom - box.top}`);
+  }
+});
+test("Light card: the pop-up says how bright the light is", async () => {
+  const was = ha.hass.states["light.desk"]; ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: "pop", attributes: { ...was.attributes, brightness: 128 } } } };
+  window.Halcyon.popup("light.desk"); const el = await comes("the light's card", () => { const c = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-light-card"); return c?.shadowRoot?.querySelector(".pc") && c; });
+  const pc = find(el, ".pc"); if (pc.textContent !== "50%" || !pc.getBoundingClientRect().width) fail(`it shows ${pc.textContent}, ${pc.getBoundingClientRect().width} px wide`); if (getComputedStyle(find(el, ".tx b")).opacity !== "0") fail("the name shows twice");
+});
+test("Light card: one row high, the bulb, the name and the slider are side by side", async () => {
+  for (const [width, button, more] of [[360, true, { fluid: true }], [360, true, {}], [360, true, { controls: true }], [230, false, { fluid: true }], [172, false, { fluid: true }], [172, false, {}]]) {
+    const el = card("light", { entity: "light.desk", name: "A lamp with a long name", grid_options: { columns: 6, rows: 1 }, css: "ha-card { display:block; }", ...more }), was = ha.hass.states["light.desk"], where = `${width} px, ${show(more)}`; el.style.cssText = `display:block; width:${width}px; height:56px`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `o${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    await comes("the button's part", () => el.shadowRoot.querySelector(".pick")); await wait(40);
+    const box = el.getBoundingClientRect(), [b, t, s, p] = [".bubble", ".tx", ".slider", ".pick"].map((q) => find(el, q).getBoundingClientRect());
+    if (b.top < box.top + 4 || b.bottom > box.bottom - 4 || t.top < box.top || t.bottom > box.bottom || t.left < b.right || t.width < 20 || s.left - t.right > 14 || s.left < t.right || s.width < 60 || s.height < 34 || s.top < box.top + 4 || s.bottom > box.bottom - 4 || s.right > box.right - 6) fail(`${where}: bulb ${b.left - box.left}–${b.right - box.left}, name –${t.right - box.left}, ${t.top - box.top}–${t.bottom - box.top}, slider ${s.left - box.left}–${s.right - box.left}, ${s.top - box.top}–${s.bottom - box.top}`);
+    if (!!p.width !== button || button && (p.left < s.right || p.right > box.right - 6)) fail(`${where}: the button is ${p.left - box.left}–${p.right - box.left}`);
+    const bar = find(el, ".slider"); bar.dispatchEvent(new FocusEvent("focus")); if (bar.getAttribute("aria-orientation") !== "horizontal") fail(`${where}: the slider stands up`);
+  }
+  const g = card("light", { entity: "light.desk" }).getGridOptions(); if (g.min_rows !== 1) fail(`the size editor stops at ${g.min_rows} rows`);
+});
+test("Light card: the slider ends at 1%, and a light that is off comes on when you drag it up", async () => {
+  slide(await lamp50(), -0.9); called(["light.turn_on", on("light.desk", { brightness_pct: 1 })]); ha.hass.calls.length = 0;
+  slide(await lamp50("off"), -0.9); called(["light.turn_on", on("light.desk", { brightness_pct: 1 })]);
+});
 test("Media card: play or pause", () => { tap(card("media", { entity: "media_player.speaker" }), '[data-svc="media_player.media_play_pause"]'); called(["media_player.media_play_pause", on("media_player.speaker")]); });
 // phone_media: on a phone a row for each player, in place of the large player
 for (const phone of [true, false]) for (const now of [true, false]) test(`Welcome card, phone_media on a ${phone ? "phone" : "computer"}${now ? " with phone_now" : ""}`, () => {
