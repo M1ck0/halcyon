@@ -59,7 +59,7 @@ const lists = () => ({ "todo.shopping": [{ uid: "milk", summary: "Milk", status:
 const PLATFORM = { "remote.tv": "androidtv_remote", "remote.tv_adb": "androidtv", "remote.roku": "roku", "media_player.lg": "webostv" };
 
 export function home() {
-  AT = ago();
+  AT = PLAYER.media_position_updated_at = ago();
   const all = states(), calls = [], todo = lists(), heard = [];
   return {
     states: all, calls, language: "en", locale: { language: "en", number_format: "language", time_format: "24" }, themes: { darkMode: false },

@@ -3155,8 +3155,6 @@ test("Canvas card: a callout says its value, and its line runs to the point", ()
 });
 for (const [c, service] of [["prev", "media_previous_track"], ["play", "media_play_pause"], ["next", "media_next_track"]]) test(`Canvas card: a player's ${c} button`, () => { tap(canvas([{ type: "player", entity: "media_player.speaker", controls: true }]), `[data-c=${c}]`); called([`media_player.${service}`, on("media_player.speaker")]); });
 test("Canvas card: a player says what plays and how far it is, and nothing about time when it is idle", () => {
-  const was = ha.hass.states["media_player.speaker"]; // 10 minutes in, 20 minutes ago: counted from now, since the tests before this one can take more than a minute
-  ha.hass = { ...ha.hass, states: { ...ha.hass.states, "media_player.speaker": { ...was, attributes: { ...was.attributes, media_position: 600, media_position_updated_at: new Date(Date.now() - 1200e3).toISOString() } } } };
   let el = canvas([{ type: "player", entity: "media_player.speaker" }]); reads(el, ".ply", "Song", "Band", "30:", "1:40:00"); const off = +find(el, ".ar").getAttribute("stroke-dashoffset"); if (Math.abs(off - 70) > 1.5) fail(`the ring is at ${100 - off}%, expected 30%`);
   if (!find(el, ".pa").getAttribute("aria-label").includes("of 1:40:00")) fail("a screen reader isn't told the time");
   el = canvas([{ type: "player", entity: "media_player.kitchen" }]); reads(el, ".ply", "Nothing playing"); if (el.shadowRoot.querySelector(".ar, .pat")) fail("a time while idle");
