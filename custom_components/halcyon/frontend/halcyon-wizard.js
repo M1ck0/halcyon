@@ -20,7 +20,7 @@ const md = (s) => esc(s).replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+
   .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noreferrer noopener">$2</a>')
   .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/^\s*[-*] /gm, "• ").replace(/^#+ (.*)$/gm, "<b>$1</b>").replace(/\n/g, "<br>");
 
-const STYLE = `
+const STYLE = /* css */ `
 :host { --a:var(--halcyon-accent, var(--primary-color)); --on:var(--halcyon-on, var(--a)); --on-ink:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); --s:var(--halcyon-surface, var(--card-background-color)); --s2:var(--halcyon-surface-2, var(--secondary-background-color));
   --tx:var(--halcyon-text, var(--primary-text-color)); --mu:var(--halcyon-muted, var(--secondary-text-color)); --li:var(--halcyon-line, var(--divider-color)); --ro:var(--halcyon-round, 1);
   display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; box-sizing:border-box; background:var(--primary-background-color); color:var(--tx); font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, sans-serif)); font-size:16px; line-height:1.45; }

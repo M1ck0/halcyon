@@ -22,11 +22,11 @@ Earlier versions of this page gave other times. They were measured another way, 
 
 ## What gets downloaded
 
-| | 1.9.0 | 1.12.0 | 1.13.0 | 1.13.1 | 1.15.0 |
-| --- | --- | --- | --- | --- | --- |
-| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB | 345 KB | 350 KB |
-| The same over HTTPS | 260 KB | 325 KB | 260 KB | 265 KB | 265 KB |
-| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS | The same | 98 KB more, 81 KB over HTTPS |
+| | 1.9.0 | 1.12.0 | 1.13.0 | 1.13.1 | 1.15.0 | 1.15.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB | 345 KB | 350 KB | 330 KB |
+| The same over HTTPS | 260 KB | 325 KB | 260 KB | 265 KB | 265 KB | 255 KB |
+| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS | The same | 98 KB more, 81 KB over HTTPS | 93 KB more, 79 KB over HTTPS |
 
 A page needs four scripts and a style sheet. The browser keeps them until Halcyon changes. Fonts come on top (20 KB on Home, 105 KB on Showcase, which uses four), and weather pictures and videos when a page has them. The setup wizard and the theme editor are files of their own, loaded only when you open them.
 
@@ -34,7 +34,7 @@ A page needs four scripts and a style sheet. The browser keeps them until Halcyo
 
 The brotli copies are made a few seconds after Home Assistant has started, once after each update. They need the brotli module, which Home Assistant OS and the Home Assistant container have. Without it, every browser gets the gzip copies.
 
-A check that runs on every change to Halcyon fails when a page would download more than 352 KB, so it can't grow unnoticed.
+A check that runs on every change to Halcyon fails when a page would download more than 330 KB, so it can't grow unnoticed.
 
 On every visit, Home Assistant also sends the home itself over its live connection: about 140 KB on the wire in the demo home. Halcyon's themes are about 15 KB of that.
 

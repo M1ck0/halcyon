@@ -25,6 +25,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Changed
 
 - **Light card: a calmer brightness slider.** Its fill is a rounded shape with a small gap around it and a handle, and the percentage is under the name. Press in front of the handle or behind it and the handle comes there, keep dragging and it follows, and so does the light. Taken by the handle, it moves without a jump. It stops at 1%: the bulb turns the light off. On a card two rows high, one button takes the place of the row of colours, which was cut off there: a tap turns the slider from brightness to colour and to colour temperature. On a card three rows high the colours are no longer cut off. It can also be a single row, with the bulb, the name and the slider side by side. See [One or two rows high](docs/cards/light.md#one-or-two-rows-high).
+- **A smaller download on every page: about 330 KB instead of 353, or 255 KB instead of 269 over HTTPS.** The copies of the scripts that browsers get now leave out every comment, and every space that nothing needs, also in the styles of the cards. Halcyon makes those copies by itself after an update, and the files you install stay as they are. See [What gets downloaded](docs/reference/performance.md#what-gets-downloaded).
 - **The gallery of themes to import is now Community themes.** It says who made each theme, the file carries the same name as `halcyon-author`, and the page explains what a theme file can and can't do. The three that Halcyon made say so too.
 
 ### Fixed

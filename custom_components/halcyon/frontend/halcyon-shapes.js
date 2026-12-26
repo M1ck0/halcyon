@@ -245,7 +245,7 @@ function part(p, cfg) {
 // down in a wide space, stands up in a tall one, and keeps only the most important in a small one. Only CSS, so it follows at once
 const TALL = "(max-aspect-ratio: 5/4) and (min-height: 76px)", SLIM = "(max-aspect-ratio: 4/5) and (min-height: 90px)", WIDE = "(min-aspect-ratio: 9/2)", TINY = "(max-width: 75px) and (max-height: 75px)";
 const BT = ".fld:not(.chip) .bt:not(.b-round, .b-pill, .b-soft_pill, .stack)", UP = ".fld:not(.chip) .sl:not(.up)", BAR = ".fld .pg2.line:not(.up, .flat)";
-const FLUID = `
+const FLUID = /* css */ `
   @container ${TALL} {
     ${BT} { flex-direction:column; align-items:var(--al, flex-start); justify-content:space-between; gap:6px; padding:min(12px, 10cqw); }
     ${BT}.noi { justify-content:flex-end; } ${BT} .bubble { width:min(44px, 42cqh, 60cqw); height:min(44px, 42cqh, 60cqw); --mdc-icon-size:min(24px, 24cqh, 34cqw); }

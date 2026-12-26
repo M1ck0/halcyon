@@ -33,7 +33,7 @@ const ORDER = ["Modern", "Glass", "Porcelain", "Minimal", "Mono", "Condensed", "
 const nameOf = (key) => (has(`themes.set.${key}`) ? say(`themes.set.${key}`) : key);
 const short = (name) => (name.startsWith(PRE) ? name.slice(PRE.length) : name);
 
-const STYLE = `
+const STYLE = /* css */ `
 :host { --a:var(--halcyon-accent, var(--primary-color)); --on:var(--halcyon-on, var(--a)); --on-ink:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); --s:var(--halcyon-surface, var(--card-background-color)); --s2:var(--halcyon-surface-2, var(--secondary-background-color));
   --tx:var(--halcyon-text, var(--primary-text-color)); --mu:var(--halcyon-muted, var(--secondary-text-color)); --li:var(--halcyon-line, var(--divider-color)); --ro:var(--halcyon-round, 1); --lk:var(--halcyon-accent-text, var(--primary-color)); --pg:var(--halcyon-bg, var(--primary-background-color));
   display:block; min-height:100vh; min-height:100dvh; box-sizing:border-box; background:var(--pg); color:var(--tx); font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, sans-serif)); font-size:15px; line-height:1.45; }

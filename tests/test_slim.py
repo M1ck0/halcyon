@@ -3,10 +3,13 @@
 Run from the repository root: python3 tests/test_slim.py
 With a folder after it, the slimmed files are also written there. HALCYON_FRONTEND=that-folder node tests/test_cards.mjs then
 taps the cards as browsers get them, and node --check can parse them.
+Where Node is installed, same_program.mjs also reads each script and its copy, and fails when the two aren't the same program.
 """
 from __future__ import annotations
 
 import gzip
+import shutil
+import subprocess
 import sys
 import tempfile
 import zlib
@@ -21,22 +24,39 @@ problems: list[str] = []
 
 JS = [
     ("a comment line goes, its line stays", "a;\n  // b\n  c;", "a;\n\nc;"),
-    ("a comment after code stays", "a; // b\nc;", "a; // b\nc;"),
-    ("text in a template stays", "x = `\n  // b\n    c ${\n  d} // e\n  f`;\n  g;", "x = `\n  // b\n    c ${\nd} // e\n  f`;\ng;"),
-    ("a template inside a template", "`a ${b ? `\n  c` : {\n  d: 1 }.d}\n  e`;\n  f;", "`a ${b ? `\n  c` : {\nd: 1 }.d}\n  e`;\nf;"),
-    ("slashes in quotes", 'a = "http://x";\n  b = \'//\';', 'a = "http://x";\nb = \'//\';'),
-    ("a quote in a regular expression", "a.replace(/[`'\"/]/g, b);\n  // c\n  d;", "a.replace(/[`'\"/]/g, b);\n\nd;"),
-    ("a regular expression after return", "return /`/.test(a);\n  b;", "return /`/.test(a);\nb;"),
-    ("a division", "a = b / c; d = (e) / f;\n  g;", "a = b / c; d = (e) / f;\ng;"),
-    ("a block comment stays", "/* a\n   // b */\n  c;", "/* a\n   // b */\nc;"),
+    ("a comment after code goes", "a; // b\nc; /* d */ e;", "a;\nc;e;"),
+    ("a block comment goes, its lines stay", "/* a\n   // b */\n  c;", "\n\nc;"),
+    ("a comment between two words leaves a space", "return/* a */b; const /* c */ d;", "return b;const d;"),
+    ("spaces nothing needs go", "if (a === b) { c(d, 1); } else { e = [ f ]; }  \ng;", "if(a===b){c(d,1);}else{e=[f];}\ng;"),
+    ("a space between two words stays", "const a = new B, c = typeof d in e;", "const a=new B,c=typeof d in e;"),
+    ("signs that would become another sign stay apart", "a + ++b; c++ + d; e - -f; g - --h;", "a+ ++b;c++ +d;e- -f;g- --h;"),
+    ("a number stays apart from a dot", "1 .a; b ? .5 : c;", "1 .a;b?.5:c;"),
+    ("a division stays apart from a regular expression", "a / /b/.c; d = /e/ in f;", "a/ /b/.c;d=/e/ in f;"),
+    ("no old kind of comment comes out", "a < !--b; c-- > d;", "a< !--b;c-- >d;"),
+    ("text in a template stays", "x = `\n  // b\n    c ${\n  d} // e\n  f`;\n  g;", "x=`\n  // b\n    c ${\nd} // e\n  f`;\ng;"),
+    ("a template inside a template", "`a ${b ? `\n  c` : {\n  d: 1 }.d}\n  e`;\n  f;", "`a ${b?`\n  c`:{\nd:1}.d}\n  e`;\nf;"),
+    ("slashes in quotes", 'a = "http://x";\n  b = \'// c  d\';', 'a="http://x";\nb=\'// c  d\';'),
+    ("a quote in a regular expression", "a.replace(/[`'\"/]  /g, b);\n  // c\n  d;", "a.replace(/[`'\"/]  /g,b);\n\nd;"),
+    ("a regular expression after return", "return /`/.test(a);\n  b;", "return/`/.test(a);\nb;"),
+    ("a division", "a = b / c; d = (e) / f;\n  g;", "a=b/c;d=(e)/f;\ng;"),
+    ("the CSS of a card", "A.css = `\n  .b { c: d; } /* e */\n  .f, .g:h { i: 1px 2px }`;", "A.css=`\n.b{c:d}\n.f,.g:h{i:1px 2px}`;"),
+    ("CSS put after other CSS", "A.css += B + C.css + ` a { b: c; }`; D_CSS = (e, f) => `g { h: i; }`;", "A.css+=B+C.css+` a{b:c}`;D_CSS=(e,f)=>`g{h:i}`;"),
+    ("CSS with a mark in front", "a.textContent = /* css */ `b { c: d; }`;", "a.textContent=`b{c:d}`;"),
+    ("CSS with parts filled in", "a.css = `b { c: ${ d ? ` e; ` : \"\" }; f: \"${ g } , h\"; }`;", "a.css=`b{c:${d?` e; `:\"\"};f:\"${g} , h\"}`;"),
+    ("CSS with a comment around a part stays", "a.css = `b { c: d; } /* e ${ f } */`;", "a.css=`b { c: d; } /* e ${f} */`;"),
+    ("HTML with a style in it stays", "a = `<b style=\"c: d; e: f\"> ${ g } </b>`; css === ` a { } `;", "a=`<b style=\"c: d; e: f\"> ${g} </b>`;css===` a { } `;"),
     ("a file it can't read stays as it is", "a = `\n  b;", "a = `\n  b;"),
     ("a brace too many", "a }\n  b;", "a }\n  b;"),
 ]
 CSS = [
-    ("comments and indentation go", "a {\n  /* b */\n  c: d;\n}", "a {\n\nc: d;\n}"),
-    ("a block's header stays", "/*@ ha-card */\n  a { }", "/*@ ha-card */\na { }"),
-    ("text in quotes stays", "a::before { content: \"/* b */\"; }", "a::before { content: \"/* b */\"; }"),
+    ("comments, indentation and spaces go", "a {\n  /* b */\n  c: d;\n}", "a{\n\nc:d\n}"),
+    ("a block's header stays", "/*@ ha-card */\n  a { }", "/*@ ha-card */\na{}"),
+    ("text in quotes and addresses stay", "a::before { content: \"/* b */ , c\"; d: url( /*e*/;f ); }", "a::before{content:\"/* b */ , c\";d:url( /*e*/;f )}"),
     ("a comment over two lines keeps the line count", "a /* b\n c */ d", "a \n d"),
+    ("a comment between two values leaves a space", "a { b: 1px/* c */2px /* d */ 3px; }", "a{b:1px 2px 3px}"),
+    ("a comment inside a selector doesn't", "a/* b */.c { }", "a.c{}"),
+    ("a space that means something stays", "a :hover, b + c > d { e: calc(1px + 2px) f(g); } @media (h: 1px) and (i) { }", "a :hover,b + c > d{e:calc(1px + 2px) f(g)}@media (h:1px) and (i){}"),
+    ("an empty value stays", "a { --b: ; c: d !important ; }", "a{--b: ;c:d!important}"),
 ]
 for name, src, want in JS:
     if slim_js(src) != want:
@@ -45,9 +65,9 @@ for name, src, want in CSS:
     if slim_css(src) != want:
         problems.append(f"style sheet: {name}: {slim_css(src)!r}")
 
-out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-if out:
-    out.mkdir(parents=True, exist_ok=True)
+scratch = tempfile.TemporaryDirectory()
+out = Path(sys.argv[1] if len(sys.argv) > 1 else scratch.name)
+out.mkdir(parents=True, exist_ok=True)
 for path in sorted([*(ROOT / "frontend").glob("*.js"), *(ROOT / "frontend").glob("*.css")]):
     if path.name.startswith("."):
         continue
@@ -57,14 +77,16 @@ for path in sorted([*(ROOT / "frontend").glob("*.js"), *(ROOT / "frontend").glob
         problems.append(f"{path.name}: nothing was left out, so slim.py couldn't read it")
     if slim.count("\n") != src.count("\n"):
         problems.append(f"{path.name}: the lines don't keep their numbers")
-    if path.suffix == ".js":
-        for n, (a, b) in enumerate(zip(src.split("\n"), slim.split("\n")), 1):
-            if b != a and b != a.lstrip(" \t") and not (b == "" and a.lstrip().startswith("//")):
-                problems.append(f"{path.name}:{n}: more than a comment or indentation changed")
-    if out:
-        (out / path.name).write_text(slim, encoding="utf-8")
+    (out / path.name).write_text(slim, encoding="utf-8")
     print(f"{path.name}: {len(src.encode()) // 1000} KB to {len(slim.encode()) // 1000} KB")
-
+if shutil.which("node"):
+    same = subprocess.run(["node", "--expose-internals", str(Path(__file__).with_name("same_program.mjs")), str(ROOT / "frontend"), str(out)], capture_output=True, text=True, check=False)
+    print(same.stdout.strip())
+    if same.returncode:
+        problems.append("a script and its smaller copy are not the same program" + (f": {same.stderr.strip()}" if same.stderr.strip() else ""))
+else:
+    print("Node is not installed here, so the scripts and their copies were not compared")
+scratch.cleanup()
 
 
 # ---------- The copies next to the files: gzip for every browser, brotli for those that ask
@@ -104,7 +126,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     hashes = gzip_copies(folder)
     check("a short hash of each file, and none of a hidden one", sorted(hashes) == ["a.js", "b.css"] and all(len(h) == 8 for h in hashes.values()), str(hashes))
-    check("the gzip copy holds the slimmed file", gzip.decompress(gz.read_bytes()) == b"a;\n\nc;" and gzip.decompress((folder / "b.css.gz").read_bytes()) == b"a {\n\nc: d;\n}")
+    check("the gzip copy holds the slimmed file", gzip.decompress(gz.read_bytes()) == b"a;\n\nc;" and gzip.decompress((folder / "b.css.gz").read_bytes()) == b"a{\n\nc:d\n}")
     check("a hidden file gets no copy", not (folder / "._a.js.gz").exists())
     first = gz.stat().st_ino
     check("a file that didn't change keeps its copy, and its hash", gzip_copies(folder) == hashes and gz.stat().st_ino == first)
@@ -182,7 +204,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # the stand-in's copy of b.css is not brotli, so the real module makes that one again too
         check("the real brotli module: its copies unpack to what the gzip copies hold", brotli_copies(folder) == ["a.js", "b.css"]
               and real().decompress(br.read_bytes()) == gzip.decompress(gz.read_bytes()) == b"g;"
-              and real().decompress((folder / "b.css.br").read_bytes()) == b"a {\n\nc: d;\n}" and brotli_copies(folder) == [])
+              and real().decompress((folder / "b.css.br").read_bytes()) == b"a{\n\nc:d\n}" and brotli_copies(folder) == [])
     else:
         print("the brotli module is not installed here: its rules were checked with a stand-in")
 copies._brotli = real
