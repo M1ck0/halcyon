@@ -135,6 +135,7 @@
     "light.brightness": "{name}, brightness",
     "light.temperature": "Colour temperature",
     "light.effect": "Effect",
+    "light.next": "The slider sets: {now}. Press to switch to: {next}",
     "room": "Room",
     "people": "People",
     "now": "Now",
@@ -5493,15 +5494,20 @@
       lgtL.then(() => this._redraw()); return "";
     }
     _change(ev) { lgt?.change?.(this, ev.target); }
+    // Home Assistant says "grid" to a card in a sections view, after it has given it the devices. It is three rows high there until someone resizes it
+    set layout(v) { if (v !== this._lay) { this._lay = v; this._redraw(); } }
+    get layout() { return this._lay; }
+    _rows() { return this._c.grid_options?.rows ?? this._c.layout_options?.grid_rows ?? (this._lay === "grid" ? 3 : undefined); }
     _act(act, el) {
       if (act !== "color") return lgt?.act?.(this, act, el);
-      const name = this._name(this._c.entity, this._c.name), colour = el.getAttribute("aria-label");
+      const name = this._name(this._c.entity, this._c.name), colour = el.getAttribute("aria-label"); this._want = null;
       this._call("light.turn_on", { entity_id: this._c.entity, rgb_color: JSON.parse(el.dataset.rgb) })?.then?.(() => this._say(`${name}: ${colour}`), () => {});
     }
     _paint() {
       if (this._up?.isConnected) return; // a finger is on the slider: the card is drawn once it lets go
       const at = this.shadowRoot.querySelector(".sws")?.scrollLeft; super._paint(); // the row of colours stays where it was scrolled to
       if (at) { const row = this.shadowRoot.querySelector(".sws"); if (row) row.scrollLeft = at; }
+      lgt?.still?.(this);
       const bar = this.shadowRoot.querySelector(".slider");
       if (!bar || bar.__wired) return;
       bar.__wired = true;
@@ -5526,12 +5532,12 @@
     _html() {
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
-      const on = s.state === "on", now = on ? Math.max(1, Math.round(num(s.attributes.brightness, 255) / 2.55)) : 0, pct = this._key ?? lgt?.level?.(this, now) ?? now, rows = this._c.grid_options?.rows, low = rows <= 2; // halcyon-light.js has layouts for one row, two and three
+      const on = s.state === "on", now = on ? Math.max(1, Math.round(num(s.attributes.brightness, 255) / 2.55)) : 0, pct = this._key ?? lgt?.level?.(this, now) ?? now, rows = this._rows(), low = rows <= 2; // halcyon-light.js has layouts for one row, two and three
       const lamp = lampOf(s), col = lamp?.col || "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
         ? [["warm_white", 255, 180, 107], ["soft_white", 255, 228, 196], ["white", 255, 255, 255], ["blue", 120, 170, 255], ["purple", 190, 130, 255], ["pink", 255, 110, 160]].map(([n, ...c]) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${say(`colour.${n}`)}"></button>`).join("") : "";
-      const x = (this._c.controls || this._c.fluid || low) && lgt?.html?.(this, s, [say("light.brightness", { name: this._name(this._c.entity, this._c.name) }), say("colour"), say("light.temperature"), say("light.effect")]) || {};
+      const x = (this._c.controls || this._c.fluid || low) && lgt?.html?.(this, s, [say("light.brightness", { name: this._name(this._c.entity, this._c.name) }), say("colour"), say("light.temperature"), say("light.effect"), say("brightness")], (now, next) => say("light.next", { now, next })) || {};
       return `<div class="wrap ${on ? "on" : ""}${low ? " low" : rows === 3 ? " mid" : ""}${rows < 2 ? " one" : ""}" style="--lc:${col}">
         <div class="top"><button class="bubble" data-act="toggle" data-e="${esc(this._c.entity)}" aria-label="${esc(this._turn(this._name(this._c.entity, this._c.name), this._isOn(this._s(this._c.entity))))}">${this._icon(this._c.entity)}</button>
           <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted"><span class="st">${on ? say("on") : say("off")}</span><span class="pc">${pct}%</span></small></button>${x.tabs || ""}</div>

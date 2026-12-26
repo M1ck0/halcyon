@@ -77,6 +77,7 @@
   "light.brightness": "{name}, brightness",
   "light.temperature": "Colour temperature",
   "light.effect": "Effect",
+  "light.next": "The slider sets: {now}. Press to switch to: {next}",
   "room": "Room",
   "people": "People",
   "now": "Now",

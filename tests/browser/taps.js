@@ -333,7 +333,7 @@ test("Light card: two rows high, everything stays inside", async () => {
   }
 });
 test("Light card: the one button goes through what the light has", async () => {
-  const icons = { bright: "mdi:brightness-6", hue: "mdi:palette-outline", temp: "mdi:sun-thermometer-outline" };
+  const icons = { bright: "mdi:brightness-6", hue: "mdi:palette-outline", temp: "mdi:sun-thermometer-outline" }, words = { bright: "Brightness", hue: "Colour", temp: "Colour temperature" };
   for (const [modes, steps] of [[["color_temp", "hs"], ["bright", "hue", "temp"]], [["hs"], ["bright", "hue"]], [["color_temp"], ["bright", "temp"]], [["brightness"], []]]) for (const [width, height, rows] of [[360, 56, 1], [300, 120, 2], [104, 360, 6]]) {
     const el = card("light", { entity: "light.desk", fluid: true, grid_options: { rows }, css: "ha-card { display:block; }" }), was = ha.hass.states["light.desk"], where = `${width} px, ${modes}`; el.style.cssText = `display:block; width:${width}px; height:${height}px`;
     el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `c${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: modes[0], supported_color_modes: modes } } } };
@@ -341,19 +341,38 @@ test("Light card: the one button goes through what the light has", async () => {
     await comes("the button", () => el.shadowRoot.querySelector(".pick")?.getBoundingClientRect().width);
     for (const step of [...steps, steps[0]]) {
       const b = find(el, ".pick"), at = b.querySelector("ha-icon").getAttribute("icon"), bar = step === "bright" ? ".slider" : `.ls.${step}`;
-      if (at !== icons[step] || !b.getBoundingClientRect().width || !el.shadowRoot.querySelector(bar) || b.classList.contains("on") === (step === "bright") || !b.getAttribute("aria-label")) fail(`${where}: at ${step} the button is ${b.outerHTML}`);
+      if (at !== icons[step] || !b.getBoundingClientRect().width || !el.shadowRoot.querySelector(bar) || b.classList.contains("on") === (step === "bright") || b.getAttribute("aria-label") !== `The slider sets: ${words[step]}. Press to switch to: ${words[steps[(steps.indexOf(step) + 1) % steps.length]]}`) fail(`${where}: at ${step} the button is ${b.outerHTML}`);
       tap(el, ".pick");
     }
   }
 });
 test("Light card: three rows high, everything stays inside", async () => {
-  for (const [width, more] of [[380, {}], [380, { fluid: true }], [380, { controls: true }], [230, {}], [230, { fluid: true }], [230, { controls: true }], [230, { controls: true, fluid: true }], [190, { controls: true, fluid: true }]]) {
+  for (const [width, more] of [[380, {}], [380, { fluid: true }], [380, { controls: true }], [230, {}], [230, { fluid: true }], [230, { controls: true }], [230, { controls: true, fluid: true }], [190, { controls: true, fluid: true }],
+    // as Home Assistant adds it: no size of its own, or only a width
+    [380, { grid_options: undefined }], [230, { grid_options: undefined, controls: true }], [380, { grid_options: { columns: 6 }, fluid: true }]]) {
     const el = card("light", { entity: "light.desk", grid_options: { rows: 3 }, css: "ha-card { display:block; } :host { --halcyon-pad:1.3; }", ...more }), was = ha.hass.states["light.desk"], where = `${width} px, ${show(more)}`; el.style.cssText = `display:block; width:${width}px; height:184px`;
     el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...was, state: "on", last_updated: `m${Math.random()}`, attributes: { friendly_name: "Desk", brightness: 128, color_mode: "hs", hs_color: [200, 60], supported_color_modes: ["color_temp", "hs"], effect_list: ["off", "candle"] } } } };
+    el.layout = "grid"; // Home Assistant sets it last
     if (more.controls || more.fluid) await comes("the controls", () => el.shadowRoot.querySelector(more.controls ? ".fx" : ".pick")); await wait(40);
     const box = el.getBoundingClientRect(), at = (q) => el.shadowRoot.querySelector(q)?.getBoundingClientRect(), one = more.controls && width < 300, shown = [".sws", ".pick", ".lt", ".fx"].filter((q) => at(q)?.width).join();
     if (shown !== (one ? ".pick,.fx" : more.controls ? ".sws,.lt,.fx" : ".sws")) fail(`${where}: it shows ${shown}`);
     const s = at(".slider"), low = at(one ? ".pick" : ".sw"); if (at(".top").bottom > s.top || s.height < 44 || s.bottom > low.top || low.bottom > box.bottom - 8) fail(`${where}: slider ${s.top - box.top}–${s.bottom - box.top}, below it ${low.top - box.top}–${low.bottom - box.top}`);
+  }
+  for (const [layout, more, mid] of [["masonry", {}, false], ["grid", { grid_options: { rows: "auto" } }, false], ["grid", { grid_options: { rows: 4 } }, false], ["grid", { layout_options: { grid_rows: 4 } }, false], ["grid", {}, true]]) {
+    const el = card("light", { entity: "light.desk", ...more }); el.layout = layout; if (find(el, ".wrap").classList.contains("mid") !== mid) fail(`${layout}, ${show(more)}: ${find(el, ".wrap").className}`);
+  }
+});
+test("Light card: the light may change while you drag the colour or the temperature", async () => {
+  for (const [m, first, to, data, says] of [["hue", "200", 120, { hs_color: [120, 60] }, { hs_color: [121, 60] }], ["temp", "3000", 5000, { color_temp_kelvin: 5000 }, { color_temp_kelvin: 4975 }]]) {
+    const el = card("light", { entity: "light.desk", controls: true }), attributes = { friendly_name: "Desk", brightness: 128, color_mode: m === "hue" ? "hs" : "color_temp", ...(m === "hue" ? { hs_color: [200, 60] } : {}), color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: ["color_temp", "hs"] };
+    const now = (more) => { el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state: "on", last_updated: `d${Math.random()}`, attributes: { ...attributes, ...more } } } }; };
+    now(); await comes("the controls", () => el.shadowRoot.querySelector(".lt")); tap(el, `[data-m=${m}]`); const x = find(el, ".ls input"), point = (type) => x.dispatchEvent(new PointerEvent(type, { pointerId: 3, isPrimary: true, bubbles: true, composed: true }));
+    if (x.value !== first) fail(`${m} starts at ${x.value}`);
+    point("pointerdown"); x.value = to; x.dispatchEvent(new Event("input", { bubbles: true, composed: true })); now({ brightness: 90 }); await wait(260);
+    if (find(el, ".ls input") !== x || x.value !== String(to)) fail(`${m}: the slider was replaced under the finger`);
+    ha.hass.calls.length = 0; point("pointerup"); x.dispatchEvent(new Event("change", { bubbles: true })); await wait(320); called(["light.turn_on", on("light.desk", data)]);
+    const y = find(el, ".ls input"); if (y === x) fail(`${m}: the card isn't drawn again after the drag`); if (y.value !== String(to)) fail(`${m}: it jumps back to ${y.value} before the light answers`); if (!find(el, ".tx small").innerText.includes("35%")) fail(`${m}: what the light said meanwhile is lost`);
+    now({ ...says, brightness: 90 }); now({ brightness: 90 }); if (find(el, ".ls input").value !== first) fail(`${m}: it doesn't follow the light once that has answered`);
   }
 });
 test("Light card: the pop-up says how bright the light is", async () => {

@@ -7,18 +7,19 @@ const icon = (m) => `<ha-icon icon="mdi:${{ bright: "brightness-6", hue: "palett
 
 /** tabs: what the slider sets. bar: the slider for a colour or a temperature (none: the card's own, for brightness). fx: the effects.
     pick: the one button of a card with no room for more. It shows what the slider sets, and a tap goes on to the next */
-export function html(card, s, [bright, colour, temp, effect]) {
-  const a = s.attributes, modes = a.supported_color_modes || [], can = ["bright"], all = card._c.controls && !(card._c.grid_options?.rows < 2); // one row has no room for more than one button
+export function html(card, s, [bright, colour, temp, effect, plain], switches) {
+  const a = s.attributes, modes = a.supported_color_modes || [], can = ["bright"], all = card._c.controls && !(card._rows() < 2); // one row has no room for more than one button
   if (modes.some((m) => HUES.includes(m))) can.push("hue");
   if (modes.includes("color_temp")) can.push("temp");
   const at = can.includes(card._lm) ? card._lm : "bright", words = { bright, hue: colour, temp };
-  const pick = all && !(card._c.grid_options?.rows <= 3) || can.length < 2 ? "" : `<button class="pick${at === "bright" ? "" : " on"}" data-act="lmode" data-m="${can[(can.indexOf(at) + 1) % can.length]}" aria-label="${esc(words[at])}">${icon(at)}</button>`;
+  const next = can[(can.indexOf(at) + 1) % can.length], short = { ...words, bright: plain };
+  const pick = all && !(card._rows() <= 3) || can.length < 2 ? "" : `<button class="pick${at === "bright" ? "" : " on"}" data-act="lmode" data-m="${next}" aria-label="${esc(switches(short[at], short[next]))}">${icon(at)}</button>`;
   const tabs = !all || can.length < 2 ? "" : `<div class="lt" role="group">${can.map((m) => `<button data-act="lmode" data-m="${m}" class="${m === at ? "on" : ""}" aria-pressed="${m === at}" aria-label="${esc(words[m])}">${icon(m)}</button>`).join("")}</div>`;
   let bar = "";
   if (at !== "bright") {
     const hue = at === "hue", lo = hue ? 0 : num(a.min_color_temp_kelvin, 2000), hi = hue ? 360 : num(a.max_color_temp_kelvin, 6500);
     // a light that shows a colour has no temperature, and one that is off has neither: the slider has no handle then
-    const v = hue ? (a.color_mode === "color_temp" ? NaN : num(a.hs_color?.[0])) : num(a.color_temp_kelvin), none = !Number.isFinite(v);
+    const says = hue ? (a.color_mode === "color_temp" ? NaN : num(a.hs_color?.[0])) : num(a.color_temp_kelvin), v = wanted(card, at, says), none = !Number.isFinite(v);
     bar = `<div class="ls ${at}${none ? " none" : ""}"><i></i><input type="range" data-l="${at}" min="${lo}" max="${hi}" step="${hue ? 1 : 50}" value="${none ? (lo + hi) / 2 : v}" aria-label="${esc(words[at])}" aria-valuetext="${none ? "–" : `${Math.round(v)}${hue ? "°" : " K"}`}"></div>`;
   }
   const list = (all && Array.isArray(a.effect_list) ? a.effect_list : []).filter((x) => typeof x === "string"), now = list.includes(a.effect) ? a.effect : "";
@@ -37,7 +38,27 @@ export function change(card, el) {
   if (kind === "fx") return send({ effect: el.value });
   const v = +el.value, hs = s.attributes.color_mode === "color_temp" ? null : s.attributes.hs_color;
   el.parentNode.classList.remove("none"); el.setAttribute("aria-valuetext", `${v}${kind === "hue" ? "°" : " K"}`);
+  // it stays there until the light has answered, or for 5 seconds, also when the card is drawn again in between
+  clearTimeout(card._wantT); card._want = { kind, v }; card._wantT = setTimeout(() => { card._want = null; card._redraw(); }, 5000);
   clearTimeout(card._lT); card._lT = setTimeout(() => send(kind === "hue" ? { hs_color: [v, hs?.[1] >= 20 ? hs[1] : 100] } : { color_temp_kelvin: v }), 250);
+}
+
+/** What the slider for a colour or a temperature shows: what was picked, until the light says about the same */
+function wanted(card, kind, says) {
+  const w = card._want; if (w?.kind !== kind) return says;
+  const off = Math.abs(says - w.v); if ((kind === "hue" ? Math.min(off, 360 - off) <= 3 : off <= 60)) { card._want = null; return says; }
+  return w.v;
+}
+
+/** While a finger is on that slider the card isn't drawn again, as with the brightness slider. The change event comes after the finger has left, so the card waits a moment longer */
+export function still(card) {
+  const input = card.shadowRoot.querySelector(".ls input"); if (!input || input.__wired) return;
+  input.__wired = true; let rest = 0;
+  input.addEventListener("pointerdown", () => {
+    clearTimeout(rest); card._up = input;
+    const end = () => { for (const t of ["pointerup", "pointercancel"]) window.removeEventListener(t, end, true); rest = setTimeout(() => { if (card._up === input) card._up = null; card._redraw(); }, 200); };
+    for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, end, true);
+  });
 }
 
 /** What the slider shows. A light takes a moment to say its new brightness, says steps on the way there, and may round it by a
