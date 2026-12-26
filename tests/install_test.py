@@ -246,7 +246,7 @@ async def main():
     after = card_url()
     check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
-    check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
+    check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest=1;\n"), gz[-60:])  # (the copy has no spaces that nothing needs)
     if brotli:
         import brotli as codec
         await packed(src.name)
