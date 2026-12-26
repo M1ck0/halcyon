@@ -2452,7 +2452,7 @@
   };
   // Which page needed which of these files is kept in this browser for a month. The next visit asks for them together with everything
   // else, so the card is there from the first moment (see the end of this file). { "/lovelace/0": { canvas: the day it was needed } }
-  const FILES_KEPT = "halcyon-card-files", OPENED = location.pathname, noted = new Set();
+  const FILES_KEPT = "halcyon-card-files", OPENED = window.__halcyonOpened || location.pathname, noted = new Set(); // (halcyon-strategies.js reads the list too, and says what was opened)
   const filesKept = () => {
     const out = {}, day = Math.floor(Date.now() / 864e5); let all; try { all = JSON.parse(localStorage.getItem(FILES_KEPT)); } catch { /* blocked, or something else */ }
     for (const [page, files] of Object.entries(isObj(all) ? all : {})) for (const [n, d] of Object.entries(isObj(files) ? files : {})) if (day - d < 30 && CARD_FILES.has(n)) (out[page] ||= {})[n] = d;

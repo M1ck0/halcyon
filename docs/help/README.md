@@ -23,6 +23,8 @@ Find what you see in the table. If it isn't there, look at the page of the card:
 | A page looks stock right after a Home Assistant update | Home Assistant may have moved something Halcyon styles. Your dashboards keep working; the next Halcyon release catches up. If it doesn't, [open an issue](report-a-problem.md). |
 | An option seems to do nothing | Open the browser console. Halcyon warns about option names that are one or two letters off, and about an entity of the wrong kind. |
 | A card says why it can't draw, such as "Pick a weather entity" | A required option is missing, or the entity isn't in Home Assistant. Open the card's editor and pick it there. |
+| "Halcyon … card could not be loaded" in place of a card | A few cards come in files of their own, and this one's didn't arrive, for example because the connection dropped or Home Assistant was starting. The card tries again by itself. If the message stays, reload the page. |
+| "Halcyon was updated" in place of a card | The page was open while Halcyon got a new version. Press **Reload** in the card. |
 | Something clashes with card-mod or another custom card | Halcyon needs neither: each card takes `look` and `css`. Take the other card or card-mod off the page and see if the problem goes away. |
 | You want Halcyon off on one screen only | Run `localStorage.setItem("halcyon-ui-off", "1")` in that browser's console and reload. |
 | A wall tablet forgets the glance screen or simple mode for that device after a reload | Its browser keeps nothing between visits: a private window, a kiosk app with storage turned off, or a full disk. Halcyon works there, but can't remember what it keeps in that browser. Turn storage on in the kiosk app, or free some space. |

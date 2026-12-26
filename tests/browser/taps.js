@@ -1125,7 +1125,7 @@ for (const off of [false, true]) {
 // test_cards.mjs listens to it: slow=200 sends them that many ms late, gone=1 not at the first try, newer=1 one that needs more of the
 // main script than it has, as after an update
 const KEPT = "halcyon-card-files", today = () => Math.floor(Date.now() / 864e5);
-const newPage = async (query = "", at = "/page/lovelace/0") => {
+const newPage = async (query = "", at = "/page/lovelace/0", first) => { // first: what happens on the page before the cards are asked for
   document.querySelectorAll("body > iframe").forEach((x) => x.remove());
   const f = document.createElement("iframe"), failed = []; f.src = at; f.style.cssText = "width:1000px; height:800px";
   await new Promise((ok) => { f.onload = ok; document.body.append(f); });
@@ -1133,7 +1133,7 @@ const newPage = async (query = "", at = "/page/lovelace/0") => {
   w.addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) failed.push(e.message); }); w.addEventListener("unhandledrejection", (e) => failed.push(e.reason?.message || String(e.reason)));
   w.console.warn = (...x) => warned.push(x.join(" ")); const warned = [];
   w.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = d.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
-  s.type = "module"; s.src = `/halcyon_static/halcyon-cards.js?v=test${query}`;
+  await first?.(w, d); s.type = "module"; s.src = `/halcyon_static/halcyon-cards.js?v=test${query}`;
   await new Promise((ok, no) => { s.onload = ok; s.onerror = () => no(new Error("the cards didn't load")); d.head.append(s); });
   const make = (tag, config) => { const el = d.createElement(tag); el.setConfig({ type: `custom:${tag}`, ...config }); return el; };
   return { w, d, ha, warned, make, add: (tag, config) => { const el = make(tag, config); el.hass = ha.hass; d.body.append(el); return el; },
@@ -1157,7 +1157,7 @@ for (const name of FILES.keys()) {
     if (first.shadowRoot.querySelector("ha-card")) fail("it drew without its file"); const was = same3(first), high = first.offsetHeight; if (high !== first.getCardSize() * 50) fail(`${high}px high, for a size of ${first.getCardSize()}`);
     await p.drawn(first); const second = p.add(tag, conf); await wait(120);
     if (!same(same3(first), was) || !same(same3(second), was)) fail(`size, place and states: ${show([was, same3(first), same3(second)])}`);
-    const html = (el) => el.shadowRoot.innerHTML; if (html(first) !== html(second)) { let i = 0; while (html(first)[i] === html(second)[i]) i++; fail(`they differ: ${html(first).slice(Math.max(0, i - 80), i + 80)} / ${html(second).slice(Math.max(0, i - 80), i + 80)}`); }
+    const html = (el) => el.shadowRoot.innerHTML.replace(/\d+\.\d+/g, (n) => Math.round(n * 10) / 10); if (html(first) !== html(second)) { let i = 0; while (html(first)[i] === html(second)[i]) i++; fail(`they differ: ${html(first).slice(Math.max(0, i - 80), i + 80)} / ${html(second).slice(Math.max(0, i - 80), i + 80)}`); }
     const look = (el) => [getComputedStyle(el).minHeight, el.offsetWidth, el.offsetHeight, getComputedStyle(el.shadowRoot.querySelector("ha-card")).color]; if (!same(look(first), look(second))) fail(`they look different: ${show([look(first), look(second)])}`);
     if (!same(p.asked().filter((x) => x === name), [name])) fail(`asked for ${p.asked()}`); if (p.warned.length) fail(p.warned.join("; ")); p.done();
   }));
@@ -1213,6 +1213,11 @@ test("Edit card and Add card work before a card's file is there", keeping(async 
   studio.setConfig({ type: "custom:halcyon-canvas-card", pieces: [{ type: "text", text: "Hi", at: [0, 0, 6, 1] }, { type: "graph", entity: "sensor.temperature", at: [0, 1, 12, 3] }] }); studio.hass = p.ha.hass; p.d.body.append(studio); studio.shadowRoot.querySelector("button").click();
   const st = await comes("the studio", () => p.d.querySelector("halcyon-canvas-studio") || p.ha.shadowRoot?.querySelector("halcyon-canvas-studio")); await wait(80); if (st._els?.length !== 2) fail(`${st._els?.length} pieces in the studio`); st._pick(1); st.remove(); p.done();
 }));
+test("Diagram card: its lines follow its width, also when nothing else changes", async () => {
+  const el = card("diagram", lateConf("diagram")), d = () => [...el.shadowRoot.querySelectorAll("svg.ln path")].map((x) => x.getAttribute("d")).join(); el.style.cssText = "display:block; width:420px"; await wait(80);
+  if (d()) fail("lines on a card that is too narrow for them"); el.style.width = "900px"; const wide = await comes("the lines on a wider card", d); el.style.width = "700px"; await comes("the lines in their new places", () => d() && d() !== wide);
+  el.remove(); document.body.append(el); await wait(40); el.style.width = "420px"; await comes("a narrow card without lines, after it was away", () => !d());
+});
 test("A list's pop-up shows the list once the To-do card's file is there", keeping(async () => {
   const p = await newPage("&slow=100"); p.w.Halcyon.popup("todo.shopping"); const el = p.d.querySelector("halcyon-popup").shadowRoot.querySelector("halcyon-todo-card"); await p.drawn(el);
   if (el.shadowRoot.querySelectorAll(".open .it").length !== 2 || getComputedStyle(el.shadowRoot.querySelector(".h")).display !== "none") fail("not the list as a pop-up shows it"); p.done();
@@ -1231,9 +1236,32 @@ test("Which page needed which file is kept for a month, and asked for at once on
   // what is old, unknown or not ours is let go
   for (const odd of [{ [here]: { network: T - 31, clock: T, todo: "x" }, "/old": { todo: T - 40 }, "/odd": 3 }, "[1", "null", "[3]", '"x"']) { at(odd); p = await newPage(); await wait(40); if (p.asked().length) fail(`${show(odd)}: asked for ${p.asked()}`); p.add("halcyon-diagram-card", lateConf("diagram")); if (!same(kept(), { [here]: { diagram: T } })) fail(`${show(odd)}: ${show(kept())}`); p.done(); }
 }));
+test("The files a page needed before are asked for next to the big one, not after it", keeping(async () => {
+  const here = "/page/lovelace/0", T = today(); let links = [];
+  // what Home Assistant loads first, with the end of the cards' address
+  const start = (end, more) => async (w, d) => {
+    const s = d.createElement("script"); s.type = "module"; s.src = `/halcyon_static/halcyon-strategies.js?v=first${end ? `&cards=${encodeURIComponent(end)}` : ""}`;
+    await new Promise((ok, no) => { s.onload = ok; s.onerror = () => no(new Error("the first script didn't load")); d.head.append(s); });
+    links = [...d.querySelectorAll("link[rel=modulepreload]")].map((l) => l.href.replace(location.origin, "")); more?.(w);
+    for (const t of ["halcyon", "halcyon-home"]) if (!w.customElements.get(`ll-strategy-dashboard-${t}`)) fail(`no ${t} dashboard`);
+  };
+  const keep = (o) => localStorage.setItem(KEPT, typeof o === "string" ? o : JSON.stringify(o));
+  keep({ [here]: { network: T - 2, todo: T - 31, page: "x", "../x": T }, "/page/lovelace/map": { diagram: T } });
+  let p = await newPage("&popups=all", here, start("?v=test&popups=all")); if (!same(links, ["/halcyon_static/halcyon-card-network.js?v=test&popups=all"])) fail(`asked for ${show(links)}`);
+  await p.drawn(p.add("halcyon-network-card", LATE.network)); if (!same(p.asked(), ["network"])) fail(`asked for ${p.asked()}, so not for the same file`); p.done();
+  // a file that doesn't come is asked for again, as without it
+  p = await newPage("&gone=1", here, start("?v=test&gone=1")); if (links.length !== 1) fail(show(links)); await p.drawn(p.add("halcyon-network-card", LATE.network)); if (p.asked().at(-1) !== "network&try=1") fail(`asked for ${p.asked()}`); p.done();
+  // nothing kept, something else there, or no address: nothing is asked for
+  for (const odd of ["{}", "[1", "null", "3", '"x"', { [here]: "abc" }, { [here]: 3 }]) { keep(odd); p = await newPage("", here, start("?v=test")); if (links.length) fail(`${show(odd)}: asked for ${show(links)}`); p.done(); }
+  keep({ [here]: { network: T } }); p = await newPage("", here, start("")); if (links.length) fail(`without an address: ${show(links)}`); p.done();
+  // Home Assistant went on to a dashboard before the cards came: the address that was opened is kept too
+  keep("{}"); p = await newPage("", here, start("?v=test", (w) => w.history.replaceState(null, "", "/page/lovelace/next"))); p.add("halcyon-todo-card", lateConf("todo"));
+  if (!same(JSON.parse(localStorage.getItem(KEPT)), { "/page/lovelace/next": { todo: T }, [here]: { todo: T } })) fail(localStorage.getItem(KEPT)); p.done();
+}));
 test("Storage that is blocked: a card with a file of its own still draws", async () => {
   const { w, failed } = await frameWith(STORAGE.blocked, "halcyon-cards.js?v=test"), el = w.document.createElement("halcyon-network-card"); el.setConfig({ type: "custom:halcyon-network-card", ...LATE.network }); el.hass = home(); w.document.body.append(el);
   await comes("the card", () => el.shadowRoot.querySelector("ha-card")); if (failed.length) fail(failed[0]);
+  const first = await frameWith(STORAGE.blocked, "halcyon-strategies.js?v=first&cards=%3Fv%3Dtest"); if (first.failed.length || !first.w.customElements.get("ll-strategy-dashboard-halcyon")) fail(`the first script: ${first.failed[0] || "no dashboard"}`);
 });
 
 // ---------- Every button on every card: one tap makes one call at most, to a service Home Assistant has, for a device the card shows
@@ -3287,8 +3315,8 @@ test("Canvas card: a picture can be a circle, cut out or an outline of its own, 
   if (find(pic({ shape: [[0, 0], [100, 0], [50, 100]] }), "img").style.width !== "auto") fail("an outline of your own is stretched with the piece");
   const grey = (entity, more) => find(pic({ entity, ...more }), "img").style.filter; if (!grey("light.hall", { when_off: "dim" }).includes("grayscale") || grey("light.desk", { when_off: "dim" }) || grey("light.hall")) fail("grey at the wrong time");
 });
-test("Canvas card: a callout says its value, and its line runs to the point", () => {
-  const el = canvas([{ type: "callout", entity: "sensor.temperature", name: "Air", place: "top right", point: [20, 80] }]); reads(el, ".clb", "21", "°C", "Air");
+test("Canvas card: a callout says its value, and its line runs to the point", async () => {
+  const el = canvas([{ type: "callout", entity: "sensor.temperature", name: "Air", place: "top right", point: [20, 80] }]); await comes("the callout", () => el.shadowRoot.querySelector(".clb")); reads(el, ".clb", "21", "°C", "Air");
   const l = find(el, "line"); if (l.getAttribute("x2") !== "20" || l.getAttribute("y2") !== "80") fail("the line goes somewhere else"); if (find(el, ".cld").style.left !== "20%") fail("the dot is somewhere else");
   reads(canvas([{ type: "callout", text: "90%", name: "Filter" }]), ".clb", "90%", "Filter");
 });

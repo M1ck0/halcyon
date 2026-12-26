@@ -86,10 +86,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         names = _dashboard_names(entry.options.get(conf, ""))
         ui += f"&{key}=" + quote(",".join(names), safe="") if names else ""
     extra = {"halcyon-cards.js": popups, "halcyon-ui.js": ui}
-    urls = [
-        f"{URL_BASE}/{name}?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "")
-        for name in MODULES
-    ]
+    ends = {name: f"?v={VERSION}" + (f"-{hashes[name]}" if name in hashes else "") + extra.get(name, "") for name in MODULES}
+    # the first script asks for the cards with a file of their own that a page needed before, at the address halcyon-cards.js has for them
+    ends["halcyon-strategies.js"] += "&cards=" + quote(ends["halcyon-cards.js"], safe="")
+    urls = [f"{URL_BASE}/{name}{end}" for name, end in ends.items()]
     # older releases can load these too early, so there they go through a small file that waits (halcyon-late.js says why)
     loaded = urls
     if (MAJOR_VERSION, MINOR_VERSION) < (2026, 12):

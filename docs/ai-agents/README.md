@@ -317,7 +317,7 @@ These are easy to get wrong. Each was checked against the code of 1.8.0.
 Don't hand over a dashboard you haven't looked at. In order:
 
 1. **It saves.** The raw configuration editor or the API takes it without an error.
-2. **Every card draws.** A card that can't draw shows a box saying why ("Pick a weather entity", "… is not in Home Assistant"). Fix every one.
+2. **Every card draws.** A card that can't draw shows a box saying why ("Pick a weather entity", "… is not in Home Assistant"). Fix every one. Canvas, Diagram, Energy tips, Network, Page and To-do come in files of their own, so the first time they show up a moment after the other cards: give the page a few seconds before you judge it or take a screenshot.
 3. **The console is clean.** Open the browser console on the dashboard. Lines starting with `Halcyon:` point at a wrong option name or a wrong kind of entity (on 1.5.0, except the false alarms about `look` and `colors` above). Red errors that mention `halcyon` are bugs.
 4. **It looks right.** If you can take screenshots, look at the dashboard on a phone-sized screen (about 390 px wide) and a desktop one, and in at least one light and one dark theme. Text on a coloured tile should be easy to read.
 5. **It works.** Tap one device of each kind once, if the person agrees, and see it respond.

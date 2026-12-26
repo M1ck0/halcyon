@@ -197,10 +197,10 @@ class DiagramCard extends HalcyonCard {
   }
   connectedCallback() {
     super.connectedCallback?.();
-    if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => (this._kind === "canvas" ? this._place() : this._lines())); this._ro.observe(this); }
+    if (!this._wide && window.ResizeObserver) { this._wide = new ResizeObserver(() => (this._kind === "canvas" ? this._place() : this._lines())); this._wide.observe(this); } // (_ro is the base's, for sliders)
     if (!this._pz) { this._pz = true; this.shadowRoot.addEventListener("pointerdown", (e) => this._pDown(e)); this.shadowRoot.addEventListener("wheel", (e) => this._wheel(e), { passive: false }); }
   }
-  disconnectedCallback() { super.disconnectedCallback(); this._ro?.disconnect(); this._ro = null; }
+  disconnectedCallback() { super.disconnectedCallback(); this._wide?.disconnect(); this._wide = null; }
   // the lines: from the bottom of each box to the top of each of its children, down, across and down, drawn once the boxes
   // have their places. A narrow card draws them with its list instead
   _lines() {

@@ -10,6 +10,7 @@ import json
 import logging
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
@@ -85,6 +86,10 @@ async def main():
 
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
+
+    asked = [parse_qs(urlsplit(u).query).get("src", [u])[0] for u in urls]  # (older releases load each one through halcyon-late.js)
+    first, cards = (urlsplit(next(u for u in asked if name in u)).query for name in ("halcyon-strategies.js", "halcyon-cards.js"))
+    check("the first script knows the address of the cards with a file of their own", parse_qs(first).get("cards") == [f"?{cards}"], f"{first} and {cards}")
 
     # the brotli copies are made once Home Assistant has started, where it has the brotli module
     if not brotli:
