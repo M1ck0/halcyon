@@ -3,7 +3,7 @@
 Run from the repository root: python3 tests/check_size.py
 
 Every page gets the scripts in const.py's MODULES and the style sheet. They are weighed here as browsers get them:
-without comment lines and indentation and in gzip (slim.py), and in brotli too where that module is installed.
+without comments and the spaces nothing needs and in gzip (slim.py), and in brotli too where that module is installed.
 The limit is on the gzip copies, which every browser can get. A KB is 1024 bytes, as on the Performance page.
 
 When a change needs more room, look first at what could load later instead, as the visual editors do. If it is worth
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from const import MODULES  # noqa: E402
 from slim import SLIM, _brotli, packed, slim_css, slim_js  # noqa: E402
 
-LIMIT = 353  # KB in gzip, for everything a page needs
+LIMIT = 330  # KB in gzip, for everything a page needs
 
 PAGE = [*MODULES, "halcyon-ui.css"]
 brotli = _brotli()

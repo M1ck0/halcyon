@@ -8,7 +8,7 @@ const cards = new Set(), PAGE = "var(--halcyon-bg, var(--primary-background-colo
 const VEIL = { page: mix(PAGE, 58), night: mix("var(--halcyon-shade, rgb(13,16,22))", 30) };
 const MASK = "linear-gradient(180deg, #000 34%, rgba(0,0,0,.55) 58%, rgba(0,0,0,.18) 78%, transparent 97%), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)";
 const SHEET = new CSSStyleSheet();
-SHEET.replaceSync(`
+SHEET.replaceSync(/* css */ `
     :host([backdrop]) { --bd-text:var(--halcyon-text, var(--primary-text-color)); --bd-glow:${PAGE}; }
     :host([backdrop][night]) { --bd-text:#fff; --bd-glow:var(--halcyon-shade, rgb(13,16,22)); }
     :host([backdrop]) .bg { display:none; }

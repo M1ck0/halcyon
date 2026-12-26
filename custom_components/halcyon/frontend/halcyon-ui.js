@@ -280,7 +280,7 @@
   const navEl = document.createElement("nav");
   navEl.id = "halcyon-nav"; navEl.setAttribute("aria-label", "Views");
   const navCss = document.createElement("style");
-  navCss.textContent = `#halcyon-nav { position:fixed; left:50%; bottom:max(10px, calc(env(safe-area-inset-bottom) - 12px)); transform:translateX(-50%); z-index:4; display:none; gap:6px; padding:7px;
+  navCss.textContent = /* css */ `#halcyon-nav { position:fixed; left:50%; bottom:max(10px, calc(env(safe-area-inset-bottom) - 12px)); transform:translateX(-50%); z-index:4; display:none; gap:6px; padding:7px;
       border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:color-mix(in srgb, var(--halcyon-surface, #151922) 97%, transparent);
       /* a see-through surface (Glass) would let the page read through the bar: blur it */
       -webkit-backdrop-filter:blur(calc(22px * var(--halcyon-blur, 1))) saturate(1.4); backdrop-filter:blur(calc(22px * var(--halcyon-blur, 1))) saturate(1.4);
@@ -452,7 +452,7 @@
       }
       bar.append(states);
       const st = document.createElement("style");
-      st.textContent = `.hx-size { display:flex; width:max-content; max-width:100%; margin:0 auto 12px; padding:3px; gap:2px; border-radius:999px; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      st.textContent = /* css */ `.hx-size { display:flex; width:max-content; max-width:100%; margin:0 auto 12px; padding:3px; gap:2px; border-radius:999px; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
         .hx-size button { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:0; border-radius:999px; background:none; color:var(--halcyon-text-2, var(--primary-text-color)); font:inherit; font-size:13px; cursor:pointer; --mdc-icon-size:18px; }
         .hx-size button[aria-pressed=true] { background:var(--card-background-color, #fff); color:var(--primary-text-color); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.18); }
         .hx-size button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }

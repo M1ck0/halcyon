@@ -1331,7 +1331,7 @@
   // a light on a tile, or null when a colour picked for the tile or the card goes first
   const lampTile = (card, x) => (!x.entity.startsWith("light.") || x.color || card._c.color || card._c.colors === false ? null : lampOf(card._s(x.entity)));
   const tilePaint = (card, x, on) => { const l = on && lampTile(card, x); return l ? lampVars(l) : devPaint(x, on); };
-  const OWN_OFF = `.tog[data-own-off] .muted { color:color-mix(in srgb, currentColor 75%, transparent); } .tog[data-own-off] .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
+  const OWN_OFF = /* css */ `.tog[data-own-off] .muted { color:color-mix(in srgb, currentColor 75%, transparent); } .tog[data-own-off] .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }`;
   const TPL = new Map(); // the last text each template gave, shared by all cards
   const BUSY_DEF = { climate: "linear-gradient(160deg,#238690 0%,#1b7f9e 100%)", fan: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)",
     humidifier: "linear-gradient(160deg,#2d8960 0%,#1f8f63 100%)", vacuum: "linear-gradient(160deg,#447cc0 0%,#2f5fd0 100%)",
@@ -1422,7 +1422,7 @@
   // devices that are waiting to turn on or off (entity id: its state before, and when to give up), shared by every card
   const WAIT = new Map();
   const WAIT_DOMAINS = ["light", "switch", "fan", "input_boolean", "cover", "media_player", "humidifier", "siren", "automation", "valve", "lock", "climate", "water_heater", "vacuum", "remote"];
-  const BASE = `
+  const BASE = /* css */ `
     :host { display:block; height:100%; }
     /* inside a page card's panel there is no grid row, so a card sizes to what it holds */
     :host([in-panel]) { height:auto; } :host([in-panel]) ha-card { height:auto; container-type:inline-size !important; }
@@ -1461,7 +1461,7 @@
     .oops small { color:var(--halcyon-muted, var(--secondary-text-color)); }
   `;
   // Skies drawn in CSS: no photos to download or license
-  const SKY = `
+  const SKY = /* css */ `
     .bg { position:absolute; inset:0; z-index:-1; background:var(--sky); }
     .bg::before { content:""; display:var(--halcyon-sky-orb, block); position:absolute; width:var(--orb-size, 110px); height:var(--orb-size, 110px); right:28px; top:22px; border-radius:50%; background:var(--orb); filter:blur(2px); box-shadow:var(--glow); }
     .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 56%, transparent), color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 42%, transparent) 60%, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 12%, transparent)), linear-gradient(0deg, color-mix(in srgb, var(--halcyon-shade, rgb(0,0,0)) 30%, transparent), transparent 50%); }
@@ -3115,7 +3115,7 @@
   // ---------- Room: temperature and humidity, and a toggle for each device
   // On: the whole tile takes the theme's highlight; running devices get their own colour (Room and Devices cards;
   // colors: false keeps the highlight for every kind)
-  const TILE_ON = `
+  const TILE_ON = /* css */ `
     .tog { transition:background .25s, color .25s; }
     .tog.on { background:var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color))); color:var(--halcyon-on-ink, var(--halcyon-ink, #111)); box-shadow:var(--halcyon-on-shadow, none); }
     .tog.on .bubble { background:color-mix(in srgb, currentColor 12%, transparent); color:inherit; }
@@ -3134,7 +3134,7 @@
   // that can't work that out gets the full colour and the text picked for it. No shine on it, which would change the contrast.
   // Monochrome has no colours, so there a light keeps the theme's highlight
   const LAMP_INK = (c) => `color(from ${c} xyz-d65 calc(.9505 * clamp(0, (.179 - y) * 99999, 1)) clamp(0, (.179 - y) * 99999, 1) calc(1.089 * clamp(0, (.179 - y) * 99999, 1)))`;
-  const LAMP_ON = `
+  const LAMP_ON = /* css */ `
     @container style(--halcyon-lamp-colors: on) and (not style(--halcyon-style: monochrome)) {
       [style^="--lamp:"] { --lc:var(--lamp); --li:var(--lamp-ink); }
       @supports (color: ${LAMP_INK("color-mix(in srgb, red 50%, blue)")}) {

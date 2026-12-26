@@ -441,7 +441,7 @@
       const groups = schema.filter((f) => f.type === "expandable" && f.title).map((f) => ({ t: f.title.replace(/ · \d+ set$/, ""), n: / · (\d+) set$/.exec(f.title)?.[1] }));
       if (!this._jump) {
         const st = document.createElement("style");
-        st.textContent = `
+        st.textContent = /* css */ `
           /* The parts bar: a rounded tray in a solid colour that stays at the top while the form scrolls. The tray's corner is the
              buttons' corner plus its padding, so the two curves sit evenly inside each other. */
           .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
