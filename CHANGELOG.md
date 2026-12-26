@@ -19,13 +19,17 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Devices card: a device that shows in every room's tab.** Set `all_rooms: true` on it, for something that belongs to the whole home, such as a guest mode. See [All options](docs/cards/devices.md#on-each-device).
 - **A new card: Weather backdrop.** The weather without a box, with its film behind the top of the whole dashboard. The film is as wide as the page and fades out downwards, and your other cards lie over it. See [Weather backdrop card](docs/cards/weather-backdrop.md).
 - **Theme editor: a Community themes tab.** **Show community themes** lists the themes of the gallery with their maker, and **Import** brings one in through the same window as a file. Nothing is asked from the internet until you press it, and only from `raw.githubusercontent.com`, at the tag of your version. A new check keeps the list and the files in step.
+- **Light card: more controls.** With `controls: true` the slider also sets the colour and the colour temperature, and the light's effects are one tap away. Only what the light can do shows. See [More controls](docs/cards/light.md#more-controls).
+- **Light card: a slider that stands up.** With `fluid: true` the slider is upright on a tall, narrow card, and the card can be as narrow as a quarter of its section. See [A slider that stands up](docs/cards/light.md#a-slider-that-stands-up).
 
 ### Changed
 
+- **Light card: a calmer brightness slider.** Its fill is a rounded shape with a small gap around it and a handle, and the percentage is under the name. Press in front of the handle or behind it and the handle comes there, keep dragging and it follows, and so does the light. Taken by the handle, it moves without a jump. It stops at 1%: the bulb turns the light off. On a card two rows high, one button takes the place of the row of colours, which was cut off there: a tap turns the slider from brightness to colour and to colour temperature. On a card three rows high the colours are no longer cut off. It can also be a single row, with the bulb, the name and the slider side by side. See [One or two rows high](docs/cards/light.md#one-or-two-rows-high).
 - **The gallery of themes to import is now Community themes.** It says who made each theme, the file carries the same name as `halcyon-author`, and the page explains what a theme file can and can't do. The three that Halcyon made say so too.
 
 ### Fixed
 
+- **Light card: on a narrow card the colours no longer run over its edge.** The row scrolls sideways instead.
 - **Theme editor: the switch in the preview of Home Assistant's pages shows its knob.**
 - **States no longer stay in raw words after a page loads.** A card that drew before Home Assistant had its words ready kept saying "on" and "off" until its device changed. It now draws again as soon as the words are there.
 

@@ -133,6 +133,9 @@
     "colour.purple": "Purple",
     "colour.pink": "Pink",
     "light.brightness": "{name}, brightness",
+    "light.temperature": "Colour temperature",
+    "light.effect": "Effect",
+    "light.next": "The slider sets: {now}. Press to switch to: {next}",
     "room": "Room",
     "people": "People",
     "now": "Now",
@@ -5473,32 +5476,46 @@
     .wide:hover { background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
   `;
 
-  // ---------- Light: a big brightness slider and a few colours
+  // ---------- Light: a big brightness slider and a few colours. How the slider moves, and more of what the light can do (controls), are in halcyon-light.js
+  let lgt = null, lgtL = null;
   class LightCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-light-card", entity: stub(hass, ["light"])[0] }; }
     static getConfigForm() {
-      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "light" } } }, { name: "name", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Light", name: "Name" })[s.name] };
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "light" } } }, { name: "name", selector: { text: {} } }, { name: "controls", selector: { boolean: {} } }],
+        computeLabel: (s) => ({ entity: "Light", name: "Name", controls: "More controls" })[s.name],
+        computeHelper: (s) => ({ controls: "Colour, colour temperature and effects, if the light has them." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a light"); }
-    getGridOptions() { return { columns: 6, rows: 3, min_columns: 6, min_rows: 2 }; }
+    getGridOptions() { return { columns: this._c?.controls ? 12 : 6, rows: 3, min_columns: this._c?.fluid && !(this._c.grid_options?.rows < 2) ? 3 : 6, min_rows: 1 }; }
     _deps() { return [this._c.entity]; }
+    _art() {
+      if (lgt) return lgt.css;
+      lgtL ||= import(new URL("halcyon-light.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { lgt = m; }, () => { lgt = { css: "" }; });
+      lgtL.then(() => this._redraw()); return "";
+    }
+    _change(ev) { lgt?.change?.(this, ev.target); }
+    // Home Assistant says "grid" to a card in a sections view, after it has given it the devices. It is three rows high there until someone resizes it
+    set layout(v) { if (v !== this._lay) { this._lay = v; this._redraw(); } }
+    get layout() { return this._lay; }
+    _rows() { return this._c.grid_options?.rows ?? this._c.layout_options?.grid_rows ?? (this._lay === "grid" ? 3 : undefined); }
     _act(act, el) {
-      if (act !== "color") return;
-      const name = this._name(this._c.entity, this._c.name), colour = el.getAttribute("aria-label");
+      if (act !== "color") return lgt?.act?.(this, act, el);
+      const name = this._name(this._c.entity, this._c.name), colour = el.getAttribute("aria-label"); this._want = null;
       this._call("light.turn_on", { entity_id: this._c.entity, rgb_color: JSON.parse(el.dataset.rgb) })?.then?.(() => this._say(`${name}: ${colour}`), () => {});
     }
     _paint() {
-      super._paint();
+      if (this._up?.isConnected) return; // a finger is on the slider: the card is drawn once it lets go
+      const at = this.shadowRoot.querySelector(".sws")?.scrollLeft; super._paint(); // the row of colours stays where it was scrolled to
+      if (at) { const row = this.shadowRoot.querySelector(".sws"); if (row) row.scrollLeft = at; }
+      lgt?.still?.(this);
       const bar = this.shadowRoot.querySelector(".slider");
       if (!bar || bar.__wired) return;
       bar.__wired = true;
-      const show = (p) => { bar.style.setProperty("--p", p + "%"); bar.querySelector("b").textContent = p + "%"; bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", p ? p + "%" : say("off")); };
-      const send = (p) => this._call(p ? "light.turn_on" : "light.turn_off", { entity_id: this._c.entity, ...(p ? { brightness_pct: p } : {}) });
-      const set = (ev, done) => {
-        const r = bar.getBoundingClientRect(), p = Math.round(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * 100);
-        show(p); if (done) send(p);
-      };
+      const show = (p) => { bar.style.setProperty("--p", p + "%"); this.shadowRoot.querySelector(".pc").textContent = p + "%"; bar.setAttribute("aria-valuenow", p); bar.setAttribute("aria-valuetext", p ? p + "%" : say("off")); };
+      const send = (p) => lgt?.hold?.(this, p) || this._call(p ? "light.turn_on" : "light.turn_off", { entity_id: this._c.entity, ...(p ? { brightness_pct: p } : {}) });
+      // a fluid card's slider stands up once its height is three quarters of its width (halcyon-shapes.js draws it so)
+      const up = () => !!this._c.fluid && bar.offsetHeight * 4 >= bar.offsetWidth * 3;
+      bar.addEventListener("focus", () => bar.setAttribute("aria-orientation", up() ? "vertical" : "horizontal"));
       // the keyboard: arrows move it 5%, Page Up and Page Down 20%, Home turns the light off and End makes it fully bright.
       // The light follows once you stop pressing (_key holds the value until then, so a redraw doesn't undo it)
       bar.addEventListener("keydown", (ev) => {
@@ -5510,26 +5527,22 @@
         this._key = p; show(p);
         clearTimeout(this._keyT); this._keyT = setTimeout(() => { this._key = null; send(p); }, 300);
       });
-      bar.addEventListener("pointerdown", (ev) => { bar.setPointerCapture(ev.pointerId); bar.__drag = true; set(ev); });
-      bar.addEventListener("pointermove", (ev) => { if (bar.__drag) set(ev); });
-      bar.addEventListener("pointerup", (ev) => { if (bar.__drag) { bar.__drag = false; set(ev, true); } });
-      bar.addEventListener("pointercancel", () => { bar.__drag = false; this._redraw(); });
+      lgt?.wire?.(this, bar, show, send, up);
     }
     _html() {
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
-      const on = s.state === "on", pct = this._key ?? (on ? Math.round(num(s.attributes.brightness, 255) / 2.55) : 0);
+      const on = s.state === "on", now = on ? Math.max(1, Math.round(num(s.attributes.brightness, 255) / 2.55)) : 0, pct = this._key ?? lgt?.level?.(this, now) ?? now, rows = this._rows(), low = rows <= 2; // halcyon-light.js has layouts for one row, two and three
       const lamp = lampOf(s), col = lamp?.col || "var(--halcyon-on, var(--state-light-active-color, #ffc94d))";
-      // the label on the fill: dark on a light colour, light on a dark one; on the bare track, the normal text colour
-      const ink = pct < 18 ? "inherit" : lamp?.ink || "var(--halcyon-on-ink, var(--halcyon-ink, #111))";
       const modes = s.attributes.supported_color_modes || [];
       const colors = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m))
         ? [["warm_white", 255, 180, 107], ["soft_white", 255, 228, 196], ["white", 255, 255, 255], ["blue", 120, 170, 255], ["purple", 190, 130, 255], ["pink", 255, 110, 160]].map(([n, ...c]) => `<button class="sw" data-act="color" data-rgb="[${c}]" style="background:rgb(${c})" aria-label="${say(`colour.${n}`)}"></button>`).join("") : "";
-      return `<div class="wrap ${on ? "on" : ""}" style="--lc:${col}">
+      const x = (this._c.controls || this._c.fluid || low) && lgt?.html?.(this, s, [say("light.brightness", { name: this._name(this._c.entity, this._c.name) }), say("colour"), say("light.temperature"), say("light.effect"), say("brightness")], (now, next) => say("light.next", { now, next })) || {};
+      return `<div class="wrap ${on ? "on" : ""}${low ? " low" : rows === 3 ? " mid" : ""}${rows < 2 ? " one" : ""}" style="--lc:${col}">
         <div class="top"><button class="bubble" data-act="toggle" data-e="${esc(this._c.entity)}" aria-label="${esc(this._turn(this._name(this._c.entity, this._c.name), this._isOn(this._s(this._c.entity))))}">${this._icon(this._c.entity)}</button>
-          <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${on ? say("on") : say("off")}</small></button></div>
-        <div class="slider" role="slider" tabindex="0" aria-label="${esc(say("light.brightness", { name: this._name(this._c.entity, this._c.name) }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct ? pct + "%" : say("off")}" style="--p:${pct}%;--ink:${ink}"><i></i><b class="${pct < 18 ? "" : "lit"}">${pct}%</b></div>
-        ${colors ? `<div class="sws" role="group" aria-label="${say("colour")}">${colors}</div>` : ""}</div>`;
+          <button class="tx" data-act="more" data-e="${esc(this._c.entity)}"><b class="disp">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted"><span class="st">${on ? say("on") : say("off")}</span><span class="pc">${pct}%</span></small></button>${x.tabs || ""}</div>
+        ${this._c.fluid ? '<div class="sv">' : ""}${x.bar || `<div class="slider" role="slider" tabindex="0" aria-label="${esc(say("light.brightness", { name: this._name(this._c.entity, this._c.name) }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct ? pct + "%" : say("off")}" style="--p:${pct}%"><i></i></div>`}${this._c.fluid ? "</div>" : ""}
+        ${colors || x.fx || x.pick ? `<div class="lb">${colors ? `<div class="sws" role="group" aria-label="${say("colour")}">${colors}</div>` : ""}${x.pick || ""}${x.fx || ""}</div>` : ""}</div>`;
     }
   }
   LightCard.css = `
@@ -5537,14 +5550,16 @@
     .top { display:flex; align-items:center; gap:12px; } .bubble { width:44px; height:44px; --mdc-icon-size:22px; }
     .on .bubble { background:var(--lc); color:#1a1a1a; box-shadow:0 0 24px color-mix(in srgb, var(--lc) 55%, transparent); }
     .tx { display:flex; flex-direction:column; } .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); } .tx small { font-size:13px; }
-    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:pointer; touch-action:pan-y;
+    .slider { position:relative; flex:1; min-height:52px; border-radius:calc(18px * var(--halcyon-round, 1)); overflow:hidden; cursor:ew-resize; touch-action:pan-y;
       background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
+    .sv { flex:1; min-height:52px; display:flex; } .on .st, .wrap:has(.go) .st, .wrap:not(.on, :has(.go)) .pc { display:none; }
     .slider:focus { outline:none; } .slider:focus-visible { outline:2px solid var(--halcyon-accent, var(--primary-color)); outline-offset:3px; }
-    .slider i { position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--lc); }
-    /* Monochrome turns colours grey, so the bulb's colour no longer predicts the label: use the theme's own pair */
-    @container style(--halcyon-style: monochrome) { .slider i { background:var(--hx-g, none), var(--halcyon-on, var(--lc)); } .slider b.lit { color:var(--halcyon-on-ink, var(--ink)); } }
-    .slider b { position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:15px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); color:var(--ink, inherit); }
-    .sws { display:flex; gap:10px; } .sw { width:36px; height:36px; flex:none; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+    .slider i { position:absolute; inset:4px; border-radius:calc(18px * var(--halcyon-round, 1) - 4px); --r:calc(10px * var(--halcyon-round, 1)); clip-path:inset(0 calc(100% - var(--f, var(--p))) 0 0 round 0 var(--r) var(--r) 0); background:var(--lc); }
+    @container style(--halcyon-style: dot) { .slider i { inset:0; clip-path:none; border-radius:0; } }
+    @container style(--halcyon-style: monochrome) { .slider i { background:var(--hx-g, none), var(--halcyon-on, var(--lc)); } }
+    .sws, .lb { display:flex; gap:10px; } /* on a narrow card the row scrolls sideways; what goes on past its edge fades out */
+    .sws { min-width:0; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; margin:-4px; padding:4px 18px 4px 4px; -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+    .sws::-webkit-scrollbar { display:none; } .sw { width:36px; height:36px; flex:none; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
   `;
 
   // ---------- Agenda: the next events from one or more calendars
@@ -8693,9 +8708,11 @@
       const body = this.shadowRoot.querySelector(".body");
       if (kind) {
         const card = document.createElement(`halcyon-${kind}-card`);
-        const conf = { type: `custom:halcyon-${kind}-card`, more_info: "home-assistant", css: "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .name, .tx b.disp, .top .tx, .who, .h b { display:none; } .slider { min-height:170px; } .dial { min-height:260px; }" };
+        const conf = { type: `custom:halcyon-${kind}-card`, more_info: "home-assistant", css: "ha-card { background:none !important; box-shadow:none !important; border:0 !important; backdrop-filter:none !important; } .name, .tx b.disp, .top .tx, .who, .h b { display:none; } .slider, .sv { min-height:170px; } .dial { min-height:260px; }" };
         if (kind === "security") conf.alarm = entityId; else if (kind === "agenda") conf.entities = [entityId]; else conf.entity = entityId;
         if (kind === "sensor") conf.hours = 24;
+        // the brightness stands beside the bulb. The name is in the pop-up's own header, and stays here for screen readers
+        if (kind === "light") conf.css += " .top .tx { display:flex; } .top .tx b.disp { display:block; position:absolute; opacity:0; } .tx small { font-size:17px; }";
         // a to-do list: the pop-up's own header has its name and what is left
         if (kind === "todo") conf.css += " .h { display:none; } .wrap { padding-top:4px; }";
         if (kind === "weather") { conf.detail = true; conf.close = true; conf.css += " .sw { padding:6px 10px 4px; }"; this.shadowRoot.querySelector("dialog").classList.add("own"); }

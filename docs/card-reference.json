@@ -1086,6 +1086,11 @@
     "name": {
      "label": "Name",
      "kind": "text"
+    },
+    "controls": {
+     "label": "More controls",
+     "help": "Colour, colour temperature and effects, if the light has them.",
+     "kind": "boolean"
     }
    },
    "example": {

@@ -1047,9 +1047,6 @@ wa-dialog::part(body) { -webkit-mask-image: linear-gradient(to bottom, #000 calc
     background: color-mix(in srgb, currentColor 20%, transparent); -webkit-mask: var(--dots); mask: var(--dots); }
   :host(halcyon-light-card) .slider i, :host(halcyon-control-card) .vol > .bar i { width: 100% !important; opacity: 1 !important;
     -webkit-mask: none; mask: var(--dots), linear-gradient(90deg, #000 var(--q, var(--p)), transparent var(--q, var(--p))); mask-composite: intersect; }
-  /* the number leaves the dots and sits at the right of the header row, so no dot is covered */
-  :host(halcyon-light-card) .slider b { left: auto !important; right: 0; top: auto !important; bottom: calc(100% + 36px); transform: translateY(50%) !important;
-    font-size: 17px !important; color: var(--primary-text-color) !important; font-variant-numeric: tabular-nums; }
   /* device panel volume */
   :host(halcyon-control-card) .vol > .bar { background: none !important; border-radius: 0 !important; overflow: visible !important;
     --dots: radial-gradient(circle closest-side, #000 72%, transparent 82%) 0 0 / calc(100% / var(--n, 14)) 11px repeat space; }
