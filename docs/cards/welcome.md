@@ -123,6 +123,7 @@ phone_media: true             # on a phone, a short list instead
 | `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on. See [A word that stands out](#a-word-that-stands-out) |
 | `quips` | `true`, `weather` or `home` | A remark about the weather in place of the summary, one about your home under the summary, or both with `true`. See [Quips](#quips) |
 | `quips_about` | list of entities (binary_sensor, cover, sensor, climate) | What the quips keep an eye on besides lights and windows: outside doors, a washing machine or dishwasher, the power your home uses, an inside temperature |
+| `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on. Lights in a group count one by one, those you hid in Home Assistant don't |
 | `entities` | list of entities | Small readings along the bottom, such as the inside temperature or the alarm |
 | `media` | list of entities (media_player) | Players shown in a panel on the right |
 | `media_title` | text | The heading over the players. Empty: Now playing |
