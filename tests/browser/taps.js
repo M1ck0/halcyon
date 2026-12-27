@@ -2052,6 +2052,17 @@ const drags = async (el, dx, dy, more = {}) => {
   const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, go = (t, on, k) => on.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === "pointerup" ? 0 : 1, clientX: x + dx * k, clientY: y + dy * k, ...more }));
   go("pointerdown", el, 0); for (const k of [0.3, 0.7, 1]) { go("pointermove", el, k); await wait(20); } go("pointerup", el, 1); await wait(60);
 };
+test("Canvas editor: Big screens shows the card as wide as on the dashboard, shrunk to fit the stage, and Half makes it half", async () => {
+  const st = studio({ pieces: [{ type: "button", entity: "light.desk", at: [0, 0, 12, 2] }] }); await wait(80);
+  try {
+    const stage = st._stage.getBoundingClientRect(), shown = () => st._frame.getBoundingClientRect(), tap = (k) => st.shadowRoot.querySelector(`[data-pw="${k}"]`).click();
+    if (st._frame.offsetWidth !== 1180) fail(`the full-width preview is ${st._frame.offsetWidth} px wide, not 1180 (stage ${st._stage.clientWidth}, small ${st._small}, fw ${st._frame.style.getPropertyValue("--fw")}, win ${innerWidth}, pw ${st._pw}, fitW ${st._fitW})`);
+    if (shown().width > stage.width + 1) fail(`the preview is ${Math.round(shown().width)} px on a stage ${Math.round(stage.width)} px wide: it does not fit`);
+    tap("half"); await wait(60); if (st._frame.offsetWidth !== 560) fail(`Half is ${st._frame.offsetWidth} px wide, not 560`);
+    tap("full"); await wait(60); if (st._frame.offsetWidth !== 1180) fail("Full width did not bring the width back");
+    st._mode = "phone"; st._sync(false); if (st._frame.offsetWidth !== 380 || !st.shadowRoot.querySelector(".top .pw").hidden) fail("on a phone the preview is 380 px wide and the width buttons are hidden");
+  } finally { st.remove(); }
+});
 test("Canvas editor: a drag on the grid takes whole cells and the others make room, Undo puts them back", async () => {
   const st = studio({ pieces: [{ type: "name", text: "A", at: [0, 0, 12, 1] }, { type: "button", entity: "light.desk", at: [0, 1, 12, 2] }] }); await wait(80);
   try {
@@ -2109,6 +2120,7 @@ test("Canvas editor: lining up, a group of one is no group, and a copy of a grou
 test("Canvas editor: closer up, a dragged piece still stays under the pointer", async () => {
   const st = studio({ layout: "free", pieces: lamps([1, 1, 4, 2]) }); await wait(80);
   try {
+    st._pw = "half"; st._sync(false); await wait(260); // 560 wide, shown as it is, so the piece stays in view at 200%
     const one = st._g.sx; st._zoomTo(2); await wait(40); if (st._small) return; await drags(st._els[0], 100, 0, { ctrlKey: true }); near("how far it moved, in cells", st._c.pieces[0].at[0] - 1, 50 / one, 0.05);
   } finally { st.remove(); }
 });
