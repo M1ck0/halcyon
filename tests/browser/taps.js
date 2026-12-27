@@ -4108,6 +4108,40 @@ test("Setup wizard: its dashboard opens with a whole page load when this page ne
   } finally { removeEventListener("click", main); window.__halcyonCards = had; w.remove(); }
 });
 
+test("Setup wizard: a page that never asked for the cards is loaded again, once, and any other page is left alone", async () => {
+  // a page of its own that really loads again; `each` gets it ready before the wizard opens in it, as Home Assistant would have
+  const open = async (each) => {
+    const f = document.createElement("iframe"); let loads = 0, problem; f.src = "/page/halcyon-setup?a=1#rooms";
+    f.addEventListener("load", async () => { try {
+      loads++; const win = f.contentWindow, d = f.contentDocument, s = d.createElement("script"); each(win, d, loads);
+      s.type = "module"; s.textContent = 'await import("/halcyon_static/halcyon-wizard.js"); dispatchEvent(new Event("ready"));';
+      await new Promise((r) => { win.addEventListener("ready", r); d.head.append(s); });
+      const w = d.createElement("halcyon-wizard"); w._ws = async () => ({}); d.body.append(w); w.hass = { ...home(), callApi: async () => [] };
+    } catch (e) { problem = e; } });
+    document.body.append(f);
+    try {
+      const drawn = () => f.contentDocument?.querySelector("halcyon-wizard")?.shadowRoot.querySelector("main [data-a], main section");
+      for (let i = 0; i < 60 && !drawn() && !problem; i++) await wait(50);
+      await wait(300); if (problem) throw problem; if (!drawn()) fail(`after ${loads} loads the wizard can't be used`);
+      if (!f.contentWindow.location.href.endsWith("/page/halcyon-setup?a=1#rooms")) fail(`the address became ${f.contentWindow.location.href}`);
+      return loads;
+    } finally { f.remove(); }
+  };
+  const key = "halcyon-setup-again", asks = (d) => { const s = d.createElement("script"); s.textContent = '// import("/halcyon_static/halcyon-cards.js?v=1")'; d.head.append(s); };
+  const is = async (what, want, each) => { const n = await open(each); if (n !== want) fail(`${what}: the page loaded ${n} times, not ${want}`); };
+  sessionStorage.removeItem(key);
+  try {
+    await is("the cards are there", 1, (win) => { win.__halcyonCards = true; });
+    await is("the cards are still on their way", 1, (_w, d) => asks(d));
+    await is("missing, and there after the refresh", 2, (_w, d, n) => { if (n > 1) asks(d); });
+    if (sessionStorage.getItem(key)) fail("the mark stayed after the cards came");
+    await is("missing, and still missing after the refresh", 2, () => {});
+    await is("opened once more in that tab", 1, () => {});
+    sessionStorage.removeItem(key);
+    await is("no storage", 1, (win) => Object.defineProperty(win, "sessionStorage", { get() { throw new Error("blocked"); } }));
+  } finally { sessionStorage.removeItem(key); }
+});
+
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
 // screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
 for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);
