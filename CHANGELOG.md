@@ -22,6 +22,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Light card: more controls.** With `controls: true` the slider also sets the colour and the colour temperature, and the light's effects are one tap away. Only what the light can do shows. See [More controls](docs/cards/light.md#more-controls).
 - **Light card: a slider that stands up.** With `fluid: true` the slider is upright on a tall, narrow card, and the card can be as narrow as a quarter of its section. See [A slider that stands up](docs/cards/light.md#a-slider-that-stands-up).
 - **Climate card: a third dial, a ring you set by hand.** `dial: ring` has a handle at the temperature it is set to: drag it, press the ring anywhere, or use the arrow keys. The room's temperature is a dot that fits in the handle, with its number under the set temperature. Quick taps on plus and minus show at once and make one call. `dial: ring-arc` is the same with one arc in place of the ticks. The arc and the ring of ticks stay as they are. See [The ring with a handle](docs/cards/climate.md#the-ring-with-a-handle).
+- **Quips on the Welcome and Weather cards.** With `quips: true` the Welcome card has a remark about the weather in place of its summary, and one about your home when something stands out there, such as a window open in the cold or a washing machine that has been done for a while. The Weather and Weather backdrop cards can show the ones about the weather. You can change them or write them in your language. See [Quips](docs/cards/welcome.md#quips).
+- **Welcome card: a word that stands out.** `**word**` in your own message is bold. See [A word that stands out](docs/cards/welcome.md#a-word-that-stands-out).
 
 ### Changed
 
@@ -31,6 +33,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Welcome card: a light group no longer counts as one more light.** The summary counts the lights in it one by one, so three lights on aren't six. Lights you hid in Home Assistant don't count either, unless a group hides them.
 - **After a first install, the wizard's new dashboard opens with its cards.** A page that was open before Halcyon was added doesn't have the cards, so **Open my dashboard** led to "Custom element doesn't exist" until you refreshed. The setup wizard now refreshes such a page once, as it opens, so the preview on its last step and the dashboard in the left menu have their cards too. If the cards are still missing after that, the button loads the whole page. The install steps also say to [refresh the page](docs/getting-started/install.md#refresh-the-page).
 - **Modes card: a button says whether it worked.** Tapping a scene, script or button gave no sign at all, and a call that Home Assistant refused (a script that no longer exists, a missing service, an action not allowed) failed silently. The card now shows "Ran Good night" when it ran, and "Couldn't run Good night: ..." with the reason when it didn't, for buttons and for the options of a dropdown. See [When something doesn't work](docs/cards/modes.md#when-something-doesnt-work).
 - **Diagram card: its lines follow when the card gets wider or narrower.** On a first visit they could stay where they were drawn before the page had its final width.

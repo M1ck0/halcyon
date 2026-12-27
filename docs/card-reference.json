@@ -1944,6 +1944,11 @@
      "help": "Drawn icons in place of the plain ones, in the pop-up too.",
      "kind": "boolean"
     },
+    "quips": {
+     "label": "Quips",
+     "help": "A remark about the weather, in place of its name, such as Sunny.",
+     "kind": "boolean"
+    },
     "image": {
      "label": "Background picture",
      "help": "A link to a picture, shown instead of the moving sky.",
@@ -1989,6 +1994,11 @@
      "help": "Drawn icons in place of the plain ones, in the pop-up too.",
      "kind": "boolean"
     },
+    "quips": {
+     "label": "Quips",
+     "help": "A remark about the weather, in place of its name, such as Sunny.",
+     "kind": "boolean"
+    },
     "image": {
      "label": "Background picture",
      "help": "A link to a picture, shown instead of the moving sky.",
@@ -2032,6 +2042,31 @@
      "label": "Small readings",
      "help": "Small readings along the bottom, such as the inside temperature or the alarm.",
      "kind": "entity",
+     "multiple": true
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "The one about the weather takes the place of the summary, the one about your home comes under it.",
+     "group": "Quips",
+     "kind": "select",
+     "choices": [
+      "off",
+      "all",
+      "weather",
+      "home"
+     ]
+    },
+    "quips_about": {
+     "label": "Also keep an eye on",
+     "help": "Lights and windows are found by themselves. Add outside doors, a washing machine or dishwasher, the power your home uses, and an inside temperature.",
+     "group": "Quips",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor",
+      "cover",
+      "sensor",
+      "climate"
+     ],
      "multiple": true
     },
     "media": {
@@ -2162,6 +2197,31 @@
      "max": 100,
      "step": 5,
      "unit_of_measurement": "%"
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "The one about the weather takes the place of the summary, the one about your home comes under it.",
+     "group": "Quips",
+     "kind": "select",
+     "choices": [
+      "off",
+      "all",
+      "weather",
+      "home"
+     ]
+    },
+    "quips_about": {
+     "label": "Also keep an eye on",
+     "help": "Lights and windows are found by themselves. Add outside doors, a washing machine or dishwasher, the power your home uses, and an inside temperature.",
+     "group": "Quips",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor",
+      "cover",
+      "sensor",
+      "climate"
+     ],
+     "multiple": true
     },
     "media": {
      "label": "Players",

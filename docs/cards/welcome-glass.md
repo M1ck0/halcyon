@@ -42,7 +42,9 @@ Without `shade` it is 100, as on the Welcome card. Go lower only when your theme
 | `name` | text | The name in the greeting. Empty: your first name |
 | `clock` | true/false | Shows the time |
 | `weather` | entity (weather) | The weather in the summary |
-| `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on |
+| `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on. See [A word that stands out](welcome.md#a-word-that-stands-out) |
+| `quips` | `true`, `weather` or `home` | A remark about the weather in place of the summary, one about your home under the summary, or both with `true`. See [Quips](welcome.md#quips) |
+| `quips_about` | list of entities (binary_sensor, cover, sensor, climate) | What the quips keep an eye on besides lights and windows: outside doors, a washing machine or dishwasher, the power your home uses, an inside temperature |
 | `entities` | list of entities | Small readings along the bottom, such as the inside temperature or the alarm |
 | `only_active` | true/false | `true` shows a small reading only while something is going on. See [Only what is going on](#only-what-is-going-on) |
 | `shade` | 0 to 100 | How dark the sky is under the words, in percent. Empty: 100. See [A lighter sky](#a-lighter-sky) |
