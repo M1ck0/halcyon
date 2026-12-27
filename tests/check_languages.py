@@ -1,6 +1,6 @@
-"""Checks the words on the cards, in the setup wizard, in the theme editor and in what Halcyon says with no page open: the
-English tables in halcyon-cards.js, halcyon-quips.js, halcyon-wizard-build.js, halcyon-theme-model.js and texts.py, and
-their copy, frontend/languages/en.json.
+"""Checks the words on the cards, in the setup wizard, in the theme editor, on the print page and in what Halcyon says with
+no page open: the English tables in halcyon-cards.js, halcyon-quips.js, halcyon-wizard-build.js, halcyon-theme-model.js,
+halcyon-print.js and texts.py, and their copy, frontend/languages/en.json.
 
 Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
 break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
@@ -129,6 +129,28 @@ for key, text in editor_words.items():
     if not key.startswith("themes."):
         problems.append(f"the theme editor's table: {key} has to start with themes.")
 english |= editor_words
+
+# the page that prints an automation: the same rules, and every key starts with print.
+source_print = (FRONTEND / "halcyon-print.js").read_text(encoding="utf-8")
+at = source_print.index("export const EN = {\n")
+to = source_print.index("\n};", at)
+lines = [x for x in source_print[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+printed = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', source_print[at:to], re.M)}
+if len(lines) != len(printed):
+    problems.append("the print page's table: one \"key\": \"text\", per line, and no key twice")
+code = re.sub(r"^\s*//.*$", "", source_print[:at] + source_print[to:], flags=re.M)
+used = set(re.findall(r'"(print\.[\w.]*\w)"', code))
+# `print.trigger.${k}` picks from a group of keys
+groups = set(re.findall(r"`(print\.[\w.]+\.)\$\{", code)) | ({"print."} if "`print.${k}`" in code else set())
+for key in sorted(used - set(printed)):
+    problems.append(f"the print page: \"{key}\" is not in its table")
+for key in sorted(k for k in set(printed) - used if not any(k.startswith(g) and "." not in k[len(g):] for g in groups)):
+    problems.append(f"the print page's table: nothing uses {key}")
+for key, text in printed.items():
+    check_text("the print page's table", key, text)
+    if not key.startswith("print."):
+        problems.append(f"the print page's table: {key} has to start with print.")
+english |= printed
 
 # what Halcyon says with no page open, the phone alerts and the wizard's notice: the table in texts.py, read by alerts.py and
 # wizard.py. The same rules. Its keys start with alerts. or wizard., which the cards leave alone in a person's file.

@@ -79,6 +79,8 @@ jobs:
         run: node tests/test_energy_tips.mjs
       - name: What the setup wizard makes of a home
         run: node tests/test_wizard.mjs
+      - name: What is printed of an automation
+        run: node tests/test_print.mjs
       - name: What the theme editor makes of a theme
         run: node tests/test_theme_model.mjs
       - name: Nothing unseen in the scripts and workflows

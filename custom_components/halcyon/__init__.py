@@ -174,7 +174,7 @@ def _compress(folder: Path) -> dict[str, str]:
     late = ("halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-light.js", "halcyon-dial.js", "halcyon-quips.js", *sorted(n for n in hashes if n.startswith("halcyon-card-")))
     for first, second in (*(("halcyon-cards.js", name) for name in late), (WIZARD, "halcyon-wizard-build.js"), (THEME_EDITOR, "halcyon-theme-model.js"),
                           ("halcyon-theme-menu.js", "halcyon-wizard-after.js"), ("halcyon-theme-menu.js", "halcyon-wizard-build.js"),
-                          ("halcyon-theme-menu.js", "halcyon-arrange.js")):
+                          ("halcyon-theme-menu.js", "halcyon-arrange.js"), ("halcyon-theme-menu.js", "halcyon-print.js")):
         if first in hashes and second in hashes:
             hashes[first] = hashlib.sha256((hashes[first] + hashes[second]).encode()).hexdigest()[:8]
     return hashes

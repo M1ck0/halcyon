@@ -53,9 +53,13 @@ Nothing, until you turn on **Tell me when a safety sensor or lock is offline** u
 
 Nothing else leaves your network. In particular, a camera's picture is fetched from the address Home Assistant gives it, and the theme editor's fonts come from Halcyon's own files.
 
+## What it reads when you print an automation
+
+[Print an automation](print-an-automation.md) asks Home Assistant for that automation, its saved runs and the names of your devices, with the rights of the administrator who pressed the button. The page is made in your browser and nothing is stored or sent. A print holds the names of your devices and people, and whatever is written in the automation, such as a webhook's address, so look it over before you share one.
+
 ## What your browser keeps
 
-A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, which pages needed a card with a file of its own (for a month, so the file is asked for right away the next time), and the switch that turns the styling off (see [Install](../getting-started/install.md)).
+A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, which parts you print of an automation, which pages needed a card with a file of its own (for a month, so the file is asked for right away the next time), and the switch that turns the styling off (see [Install](../getting-started/install.md)).
 
 ## Check it yourself
 

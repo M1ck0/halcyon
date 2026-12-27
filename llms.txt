@@ -25,6 +25,7 @@ Start with the guide for AI agents. Use only entity IDs that exist in the person
 - [Pop-ups](docs/popups/README.md) and [your own pop-ups](docs/popups/your-own.md)
 - [Style one card](docs/themes/card-style.md)
 - [The theme editor](docs/themes/theme-editor.md): an administrator makes, exports and imports themes at `/halcyon-themes`, without YAML
+- [Print an automation](docs/reference/print-an-automation.md): a flow chart with the path of a run, the steps and the YAML, from the printer button in the automation editor
 
 ## Optional
 

@@ -4142,6 +4142,32 @@ test("Setup wizard: a page that never asked for the cards is loaded again, once,
   } finally { sessionStorage.removeItem(key); }
 });
 
+// ---------- Printing an automation (halcyon-print.js), from Home Assistant's own editor. The steps and the YAML are tested in tests/test_print.mjs
+test("Print an automation: the button, the path of the run, what is on the page, another run, and Close", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); const asked = [], h = ha.hass = home(), was = localStorage.getItem("halcyon-print"), print = window.print; localStorage.removeItem("halcyon-print");
+  const config = { id: "7", alias: "Film <b>night</b>", triggers: [{ trigger: "state", entity_id: "light.kitchen", to: "on" }], conditions: [], actions: [{ if: [{ condition: "state", entity_id: "light.kitchen", state: "on" }], then: [{ delay: 1 }], else: [{ delay: 2 }] }] }, at = (n) => `2026-01-0${n}T10:00:00Z`;
+  const run = (n, k, conf = config) => ({ run_id: `r${n}`, item_id: "7", state: "stopped", script_execution: "finished", trigger: "state", timestamp: { start: at(n), finish: at(n) }, config: conf, last_step: `action/0/${k}/0`, trace: { "trigger/0": [{ timestamp: at(n) }], "action/0": [{ timestamp: at(n), result: { choice: k } }], [`action/0/${k}/0`]: [{ timestamp: at(n), result: { done: true } }] } });
+  const runs = [run(1, "then"), run(3, "else"), { ...run(4, "then"), not_triggered: true }, run(2, "then", { ...config, actions: [{ delay: 9 }] })];
+  h.states["automation.film"] = { entity_id: "automation.film", state: "on", attributes: { id: "7" } };
+  h.callWS = async (m) => { asked.push(m.type); if (m.type === "trace/list") return runs; if (m.type === "trace/get") return runs.find((r) => r.run_id === m.run_id); return m.type === "halcyon/texts" ? { texts: {} } : []; };
+  await import("/halcyon_static/halcyon-theme-menu.js"); let page = null;
+  if (!customElements.get("ha-automation-editor")) customElements.define("ha-automation-editor", class extends HTMLElement { constructor() { super(); this.renderRoot = this.attachShadow({ mode: "open" }); this.renderRoot.innerHTML = `<hass-subpage><i slot="toolbar-icon"></i></hass-subpage>`; } updated() {} });
+  await wait(5); const editor = document.createElement("ha-automation-editor"); editor.automationId = "7"; editor.config = config; document.body.append(editor); editor.updated(); editor.updated();
+  try {
+    const buttons = editor.shadowRoot.querySelectorAll(".halcyon-print"); if (buttons.length !== 1 || buttons[0].label !== "Print") fail(`${buttons.length} buttons`); buttons[0].click();
+    for (let i = 0; i < 400 && !(page = document.querySelector("halcyon-print"))?.shadowRoot.querySelector(".sheet"); i++) await wait(5);
+    const all = (q) => [...page.shadowRoot.querySelectorAll(q)], pick = async (v) => { const x = find(page, "select"); x.value = v; x.dispatchEvent(new Event("change")); await wait(20); };
+    if (all("select option").map((x) => x.value).join() !== ",r3,r2,r1" || find(page, "select").value !== "r3") fail(`runs: ${all("select option").map((x) => x.value)}`); // (one that was only looked at and didn't start isn't a run)
+    const took = () => all(".flow .col .opt").map((x) => `${x.textContent.trim()}${x.classList.contains("on") ? "*" : ""}`).join(); if (took() !== "Then,Otherwise*") fail(took()); if (all(".flow .wire path.on").length !== 2) fail("the path isn't drawn");
+    if (find(page, "h2").textContent !== config.alias || all(".sheet b b").length) fail("the name came out as HTML"); if (find(page, ".yaml").textContent.includes("id: ") && /^id:/.test(find(page, ".yaml").textContent)) fail("the YAML has Home Assistant's own number");
+    await pick("r1"); if (took() !== "Then*,Otherwise") fail(took()); await pick("r2"); if (took() !== "Then,Otherwise" || !find(page, ".run").textContent.includes("changed after this run")) fail("a run of an older version was drawn on the new one"); await pick(""); if (all(".run").length || took() !== "Then,Otherwise") fail("No run still says something about one");
+    find(page, "[data-k=yaml]").focus(); find(page, "[data-k=yaml]").click(); if (all(".yaml").length || all("section").length !== 2 || page.shadowRoot.activeElement?.dataset.k !== "yaml") fail("YAML off"); if (JSON.parse(localStorage.getItem("halcyon-print")).yaml !== false) fail("what is on the page isn't kept");
+    let printed = ""; window.print = () => { printed = document.title; }; const title = document.title; find(page, ".go").click(); if (printed !== config.alias || document.title !== title) fail(`printed as ${printed}`);
+    if (!ha.inert) fail("the page behind can still be reached"); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); if (page.isConnected || ha.inert || [...document.head.querySelectorAll("style")].some((x) => x.textContent.includes("halcyon-print"))) fail("Close left something behind");
+    if (asked.some((x) => !/^(halcyon\/texts|trace\/(list|get))$/.test(x))) fail(`asked ${asked}`);
+  } finally { page?.isConnected && page.close(); window.print = print; editor.remove(); if (was === null) localStorage.removeItem("halcyon-print"); else localStorage.setItem("halcyon-print", was); }
+});
+
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
 // screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
 for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);

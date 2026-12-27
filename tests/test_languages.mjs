@@ -6,7 +6,7 @@ import path from "node:path";
 import { CARDS, loadCards } from "./cards_node.mjs";
 
 const en = JSON.parse(fs.readFileSync(path.join(path.dirname(CARDS), "languages", "en.json"), "utf8"));
-for (const k of Object.keys(en)) if (/^(wizard|themes|alerts|quips)\./.test(k)) delete en[k]; // the quips, read when a card asks for them, and the setup wizard's, the theme editor's and the phone alerts', which the cards don't read
+for (const k of Object.keys(en)) if (/^(wizard|themes|alerts|print|quips)\./.test(k)) delete en[k]; // the quips, read when a card asks for them, and the setup wizard's, the theme editor's, the print page's and the phone alerts', which the cards don't read
 
 // A page in this language where the integration answers with these texts of your own (or an error); returns what it says then
 async function page(language, own, kept = {}) {
