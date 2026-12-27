@@ -1,6 +1,6 @@
 """Checks the words on the cards, in the setup wizard, in the theme editor and in what Halcyon says with no page open: the
-English tables in halcyon-cards.js, halcyon-wizard-build.js, halcyon-theme-model.js and texts.py, and their copy,
-frontend/languages/en.json.
+English tables in halcyon-cards.js, halcyon-quips.js, halcyon-wizard-build.js, halcyon-theme-model.js and texts.py, and
+their copy, frontend/languages/en.json.
 
 Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
 break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
@@ -55,6 +55,30 @@ for key in sorted(k for k in keys - used if not any(k.startswith(g) for g in gro
     problems.append(f"English table: no card uses {key}")
 for key, text in english.items():
     check_text("English table", key, text)
+
+# the quips of the Welcome and Weather cards: the same rules. A key is quips.<what about>.<number>
+source_quips = (FRONTEND / "halcyon-quips.js").read_text(encoding="utf-8")
+at = source_quips.index("export const EN = {\n")
+to = source_quips.index("\n};", at)
+lines = [x for x in source_quips[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+quips = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),$', source_quips[at:to], re.M)}
+if len(lines) != len(quips):
+    problems.append("the quips: one \"key\": \"text\", per line, and no key twice")
+rest = source_quips[to:]
+# how many there can be: a place in WHEN for each about the weather, and three for each thing about the home
+room = {k: len(re.findall(r"ANY|\[(?=\")", v)) for k, v in re.findall(r"^  (\w+): \[(.*)\],$", rest[rest.index("const WHEN = {"):rest.index("const SKY = {")], re.M)}
+room |= {k: 3 for k in re.findall(r'\badd\("(\w+)"', rest)}
+seen = set()
+for key, text in quips.items():
+    check_text("the quips", key, text)
+    m = re.fullmatch(r"quips\.(\w+)\.(\d+)(?:\.(?:one|other))?", key)
+    if not m or not 0 < int(m[2]) <= room.get(m[1], 0):
+        problems.append(f"the quips: nothing uses {key}")
+    else:
+        seen.add(m[1])
+for name in sorted(set(room) - seen):
+    problems.append(f"the quips: there is none for {name}")
+english |= quips
 
 # the setup wizard's table: the same rules, and every key starts with wizard.
 build = (FRONTEND / "halcyon-wizard-build.js").read_text(encoding="utf-8")

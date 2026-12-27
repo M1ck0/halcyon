@@ -22,6 +22,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Light card: more controls.** With `controls: true` the slider also sets the colour and the colour temperature, and the light's effects are one tap away. Only what the light can do shows. See [More controls](docs/cards/light.md#more-controls).
 - **Light card: a slider that stands up.** With `fluid: true` the slider is upright on a tall, narrow card, and the card can be as narrow as a quarter of its section. See [A slider that stands up](docs/cards/light.md#a-slider-that-stands-up).
 - **Climate card: a third dial, a ring you set by hand.** `dial: ring` has a handle at the temperature it is set to: drag it, press the ring anywhere, or use the arrow keys. The room's temperature is a dot that fits in the handle, with its number under the set temperature. Quick taps on plus and minus show at once and make one call. `dial: ring-arc` is the same with one arc in place of the ticks. The arc and the ring of ticks stay as they are. See [The ring with a handle](docs/cards/climate.md#the-ring-with-a-handle).
+- **Quips on the Welcome and Weather cards.** With `quips: true` the Welcome card has a remark about the weather in place of its summary, and one about your home when something stands out there, such as a window open in the cold or a washing machine that has been done for a while. The Weather and Weather backdrop cards can show the ones about the weather. You can change them or write them in your language. See [Quips](docs/cards/welcome.md#quips).
+- **Welcome card: a word that stands out.** `**word**` in your own message is bold. See [A word that stands out](docs/cards/welcome.md#a-word-that-stands-out).
 
 ### Changed
 

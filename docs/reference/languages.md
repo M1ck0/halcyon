@@ -32,7 +32,7 @@ Open [en.json](../../custom_components/halcyon/frontend/languages/en.json) and s
 Halcyon.strings()
 ```
 
-It prints every key with the text your cards show now, yours included, ready to copy into a file. The setup wizard's texts, which start with `wizard.`, and the phone alerts', which start with `alerts.`, are only in `en.json`.
+It prints every key with the text your cards show now, yours included, ready to copy into a file. The setup wizard's texts, which start with `wizard.`, and the phone alerts', which start with `alerts.`, are only in `en.json`. So are the [quips](../cards/welcome.md#quips), which start with `quips.`, unless the page has a card that shows them.
 
 ## Use another language
 
@@ -50,6 +50,7 @@ Want to help others with the same language? Post your file in [Discussions](http
 - **One and many.** A key that ends in `.one` or `.other` is picked by its number. If your language has more forms, add them with the endings `.few`, `.many`, `.two` or `.zero`.
 - **Keep it short.** Most texts sit on a button or a small tile.
 - **No `<`, `>`, `&` or straight double quotes (`"`)** inside a text. Use your language's own quotation marks.
+- **Quips** (`quips.`): two stars before and after a word make it bold.
 - **`compass`** is the eight wind directions from north, clockwise, with a space between them.
 
 ## What you can translate
