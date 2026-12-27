@@ -83,6 +83,19 @@ Once a week, a test installs Halcyon into a fresh copy of the current Home Assis
 - **All of Halcyon, for everyone:** remove the integration under **Settings > Devices & services**. Its scripts and its loading screen are gone from the next page load, without a restart. Its themes stay in the theme menu until Home Assistant restarts.
 - **On one browser:** open the browser console, run `localStorage.setItem("halcyon-ui-off", "1")` and reload. Remove that entry to turn it back on.
 
+## Reinstall it
+
+Your dashboards stay when you remove Halcyon. Their cards show "Custom element doesn't exist: halcyon-…" until it runs again:
+
+1. Install Halcyon [the way you like](#install-it).
+2. Restart Home Assistant.
+3. Go to **Settings > Devices & services**. If **Halcyon** isn't in the list, select **Add integration > Halcyon**. The files alone aren't enough: the cards only load while the integration is there.
+4. [Refresh the page](#refresh-the-page).
+
+**To uninstall it cleanly,** remove the integration under **Settings > Devices & services** first, then the files (in the Marketplace, in HACS, or the `custom_components/halcyon` folder), and restart Home Assistant.
+
+Removing the integration also deletes its [options](../reference/integration-options.md), the setup wizard's saved answers, what you marked as known on the Health card, and the record of phone alerts it sent. Themes you made in the [theme editor](../themes/theme-editor.md) stay in Home Assistant's storage and are back when Halcyon is. To be safe, export the ones you want to keep first.
+
 ## Related
 
 - [Integration options](../reference/integration-options.md): a theme for one dashboard, Halcyon pop-ups everywhere, and the page styling
