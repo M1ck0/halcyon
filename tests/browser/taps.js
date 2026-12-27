@@ -993,6 +993,12 @@ for (const state of ["unavailable", "unknown"]) {
     reads(el, ".sw-dt", "Offline"); reads(el, ".sw-dtemp b", "–"); never(el, state, "NaN", "–°");
   });
 }
+test("Welcome card: the summary counts a group's lights one by one, not the group, and none that you hid", async () => {
+  const st = (id, state, attributes = {}) => [id, { entity_id: id, state, last_changed: "", attributes }], states = Object.fromEntries([
+    st("light.a", "on"), st("light.b", "on"), st("light.c", "off"), st("light.hid", "on"), st("light.led", "on"), st("light.hue_room", "on", { is_hue_group: true }), st("light.all", "on", { entity_id: ["light.room"] }), st("light.room", "on", { entity_id: ["light.a", "light.b", "light.c"] })]);
+  const entities = { "light.b": { hidden: true }, "light.hid": { hidden: true }, "light.led": { entity_category: "config" } }, hass = { ...home(), entities, states };
+  for (const name of ["welcome", "welcome-glass"]) { const said = find(await drawn(name, {}, hass), "p").textContent; if (!/\b2 lights/.test(said)) fail(`${name}: ${said}`); }
+});
 test("Weather card: a forecast without a low shows the high alone", async () => {
   const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny", temperature: 11 }];
   const el = await drawn("weather", { entity: "weather.home" }, sky("rainy", { temperature: 8, humidity: 70 }, days));

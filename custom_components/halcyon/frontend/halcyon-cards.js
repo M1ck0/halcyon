@@ -2695,12 +2695,18 @@
             ${play}${seek(10, "mdi:fast-forward-10", say("np.forward10"))}
             ${f & 32 ? ms("media_player.media_next_track", "mdi:skip-next", say("next"), "sm") : ""}${k("vol_up", "mdi:volume-plus", say("volume_up"), "phv")}</div></div>${remote}</div>`;
     }
+    // A domain's devices one by one: a group isn't one, only what is in it, also where the group hides that. Status LEDs and
+    // other config lights (an entity category) are not room lights
+    _each(domain, test) {
+      const reg = (s) => this._h.entities?.[s.entity_id], group = (s) => s.attributes.is_hue_group || Array.isArray(s.attributes.entity_id);
+      const inside = new Set(this._pick([domain], group).flatMap((id) => this._h.states[id].attributes.entity_id || []));
+      return this._pick([domain], (s) => test(s) && !group(s) && !reg(s)?.entity_category && (!reg(s)?.hidden || inside.has(s.entity_id)));
+    }
     _summary() {
       const w = this._s(this._c.weather), parts = [], t = num(w?.attributes.temperature);
       // an offline weather service has no temperature and no sky: nothing about outside, sooner than a dash and "unavailable" in a sentence
       if (!wxOff(w) && Number.isFinite(t)) parts.push(say("welcome.outside", { t: fmt(t, 0), sky: wx(w.state), sky_low: wx(w.state).toLowerCase() }));
-      // status LEDs and other config lights (an entity category) are not room lights
-      const lights = this._pick(["light"], (s) => s.state === "on" && !this._h.entities?.[s.entity_id]?.entity_category).length;
+      const lights = this._each("light", (s) => s.state === "on").length;
       parts.push(lights ? say("welcome.lights_on", { n: lights }) : say("welcome.lights_off"));
       return parts.join(" ");
     }
