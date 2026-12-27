@@ -310,7 +310,7 @@ These are easy to get wrong. Each was checked against the code of 1.8.0.
 - **Units need their own space.** `unit: " GB"` reads "243 GB"; `unit: GB` reads "243GB".
 - **A strategy dashboard can't be edited card by card** until the person chooses Take control. Change its `strategy:` options instead.
 - **Ready-made setups are not card types.** "Halcyon All devices", "Halcyon Wall clock" and the rest save as ordinary cards (`halcyon-devices-card`, `halcyon-welcome-card`) with settings filled in. Write the ordinary card with those settings.
-- **The browser may hold an old copy.** After Halcyon is updated a normal refresh is enough, because each file's address changes with its contents. In the phone app: Settings > Companion app > Debugging > Reset frontend cache.
+- **The browser may hold an old copy, or none.** A page that was open before Halcyon was added says "Custom element doesn't exist" until it is [refreshed](../getting-started/install.md#refresh-the-page). After Halcyon is updated a normal refresh is enough, because each file's address changes with its contents. In the phone app: Settings > Companion app > Debugging > Reset frontend cache.
 
 ## Check your work
 
