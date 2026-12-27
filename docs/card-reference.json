@@ -1894,6 +1894,10 @@
      "label": "Done items",
      "help": "Behind a tap, under the open ones.",
      "kind": "boolean"
+    },
+    "edit": {
+     "label": "Pencil to edit an item",
+     "kind": "boolean"
     }
    },
    "example": {

@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Added
 
 - **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
+- **To-do card: change an item.** A pencil beside each open item opens its name, due date and note on the card, with a button to delete it. `edit: false` leaves the pencils out. See [Change an item](docs/cards/todo.md#change-an-item).
 
 ### Fixed
 

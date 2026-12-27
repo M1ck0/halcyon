@@ -89,7 +89,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | Who is home | `halcyon-people-card` | `person` or `device_tracker` entities. |
 | The alarm, locks and doors | `halcyon-security-card` | `alarm` and `entities`. |
 | Your next events | `halcyon-agenda-card` | `calendar` entities. |
-| A to-do list or a shopping list | `halcyon-todo-card` | One `todo` entity. Items are ticked and added on the card; `sort: name` or `due`. |
+| A to-do list or a shopping list | `halcyon-todo-card` | One `todo` entity. Items are ticked, edited and added on the card; `sort: name` or `due`. |
 | A robot vacuum | `halcyon-vacuum-card` | For a full panel with rooms, use the Adaptive card. |
 | A camera | `halcyon-camera-card` | `live: true` for video in the card. |
 | Network speed, ping, data used | `halcyon-network-card` | `detail: true` for a whole page. See [The network page](../cards/network.md#a-whole-network-page). |
