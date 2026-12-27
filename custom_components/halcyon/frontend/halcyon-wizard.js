@@ -267,6 +267,14 @@ function haForm(h) {
 
 // ---------- The page
 const OWN_FLOWS = ["user", "reauth", "reconfigure", "import", "system", "onboarding"]; // started by a person or by Home Assistant itself, not found
+// A page that was open before Halcyon was added never asked for the cards, so the preview and the new dashboard would have none:
+// it is loaded again, once. Home Assistant writes the address of each script into the page, so one that is still on its way is
+// there too. The mark stays with the tab: when the cards are missing again after that, or the mark can't be kept, the wizard goes on
+const again = () => {
+  const asked = window.__halcyonCards || [...document.scripts].some((s) => (s.src + s.textContent).includes("halcyon-cards.js")), key = "halcyon-setup-again";
+  try { if (asked) sessionStorage.removeItem(key); if (asked || sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, "1"); } catch { return false; }
+  location.reload(); return true;
+};
 let ended = null; // the finished screen: Home Assistant builds this page anew when its place in the sidebar changes
 class HalcyonWizard extends HTMLElement {
   constructor() {
@@ -292,6 +300,7 @@ class HalcyonWizard extends HTMLElement {
   _ws(type, o) { return this._h.callWS({ type, ...o }); }
 
   async _start() {
+    if (again()) { this._draw(); return; } // before anything is asked
     const lang = this._h.locale?.language || "en";
     const [state, own] = await Promise.all([this._ws("halcyon/wizard/get").catch((e) => ({ failed: e })), this._ws("halcyon/texts", { language: lang }).catch(() => null)]);
     if (own?.texts) setWords(Object.fromEntries(Object.entries(own.texts).filter(([k, v]) => k.startsWith("wizard.") && typeof v === "string")), lang);
@@ -485,7 +494,7 @@ class HalcyonWizard extends HTMLElement {
   }
   _busyHtml() { return `<div class="intro"><h1>${t("wizard.saving")}</h1></div><section class="card"><ul class="do" role="status">${this._busy.map((x) => `<li>${x.at === "done" ? icon("mdi:check-circle", "ok") : x.at === "bad" ? icon("mdi:alert-circle-outline", "err") : x.at === "now" ? '<span class="spin"></span>' : icon("mdi:circle-outline")}<span>${t(`wizard.do.${x.id}`)}</span></li>`).join("")}</ul></section>`; }
   _doneHtml() {
-    // a page that was open before Halcyon was added never got the cards: "external" makes Home Assistant leave the link to the browser, which loads the page whole
+    // the cards can still be missing here, see again(): "external" makes Home Assistant leave the link to the browser, which loads the page whole
     const d = this._done, whole = window.__halcyonCards ? "" : ' rel="external"';
     return `<div class="intro" style="padding-top:min(8vh, 64px)">${icon("mdi:check-circle", "ok")}<h1>${t(d.bad.length ? "wizard.done.part" : "wizard.done.title")}</h1><p class="mu">${t(things(this._h, this.a).length ? "wizard.done.text" : "wizard.done.empty")}</p></div>${d.bad.map((b) => `<div class="note bad">${icon("mdi:alert-circle-outline")}<div>${esc(b)}</div></div>`).join("")}
       <div><a class="btn go" href="/${esc(d.url)}/home"${whole} data-a="leave">${t("wizard.done.open")}${icon("mdi:arrow-right")}</a></div>${this._phoneHtml()}${this._laterHtml()}<section class="card"><p>${t("wizard.done.again")}</p>${this._switch("sidebar", this.s.sidebar === true, say("wizard.done.sidebar"))}</section>`;

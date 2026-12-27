@@ -48,6 +48,8 @@ A page that was open before you added Halcyon doesn't have its cards yet, and sh
 - **In the Home Assistant app for Mac:** **View > Reload page** in the menu bar.
 - **In the app on a phone or tablet:** close the app completely and open it again.
 
+Forgot it? [The setup wizard](../dashboards/setup-wizard.md) refreshes the page itself, once, when you open it on a page without the cards. Other screens still need it.
+
 ## Pick a theme
 
 Choose a Halcyon theme from the theme menu in a dashboard's header, or in your profile. The themes and the restyled pages only apply while a Halcyon theme is selected. With any other theme Home Assistant looks stock, and the cards still work.
