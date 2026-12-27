@@ -152,6 +152,7 @@ It also takes the [options every card shares](shared-options.md).
 
 ## When something doesn't work
 
+- **A button does nothing, and you don't know why.** A button that Home Assistant refuses shows its reason in the message bar at the bottom, such as "Couldn't run Good night: Service not found". A script, scene or button that ran shows "Ran Good night". A script that starts fine and then fails in the middle is not a refusal: Home Assistant starts it and carries on, so look at its **Traces** (Settings > Automations & scenes > Scripts) or the log.
 - **The names aren't the ones you want.** `options` gives each option of the dropdown your own words, such as `{ All Record: 24/7 }`.
 - **A button is missing, or the whole card.** Its `when`, `after` or `before` hides it now. Quote the states on and off: `when: "on"`.
 
