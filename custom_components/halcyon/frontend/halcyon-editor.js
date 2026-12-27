@@ -446,7 +446,7 @@
         st.textContent = /* css */ `
           /* The parts bar: a rounded tray in a solid colour that stays at the top while the form scrolls. The tray's corner is the
              buttons' corner plus its padding, so the two curves sit evenly inside each other. */
-          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y:hidden; scrollbar-width: none;
             padding: 5px; margin: 0 0 10px; box-sizing: border-box;
             border-radius: calc(20px * var(--halcyon-round, 1)); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color));
             background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 6%, var(--halcyon-bg, var(--card-background-color, #1c1c1c)));

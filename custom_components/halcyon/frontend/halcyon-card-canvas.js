@@ -1201,7 +1201,7 @@ CanvasCard.grows = true; CanvasCard.css = `
   /* text_size: a size in pixels that stays the same however big the piece is */
   .pc[style*="--fs:"] :is(.tx, .rd .v, .ck .v, .bt b, .sn, .sv, .gl, .fi, .ls, .rv, .stx b) { font-size:var(--fs) !important; }
   .pc[style*="--fs:"] :is(.l, .bt small, .fl, .fb small) { font-size:calc(var(--fs) * .8) !important; }
-  .k-text[style*="--fs:"] .tx { overflow:auto; scrollbar-width:none; }
+  .k-text[style*="--fs:"] .tx { overflow:hidden; text-overflow:ellipsis; }
   @media (prefers-reduced-motion: reduce) { .rg .ar { transition:none; } }
   /* in a row of cards (the Page card's cards): as tall as the tallest one beside it */
   :host([in-row]) ha-card { height:100%; } :host([in-row]) .cv { min-height:100%; box-sizing:border-box; align-content:start; }
