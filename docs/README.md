@@ -109,6 +109,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](dashboards/arrange-my-home.md) |
+| Print an automation or save it as a PDF, as a flow chart with the path its last run took | [Print an automation](reference/print-an-automation.md) |
 | Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |
 
@@ -124,7 +125,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Themes and styling](themes/README.md) | The eleven themes, twelve more to import, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
-| [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |
+| [Reference](reference/README.md) | Integration options, printing an automation, performance, JavaScript, and building your own card |
 | [For AI agents](ai-agents/README.md) | One page with what an AI agent needs to build a dashboard |
 
 ## The project

@@ -72,6 +72,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
+| Print an automation or save it as a PDF, as a flow chart with the path its last run took | [Print an automation](docs/reference/print-an-automation.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | See what a card of my own can look like, and copy one | [Canvas cards to copy](docs/canvas-showcase/README.md) |
 | See what the card editor can do, in short clips | [The Canvas editor](docs/canvas-editor/README.md) |

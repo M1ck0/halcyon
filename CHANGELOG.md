@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Print an automation, or save it as a PDF.** A printer button in Home Assistant's automation editor and on its traces opens a page with a flow chart, every step in plain words and the YAML. The path its last run took is drawn on the chart, and you can pick an older run or none. See [Print an automation](docs/reference/print-an-automation.md).
 - **Theme editor: a background behind the cards.** Plain, a soft light in your theme's colours, or your own picture. See [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards).
 - **Theme editor: colours that no theme could change before.** The colours of charts and tips, heating and cooling, and each kind of coloured reading tile. In YAML they are `halcyon-chart-…`, `halcyon-heat`, `halcyon-cool` and `halcyon-tile-…`. See [Charts, tips and reading tiles](docs/themes/your-own-theme.md#charts-tips-and-reading-tiles).
 - **Theme editor: more settings.** A glow around things that are on, the shade behind an open dialog, the space between letters in headings, how round the ends of buttons are, and Home Assistant's own status colours for an ordinary theme. **Advanced** also lists rare settings your theme leaves out.

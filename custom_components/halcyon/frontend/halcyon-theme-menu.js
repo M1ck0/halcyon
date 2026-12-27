@@ -315,3 +315,20 @@ customElements.whenDefined("hui-root").then(() => {
   const find = (n, out = []) => { for (const el of n.querySelectorAll("*")) { if (el.localName === "hui-root") out.push(el); else if (el.shadowRoot) find(el.shadowRoot, out); } return out; };
   for (const r of find(document)) r.requestUpdate?.();
 });
+
+// A printer button on Home Assistant's automation editor and on an automation's traces. What it opens is in halcyon-print.js
+for (const tag of ["ha-automation-editor", "ha-automation-trace"]) customElements.whenDefined(tag).then((cls) => {
+  const proto = cls.prototype, updated = proto.updated;
+  if (proto.__halcyonPrint) return;
+  proto.__halcyonPrint = true;
+  proto.updated = function (ch) {
+    updated?.call(this, ch);
+    const bar = this.renderRoot?.querySelector("hass-subpage"), last = [...(bar?.children || [])].filter((x) => x.slot === "toolbar-icon").pop();
+    if (!last || bar.querySelector(".halcyon-print")) return;
+    const b = document.createElement("ha-icon-button");
+    b.className = "halcyon-print"; b.slot = "toolbar-icon"; b.label = b.title = "Print";
+    b.innerHTML = `<ha-icon icon="mdi:printer-outline"></ha-icon>`;
+    b.onclick = () => import(new URL(`halcyon-print.js${new URL(import.meta.url).search}`, import.meta.url).href).then((x) => x.open(this)).catch((e) => console.warn("Halcyon: the print page didn't open.", e));
+    last.before(b);
+  };
+});
