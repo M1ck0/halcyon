@@ -1133,6 +1133,72 @@ test("A brightness or a volume that isn't a number is left out, never NaN%", () 
     if (/NaN/.test(text)) fail(`${name} with ${show(attributes)} says NaN: ${text.match(/.{0,40}NaN.{0,20}/)[0]}`);
   }
 });
+test("Welcome card: **a word** in the message is bold, and nothing else gets into the page", () => {
+  const words = (message, name) => { const p = find(card(name, { message }), ".hero p, p"); return [p.textContent, [...p.querySelectorAll("*")].map((b) => `${b.localName} ${b.textContent}`).join("|")].join(" / "); };
+  for (const [message, want] of [["It's **really** hot, **30°**.", "It's really hot, 30°. / b really|b 30°"], ["2 ** 3 ** 4 and **", "2 ** 3 ** 4 and ** / "], ["**<img src=x>** <i>a</i>", "<img src=x> <i>a</i> / b <img src=x>"]])
+    for (const name of ["welcome", "welcome-glass"]) if (words(message, name) !== want) fail(`${name}: ${message} is ${words(message, name)}`);
+  const p = find(card("welcome", { message: "a **b**" }), ".hero p, p"), weight = (x) => +getComputedStyle(x).fontWeight;
+  if (weight(p.querySelector("b")) < weight(p) + 300) fail(`the word weighs ${weight(p.querySelector("b"))}, the text ${weight(p)}`);
+});
+// the Welcome card's quips, with only these devices at home. said: its lines
+const quip = async (states, config = {}, name = "welcome") => {
+  const at = (s, min = 60) => ({ attributes: {}, last_changed: new Date(Date.now() - min * 6e4).toISOString(), ...s });
+  const el = await drawn(name, { weather: "weather.home", quips: true, ...config }, { ...home(), entities: {}, states: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { entity_id: id, ...at(s, s.min) }])) });
+  for (let i = 0; i < 40 && (config.quips === "home" && !config.message ? !find(el, "p").textContent.includes("\n") : !find(el, "p").textContent.trim()); i++) await wait(50);
+  return find(el, "p").textContent.split("\n");
+};
+const outside = (state, temperature, more = {}) => ({ "weather.home": { state, attributes: { temperature, temperature_unit: "°C", ...more } } });
+test("Welcome card: a quip for every kind of weather, and none for a warning", async () => {
+  for (const st of ["sunny", "clear-night", "partlycloudy", "cloudy", "fog", "windy", "windy-variant", "rainy", "pouring", "lightning", "lightning-rainy", "snowy", "snowy-rainy", "hail"]) for (const t of [-20, 0, 12, 40]) {
+    const l = await quip(outside(st, t)); if (l.length !== 1 || l[0].length < 15 || /quips\.|outside\. |\*\*|[{}]/.test(l[0])) fail(`${st} at ${t}: ${show(l)}`);
+  }
+  for (const [state, t] of [["exceptional", 20], ["unavailable", undefined]]) { const l = await quip(outside(state, t)); if (!/lights/i.test(l[0])) fail(`${state} has no summary: ${show(l)}`); }
+  const cold = await quip(outside("sunny", 10)), f = await quip(outside("sunny", 50, { temperature_unit: "°F" })); if (!same(cold, f)) fail(`10 °C says ${cold}, 50 °F says ${f}`);
+});
+test("Weather card: a quip in place of the word for the weather, and that word for a warning", async () => {
+  for (const name of ["weather", "weather-backdrop"]) for (const forecast of [true, false]) for (const [state, want] of [["cloudy", true], ["exceptional", false], ["unavailable", false]]) {
+    const states = Object.fromEntries(Object.entries(outside(state, state === "unavailable" ? undefined : 9, state === "unavailable" ? {} : { humidity: 80, wind_speed: 20, wind_speed_unit: "km/h" })).map(([id, s]) => [id, { entity_id: id, last_changed: "", ...s }]));
+    const el = await drawn(name, { entity: "weather.home", quips: true, forecast }, { ...home(), entities: {}, states }), at = `${name}, ${state}${forecast ? "" : ", compact"}`;
+    for (let i = 0; i < 40 && want && !el.shadowRoot.querySelector(".quip b"); i++) await wait(50);
+    const q = el.shadowRoot.querySelector(".quip"); if (!!q !== want) fail(`${at}: ${allOf(el)}`);
+    if (want && (/\*\*|quips\.|· Cloudy/.test(allOf(el)) || el.shadowRoot.querySelector('.c:not(.quip)') || q.textContent.length < 15)) fail(`${at}: ${allOf(el)}`); if (state !== "unavailable" && !/Wind 20/.test(allOf(el))) fail(`${at} has no wind: ${allOf(el)}`); el.remove();
+  }
+});
+test("Welcome card: what stands out at home comes under the weather, and what is at rest doesn't", async () => {
+  const w = outside("cloudy", 5), window = { state: "on", attributes: { device_class: "window" } }, on = { state: "on" };
+  const about = (e) => ({ quips_about: [e] });
+  for (const [what, states, config, want] of [
+    ["one window", { "binary_sensor.a": window }, {}, /1 window open|an open window/],
+    ["two windows", { "binary_sensor.a": window, "binary_sensor.b": window }, {}, /2 windows open|2 open windows/],
+    ["nobody home", { "light.a": on, "light.b": on, "zone.home": { state: "0" }, "person.a": { state: "not_home" } }, {}, /(Nobody|Everyone).*2/],
+    ["eight lights", Object.fromEntries("abcdefgh".split("").map((x) => [`light.${x}`, on])), {}, /8 l/],
+    ["a door", { "binary_sensor.d": { state: "on", min: 15, attributes: { device_class: "door", friendly_name: "Front door" } } }, { quips_about: ["binary_sensor.d"] }, /Front door.*15 minutes/],
+    ["a machine that is done", { "sensor.m": { state: "finished", min: 30 } }, { quips_about: [{ entity: "sensor.m", name: "The washer" }] }, /The washer.*30 minutes/],
+    ["a machine that runs", { "sensor.m": { state: "running" } }, { quips_about: [{ entity: "sensor.m", name: "The washer" }] }, /The washer is/],
+    ["power in kW", { "sensor.p": { state: "3.2", attributes: { device_class: "power", unit_of_measurement: "kW" } } }, { quips_about: ["sensor.p"] }, /3,?200 W/],
+    ["a hot room", { "climate.r": { state: "heat", attributes: { current_temperature: 27 } } }, { quips_about: ["climate.r"] }, /27° (inside|in the house)/],
+    ["a cold room", { "sensor.t": { state: "15", attributes: { device_class: "temperature", unit_of_measurement: "°C" } } }, { quips_about: ["sensor.t"] }, /15° (inside|in the house)/],
+  ]) for (const name of ["welcome", "welcome-glass"]) { const l = await quip({ ...w, ...states }, config, name); if (l.length !== 2 || !want.test(l[1])) fail(`${name}, ${what}: ${show(l)}`); }
+  for (const [what, states, e] of [["a door open just now", { "binary_sensor.d": { state: "on", min: 2, attributes: { device_class: "door" } } }, "binary_sensor.d"], ["a machine that is off", { "sensor.m": { state: "off" } }, "sensor.m"],
+    ["a machine done yesterday", { "sensor.m": { state: "finished", min: 1500 } }, "sensor.m"], ["a normal room", { "climate.r": { state: "heat", attributes: { current_temperature: 21 } } }, "climate.r"], ["an offline sensor", { "sensor.t": { state: "unavailable", attributes: { device_class: "temperature" } } }, "sensor.t"]]) {
+    const l = await quip({ ...w, ...states }, about(e)); if (l.length !== 1) fail(`${what}: ${show(l)}`); }
+  const l = await quip({ ...w, "binary_sensor.a": window }, { message: "Hello **you**" }); if (l.length !== 3 || l[0] !== "Hello you") fail(`your own message isn't first: ${show(l)}`);
+});
+test("Welcome card: a quip counts a group's lights one by one too, also those the group hides", async () => {
+  const st = (id, state, attributes = {}) => [id, { entity_id: id, state, last_changed: "", attributes }], states = Object.fromEntries([st("light.a", "on"), st("light.b", "on"), st("light.room", "on", { entity_id: ["light.a", "light.b"] }), st("zone.home", "0"), st("person.a", "not_home")]);
+  const el = await drawn("welcome", { quips: "home" }, { ...home(), entities: { "light.b": { hidden: true } }, states });
+  for (let i = 0; i < 40 && !find(el, "p").textContent.includes("\n"); i++) await wait(50);
+  if (!/2 (lights|lamps)/.test(find(el, "p").textContent.split("\n")[1])) fail(`the quip: ${find(el, "p").textContent}`);
+});
+test("Welcome card: quips: home comes under the summary, whether something stands out or not", async () => {
+  const w = outside("cloudy", 5), on = { state: "on" };
+  const rest = Object.fromEntries(Object.keys(w).filter((id) => id.startsWith("light.")).map((id) => [id, { state: "off" }]));
+  for (const name of ["welcome", "welcome-glass"]) for (const [what, states, want] of [["a window", { "binary_sensor.a": { state: "on", attributes: { device_class: "window" } } }, /1 window open|an open window/],
+    ["two lights", { ...rest, "light.a": on, "light.b": on }, /cosy|asleep|live here/], ["nothing", rest, /quiet|bored|nothing to report/]]) {
+    const l = await quip({ ...w, ...states }, { quips: "home" }, name); if (l.length !== 2 || !/outside/.test(l[0]) || !want.test(l[1])) fail(`${name}, ${what}: ${show(l)}`);
+  }
+  const l = await quip({ ...w, ...rest }, { quips: "home", message: "Hello" }); if (l.length !== 1 || l[0] !== "Hello") fail(`under your own message: ${show(l)}`);
+});
 test("A picture's address with a quote or a bracket stays inside its url() and breaks no styling", () => {
   const el = card("welcome", { image: "/local/it's (1).jpg\"); color:red; x:url(" }), bg = el.shadowRoot.querySelector("[style*=background-image]") || fail("the picture isn't drawn");
   if (bg.style.color || !/it%27s%20%281%29\.jpg/.test(bg.style.backgroundImage)) fail(`the style is ${bg.getAttribute("style")}`);

@@ -1256,7 +1256,7 @@
     for (const [k, v] of Object.entries(o?.texts || {})) {
       // not the cards': the setup wizard and the theme editor read their own (halcyon-wizard-build.js, halcyon-theme-model.js), and phone alerts are written by the integration (texts.py)
       if (/^(wizard|themes|alerts)\./.test(k)) continue;
-      if (!has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
+      if (!/^quips\./.test(k) && !has(k) && !has(`${k}.other`) && !has(k.replace(/\.(zero|one|two|few|many)$/, ".other"))) stray.push(k);
       else if (typeof v === "string") out[k] = v.replace(/[<>"]/g, (c) => ({ "<": "‹", ">": "›", '"': "”" })[c]);
     }
     if (stray.length) wrong.push(`no card uses ${stray.slice(0, 5).join(", ")}${stray.length > 5 ? ` and ${stray.length - 5} more` : ""}`);
@@ -2506,6 +2506,13 @@
   };
 
   // ---------- Welcome: greeting, date or clock, a summary line, a few chips and what's playing, on a sky that follows the time of day (or your own picture)
+  // quips: the words and when each fits are in halcyon-quips.js, read by the first card that asks. Without that file there are none
+  let quips = null, quipsL = null;
+  const quip = (el, kind, weather) => { if (quips) return quips[kind](el, weather, { say, fmt, hm }); // a sentence or empty, and undefined until the file is there
+    quipsL ||= import(besideThis("halcyon-quips.js")).then((m) => { Object.assign(EN, m.EN); quips = m; }, () => { quips = { sky: () => "", home: () => "" }; });
+    quipsL.then(() => el._redraw()); };
+  // **word** is bold
+  const marked = (t) => esc(t).replace(/\*\*(?!\s)([^*\n]+)\*\*/g, "<b>$1</b>");
   class WelcomeCard extends HalcyonCard {
     static getStubConfig(hass) {
       return { type: "custom:halcyon-welcome-card", weather: stub(hass, ["weather"])[0],
@@ -2518,6 +2525,10 @@
         { name: "weather", selector: { entity: { domain: "weather" } } },
         { name: "message", selector: { text: { multiline: true } } },
         { name: "entities", selector: { entity: { multiple: true } } },
+        { type: "expandable", name: "", title: "Quips", icon: "mdi:comment-quote-outline", schema: [
+          { name: "quips", selector: { select: { mode: "dropdown", options: [{ value: "off", label: "None" }, { value: "all", label: "About the weather and your home" }, { value: "weather", label: "About the weather" }, { value: "home", label: "About your home" }] } }, values: { off: undefined, all: true, weather: "weather", home: "home" } },
+          { name: "quips_about", selector: { entity: { multiple: true, domain: ["binary_sensor", "cover", "sensor", "climate"] } } },
+        ] },
         { type: "expandable", name: "", title: "Now playing", icon: "mdi:play-box-multiple-outline", schema: [
           { name: "media", selector: { entity: { multiple: true, domain: "media_player" } } },
           { name: "media_title", selector: { text: {} } },
@@ -2532,10 +2543,12 @@
         ] },
         { type: "expandable", name: "", title: "Background", icon: "mdi:image-outline", schema: [{ name: "image", selector: { text: {} } }] },
       ], computeLabel: (s) => ({ name: "Name", clock: "Show the time", weather: "Weather", message: "Message", entities: "Small readings",
-        media: "Players", media_title: "Panel title", recent: "Recently watched", player: "Turn into the player", remote: "Remote",
+        quips: "Quips", quips_about: "Also keep an eye on", media: "Players", media_title: "Panel title", recent: "Recently watched", player: "Turn into the player", remote: "Remote",
         lookup: "Look up posters online", now: "What a TV app plays", now_seek: "Jump in a video", image: "Background picture" })[s.name],
       computeHelper: (s) => ({ name: "Empty: your first name.", message: "Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on.",
         entities: "Small readings along the bottom, such as the inside temperature or the alarm.",
+        quips: "The one about the weather takes the place of the summary, the one about your home comes under it.",
+        quips_about: "Lights and windows are found by themselves. Add outside doors, a washing machine or dishwasher, the power your home uses, and an inside temperature.",
         media: "Shown in a panel on the right.", media_title: "Empty: Now playing.", recent: "What you watched lately, shown when nothing plays. Needs a sensor that keeps that list.",
         player: "While one of the players plays, the card becomes its player.", remote: "Its arrows and OK drive the player.",
         lookup: "Posters and episode details from TVmaze and Wikipedia.", now: "Only if you have one: a reading with the title that a TV app is playing.",
@@ -2560,6 +2573,14 @@
       this._unsub = this._h.connection.subscribeMessage((r) => { if (r?.result !== undefined) { this._tplOut = String(r.result); this._paint(); } }, { type: "render_template", template: m });
       this._unsub.catch(() => { this._tplOut = ""; });
     }
+    // what the quips say: null without the option
+    _quips() { const c = this._c, q = c.quips; return !q || q === "off" ? null : ["sky", "home"].map((k) => (q === (k === "sky" ? "home" : "weather") ? "" : quip(this, k, c.weather))); }
+    // your message or, without one, the summary, or the quip about the weather in its place; under it the one about home
+    _words() {
+      const q = this._quips(), m = this._c.message, own = m ? this._message() : "";
+      if (!q) return `<p>${m ? marked(own) : esc(this._summary())}</p>`;
+      return `<p class="says">${marked((m ? [own, ...q] : q[0] === undefined ? ["\u00a0"] : [q[0] || this._summary(), q[1]]).filter(Boolean).join("\n"))}</p>`;
+    }
     _message() { return /\{[{%]/.test(String(this._c.message || "")) ? this._tplOut || "" : this._c.message; }
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
     static editorNeeds(c, h) { return [...(c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []), ...privacyNeeds(c)]; }
@@ -2567,7 +2588,7 @@
     _deps() { const pn = this._c.phone_now || {};
       return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
         pn.inside, pn.humidity, ...ids(pn.running), ...ids(pn.alerts), ...(pn.alerts || []).map((a) => a?.while?.entity), ...ids(pn.offline), pn.comfort?.climate].filter(Boolean); }
-    _extra() { const d = new Date(), np = this._playing(); return (this._c.clock || np ? d.getHours() + ":" + d.getMinutes() : d.getHours() + "|" + d.getDate()) + "|" + (this._tplOut || "") + "|" + (np ? Math.floor(Date.now() / 5000) : "")
+    _extra() { const d = new Date(), np = this._playing(); return (this._c.clock || np ? d.getHours() + ":" + d.getMinutes() : d.getHours() + "|" + d.getDate()) + "|" + (this._tplOut || "") + "|" + (this._quips() || "") + "|" + (np ? Math.floor(Date.now() / 5000) : "")
       + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now && this._h.user?.is_admin ? statesOf(this._h, "update").filter((x) => x.state === "on").length : ""); }
     // player: true, the first of the media players that plays something (or is paused on it)
     // the players you listed, without those whose if: {entity, attribute, state} does not hold now
@@ -2841,7 +2862,7 @@
       return `${pnow}<div class="wrap sky ${partOfDay(h)}${img ? " photo" : ""}${panel ? " has-panel" : ""}"><div class="bg"${bg}></div>
         <div class="row"><div class="top"><div class="date muted">${esc(date)}</div>
           ${this._c.clock ? `<h1 class="disp clock">${time}</h1><div class="greet disp">${title}</div>` : `<h1 class="disp">${title}</h1>`}
-          <p>${esc(this._c.message ? this._message() : this._summary())}</p></div>${panel}</div>${pm ? `<div class="panel pm">${pm}</div>` : ""}
+          ${this._words()}</div>${panel}</div>${pm ? `<div class="panel pm">${pm}</div>` : ""}
         ${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
     }
   }
@@ -2907,6 +2928,9 @@
     h1.clock small { font-size:.32em; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-left:.25em; letter-spacing:0; }
     .greet { font-size:20px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin:2px 0 8px; }
     p { margin:0; font-size:16px; max-width:46ch; color:rgba(255,255,255,.9); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    p.says { white-space:pre-line; -webkit-line-clamp:4; }
+    @container (max-width:420px) { p.says { font-size:14px; line-height:1.35; -webkit-line-clamp:5; } }
+    p b { color:#fff; font-weight:calc(800 + var(--halcyon-weight-shift, 0)); }
     .panel { flex:none; width:min(290px, 40%); box-sizing:border-box; padding:12px; border-radius:calc(20px * var(--halcyon-round, 1));
       background:var(--halcyon-sky-panel, rgba(10,13,20,.42)); border:1px solid var(--halcyon-sky-line, rgba(255,255,255,.14)); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
     .ph { display:flex; align-items:center; gap:6px; margin:0 2px 8px; font-size:12px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:rgba(255,255,255,.8); --mdc-icon-size:15px; }
@@ -3037,10 +3061,10 @@
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "weather" } } }, { name: "name", selector: { text: {} } },
-        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }, { name: "color_icons", selector: { boolean: {} } }] },
+        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }, { name: "color_icons", selector: { boolean: {} } }, { name: "quips", selector: { boolean: {} } }] },
         { name: "image", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", color_icons: "Coloured icons", image: "Background picture" })[s.name],
-        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", color_icons: "Drawn icons in place of the plain ones, in the pop-up too.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
+        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", color_icons: "Coloured icons", quips: "Quips", image: "Background picture" })[s.name],
+        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", color_icons: "Drawn icons in place of the plain ones, in the pop-up too.", quips: "A remark about the weather, in place of its name, such as Sunny.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a weather entity"); }
     getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 2 }; }
@@ -3084,7 +3108,8 @@
     }
     _act(act, el) { if (act === "wxday") { const i = +el.dataset.i; this._wxDay = this._wxDay === i ? -1 : i; this._redraw(); } else if (act === "close") this._fire("halcyon-close"); }
     _deps() { return [this._c.entity]; }
-    _extra() { return new Date().getHours(); }
+    _quip() { return this._c.quips && !this._c.detail ? quip(this, "sky", this._c.entity) ?? "\u00a0" : ""; }
+    _extra() { return new Date().getHours() + "|" + this._quip(); }
     _html() {
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
@@ -3094,7 +3119,7 @@
       if (sky === "day") sky = partOfDay(h) === "night" ? "night" : partOfDay(h);
       // offline: the word for it, a dash for the temperature, and no high and low from a forecast that may be old
       const off = wxOff(s), today = off ? null : this._fc?.[0];
-      const facts = [today?.temperature != null ? hiLo(today) : "",
+      const q = this._quip(), said = q && `<div class="c quip">${marked(q)}</div>`, facts = [today?.temperature != null ? hiLo(today) : "",
         !compact && a.humidity != null ? `${say("humidity")} ${fmt(num(a.humidity), 0)}%` : "",
         a.wind_speed != null ? `${say("wind")} ${fmt(num(a.wind_speed), 0)} ${esc(a.wind_speed_unit || "")}` : ""].filter(Boolean).join(" · ");
       const clip = !this._c.image && this._c.video !== false ? wxClip(s.state, partOfDay(h) === "night") : "", own = this._c.videos?.[clip];
@@ -3103,12 +3128,12 @@
       const icon = `<ha-icon class="big ${["sunny", "partlycloudy", "clear-night"].includes(s.state) ? "sun" : ""}" icon="${off ? "mdi:cloud-off-outline" : WX_ICON[s.state] || "mdi:weather-cloudy"}"></ha-icon>`;
       const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
       if (compact) return `<div class="${cls} compact" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
-        <div><div class="muted">${name} · ${cond}</div><div class="t disp">${deg(a.temperature)}</div><div class="muted small">${facts}</div></div>${icon}</div>`;
+        <div><div class="muted">${name}${q ? "" : ` · ${cond}`}</div><div class="t disp">${deg(a.temperature)}</div>${said}<div class="muted small">${facts}</div></div>${icon}</div>`;
       const days = (this._fc || []).slice(0, 5).map((f) => `<div class="d"><small>${esc(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }))}</small>
           <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${deg(f.temperature)}</b><small>${Number.isFinite(num(f.templow)) ? deg(f.templow) : "&nbsp;"}</small></div>`).join("");
       return `<div class="${cls}" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div class="now"><div><div class="muted">${name}</div>
-          <div class="t disp">${deg(a.temperature)}</div><div class="c">${cond}</div>
+          <div class="t disp">${deg(a.temperature)}</div>${said || `<div class="c">${cond}</div>`}
           <div class="muted small">${facts}</div></div>${icon}</div>
         ${days ? `<div class="days glass">${days}</div>` : ""}</div>`;
     }
@@ -3202,6 +3227,7 @@
     .t { font-size:clamp(48px, 6vw, 68px); font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1; margin:6px 0 4px; }
     .c { font-size:18px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); margin-bottom:4px; }
     .small { font-size:13px; }
+    .quip { font-size:15px; font-weight:calc(500 + var(--halcyon-weight-shift, 0)); line-height:1.3; max-width:40ch; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; } .quip b { font-weight:calc(800 + var(--halcyon-weight-shift, 0)); }
     .big { --mdc-icon-size:64px; flex:none; filter:drop-shadow(0 6px 18px rgba(0,0,0,.25)); }
     .big.sun { color:var(--halcyon-weather-sun, #ffc46b); }
     .compact { flex-direction:row; align-items:center; min-height:150px; }
@@ -3210,6 +3236,9 @@
     .days { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; padding:10px 6px; border-radius:calc(18px * var(--halcyon-round, 1)); }
     .d { display:flex; flex-direction:column; align-items:center; gap:4px; --mdc-icon-size:24px; }
     .d small { font-size:12px; color:rgba(255,255,255,.78); } .d b { font-size:15px; }
+    /* a quip takes two lines: with the next five days it still fits four rows on a phone */
+    .wrap:has(.quip):has(.days) { padding-block:14px; gap:8px; } .wrap:has(.quip) .days { padding-block:5px; } .wrap:has(.quip) .d { gap:2px; }
+    .wrap:has(.days) .quip ~ .small { line-height:1.2; } .wrap:has(.quip):has(.days) .t { font-size:44px; margin:2px 0; } .wrap:has(.quip):has(.days) .big { --mdc-icon-size:52px; }
   `;
 
   // ---------- Room: temperature and humidity, and a toggle for each device
