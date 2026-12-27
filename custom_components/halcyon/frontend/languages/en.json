@@ -368,6 +368,8 @@
   "button.done": "{name}, done",
   "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
   "modes.not_now": "No button fits its conditions right now",
+  "modes.failed": "Couldn't run {name}: {error}",
+  "modes.ran": "Ran {name}",
   "people.places": "People and places",
   "people.map": "Map",
   "people.zones": "Places",

@@ -435,6 +435,8 @@
     "button.done": "{name}, done",
     "modes.empty": "Add some scenes or scripts, or pick a dropdown helper",
     "modes.not_now": "No button fits its conditions right now",
+    "modes.failed": "Couldn't run {name}: {error}",
+    "modes.ran": "Ran {name}",
     // People card
     "people.places": "People and places",
     "people.map": "Map",
@@ -4346,7 +4348,14 @@
       if (this.hidden === v) return;
       this.hidden = v; this._fire("card-visibility-changed", { value: !v });
     }
-    _act(act, el) { if (act === "opt") this._call(`${this._c.entity.split(".")[0]}.select_option`, { entity_id: this._c.entity, option: el.dataset.o }); }
+    // Home Assistant shows no message for a call from a custom card, so a button says itself whether it worked: why not, or "Ran ..." for what has no state to show it
+    _toggle(id) {
+      const p = super._toggle(id), name = this._name(id, (this._c.entities || []).map(item).find((x) => x.entity === id)?.name);
+      Promise.resolve(p).then(() => { if (p && /^(script|scene|button|input_button)\./.test(id)) this._note(say("modes.ran", { name })); }, (e) => this._note(say("modes.failed", { name, error: e?.message || e?.error?.message || String(e) })));
+      return p;
+    }
+    _note(message) { this._fire("hass-notification", { message }); }
+    _act(act, el) { if (act === "opt") Promise.resolve(this._call(`${this._c.entity.split(".")[0]}.select_option`, { entity_id: this._c.entity, option: el.dataset.o })).catch((e) => this._note(say("modes.failed", { name: el.dataset.o, error: e?.message || String(e) }))); }
     _html() {
       const subs = String(this._c.subtitles || "").split("\n").map((x) => x.trim());
       const guess = (n) => MODE_ICONS.find(([k]) => k.test(n))?.[1];
