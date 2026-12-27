@@ -212,7 +212,7 @@ const heater = async (more, state = "heat", dial = "ring") => {
   el.style.cssText = "display:block; position:fixed; left:0; top:0; width:380px; height:312px"; now(); await comes("the ring that can be set", () => el.shadowRoot.querySelector(".rd")?.__wired); return [el, now];
 };
 // a pointer on the ring, at a part of the way round it (r: how far out, 105 is on the ticks)
-const ringAt = (el, part, type, { r = 105, pointerType = "mouse" } = {}) => { const x = find(el, ".rd"), b = x.getBoundingClientRect(), g = (135 + 270 * part) * Math.PI / 180, k = b.width / 240; x.dispatchEvent(new PointerEvent(type, { pointerId: 5, isPrimary: true, bubbles: true, composed: true, button: 0, pointerType, clientX: b.left + k * (120 + r * Math.cos(g)), clientY: b.top + k * (120 + r * Math.sin(g)) })); };
+const ringAt = (el, part, type, { r = 105, pointerType = "mouse", pointerId = 5 } = {}) => { const x = find(el, ".rd"), b = x.getBoundingClientRect(), g = (135 + 270 * part) * Math.PI / 180, k = b.width / 240; x.dispatchEvent(new PointerEvent(type, { pointerId, isPrimary: true, bubbles: true, composed: true, button: 0, pointerType, clientX: b.left + k * (120 + r * Math.cos(g)), clientY: b.top + k * (120 + r * Math.sin(g)) })); };
 const big = (el) => find(el, ".tt b").textContent, warm = (t) => ["climate.set_temperature", on("climate.living_room", t)];
 test("Climate card: quick taps show at once and make one call, and stop at the highest temperature", async () => {
   const [arc] = await heater({ target_temp_step: 0.5 }, "heat", "ring-arc"); ringAt(arc, 0.6, "pointerdown"); ringAt(arc, 0.8, "pointermove"); if (big(arc) !== "25°") fail(`the arc dragged on says ${big(arc)}`); ringAt(arc, 0.8, "pointerup"); called(warm({ temperature: 25 }));
@@ -248,6 +248,22 @@ test("Climate card: a finger that scrolls over the ring sets nothing, and one th
   [el] = await heater(); ringAt(el, 0.5, "pointerdown", finger); ringAt(el, 0.5, "pointercancel", finger); await wait(260); called();
   [el] = await heater(); ringAt(el, 0.5, "pointerdown", finger); await wait(260); ringAt(el, 0.6, "pointermove", finger); ringAt(el, 0.6, "pointerup", finger); called(warm({ temperature: 20 }));
   [el] = await heater(); ringAt(el, 0.8, "pointerdown", finger); ringAt(el, 0.8, "pointerup", finger); called(warm({ temperature: 25 }));
+});
+test("Climate card: while a finger holds the ring, another one changes nothing", async () => {
+  const [el] = await heater(), two = { pointerId: 6 }; ringAt(el, 0.5, "pointerdown"); ringAt(el, 0.8, "pointerdown", two); ringAt(el, 0.8, "pointermove", two); if (big(el) !== "17.5°") fail(`a second finger sets it to ${big(el)}`);
+  ringAt(el, 0.8, "pointerup", two); ringAt(el, 0.8, "pointercancel", two); called(); ringAt(el, 0.6, "pointermove"); if (big(el) !== "20°") fail(`after the second finger the first one sets it to ${big(el)}`); ringAt(el, 0.6, "pointerup"); called(warm({ temperature: 20 }));
+});
+test("Climate card: a temperature picked in one mode isn't kept in the next, nor in a range", async () => {
+  let [el, now] = await heater({ hvac_modes: ["heat", "cool", "heat_cool", "off"] }); tap(el, "[data-act=up]"); tap(el, "[data-mode=cool]"); now({ temperature: 25 }, "cool"); if (big(el) !== "25°") fail(`in the next mode it says ${big(el)}`);
+  tap(el, "[data-act=up]"); if (big(el) !== "25.5°") fail(`plus goes on from the old mode: ${big(el)}`);
+  now({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); if (big(el) !== "18–24°") fail(`as a range it says ${big(el)}`); await wait(700); called(warm({ temperature: 20.5 }), ["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]);
+  // the mode changes elsewhere while the ring is held
+  [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); now({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); ringAt(el, 0.8, "pointermove"); ringAt(el, 0.8, "pointerup"); called(warm({ target_temp_low: 18, target_temp_high: 25 }));
+});
+test("Climate card: the room is beside the name, and left out where it doesn't fit", async () => {
+  const [el, now] = await heater(), shown = () => { const h = find(el, ".hd").getBoundingClientRect(), s = find(el, ".hd span").getBoundingClientRect(); return s.top < h.bottom - 2; };
+  el.setConfig({ ...el._c, name: "Heating", area: "Living room" }); now(); await wait(30); if (!shown() || find(el, ".hd span").scrollWidth > find(el, ".hd span").clientWidth) fail("on a wide card the room isn't there in full");
+  el.style.width = "170px"; await wait(30); if (shown()) fail("on a narrow card a part of the room is left"); if (find(el, ".hd").offsetHeight > 40) fail(`the name is ${find(el, ".hd").offsetHeight} high`);
 });
 test("Climate card: a mode", () => { tap(card("climate", { entity: "climate.living_room" }), "[data-mode=cool]"); called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]); });
 test("Adaptive card: two quick taps on plus make one call", async () => {

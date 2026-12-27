@@ -16,17 +16,20 @@ const ring = (from, to, knobs, room, off, arc) => {
   return `<svg viewBox="0 0 240 208" aria-hidden="true"><circle class="face" cx="120" cy="120" r="86"/>${face}${knobs.filter(Number.isFinite).map((t) => spot(t, "knob", 10.5)).join("")}${Number.isFinite(dot) ? spot(dot, `now${same !== undefined ? " in" : edge ? " edge" : ""}`, 8) : ""}</svg>`;
 };
 
-// What was picked shows at once and stays until the device says the same, or for 5 seconds after it was sent
+// What was picked shows at once and stays until the device says the same, or for 5 seconds after it was sent. It was picked for one mode, with one temperature
+// or a range: in another it is forgotten, also when it was still to be sent
+const kind = (s) => `${s.state} ${s.attributes.temperature == null}`;
 export function at(card, s) {
-  const a = s.attributes, w = card._want; if (card._mode === s.state) card._mode = null;
-  if (!w) return a;
+  const a = s.attributes; if (card._mode === s.state) card._mode = null;
+  if (card._want && card._for !== kind(s)) { card._want = null; clearTimeout(card._sendT); card._sendT = 0; }
+  const w = card._want; if (!w) return a;
   if (!card._sendT && !card._up && Object.entries(w).every(([k, v]) => Math.abs(num(a[k]) - v) < 0.05)) { card._want = null; return a; }
   return { ...a, ...w };
 }
 function keep(card) { clearTimeout(card._wantT); card._wantT = setTimeout(() => { if (card._sendT || card._up) return; card._want = card._mode = null; card._redraw(); }, 5000); }
 // sent a moment after the last tap, so four quick taps are one call
 function send(card, now) {
-  if (!card._sendT && !now) return; clearTimeout(card._sendT); card._sendT = 0; keep(card);
+  if (!card._sendT && !now) return; clearTimeout(card._sendT); card._sendT = 0; if (!card._want) return; keep(card);
   card._call("climate.set_temperature", { entity_id: card._c.entity, ...card._want })?.then?.(null, () => { card._want = null; card._redraw(); });
 }
 export function act(card, name, el) {
@@ -36,7 +39,7 @@ export function act(card, name, el) {
   if (!d) return;
   const lo = num(a.min_temp, -Infinity), hi = num(a.max_temp, Infinity), keys = a.temperature != null ? ["temperature"] : a.target_temp_low != null ? ["target_temp_low", "target_temp_high"] : [];
   const next = keys.map((k) => +Math.min(hi, Math.max(lo, num(a[k]) + d)).toFixed(2)); if (!keys.length || (keys[1] ? next.some((v, i) => v !== +(num(a[keys[i]]) + d).toFixed(2)) : next[0] === num(a.temperature))) return;
-  card._want = Object.fromEntries(keys.map((k, i) => [k, next[i]])); clearTimeout(card._sendT); card._sendT = setTimeout(() => send(card), 600); card._redraw();
+  card._for = kind(s); card._want = Object.fromEntries(keys.map((k, i) => [k, next[i]])); clearTimeout(card._sendT); card._sendT = setTimeout(() => send(card), 600); card._redraw();
 }
 
 export function html(card, s, W = words) {
@@ -76,20 +79,22 @@ export function wire(card, el) {
   const near = (ev) => { const { t } = where(ev), n = now(), k = n.keys.reduce((x, y) => (Math.abs(n.part(y) - t) < Math.abs(n.part(x) - t) ? y : x)); return { k, by: n.part(k) - t, on: Math.abs(n.part(k) - t) < 0.03 }; };
   const on = (ev) => { const { r, t } = where(ev); return r > 84 && r < 134 && (t <= 1.02 || near(ev).on); };
   const set = (ev) => {
-    const { a, lo, hi, dual, keys } = now(), step = num(a.target_temp_step, card._h.config.unit_system.temperature === "°F" ? 1 : 0.5); let t = where(ev).t;
+    const { a, lo, hi, dual, keys } = now(), step = num(a.target_temp_step, card._h.config.unit_system.temperature === "°F" ? 1 : 0.5); let t = where(ev).t; if (!keys.includes(key)) key = "";
     if (t > 1) t = t > 1.167 ? 0 : 1; if (key && Math.abs(t - part) > 0.5) return; // it doesn't jump over the opening
     if (!key) { const n = near(ev); key = n.k; by = n.on ? n.by : 0; } // taken by its handle it moves by as much as the pointer does; elsewhere the handle comes to the pointer
     part = t; const v = lo + Math.min(1, Math.max(0, t + by)) * (hi - lo);
     let x = Math.min(hi, Math.max(lo, +(lo + Math.round((v - lo) / step) * step).toFixed(2)));
     if (dual) x = key === keys[0] ? Math.min(x, num(a[keys[1]]) - step) : Math.max(x, num(a[keys[0]]) + step);
-    card._want = { ...Object.fromEntries(keys.map((k) => [k, num(a[k])])), [key]: x };
+    card._for = kind(s()); card._want = { ...Object.fromEntries(keys.map((k) => [k, num(a[k])])), [key]: x };
     const t2 = document.createElement("template"); t2.innerHTML = html(card, s()); el.innerHTML = t2.content.querySelector(".rd").innerHTML; el.closest(".rg").querySelector(".tt").replaceWith(t2.content.querySelector(".tt"));
   };
   const start = (ev) => { clearTimeout(card._sendT); card._sendT = 0; card._up = el; key = ""; el.classList.add("go"); set(ev); };
-  const move = (ev) => { if (card._up) set(ev); else if (from && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 8) stop(); };
+  // only the finger that took the ring counts, whatever the others on the screen do
+  const other = (ev) => from && ev.pointerId !== from.pointerId;
+  const move = (ev) => { if (other(ev)) return; if (card._up) set(ev); else if (from && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 8) stop(); };
   const stop = () => { clearTimeout(wait); from = null; for (const [t, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", off]]) window.removeEventListener(t, f, true); };
-  const off = () => { stop(); if (!card._up) return; card._up = null; card._want = null; card._redraw(); };
-  const up = () => { const tap = from; stop(); if (!card._up) { if (!tap) return; start(tap); } card._up = null; el.classList.remove("go"); send(card, true); card._redraw(); };
+  const off = (ev) => { if (other(ev)) return; stop(); if (!card._up) return; card._up = null; card._want = null; card._redraw(); };
+  const up = (ev) => { if (other(ev)) return; const tap = from; stop(); if (!card._up) { if (!tap) return; start(tap); } card._up = null; el.classList.remove("go"); send(card, true); card._redraw(); };
   el.addEventListener("pointerdown", (ev) => {
     if (ev.button || from || !on(ev) || card.hasAttribute("hx-pick")) return; from = ev;
     for (const [t, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", off]]) window.addEventListener(t, f, true);
@@ -108,7 +113,8 @@ const HIDE = "position:absolute; clip-path:inset(50%); width:1px; height:1px; ov
 const ROUND = "width:min(44px, 100%); height:auto; aspect-ratio:1; padding:0; justify-self:center; align-self:center; border-radius:var(--halcyon-circle, 50%);";
 export const css = `
   .tw { height:100%; container:climate / inline-size; }
-  .hd b { white-space:nowrap; } .hd span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* the room is beside the name where all of it fits; where it doesn't, it wraps to a second line, which is cut off */
+  .hd { flex-wrap:wrap; height:1.5em; line-height:1.5; font-size:19px; overflow:hidden; } .hd b { white-space:nowrap; } .hd span { max-width:100%; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .hd, .hv { flex:none; }
   .td { flex:0 1 auto; margin-top:auto; container-type:size; place-items:start center; height:min((100cqw - 44px * var(--halcyon-pad, 1)) * .72 + 58px, 330px); }
   .is-off .td { height:min((100cqw - 44px * var(--halcyon-pad, 1)) * .817, 294px); }
@@ -135,7 +141,7 @@ export const css = `
   @container climate (min-width: 340px) {
     .tk.low { display:grid; grid-template:auto 1fr auto / minmax(0, 1.35fr) minmax(0, 1fr); gap:8px 20px; }
     .low .td { grid-area:1 / 1 / 4 / 3; height:100%; margin:0; place-items:center start; } .low .rg, .low.is-off .rg { --w:min(54cqw, 115.4cqh); }
-    .low .hd { grid-area:1 / 2; z-index:1; flex-direction:column; gap:2px; align-items:flex-start; } .low .hd span { max-width:100%; } .low .hv { grid-area:3 / 2; z-index:1; }
+    .low .hd { grid-area:1 / 2; z-index:1; flex-direction:column; flex-wrap:nowrap; height:auto; gap:2px; align-items:flex-start; } .low .hd span { max-width:100%; } .low .hv { grid-area:3 / 2; z-index:1; }
     .low .pm2 { width:auto; translate:none; left:58%; right:0; bottom:calc(50% - 22px); justify-content:center; gap:20px; }
   }
 `;

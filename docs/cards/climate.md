@@ -42,7 +42,7 @@ The handle is at the temperature it is set to, and the dot is the temperature in
 - **Plus and minus** show the new temperature at once and send it a moment after your last tap.
 - **With a keyboard,** move to the ring and use the arrow keys.
 - **With a range,** such as 19.5 to 23.5°, there are two handles. Plus and minus move both.
-- **On a card as wide as its section and four rows high** the ring is at the left, and its buttons are beside it. On a narrow card the modes are icons.
+- **On a card as wide as its section and four rows high** the ring is at the left, and its buttons are beside it. On a narrow card the modes are icons, and the room is left out where it doesn't fit beside the name.
 
 <img src="../screenshots/card-climate-ring-sizes.webp" width="700" alt="The ring four rows high with its buttons beside it, half as wide, and on a phone, in light and dark">
 
