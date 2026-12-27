@@ -30,6 +30,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **After a first install, the wizard's new dashboard opens with its cards.** A page that was open before Halcyon was added doesn't have the cards, so **Open my dashboard** led to "Custom element doesn't exist" until you refreshed. The button now loads the whole page when the cards are missing. The install steps also say to [refresh the page](docs/getting-started/install.md#refresh-the-page).
 - **Modes card: a button says whether it worked.** Tapping a scene, script or button gave no sign at all, and a call that Home Assistant refused (a script that no longer exists, a missing service, an action not allowed) failed silently. The card now shows "Ran Good night" when it ran, and "Couldn't run Good night: ..." with the reason when it didn't, for buttons and for the options of a dropdown. See [When something doesn't work](docs/cards/modes.md#when-something-doesnt-work).
 - **Diagram card: its lines follow when the card gets wider or narrower.** On a first visit they could stay where they were drawn before the page had its final width.
 - **Light card: on a narrow card the colours no longer run over its edge.** The row scrolls sideways instead.

@@ -3920,6 +3920,23 @@ test("Canvas editor: a basic element is added as itself, and the target temperat
   } finally { st.remove(); }
 });
 
+// ---------- The setup wizard's last page
+test("Setup wizard: its dashboard opens with a whole page load when this page never got the cards, and inside Home Assistant when it did", async () => {
+  await import("/halcyon_static/halcyon-wizard.js");
+  const w = document.createElement("halcyon-wizard"), had = window.__halcyonCards; let took;
+  // Home Assistant's own rule for a click on a link: which ones it opens itself, without loading the page
+  const main = (e) => { const a = e.composedPath().find((n) => n.tagName === "A"); took = !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || !a || a.target || a.hasAttribute("download") || a.getAttribute("rel") === "external"); e.preventDefault(); };
+  Object.assign(w, { _h: home(), s: {}, _asking: true, _done: { url: "halcyon-home", bad: [] } }); // the last page, without looking up an address for the phone
+  addEventListener("click", main);
+  try {
+    document.body.append(w);
+    for (const cards of [false, true]) {
+      window.__halcyonCards = cards; w._draw(); const a = find(w, "[data-a=leave]"); if (a.getAttribute("href") !== "/halcyon-home/home") fail(`it goes to ${a.getAttribute("href")}`);
+      took = null; a.click(); if (took !== cards) fail(`${cards ? "with" : "without"} the cards on the page, Home Assistant ${took ? "opened the link itself" : "left the link to the browser"}`);
+    }
+  } finally { removeEventListener("click", main); window.__halcyonCards = had; w.remove(); }
+});
+
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
 // screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
 for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);

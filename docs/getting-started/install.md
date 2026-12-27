@@ -19,6 +19,7 @@ No **Marketplace** in your settings? Then your Home Assistant is older than it: 
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
+3. [Refresh the page](#refresh-the-page).
 
 Halcyon is waiting to join the Marketplace catalog. Once it's in, you can search for it there and you won't need GitHub.
 
@@ -27,6 +28,7 @@ Halcyon is waiting to join the Marketplace catalog. Once it's in, you can search
 1. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, and install **Halcyon**.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration > Halcyon**.
+4. [Refresh the page](#refresh-the-page).
 
 ### By hand
 
@@ -36,6 +38,15 @@ You don't need a GitHub account for this one.
 2. Copy its `custom_components/halcyon` folder into the `custom_components` folder of your config.
 3. Restart Home Assistant.
 4. Go to **Settings > Devices & services > Add integration > Halcyon**.
+5. [Refresh the page](#refresh-the-page).
+
+## Refresh the page
+
+A page that was open before you added Halcyon doesn't have its cards yet, and shows "Custom element doesn't exist: halcyon-…" in their place. Refresh it once, on every screen that had Home Assistant open:
+
+- **In a browser:** the refresh button, or F5 (Cmd+R on a Mac).
+- **In the Home Assistant app for Mac:** **View > Reload page** in the menu bar.
+- **In the app on a phone or tablet:** close the app completely and open it again.
 
 ## Pick a theme
 

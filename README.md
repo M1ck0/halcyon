@@ -57,7 +57,8 @@ You need Home Assistant 2026.6 or newer.
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**, then **Submit** when Home Assistant offers to set it up.
-3. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
+3. Refresh the page, so it gets Halcyon's cards.
+4. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
