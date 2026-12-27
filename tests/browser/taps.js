@@ -181,6 +181,105 @@ test("Remote card: an app starts as an activity", () => { tap(card("remote", { e
 // ---------- The other cards
 test("Climate card: plus raises by one step", () => { tap(card("climate", { entity: "climate.living_room" }), "[data-act=up]"); called(["climate.set_temperature", on("climate.living_room", { temperature: 21.5 })]); });
 test("Climate card: minus lowers by one step", () => { tap(card("climate", { entity: "climate.living_room", dial: "ticks" }), "[data-act=down]"); called(["climate.set_temperature", on("climate.living_room", { temperature: 20.5 })]); });
+test("Climate card: dial: ring at every size, with its words and buttons where they belong", async () => {
+  const A = { min_temp: 5, max_temp: 30, target_temp_step: 0.5, current_temperature: 21.6, temperature: 20.5 }, range = { ...A, temperature: null, target_temp_low: 19.5, target_temp_high: 23.5 };
+  const looks = { heating: ["heat", { ...A, hvac_action: "heating", hvac_modes: ["heat", "auto", "off"] }], "four modes": ["cool", { ...A, hvac_action: "cooling", hvac_modes: ["heat", "cool", "auto", "off"] }], range: ["heat_cool", { ...range, hvac_modes: ["heat_cool", "off"] }], off: ["off", { ...A, temperature: null, hvac_modes: ["heat", "off"] }] };
+  // rows: undefined is as Home Assistant adds it, five rows high without saying so; 0 is a masonry view, where the card is as high as it likes
+  for (const dial of ["ring", "ring-arc"]) for (const [name, [state, attributes]] of Object.entries(looks)) for (const pad of [1, 1.3]) for (const width of [160, 246, 330, 380, 500]) for (const rows of [undefined, 0, 4, 6, 8, 10]) {
+    const el = card("climate", { entity: "climate.living_room", dial, css: `ha-card { display:block; } :host { --halcyon-pad:${pad}; }`, ...(rows ? { grid_options: { rows } } : {}) }), at = `${dial}, ${name}, ${width} px, ${rows ?? "no"} rows, padding ${pad}`, high = (rows ?? 5) * 64 - 8;
+    el.style.cssText = `display:block; width:${width}px; ${rows === 0 ? "" : `height:${high}px`}`;
+    el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "climate.living_room": { ...ha.hass.states["climate.living_room"], state, last_updated: `r${Math.random()}`, attributes } } }; await wait(8); if (!find(el, "ha-card").children.length) await comes("the ring", () => el.shadowRoot.querySelector(".rd"));
+    const box = (s) => el.shadowRoot.querySelector(s)?.getBoundingClientRect(), text = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); }, seen = (s) => [...el.shadowRoot.querySelectorAll(s)].filter((x) => getComputedStyle(x).clipPath === "none").map(text).filter((r) => r.width);
+    const face = box(".face"), pm = box(".pm2"), hv = box(".hv"), hd = box(".hd"), me = el.getBoundingClientRect(), words = seen(".tt > *"), track = el.shadowRoot.querySelector(".rg .track"), lines = track ? Array.from({ length: 54 }, (_, i) => { const p = track.getPointAtLength(track.getTotalLength() * i / 53).matrixTransform(track.getScreenCTM()), d = 6 * track.getScreenCTM().a; return new DOMRect(p.x - d, p.y - d, 2 * d, 2 * d); }) : [...el.shadowRoot.querySelectorAll(".rg line")].map((l) => l.getBoundingClientRect()), side = rows === 4 && width >= 340, R = face.width / 2, X = face.left + R, Y = face.top + R;
+    const no = (why) => fail(`${at}: ${why} (the face is ${Math.round(face.width)} px)`);
+    if (!words.length) no("no words in the ring");
+    for (const w of words) for (const y of [w.top + w.height * 0.2, w.bottom - w.height * 0.2]) for (const x of [w.left, w.right]) if (Math.hypot(x - X, y - Y) > R * 1.02) no(`the words run out of the ring: ${words.map((q) => `${Math.round(q.width)}x${Math.round(q.height)} at ${Math.round(q.top - Y)}`)}`);
+    for (const b of el.shadowRoot.querySelectorAll(".pm2 button")) { const c = b.getBoundingClientRect(); for (const w of words) if (w.right > c.left && w.left < c.right && w.bottom - 2 > c.top && w.top < c.bottom) no("the words run into a button"); for (const l of [...lines, ...[...el.shadowRoot.querySelectorAll(".knob")].map((x) => x.getBoundingClientRect())]) if (Math.hypot(Math.max(l.left, Math.min((c.left + c.right) / 2, l.right)) - (c.left + c.right) / 2, Math.max(l.top, Math.min((c.top + c.bottom) / 2, l.bottom)) - (c.top + c.bottom) / 2) < 19) no("a button lies over the ring"); if (c.left < me.left || c.right > me.right) no("a button is outside the card"); }
+    if (!side && Math.min(...lines.map((l) => l.top)) < hd.bottom - 1) no("the ring runs into the name");
+    if (!side && Math.max(face.bottom, pm?.bottom || 0) > hv.top) no("something lies over the modes");
+    if (side && Math.max(...lines.map((l) => l.right)) > Math.min(hd.left, pm?.left ?? 1e9, hv.left)) no("the ring runs into what is beside it");
+    if (hv.bottom > me.bottom - 8 || Math.min(...lines.map((l) => l.top)) < me.top + 8) no("it doesn't fit in the card");
+    for (const b of el.shadowRoot.querySelectorAll(".hv button")) { const t = b.querySelector("span"), i = b.querySelector("ha-icon"), c = b.getBoundingClientRect(), hidden = getComputedStyle(t).clipPath !== "none"; if (!t.textContent || (hidden && getComputedStyle(i).display === "none")) no("a mode without a name or an icon"); if (!hidden && text(t).width > c.width) no(`"${t.textContent}" is wider than its button`); }
+    const rm = el.shadowRoot.querySelector(".rm"); if (rm && parseFloat(getComputedStyle(rm).fontSize) < 11) no("the room's temperature is too small to read"); if (lines.length < 51 || lines.length > 54) no("a tick is missing"); const now = box(".now"), knob = el.shadowRoot.querySelector(".knob"); if (!now || (knob && Math.abs(now.width / face.width * 172 - (2 * 10.5 - parseFloat(getComputedStyle(knob).strokeWidth))) > 0.3)) no("the room's dot is not as large as the white of the handle");
+    if (lines.some((l) => l.left < me.left + 6 || l.right > me.right - 6)) no("the ring runs out of the card");
+    if (rows === undefined && width === 160 && pad === 1 && face.width < 90) no("the ring is small on a phone");
+    for (const b of el.shadowRoot.querySelectorAll(".hv button")) { const c = b.getBoundingClientRect(); if (getComputedStyle(b.querySelector("span")).clipPath !== "none" && Math.abs(c.width - c.height) > 1) no(`a mode with only an icon is not round: ${Math.round(c.width)}x${Math.round(c.height)}`); }
+    if (rows === undefined && width >= 246 && face.width < (pad === 1 ? 105 : 90)) no("the ring is small at the default height");
+  }
+});
+const heater = async (more, state = "heat", dial = "ring") => {
+  const el = card("climate", { entity: "climate.living_room", dial, css: "ha-card { display:block; }" }), now = (x, st = state) => { el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, "climate.living_room": { ...ha.hass.states["climate.living_room"], state: st, last_updated: `h${Math.random()}`, attributes: { ...ha.hass.states["climate.living_room"].attributes, min_temp: 5, max_temp: 30, temperature: 20, ...more, ...x } } } }; };
+  el.style.cssText = "display:block; position:fixed; left:0; top:0; width:380px; height:312px"; now(); await comes("the ring that can be set", () => el.shadowRoot.querySelector(".rd")?.__wired); return [el, now];
+};
+// a pointer on the ring, at a part of the way round it (r: how far out, 105 is on the ticks)
+const ringAt = (el, part, type, { r = 105, pointerType = "mouse", pointerId = 5 } = {}) => { const x = find(el, ".rd"), b = x.getBoundingClientRect(), g = (135 + 270 * part) * Math.PI / 180, k = b.width / 240; x.dispatchEvent(new PointerEvent(type, { pointerId, isPrimary: true, bubbles: true, composed: true, button: 0, pointerType, clientX: b.left + k * (120 + r * Math.cos(g)), clientY: b.top + k * (120 + r * Math.sin(g)) })); };
+const big = (el) => find(el, ".tt b").textContent, warm = (t) => ["climate.set_temperature", on("climate.living_room", t)];
+test("Climate card: quick taps show at once and make one call, and stop at the highest temperature", async () => {
+  const [arc] = await heater({ target_temp_step: 0.5 }, "heat", "ring-arc"); ringAt(arc, 0.6, "pointerdown"); ringAt(arc, 0.8, "pointermove"); if (big(arc) !== "25°") fail(`the arc dragged on says ${big(arc)}`); ringAt(arc, 0.8, "pointerup"); called(warm({ temperature: 25 }));
+  // drawn before it is on the page, as Home Assistant does it with a second card or a page opened again
+  const late = document.createElement("halcyon-climate-card"); late.setConfig({ type: "custom:halcyon-climate-card", entity: "climate.living_room", dial: "ring" }); late.hass = ha.hass; late.style.cssText = "display:block; position:fixed; left:0; top:0; width:380px; height:312px"; document.body.append(late);
+  if (!late.shadowRoot.querySelector(".rd").__wired) fail("a card drawn before it is on the page can't be set by its ring"); late.remove();
+  const [same] = await heater({ temperature: 21.5, current_temperature: 21.6 }), mid = (s) => { const b = find(same, s).getBoundingClientRect(); return b.left + b.width / 2; };
+  if (Math.abs(mid(".now") - mid(".knob")) > 0.5) fail("at the set temperature the room's dot is not in the middle of the handle");
+  const [first] = await heater(); for (let i = 0; i < 3; i++) tap(first, "[data-act=up]"); if (big(first) !== "21.5°") fail(`after three taps it says ${big(first)}`); called(); await wait(700); called(warm({ temperature: 21.5 }));
+  if (big(first) !== "21.5°") fail(`it jumps back to ${big(first)} before the device answers`);
+  const [el] = await heater({ temperature: 29.8 }); tap(el, "[data-act=up]"); tap(el, "[data-act=up]"); await wait(700); called(warm({ temperature: 30 }));
+});
+test("Climate card: a temperature the device refuses goes back, and one from elsewhere shows", async () => {
+  const [el, now] = await heater(), h = ha.hass; el.hass = ha.hass = { ...h, callService: async () => { throw new Error("no"); } }; tap(el, "[data-act=up]"); await wait(700); if (big(el) !== "20°") fail(`it still says ${big(el)}`);
+  el.hass = ha.hass = { ...ha.hass, callService: h.callService }; tap(el, "[data-act=up]"); await wait(700); now({ temperature: 20.5 }); now({ temperature: 18 }); if (big(el) !== "18°") fail(`after a change elsewhere it says ${big(el)}`);
+});
+test("Climate card: a mode shows at once, after the temperature that was still waiting", async () => {
+  const [el] = await heater({ hvac_modes: ["heat", "cool", "off"] }); tap(el, "[data-act=up]"); tap(el, "[data-mode=cool]"); called(warm({ temperature: 20.5 }), ["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]);
+  if (find(el, "[data-mode=cool]").getAttribute("aria-pressed") !== "true" || find(el, "[data-mode=heat]").classList.contains("on")) fail("the mode isn't marked"); await wait(700); if (ha.hass.calls.length !== 2) fail("it sent the temperature twice");
+});
+test("Climate card: the ring is set by a press, a drag and the arrow keys", async () => {
+  let [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); if (big(el) !== "17.5°") fail(`a press halfway says ${big(el)}`);
+  const held = find(el, ".rd"); now({ current_temperature: 25 }); await wait(30); if (find(el, ".rd") !== held || big(el) !== "17.5°") fail("the ring was replaced under the finger");
+  ringAt(el, 0.8, "pointermove"); if (big(el) !== "25°") fail(`dragged on it says ${big(el)}`); called(); ringAt(el, 0.8, "pointerup"); called(warm({ temperature: 25 })); if (!find(el, ".rm").textContent.endsWith("25.0°")) fail("what the device said meanwhile is lost"); if (big(el) !== "25°") fail(`let go, it says ${big(el)}`);
+  [el, now] = await heater(); ringAt(el, 0.95, "pointerdown"); ringAt(el, 1.1, "pointermove"); if (big(el) !== "30°") fail(`past the end it says ${big(el)}`); ringAt(el, 0.05, "pointermove"); if (big(el) !== "30°") fail(`it jumps over the opening to ${big(el)}`); ringAt(el, 0.05, "pointerup"); called(warm({ temperature: 30 }));
+  [el] = await heater(); ringAt(el, 0.5, "pointerdown", { r: 40 }); ringAt(el, 0.5, "pointerup", { r: 40 }); if (big(el) !== "20°") fail("a press in the middle sets it");
+  [el] = await heater(); ringAt(el, 0.62, "pointerdown"); if (big(el) !== "20°") fail(`taken by its handle it jumps to ${big(el)}`); ringAt(el, 0.72, "pointermove"); ringAt(el, 0.72, "pointerup"); called(warm({ temperature: 22.5 })); [el] = await heater();
+  const ring = find(el, "[role=slider]"); if (ring.getAttribute("aria-valuetext") !== "Set to 20°") fail(`a screen reader hears ${ring.getAttribute("aria-valuetext")}`); ring.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); await wait(700); called(warm({ temperature: 20.5 }));
+  [el] = await heater({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); ringAt(el, 0.8, "pointerdown"); ringAt(el, 0.1, "pointermove"); ringAt(el, 0.8, "pointermove"); ringAt(el, 0.8, "pointerup"); called(warm({ target_temp_low: 18, target_temp_high: 25 }));
+});
+test("Climate card: a finger that scrolls over the ring sets nothing, and one that rests or taps does", async () => {
+  const finger = { pointerType: "touch" }; let [el] = await heater(); ringAt(el, 0.5, "pointerdown", finger); ringAt(el, 0.7, "pointermove", finger); await wait(260); ringAt(el, 0.8, "pointerup", finger); called(); if (big(el) !== "20°") fail(`it says ${big(el)}`);
+  [el] = await heater(); ringAt(el, 0.5, "pointerdown", finger); ringAt(el, 0.5, "pointercancel", finger); await wait(260); called();
+  [el] = await heater(); ringAt(el, 0.5, "pointerdown", finger); await wait(260); ringAt(el, 0.6, "pointermove", finger); ringAt(el, 0.6, "pointerup", finger); called(warm({ temperature: 20 }));
+  [el] = await heater(); ringAt(el, 0.8, "pointerdown", finger); ringAt(el, 0.8, "pointerup", finger); called(warm({ temperature: 25 }));
+});
+test("Climate card: while a finger holds the ring, another one changes nothing", async () => {
+  const [el] = await heater(), two = { pointerId: 6 }; ringAt(el, 0.5, "pointerdown"); ringAt(el, 0.8, "pointerdown", two); ringAt(el, 0.8, "pointermove", two); if (big(el) !== "17.5°") fail(`a second finger sets it to ${big(el)}`);
+  ringAt(el, 0.8, "pointerup", two); ringAt(el, 0.8, "pointercancel", two); called(); ringAt(el, 0.6, "pointermove"); if (big(el) !== "20°") fail(`after the second finger the first one sets it to ${big(el)}`); ringAt(el, 0.6, "pointerup"); called(warm({ temperature: 20 }));
+});
+test("Climate card: a temperature picked in one mode isn't kept in the next, nor in a range", async () => {
+  let [el, now] = await heater({ hvac_modes: ["heat", "cool", "heat_cool", "off"] }); tap(el, "[data-act=up]"); tap(el, "[data-mode=cool]"); now({ temperature: 25 }, "cool"); if (big(el) !== "25°") fail(`in the next mode it says ${big(el)}`);
+  tap(el, "[data-act=up]"); if (big(el) !== "25.5°") fail(`plus goes on from the old mode: ${big(el)}`);
+  now({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); if (big(el) !== "18–24°") fail(`as a range it says ${big(el)}`); await wait(700); called(warm({ temperature: 20.5 }), ["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]);
+  // the mode changes elsewhere while the ring is held
+  [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); now({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); ringAt(el, 0.8, "pointermove"); ringAt(el, 0.8, "pointerup"); called(warm({ target_temp_low: 18, target_temp_high: 25 }));
+});
+test("Climate card: turned off elsewhere while the ring is held, it lets go and sends nothing", async () => {
+  const off = { temperature: null, target_temp_low: null, target_temp_high: null };
+  for (const [what, more, state, moves] of [["let go", off, "off", 0], ["moved and let go", off, "off", 1], ["off with a temperature", {}, "off", 1], ["offline", off, "unavailable", 1], ["a range, not moved", { temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool", 0]]) {
+    const [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); now(more, state); const held = find(el, ".rd"); if (moves) ringAt(el, 0.8, "pointermove");
+    held.dispatchEvent(new PointerEvent("pointerup", { pointerId: 5, bubbles: true, composed: true })); window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 5 })); await wait(30); called();
+    if (el._up || /NaN|17\.5|25°/.test(big(el))) fail(`${what}: it still says ${big(el)}`);
+  }
+});
+test("Climate card: a long name ends with dots, also beside the ring", async () => {
+  const [el, now] = await heater(); el.style.width = "170px";
+  for (const [name, rows, width] of [["Living room air conditioner", 5, 170], ["Bathroom floor heating", 5, 170], ["Living room air conditioner", 4, 380]]) {
+    el.setConfig({ ...el._c, name, area: "Living room", grid_options: { rows } }); el.style.width = `${width}px`; now(); await wait(30);
+    const b = find(el, ".hd b"), h = find(el, ".hd").getBoundingClientRect(); if (b.scrollWidth <= b.clientWidth || getComputedStyle(b).textOverflow !== "ellipsis" || b.getBoundingClientRect().right > h.right + 1) fail(`${name} at ${width} px, ${rows} rows: ${b.scrollWidth} in ${b.clientWidth}`);
+  }
+});
+test("Climate card: the room is beside the name, and left out where it doesn't fit", async () => {
+  const [el, now] = await heater(), shown = () => { const h = find(el, ".hd").getBoundingClientRect(), s = find(el, ".hd span").getBoundingClientRect(); return s.top < h.bottom - 2; };
+  el.setConfig({ ...el._c, name: "Heating", area: "Living room" }); now(); await wait(30); if (!shown() || find(el, ".hd span").scrollWidth > find(el, ".hd span").clientWidth) fail("on a wide card the room isn't there in full");
+  el.style.width = "170px"; await wait(30); if (shown()) fail("on a narrow card a part of the room is left"); if (find(el, ".hd").offsetHeight > 40) fail(`the name is ${find(el, ".hd").offsetHeight} high`);
+});
 test("Climate card: a mode", () => { tap(card("climate", { entity: "climate.living_room" }), "[data-mode=cool]"); called(["climate.set_hvac_mode", on("climate.living_room", { hvac_mode: "cool" })]); });
 test("Adaptive card: two quick taps on plus make one call", async () => {
   const el = card("adaptive", { entity: "climate.living_room" });

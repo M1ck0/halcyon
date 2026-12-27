@@ -3500,19 +3500,27 @@
   };
 
   // ---------- Climate: a dial with the target, the room temperature, +/- and the modes (an arc, or a ring of ticks)
+  let dial = null, dialL = null; // halcyon-dial.js: what dial: ring looks like and how it is set
   class ClimateCard extends HalcyonCard {
     static getStubConfig(hass) { return { type: "custom:halcyon-climate-card", entity: stub(hass, ["climate"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "climate" } } }, { name: "name", selector: { text: {} } },
-        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks, room temperature in the middle" }] } } }],
+        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks, room temperature in the middle" }, { value: "ring", label: "Ring of ticks with a handle to drag" }, { value: "ring-arc", label: "Arc with a handle to drag" }] } } }],
         computeLabel: (s) => ({ entity: "Thermostat or air conditioner", name: "Name", dial: "Dial" })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a climate entity"); }
     getGridOptions() { return { columns: 6, rows: 5, min_columns: 6, min_rows: 4 }; }
     getCardSize() { return 6; }
     _deps() { return [this._c.entity, this._c.humidity].filter(Boolean); }
+    _hand() { return this._c?.dial === "ring" || this._c?.dial === "ring-arc"; }
+    _art() {
+      if (!this._hand() || dial) return this._hand() && dial.css || "";
+      dialL ||= import(besideThis("halcyon-dial.js")).then((m) => { dial = m; }, () => { dial = {}; }); dialL.then(() => this._redraw()); return "";
+    }
+    _paint() { if (this._up?.isConnected) return; super._paint(); const el = this._hand() && dial?.wire && this.shadowRoot.querySelector(".rd[tabindex]"); if (el) dial.wire(this, el); } // (not while the ring is held)
     _act(act, el) {
       const s = this._s(this._c.entity); if (!s) return;
+      if (this._hand() && dial?.act) return dial.act(this, act, el);
       const a = s.attributes, step = num(a.target_temp_step, this._h.config.unit_system.temperature === "°F" ? 1 : 0.5), d = act === "up" ? step : act === "down" ? -step : 0;
       if (act === "mode") return this._call("climate.set_hvac_mode", { entity_id: this._c.entity, hvac_mode: el.dataset.mode });
       if (!d) return;
@@ -3522,7 +3530,9 @@
     _html() {
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
-      if (this._c.dial === "ticks") return this._ticks(s);
+      if (this._hand() && !dial) return ""; // on its way
+      if (this._hand() && dial.html) return dial.html(this, s, { esc, say, word2, has, fmt, icons: MI });
+      if (this._c.dial === "ticks" || this._c.dial === "ring") return this._ticks(s);
       const a = s.attributes, lo = num(a.min_temp, 7), hi = num(a.max_temp, 35), dual = a.temperature == null && a.target_temp_low != null;
       const target = dual ? num(a.target_temp_low) : num(a.temperature), target2 = dual ? num(a.target_temp_high) : NaN;
       const act = a.hvac_action || s.state, mode = s.state;

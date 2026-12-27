@@ -21,6 +21,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Theme editor: a Community themes tab.** **Show community themes** lists the themes of the gallery with their maker, and **Import** brings one in through the same window as a file. Nothing is asked from the internet until you press it, and only from `raw.githubusercontent.com`, at the tag of your version. A new check keeps the list and the files in step.
 - **Light card: more controls.** With `controls: true` the slider also sets the colour and the colour temperature, and the light's effects are one tap away. Only what the light can do shows. See [More controls](docs/cards/light.md#more-controls).
 - **Light card: a slider that stands up.** With `fluid: true` the slider is upright on a tall, narrow card, and the card can be as narrow as a quarter of its section. See [A slider that stands up](docs/cards/light.md#a-slider-that-stands-up).
+- **Climate card: a third dial, a ring you set by hand.** `dial: ring` has a handle at the temperature it is set to: drag it, press the ring anywhere, or use the arrow keys. The room's temperature is a dot that fits in the handle, with its number under the set temperature. Quick taps on plus and minus show at once and make one call. `dial: ring-arc` is the same with one arc in place of the ticks. The arc and the ring of ticks stay as they are. See [The ring with a handle](docs/cards/climate.md#the-ring-with-a-handle).
 
 ### Changed
 

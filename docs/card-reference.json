@@ -543,7 +543,9 @@
      "kind": "select",
      "choices": [
       "arc",
-      "ticks"
+      "ticks",
+      "ring",
+      "ring-arc"
      ]
     }
    },
