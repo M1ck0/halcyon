@@ -951,7 +951,7 @@
     .ask p { margin:0 0 20px; font-size:16px; } .ask .acts { justify-content:flex-end; } .ask dl { display:grid; grid-template-columns:auto 1fr; gap:10px 16px; margin:0 0 20px; align-items:center; } .ask dd { margin:0; } kbd { font:inherit; font-size:13px; font-weight:600; padding:3px 8px; border-radius:7px; background:var(--s2); white-space:nowrap; }
     .add, .shut { display:none; }
     @media (max-width:900px) {
-      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .menu button { min-height:44px; } .menu small:not(:has(ha-icon)) { display:none; } .top .try { width:40px; padding:0; border-color:transparent; } .find input { font-size:16px; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
+      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } .top .pw { display:none; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .menu button { min-height:44px; } .menu small:not(:has(ha-icon)) { display:none; } .top .try { width:40px; padding:0; border-color:transparent; } .find input { font-size:16px; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
       .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
       .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
       .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; transform:translateY(105%); visibility:hidden; transition:transform .24s cubic-bezier(.2, .8, .2, 1), visibility .24s; } .props.open { transform:none; visibility:visible; }
@@ -995,7 +995,7 @@
       const kinds = (list) => list.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[cvBase(k)])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("");
       r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Edit card"><div class="app">
         <div class="top"><div>${ib("close", "mdi:close", "Close")}<h1>Edit card</h1><span class="dirty" hidden>Unsaved changes</span></div>
-          <div class="mid"><span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span><span class="seg lay" role="group" aria-label="Placement"><button data-lay="grid" title="Pieces sit in cells and make room for each other"><ha-icon icon="mdi:view-grid-outline"></ha-icon>Grid</button><button data-lay="free" title="Pieces go anywhere, also on top of each other"><ha-icon icon="mdi:layers-outline"></ha-icon>Free</button></span></div>
+          <div class="mid"><span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span><span class="seg lay" role="group" aria-label="Placement"><button data-lay="grid" title="Pieces sit in cells and make room for each other"><ha-icon icon="mdi:view-grid-outline"></ha-icon>Grid</button><button data-lay="free" title="Pieces go anywhere, also on top of each other"><ha-icon icon="mdi:layers-outline"></ha-icon>Free</button></span><span class="seg pw" role="group" aria-label="Width of the preview"><button data-pw="full" title="A card across the whole dashboard, as on a big screen"><ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon><span class="w">Full width</span></button><button data-pw="half" title="A card that shares the row with another"><ha-icon icon="mdi:arrow-collapse-horizontal"></ha-icon><span class="w">Half</span></button></span></div>
           <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b try" data-do="try" title="Use the card for real, without leaving the editor"><ha-icon icon="mdi:gesture-tap"></ha-icon><span class="w">Try it</span></button><button class="b p" data-do="done">Done</button></div></div>
         <div class="live" role="status"><span>This is the real card. Its buttons switch your real devices.</span><button class="b" data-do="untry"><ha-icon icon="mdi:pencil-outline"></ha-icon>Keep editing</button></div>
         <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
@@ -1066,10 +1066,18 @@
     }
     _undoIt() { this._back(this._undo, this._redo); }
     _redoIt() { this._back(this._redo, this._undo); }
+    // the preview is as wide as the card really is on a big screen, shrunk to fit the stage, so what you see is what the dashboard shows
+    _viewFit(w) {
+      const f = this._frame, st = this._stage; if (this._fitW === w) return; f.style.setProperty("--fw", w + "px");
+      if (this._small || !st.clientWidth) { this._fitW = null; this._zoom = 1; f.style.maxWidth = ""; return; }
+      this._fitW = w; f.style.maxWidth = "none"; f.style.transition = "none"; this._zoom = Math.max(0.25, Math.min(1, (st.clientWidth - 48) / w)); if (this._zoom > 0.97) this._zoom = 1;
+      this._zoomed(); void f.offsetWidth; f.style.transition = ""; st.scrollLeft = 0;
+    }
     _sync(panel = true, soon) {
       const r = this.shadowRoot, phone = this._mode === "phone";
       this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
-      this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
+      this._viewFit(phone ? 380 : up ? (this._c.width === "wide" ? 800 : 560) : this._pw === "half" ? 560 : 1180);
+      const pw = r.querySelector(".top .pw"); pw.hidden = phone || !!up; for (const b of pw.querySelectorAll("[data-pw]")) b.setAttribute("aria-pressed", String(b.dataset.pw === (this._pw === "half" ? "half" : "full")));
       // on phones pieces stack by themselves until one is moved there
       const own = this._c.pieces.some((p) => cvAt(p.phone)), lbl = r.querySelector(".lbl"), empty = this._c.pieces.every(cvBack); lbl.hidden = !phone || empty;
       const free = cvFree(this._c); this._ov.classList.toggle("free", free); for (const b of r.querySelectorAll(".top [data-lay]")) b.setAttribute("aria-pressed", String((b.dataset.lay === "free") === free));
@@ -2064,7 +2072,7 @@
     // the settings of a small screen are a sheet, open or not
     _open1() { const on = !!this._sheet && (this._sel != null || !!this._many || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
     _click(e) {
-      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay], .top [data-pw]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.pw) { if (b.dataset.pw !== this._pw) { this._pw = b.dataset.pw; this._sync(false); } return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
       if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else if (k.startsWith("g:")) { this._inside = null; this._pickMany(this._members(k.slice(2))); } else if (e.shiftKey) { const had = this._many || (this._sel != null ? [this._sel] : []); this._pickMany(had.includes(+k) ? had.filter((x) => x !== +k) : [...had, +k]); } else { this._inside = this._c.pieces[k].group || null; this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
       if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
       this._do(b.dataset.do);

@@ -30,7 +30,7 @@ To see a card built from start to finish, [watch the video](../videos/canvas.mp4
 3. **Your card**, with live values, as it will look on your dashboard.
 4. **The small bar** of the piece you picked: copy, lock, remove, and three dots for its menu.
 5. **Settings** of the piece you picked: **Content**, **Look**, **Tap** and **Visibility**. With nothing picked, they are the whole card's.
-6. **Big screens or Phones**, and **Grid or Free**.
+6. **Big screens or Phones**, **Grid or Free**, and, on big screens, **Full width or Half**. Full width shows the card as wide as one across your whole dashboard, shrunk to fit the window; Half shows one that shares its row.
 7. **Try it** makes the card work before you save it.
 
 ## Add a device
