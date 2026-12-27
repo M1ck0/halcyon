@@ -88,13 +88,16 @@ export function wire(card, el) {
     card._for = kind(s()); card._want = { ...Object.fromEntries(keys.map((k) => [k, num(a[k])])), [key]: x };
     const t2 = document.createElement("template"); t2.innerHTML = html(card, s()); el.innerHTML = t2.content.querySelector(".rd").innerHTML; el.closest(".rg").querySelector(".tt").replaceWith(t2.content.querySelector(".tt"));
   };
-  const start = (ev) => { clearTimeout(card._sendT); card._sendT = 0; card._up = el; key = ""; el.classList.add("go"); set(ev); };
+  // turned off, offline or without a temperature to set, since the ring was taken: there is nothing left to hold
+  const gone = () => { const x = s(), a = x?.attributes; return !a || x.state === "off" || (a.temperature == null && a.target_temp_low == null); };
+  const start = (ev) => { if (gone()) return end(); clearTimeout(card._sendT); card._sendT = 0; card._up = el; key = ""; el.classList.add("go"); set(ev); };
   // only the finger that took the ring counts, whatever the others on the screen do
   const other = (ev) => from && ev.pointerId !== from.pointerId;
-  const move = (ev) => { if (other(ev)) return; if (card._up) set(ev); else if (from && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 8) stop(); };
+  const move = (ev) => { if (other(ev)) return; if (gone()) return end(); if (card._up) set(ev); else if (from && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 8) stop(); };
   const stop = () => { clearTimeout(wait); from = null; for (const [t, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", off]]) window.removeEventListener(t, f, true); };
-  const off = (ev) => { if (other(ev)) return; stop(); if (!card._up) return; card._up = null; card._want = null; card._redraw(); };
-  const up = (ev) => { if (other(ev)) return; const tap = from; stop(); if (!card._up) { if (!tap) return; start(tap); } card._up = null; el.classList.remove("go"); send(card, true); card._redraw(); };
+  const end = () => { stop(); if (!card._up) return; card._up = null; card._want = null; card._redraw(); };
+  const off = (ev) => { if (!other(ev)) end(); };
+  const up = (ev) => { if (other(ev)) return; if (gone() || (card._up && card._for !== kind(s()))) return end(); const tap = from; stop(); if (!card._up) { if (!tap) return; start(tap); } card._up = null; el.classList.remove("go"); send(card, true); card._redraw(); };
   el.addEventListener("pointerdown", (ev) => {
     if (ev.button || from || !on(ev) || card.hasAttribute("hx-pick")) return; from = ev;
     for (const [t, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", off]]) window.addEventListener(t, f, true);
@@ -114,7 +117,7 @@ const ROUND = "width:min(44px, 100%); height:auto; aspect-ratio:1; padding:0; ju
 export const css = `
   .tw { height:100%; container:climate / inline-size; }
   /* the room is beside the name where all of it fits; where it doesn't, it wraps to a second line, which is cut off */
-  .hd { flex-wrap:wrap; height:1.5em; line-height:1.5; font-size:19px; overflow:hidden; } .hd b { white-space:nowrap; } .hd span { max-width:100%; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hd { flex-wrap:wrap; height:1.5em; line-height:1.5; font-size:19px; overflow:hidden; } .hd b { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .hd span { max-width:100%; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .hd, .hv { flex:none; }
   .td { flex:0 1 auto; margin-top:auto; container-type:size; place-items:start center; height:min((100cqw - 44px * var(--halcyon-pad, 1)) * .72 + 58px, 330px); }
   .is-off .td { height:min((100cqw - 44px * var(--halcyon-pad, 1)) * .817, 294px); }

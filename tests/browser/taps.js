@@ -260,6 +260,21 @@ test("Climate card: a temperature picked in one mode isn't kept in the next, nor
   // the mode changes elsewhere while the ring is held
   [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); now({ temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool"); ringAt(el, 0.8, "pointermove"); ringAt(el, 0.8, "pointerup"); called(warm({ target_temp_low: 18, target_temp_high: 25 }));
 });
+test("Climate card: turned off elsewhere while the ring is held, it lets go and sends nothing", async () => {
+  const off = { temperature: null, target_temp_low: null, target_temp_high: null };
+  for (const [what, more, state, moves] of [["let go", off, "off", 0], ["moved and let go", off, "off", 1], ["off with a temperature", {}, "off", 1], ["offline", off, "unavailable", 1], ["a range, not moved", { temperature: null, target_temp_low: 18, target_temp_high: 24 }, "heat_cool", 0]]) {
+    const [el, now] = await heater(); ringAt(el, 0.5, "pointerdown"); now(more, state); const held = find(el, ".rd"); if (moves) ringAt(el, 0.8, "pointermove");
+    held.dispatchEvent(new PointerEvent("pointerup", { pointerId: 5, bubbles: true, composed: true })); window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 5 })); await wait(30); called();
+    if (el._up || /NaN|17\.5|25°/.test(big(el))) fail(`${what}: it still says ${big(el)}`);
+  }
+});
+test("Climate card: a long name ends with dots, also beside the ring", async () => {
+  const [el, now] = await heater(); el.style.width = "170px";
+  for (const [name, rows, width] of [["Living room air conditioner", 5, 170], ["Bathroom floor heating", 5, 170], ["Living room air conditioner", 4, 380]]) {
+    el.setConfig({ ...el._c, name, area: "Living room", grid_options: { rows } }); el.style.width = `${width}px`; now(); await wait(30);
+    const b = find(el, ".hd b"), h = find(el, ".hd").getBoundingClientRect(); if (b.scrollWidth <= b.clientWidth || getComputedStyle(b).textOverflow !== "ellipsis" || b.getBoundingClientRect().right > h.right + 1) fail(`${name} at ${width} px, ${rows} rows: ${b.scrollWidth} in ${b.clientWidth}`);
+  }
+});
 test("Climate card: the room is beside the name, and left out where it doesn't fit", async () => {
   const [el, now] = await heater(), shown = () => { const h = find(el, ".hd").getBoundingClientRect(), s = find(el, ".hd span").getBoundingClientRect(); return s.top < h.bottom - 2; };
   el.setConfig({ ...el._c, name: "Heating", area: "Living room" }); now(); await wait(30); if (!shown() || find(el, ".hd span").scrollWidth > find(el, ".hd span").clientWidth) fail("on a wide card the room isn't there in full");
