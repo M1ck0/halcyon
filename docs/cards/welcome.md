@@ -73,7 +73,7 @@ phone_media: true             # on a phone, a short list instead
 | `name` | text | The name in the greeting. Empty: your first name |
 | `clock` | true/false | Shows the time |
 | `weather` | entity (weather) | The weather in the summary |
-| `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on |
+| `message` | text or a template | Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on. Lights in a group count one by one, those you hid in Home Assistant don't |
 | `entities` | list of entities | Small readings along the bottom, such as the inside temperature or the alarm |
 | `media` | list of entities (media_player) | Players shown in a panel on the right |
 | `media_title` | text | The heading over the players. Empty: Now playing |
