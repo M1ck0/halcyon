@@ -28,6 +28,8 @@ entities:
 
 ### Beside the Climate card
 
+On a phone, two cards in a row are about 175 px wide each. The number in the dial and the word under it shrink with the dial, so they stay inside it, and the buttons get smaller and stay round.
+
 Give both the same `dial`, and leave the rows behind a tap with `list: false`:
 
 <img src="../screenshots/shutters-beside-climate.webp" width="560" alt="The Climate card and the Shutters card side by side, each with an arc">
