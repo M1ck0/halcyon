@@ -5704,7 +5704,7 @@
           ${data ? `<div class="dd">${data}</div>` : ""}<button class="dm" data-act="more" data-e="${esc(x.entity)}"><b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></button></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
         <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
-        ${this._c.active_filter === true ? `<div class="bar">${tabs}<button class="tab af${only ? " on" : ""}" data-act="active" aria-pressed="${!!only}"><ha-icon icon="mdi:filter-variant"></ha-icon>${say("devices.active")}</button></div>` : tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
+        ${this._c.active_filter === true ? `<div class="bar">${tabs}<button class="tab af${only ? " on" : ""}" data-act="active" aria-pressed="${!!only}"><ha-icon icon="mdi:filter-variant"></ha-icon>${say("devices.active")}</button></div>` : tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say(only && !q ? "now.nothing_on" : "nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
     }
     constructor() {
       super();
