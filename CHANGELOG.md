@@ -37,6 +37,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Fixed
 
+- **Shutters and Climate cards: the number stays inside the dial on a narrow card.** Two cards side by side on a phone have a dial about 120 px wide, and the big "100%" spilled over the arc. The number and the word under it now shrink with the dial, on the arc and on the ring of ticks.
 - **No more vertical scrolling over text.** A Canvas text piece with a `text_size` (such as the labels and big number of a "Using now" tile) could be scrolled up and down on a desktop, and so could any row of buttons, chips, tabs or hours that scrolls sideways. Text now stays put (a long line ends in "…") and those rows scroll only sideways.
 - **Welcome card: a light group no longer counts as one more light.** The summary counts the lights in it one by one, so three lights on aren't six. Lights you hid in Home Assistant don't count either, unless a group hides them.
 - **After a first install, the wizard's new dashboard opens with its cards.** A page that was open before Halcyon was added doesn't have the cards, so **Open my dashboard** led to "Custom element doesn't exist" until you refreshed. The setup wizard now refreshes such a page once, as it opens, so the preview on its last step and the dashboard in the left menu have their cards too. If the cards are still missing after that, the button loads the whole page. The install steps also say to [refresh the page](docs/getting-started/install.md#refresh-the-page).

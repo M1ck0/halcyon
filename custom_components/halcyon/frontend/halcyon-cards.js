@@ -3641,10 +3641,11 @@
     .track { stroke:color-mix(in srgb, currentColor 13%, transparent); }
     .val { stroke:var(--tone); }
     .knob { fill:#fff; stroke:var(--tone); stroke-width:5; }
-    .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; pointer-events:none; }
-    .tgt { font-size:44px; font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; } .tgt span { font-size:24px; vertical-align:top; }
-    .tgt.dual { font-size:30px; letter-spacing:-.02em; } .tgt.dual span { font-size:18px; }
-    .mid .muted { font-size:14px; display:flex; align-items:center; gap:4px; --mdc-icon-size:16px; }
+    /* the middle is as wide as the arc, and its text shrinks with it: two cards side by side on a phone have an arc of 120px */
+    .mid { position:absolute; inset:0; margin:auto; width:min(100%, 230px); container-type:size; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; pointer-events:none; }
+    .tgt { font-size:min(44px, 25cqw); font-family:var(--halcyon-number-font, var(--halcyon-font-display, inherit)); font-weight:calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0)); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; } .tgt span { font-size:.55em; vertical-align:top; }
+    .tgt.dual { font-size:min(30px, 17cqw); letter-spacing:-.02em; } .tgt.dual span { font-size:.6em; }
+    .mid .muted { font-size:min(14px, 11cqw); display:flex; align-items:center; gap:4px; max-width:68%; white-space:nowrap; --mdc-icon-size:1.15em; } .mid .muted:not(:has(ha-icon)) { display:block; overflow:hidden; text-overflow:ellipsis; }
     .pm { position:absolute; bottom:4px; width:42px; height:42px; border-radius:var(--halcyon-circle, 50%); display:grid; place-items:center; background:var(--halcyon-surface-2, rgba(127,127,127,.14)); }
     .minus { left:calc(50% - 74px); } .plus { right:calc(50% - 74px); }
     .modes { display:flex; justify-content:center; gap:8px; }
@@ -3661,9 +3662,9 @@
     .is-off .td line { stroke:color-mix(in srgb, var(--halcyon-muted, #888) 28%, transparent); }
     .td .face { fill:var(--halcyon-surface-2, rgba(127,127,127,.08)); stroke:color-mix(in srgb, currentColor 6%, transparent); }
     .td .cur { fill:var(--halcyon-text, var(--primary-text-color)); stroke:var(--ha-card-background, var(--card-background-color, #1c1c1c)); stroke-width:3; }
-    .tt { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+    .tt { position:absolute; inset:0; container-type:size; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
     .tt small { text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--halcyon-muted, var(--secondary-text-color)); }
-    .tt b { font-size:46px; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .tt b { font-size:min(46px, 24cqw); white-space:nowrap; font-family:var(--halcyon-number-font, inherit); font-weight:calc(var(--halcyon-number-weight, 700) + var(--halcyon-weight-shift, 0)); letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums; }
     .tt span { font-size:13px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .tt .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#fff; margin-right:6px; vertical-align:1px; }
     .is-off .tt b { color:var(--halcyon-muted, var(--secondary-text-color)); }

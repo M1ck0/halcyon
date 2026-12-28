@@ -1806,6 +1806,16 @@ for (const dial of ["arc", "ticks"]) test(`Shutters card, ${dial}: the dial show
   if (el.shadowRoot.querySelectorAll(".each .crow").length !== 2) fail("no row for each shutter");
   tap(el, ".pm2 [data-op=close]"); called(["cover.close_cover", on(["cover.blinds", "cover.blinds_2"])]);
 });
+// two cards side by side on a phone: the dial is about 120px wide and the number has to stay inside it
+for (const [name, conf] of [["shutters", { ...SHUT }], ["shutters", { ...SHUT, dial: "ticks" }], ["climate", { entity: "climate.living_room" }], ["climate", { entity: "climate.living_room", dial: "ticks" }]]) test(`${name[0].toUpperCase()}${name.slice(1)} card, ${conf.dial || "arc"}, narrow: the number and its words stay inside the dial`, async () => {
+  const el = card(name, conf); el.style.cssText = "display:block; position:fixed; left:0; top:0; width:176px; height:300px";
+  const h = ha.hass; for (const id of ["cover.blinds", "cover.blinds_2"]) h.states[id] = { ...h.states[id], state: "open", attributes: { ...h.states[id].attributes, current_position: 100 } };
+  el.hass = { ...h }; await wait(50);
+  const svg = find(el, ".dial svg, .td svg").getBoundingClientRect();
+  // "100%" is about 2.3 times as wide as its font is high, and the arc is 73% of the picture: it has to leave room on both sides
+  const n = find(el, ".tgt, .tt b"), size = parseFloat(getComputedStyle(n).fontSize);
+  if (size * 2.3 > svg.width * .62) fail(`the number is ${Math.round(size)}px high in a dial of ${Math.round(svg.width)}px`);
+});
 test("Shutters card, dial: none: no dial, the position beside the name, and the buttons and rows still work", () => {
   const el = card("shutters", { ...SHUT, dial: "none" });
   if (el.shadowRoot.querySelector(".dial, .td, svg.dial")) fail("a dial is drawn");
