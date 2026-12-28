@@ -72,7 +72,7 @@ Halcyon doesn't make this sensor. People often build one with Android Debug Brid
 
 ### An app's logo in place of a picture
 
-Some apps give Home Assistant a title but only their logo as the picture, as YouTube does on an Apple TV. The cards show what the player sends. If something in your Home Assistant knows the right picture, name it as `artwork`: see [A different picture for what plays](../cards/media.md#a-different-picture-for-what-plays).
+Some apps give Home Assistant a title but only their logo as the picture, as YouTube does on an Apple TV. The cards show what the player sends, and Halcyon doesn't look for another picture. If something in your Home Assistant knows the right picture, name it as `artwork`: see [A different picture for what plays](../cards/media.md#a-different-picture-for-what-plays). For YouTube, [an example automation](../cards/media.md#example-the-picture-of-a-youtube-video) finds the video's picture by its title.
 
 ## Touchpad and keyboard
 

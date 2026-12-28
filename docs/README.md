@@ -98,6 +98,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put a picture or a soft light behind my cards | [A background behind the cards](themes/theme-editor.md#a-background-behind-the-cards) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
 | Show a real picture when my player only sends an app's logo, such as YouTube on an Apple TV | [A different picture for what plays](cards/media.md#a-different-picture-for-what-plays) |
+| Get the picture of a YouTube video from an Apple TV | [Example: the picture of a YouTube video](cards/media.md#example-the-picture-of-a-youtube-video) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
 | Show the same favourites on several views | [One list for the whole dashboard](cards/favorites.md#one-list-for-the-whole-dashboard) |

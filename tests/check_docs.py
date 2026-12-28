@@ -24,6 +24,8 @@ from pathlib import Path
 
 import yaml
 
+yaml.SafeLoader.add_constructor("!secret", lambda loader, node: node.value)  # Home Assistant's own tag, fine in an example
+
 REPO = Path(__file__).resolve().parent.parent
 # files git ignores, such as your own notes, aren't part of the docs
 IGNORED = {
