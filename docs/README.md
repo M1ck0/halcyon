@@ -82,6 +82,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Put my thermostat, shutters and windows in a room, with up, stop and down | [Climate and shade](cards/room.md#climate-and-shade) |
 | Move all the shutters of a room together, on a card that looks like the thermostat's | [Shutters card](cards/shutters.md) |
+| Move a room's shutters together on a small card, without the dial | [A compact card without the dial](cards/shutters.md#a-compact-card-without-the-dial) |
 | Give one shutter its own row with up, stop and down | [Shutters and valves](cards/room.md#shutters-and-valves-with-up-stop-and-down) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
