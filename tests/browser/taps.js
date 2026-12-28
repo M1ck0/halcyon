@@ -1815,6 +1815,7 @@ for (const [name, conf] of [["shutters", { ...SHUT }], ["shutters", { ...SHUT, d
   // "100%" is about 2.3 times as wide as its font is high, and the arc is 73% of the picture: it has to leave room on both sides
   const n = find(el, ".tgt, .tt b"), size = parseFloat(getComputedStyle(n).fontSize);
   if (size * 2.3 > svg.width * .62) fail(`the number is ${Math.round(size)}px high in a dial of ${Math.round(svg.width)}px`);
+});
 test("Shutters card, dial: none: no dial, the position beside the name, and the buttons and rows still work", () => {
   const el = card("shutters", { ...SHUT, dial: "none" });
   if (el.shadowRoot.querySelector(".dial, .td, svg.dial")) fail("a dial is drawn");
