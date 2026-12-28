@@ -1744,11 +1744,12 @@
     },
     "dial": {
      "label": "Dial",
-     "help": "The same two as on the Climate card.",
+     "help": "The two of the Climate card, or none for a compact card with the position beside the name.",
      "kind": "select",
      "choices": [
       "arc",
-      "ticks"
+      "ticks",
+      "none"
      ]
     },
     "list": {

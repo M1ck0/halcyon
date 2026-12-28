@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Shutters card: a compact version.** `dial: none` leaves out the dial. The position sits beside the name, with the buttons, presets and rows below. See [A compact card without the dial](docs/cards/shutters.md#a-compact-card-without-the-dial).
 - **Print an automation, or save it as a PDF.** A printer button in Home Assistant's automation editor and on its traces opens a page with a flow chart, every step in plain words and the YAML. The path its last run took is drawn on the chart, and you can pick an older run or none. See [Print an automation](docs/reference/print-an-automation.md).
 - **Theme editor: a background behind the cards.** Plain, a soft light in your theme's colours, or your own picture. See [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards).
 - **Theme editor: colours that no theme could change before.** The colours of charts and tips, heating and cooling, and each kind of coloured reading tile. In YAML they are `halcyon-chart-…`, `halcyon-heat`, `halcyon-cool` and `halcyon-tile-…`. See [Charts, tips and reading tiles](docs/themes/your-own-theme.md#charts-tips-and-reading-tiles).

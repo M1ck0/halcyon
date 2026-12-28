@@ -1749,6 +1749,13 @@ for (const dial of ["arc", "ticks"]) test(`Shutters card, ${dial}: the dial show
   if (el.shadowRoot.querySelectorAll(".each .crow").length !== 2) fail("no row for each shutter");
   tap(el, ".pm2 [data-op=close]"); called(["cover.close_cover", on(["cover.blinds", "cover.blinds_2"])]);
 });
+test("Shutters card, dial: none: no dial, the position beside the name, and the buttons and rows still work", () => {
+  const el = card("shutters", { ...SHUT, dial: "none" });
+  if (el.shadowRoot.querySelector(".dial, .td, svg.dial")) fail("a dial is drawn");
+  if (!/70\s*%/.test(find(el, ".cpv").textContent)) fail(`the position says ${find(el, ".cpv").textContent}`);
+  if (el.shadowRoot.querySelectorAll(".each .crow").length !== 2) fail("no row for each shutter");
+  tap(el, ".pm2 [data-op=close]"); called(["cover.close_cover", on(["cover.blinds", "cover.blinds_2"])]);
+});
 test("Shutters card: Shade moves them to its position, and a row moves one", () => {
   const el = card("shutters", { ...SHUT, shade_position: 40 }), b = [...el.shadowRoot.querySelectorAll(".hv button")].find((x) => x.dataset.p === "40") || fail("no Shade button at 40%");
   b.click(); called(["cover.set_cover_position", on(["cover.blinds", "cover.blinds_2"], { position: 40 })]);
@@ -1776,7 +1783,7 @@ const SWEEP = {
   "welcome-glass": [{ weather: "weather.home", entities: ["light.desk", "lock.front_door"], only_active: true }],
   "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], "weather-backdrop": [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
   room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
-  shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { entities: ["cover.blinds"] }],
+  shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { ...SHUT, dial: "none" }, { entities: ["cover.blinds"] }],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
   favorites: [{ favorites: [{ name: "Jazz", media_content_id: "http://example.com/jazz.mp3" }] }],
