@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Added
+
+- **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
+
 ### Fixed
 
 - **Devices card: the room tabs stay where you scrolled them.** On a narrow card they jumped back to the first room whenever you picked one further along, or when a device changed. A tab you pick at the edge now also comes into view whole.

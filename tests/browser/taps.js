@@ -128,6 +128,19 @@ test("Devices card: the room tabs stay where they were scrolled to, and a tab pi
   if (!whole()) fail("a tab picked at the edge is still cut off");
 });
 
+// ---------- Only what's on
+test("Devices card: the Active button leaves what is on, in every tab, and gives all of them back", () => {
+  const list = [{ entity: "light.desk", room: "Office" }, { entity: "switch.kettle", room: "Kitchen" }, { entity: "fan.bedroom", room: "Bedroom" }, { entity: "light.shelf", room: "Office" }].filter((x) => ha.hass.states[x.entity]);
+  const el = card("devices", { active_filter: true, entities: list }), tiles = () => [...el.shadowRoot.querySelectorAll(".tog [data-act=toggle]")].map((b) => b.dataset.e);
+  const lit = list.filter((x) => ha.hass.states[x.entity].state === "on"), ids = (l) => l.map((x) => x.entity), pressed = () => find(el, "[data-act=active]").getAttribute("aria-pressed");
+  if (!lit.length || lit.length === list.length) fail("the demo home needs one on and one off");
+  if (!same(tiles(), ids(list)) || pressed() !== "false") fail(`it starts with ${show(tiles())}`);
+  tap(el, "[data-act=active]"); if (!same(tiles(), ids(lit)) || pressed() !== "true") fail(`active shows ${show(tiles())}`);
+  tap(el, `[data-room="${lit[0].room}"]`); if (!same(tiles(), ids(lit.filter((x) => x.room === lit[0].room)))) fail(`its room shows ${show(tiles())}`);
+  tap(el, '[data-room=""]'); tap(el, "[data-act=active]"); if (!same(tiles(), ids(list))) fail(`all of them shows ${show(tiles())}`);
+  if (card("devices", { entities: list }).shadowRoot.querySelector("[data-act=active]")) fail("the button shows without the option");
+});
+
 // ---------- Holding a tile
 const press = (el, type, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: 50, clientY: 50, ...more }));
 async function hold(el, selector, ms = 560, move = 0) {

@@ -708,6 +708,7 @@
     "devices.search": "Search devices",
     "devices.count": "{n} devices",
     "devices.on": "{n} of {all} on",
+    "devices.active": "Active",
     // Canvas card: what it says when a piece has nothing to show, or no name of its own
     "canvas.empty": "Open the editor to add pieces",
     "canvas.no_history": "No history yet",
@@ -5568,13 +5569,14 @@
         { name: "style", selector: { select: { mode: "dropdown", options: [{ value: "compact", label: "Compact tiles" }, { value: "large", label: "Large tiles with a switch and readings" }] } } },
         { name: "tabs", selector: { select: { mode: "dropdown", options: [{ value: "always", label: "Always" }, { value: "phone", label: "Only on a phone" }, { value: "never", label: "Never" }] } }, values: { always: undefined, phone: "phone", never: false } },
         { name: "search", selector: { boolean: {} }, default: true },
+        { name: "active_filter", selector: { boolean: {} } },
         { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 2, max: 6, mode: "slider" } } },
           { name: "rows", selector: { number: { min: 0, max: 12, mode: "slider" } } }] },
         LAMP_FIELD,
         { name: "hold_action", selector: { ui_action: { actions: ["more-info", "toggle", "navigate", "url", "perform-action", "none"] } } },
       ], computeLabel: (s) => ({ title: "Title", entities: "Devices", lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", hold_action: "When you hold a tile", hide: "Leave out", style: "Tiles", tabs: "A tab for each room",
-        search: "Search field", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
-      computeHelper: (s) => ({ entities: "Empty: every light, switch, fan, cover, lock and player.", lamp_colors: LAMP_HELP, ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
+        search: "Search field", active_filter: "A button for what's on", columns: "Tiles per row", rows: "Rows before Show all" })[s.name],
+      computeHelper: (s) => ({ active_filter: "Shows only the devices that are on, until you press it again.", entities: "Empty: every light, switch, fan, cover, lock and player.", lamp_colors: LAMP_HELP, ed_move_rows: MOVE_HELP + " Only for the ones in Devices.", hold_action: "Empty: nothing. An action without a target works on the tile's device.", hide: "Only while Devices is empty.", style: "Empty: compact tiles.", rows: "0: no limit." })[s.name] };
     }
     static editorData(c) { return moveData(c); }
     static editorSave(config, old) { moveSave(config, old); }
@@ -5600,12 +5602,13 @@
       return out;
     }
     _deps() { if (!this._h) return []; const l = this._list(); return [...ids(l), ...l.flatMap((x) => [...(x.data || []).map((r) => r.entity), ...ids(x.media), ...(x.looks || []).map((k) => k.entity)]).filter(Boolean)]; }
-    _extra() { return `${this._room || ""}|${this._q || ""}|${this._all ? 1 : 0}|${Math.floor(Date.now() / 60000)}`; }
+    _extra() { return `${this._room || ""}|${this._q || ""}|${this._all ? 1 : 0}|${this._active ? 1 : 0}|${Math.floor(Date.now() / 60000)}`; }
     // hold_action: a Home Assistant action for a tile held down: its own, or the card's for every tile
     _holdOf(x) { const a = x?.hold_action ?? this._c.hold_action; return plain(a) && a.action && a.action !== "none" ? { entity: x.entity, ...a } : null; }
     _act(act, el) {
       if (act === "room") { this._room = el.dataset.room || ""; this._all = false; this._redraw(); }
       if (act === "all") { this._all = !this._all; this._redraw(); }
+      if (act === "active") { this._active = !this._active; this._all = false; this._redraw(); }
     }
     _paint() {
       if (!this._h || !this._c) return;
@@ -5649,7 +5652,9 @@
       const h = this._h, areas = h.areas || {}, all = this._list(), large = this._c.style === "large";
       const rooms = [...new Set(all.map((x) => !x.all_rooms && x.area).filter(Boolean))].map((a) => ({ id: a, name: areas[a]?.name || a }));
       const q = (this._q || "").toLowerCase();
-      const shown = all.filter((x) => (!this._room || x.all_rooms || x.area === this._room)
+      // active_filter: a button beside the tabs that leaves only what is on
+      const only = this._c.active_filter === true && this._active;
+      const shown = all.filter((x) => (!this._room || x.all_rooms || x.area === this._room) && (!only || this._isOn(this._s(x.entity)))
         && (!q || `${this._name(x.entity, x.name)} ${areas[x.area]?.name || ""}`.toLowerCase().includes(q)));
       const on = all.filter((x) => this._isOn(this._s(x.entity))).length;
       const tabs = this._c.tabs !== false && rooms.length > 1 ? `<nav class="tabs${this._c.tabs === "phone" ? " ph" : ""}" role="tablist">${[{ id: "", name: say("all") }, ...rooms].map((r) =>
@@ -5699,7 +5704,7 @@
           ${data ? `<div class="dd">${data}</div>` : ""}<button class="dm" data-act="more" data-e="${esc(x.entity)}"><b class="dn">${esc(this._short(x.entity, x.name))}</b><small class="ds muted">${sub}</small></button></div>`; }).join("");
       return `<div class="wrap${large ? " large" : ""}" style="--cols:${cols}">
         <div class="head"><b class="disp">${esc(this._c.title ?? say("devices"))}</b><span class="muted">${say("devices.on", { n: on, all: all.length })}</span>${search}</div>
-        ${tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
+        ${this._c.active_filter === true ? `<div class="bar">${tabs}<button class="tab af${only ? " on" : ""}" data-act="active" aria-pressed="${!!only}"><ha-icon icon="mdi:filter-variant"></ha-icon>${say("devices.active")}</button></div>` : tabs}${tiles || more || !lines ? `<div class="grid">${tiles || `<div class="empty muted">${say("nothing_here")}</div>`}${more}</div>` : ""}${lines ? `<div class="crows">${lines}</div>` : ""}</div>`;
     }
     constructor() {
       super();
@@ -5725,6 +5730,8 @@
       border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .tab { min-height:40px; padding:8px 16px; border-radius:calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); white-space:nowrap; font-size:14px; color:var(--halcyon-muted, var(--secondary-text-color)); }
     .tab.on { background:var(--hx-g, none), var(--halcyon-nav-on, var(--halcyon-on, var(--primary-color))); color:var(--halcyon-nav-on-ink, var(--halcyon-on-ink, var(--halcyon-ink, #fff))); box-shadow:var(--halcyon-button-shadow, var(--halcyon-nav-on-shadow, none)); font-weight:calc(600 + var(--halcyon-weight-shift, 0)); }
+    .bar { display:flex; align-items:center; gap:12px; } .bar .tabs { min-width:0; }
+    .af { flex:none; margin-left:auto; display:flex; align-items:center; gap:8px; --mdc-icon-size:18px; background:var(--halcyon-surface-2, rgba(127,127,127,.1)); }
     .grid { display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows:minmax(118px, auto); gap:calc(12px * var(--halcyon-gap, 1)); }
     .tog { display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px; border-radius:calc(20px * var(--halcyon-round, 1));
       background:var(--halcyon-surface-2, rgba(127,127,127,.1)); box-shadow:var(--halcyon-tile-shadow, none); min-width:0; }

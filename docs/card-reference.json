@@ -597,6 +597,11 @@
      "label": "Search field",
      "kind": "boolean"
     },
+    "active_filter": {
+     "label": "A button for what's on",
+     "help": "Shows only the devices that are on, until you press it again.",
+     "kind": "boolean"
+    },
     "columns": {
      "label": "Tiles per row",
      "kind": "number",
