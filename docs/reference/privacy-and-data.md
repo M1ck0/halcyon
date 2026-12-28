@@ -48,6 +48,7 @@ Nothing, until you turn on **Tell me when a safety sensor or lock is offline** u
 | When | What is asked | Of whom |
 | --- | --- | --- |
 | A Media card has `lookup: true` (off unless you turn it on) | The title of what is playing, for posters and episode details | TVmaze for a series, Wikipedia and Wikidata for a film, and MetaHub for pictures. Sent without a referrer |
+| A player has `artwork` with a link to another site (nothing is set unless you do) | The picture at that link, and nothing else | The site in the link you or your helper gave |
 | You play a favourite that is a YouTube playlist on a Chromecast or Roku | The playlist's address, to find a video in it | YouTube (`oembed`) |
 | An administrator presses **Show community themes** in the theme editor | The list of themes, and then a theme file if they press **Import** on one. Nothing is sent but the address, with no cookies and no referrer. The files are those of this repository at the tag of the installed version | `raw.githubusercontent.com` (GitHub) |
 

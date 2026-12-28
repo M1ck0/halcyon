@@ -228,7 +228,7 @@ class AdaptiveCard extends HalcyonCard {
       { name: "pn_add", label: "Add a reading", helper: c?.picture ? "It starts in the middle; move it with Across and Down." : "Add a picture first.", selector: { entity: {} } },
     ] };
   }
-  static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "head_actions", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
+  static options = ["speakers", "camera", "keyboard", "touchpad", "icon", "status", "card", "rooms", "rooms_title", "humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "carbon", "locale", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "artwork", "close", "commands", "media", "rows_title", "groups", "groups_title", "ok", "buttons", "buttons_title", "bars", "bars_title", "alerts", "links", "links_title", "updates", "updates_title", "lists", "bars_sort", "entities", "status_title", "picture_alt", "pins", "head_action", "head_action_on", "head_icon", "head_icon_on", "head_name", "head_states", "head_actions", "auto", "parts", "picks", "picks_title", "picks_run", "water", "mop", "room", "duration", "suction_names"]; // options it reads that its editor doesn't show
   static getConfigForm(c, h) {
     // the Pi-hole blocks are offered in the Blocks list when the device is a Pi-hole, or the card already uses them
     let piOn = !!c?.pihole || partNames(c?.sections).some((x) => /^pi_/.test(x));
@@ -342,7 +342,7 @@ class AdaptiveCard extends HalcyonCard {
     const P = h?.states && c ? adaptPlan(h, c) : null, st = P?.main ? h.states[P.main] : null, d = st ? st.entity_id.split(".")[0] : P ? "device" : "";
     const kind = d === "sensor" && c.carbon ? "carbon" : d === "sensor" && st.attributes.device_class === "temperature" ? "temperature" : d === "sensor" && st.attributes.device_class === "energy" ? "energy" : d === "remote" ? "media_player" : d;
     const BY = { vacuum: ["rooms", "rooms_title"], climate: ["humidity"],
-      media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "commands", "media"],
+      media_player: ["speakers", "card", "apps", "apps_style", "app_icons", "now", "now_seek", "now_apps", "lookup", "artwork", "commands", "media"],
       temperature: ["humidity", "humidity_off", "climate", "climate_name", "climate_short", "comfort", "scale", "locale"],
       energy: ["card", "power", "home", "tariff", "price", "chart_color", "control", "control_path", "control_name", "control_icon", "locale", "scale"],
       carbon: ["card", "carbon", "home", "locale"] };
@@ -601,7 +601,8 @@ class AdaptiveCard extends HalcyonCard {
     slot.dataset.act = bad ? "camretry" : "more"; slot.setAttribute("aria-label", say(bad ? "camera.failed" : "camera.name"));
   }
 
-  _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows), ...ids(Array.isArray(this._c.head_actions) ? this._c.head_actions : []),
+  _artwork(id) { return id && id === this._media() ? this._c.artwork : undefined; }
+  _deps() { return [this._c.entity, this._weather(), this._remote(), this._media(), this._text(this._c.artwork), ...(this._c.speakers === false ? [] : this._mates(this._media(), this._c.speakers)), this._c.now, this._c.now_seek, ...this._kin(), ...ids(this._c.tiles), ...ids(this._c.rows), ...ids(Array.isArray(this._c.head_actions) ? this._c.head_actions : []),
     this._c.water, this._c.mop, this._c.area, this._c.duration, this._c.room, this._c.picks_run, ...ids(this._c.parts), ...ids(this._c.picks), this._c.humidity, this._c.camera, this._c.climate, this._c.power, this._c.control, ...Object.values(this._c.tariff || {}).filter((x) => typeof x === "string" && x.includes(".")),
       ...(this._c.rooms || []).map((x) => (typeof x === "string" ? x : x?.script || x?.entity)),
       ...[this._c.buttons, this._c.rooms, this._c.picks].flatMap((l) => (l || []).map((x) => x?.done?.entity || x?.done)),
@@ -1606,7 +1607,7 @@ class AdaptiveCard extends HalcyonCard {
   }
 
   // apps: [{ id, name, icon, logo, color }] (id: the remote's activity or the player's source; color: one colour or [light, dark]);
-  // apps_style: chips for a row of names; now / now_seek / now_apps / lookup: what an app plays, as on the welcome card
+  // apps_style: chips for a row of names; now / now_seek / now_apps / lookup: what an app plays, as on the welcome card; artwork: see _playerPic
   _media_playerBlocks() {
     const rId = this._remote(), mId = this._media(), r = this._s(rId), m = this._s(mId), a = m?.attributes || {};
     const on = this._isOnState(m) || r?.state === "on", keys = keyMap(this, rId, mId, this._c.commands);
@@ -1627,7 +1628,7 @@ class AdaptiveCard extends HalcyonCard {
     const mpos = num(a.media_position, 0) + (m?.state === "playing" && a.media_position_updated_at ? (Date.now() - new Date(a.media_position_updated_at)) / 1000 : 0);
     const it = n ? { app: { ...(appOf(n.pkg) || {}), ...(n.app?.name ? n.app : {}) }, title: n.title, sub: n.sub, paused: n.state !== "playing", pic: "", pos: n.pos, dur: n.dur, now: true }
       : playing ? { app: cur, title: a.media_title, sub: a.media_season && a.media_episode ? `S${a.media_season}:E${a.media_episode}${a.media_series_title ? "" : ""}` : a.media_artist || a.media_series_title || "",
-        paused: m.state !== "playing", pic: a.entity_picture || "", pos: mpos, dur: num(a.media_duration, 0), now: false } : null;
+        paused: m.state !== "playing", pic: this._playerPic(m, a.entity_picture) || "", pos: mpos, dur: num(a.media_duration, 0), now: false } : null;
     let now;
     if (!on) now = `<button class="tvh off" ${pwr}><span class="tvh-ic"><ha-icon icon="mdi:power"></ha-icon></span><div class="tvh-t"><small>${say("adaptive.standby")}</small><b>${say("adaptive.the_tv_is_off")}</b><span>${say("adaptive.tap_to_turn_it_on")}</span></div></button>`;
     else if (it) {
