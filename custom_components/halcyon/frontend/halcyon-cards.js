@@ -3711,7 +3711,7 @@
     .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
     .each { margin-top:6px; }
     /* no dial: the name and the position share one line, the buttons follow */
-    .cp { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; } .cp .shd { flex:1 1 0; min-width:0; width:auto; } .cp .pm2, .cp .hv, .cp .each { flex:0 0 100%; margin-top:0; }
+    .cp { height:100%; box-sizing:border-box; padding:calc(16px * var(--halcyon-pad, 1)); display:flex; flex-wrap:wrap; align-content:flex-start; align-items:center; gap:10px 12px; } .cp .shd { flex:1 1 0; min-width:0; width:auto; } .cp .pm2, .cp .hv, .cp .each { flex:0 0 100%; margin-top:0; }
     .cpv { font-size:26px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .cpv span { font-size:.55em; opacity:.7; }
     .cp.is-off .cpv { opacity:.55; }
     /* two cards side by side in a narrow column: the buttons get smaller and stay round, and the words stay inside theirs */
