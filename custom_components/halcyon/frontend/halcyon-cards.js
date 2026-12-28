@@ -3665,13 +3665,13 @@
     static getConfigForm() {
       return { schema: [{ name: "name", selector: { text: {} } },
         { name: "entities", required: true, selector: { entity: { multiple: true, domain: "cover" } } },
-        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks" }] } } },
+        { name: "dial", selector: { select: { mode: "dropdown", options: [{ value: "arc", label: "Arc with a knob" }, { value: "ticks", label: "Ring of ticks" }, { value: "none", label: "No dial (compact)" }] } } },
         { name: "list", default: true, selector: { boolean: {} } },
         { name: "windows", selector: { entity: { multiple: true, domain: ["binary_sensor", "input_boolean"] } } },
         { name: "shade_position", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
         { name: "shutter_presets", selector: { object: {} } }],
       computeLabel: (s) => ({ name: "Name", entities: "Shutters, blinds and curtains", dial: "Dial", list: "A row for each one", windows: "Windows and doors", shade_position: "Shade", shutter_presets: "Presets" })[s.name],
-      computeHelper: (s) => ({ name: "Such as the room. Empty: Shutters.", entities: "Moved together with the buttons under the dial.", dial: "The same two as on the Climate card.",
+      computeHelper: (s) => ({ name: "Such as the room. Empty: Shutters.", entities: "Moved together with the buttons under the dial.", dial: "The two of the Climate card, or none for a compact card with the position beside the name.",
         list: "Off: the rows show after a tap on the name.", windows: "Contacts. An open one shows on the card. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
         shade_position: "Where the Shade button moves them. Empty: 30%.", shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML." })[s.name] };
     }
@@ -3692,9 +3692,10 @@
       const part = S.avg != null ? S.avg / 100 : S.open / list.length, big = off ? "–" : S.avg != null ? `${fmt(S.avg, 0)}<span>%</span>` : `${S.open}<span>/${S.live.length}</span>`;
       const head = many ? `data-act="shade-list" aria-expanded="${open}"` : `data-act="more" data-e="${esc(list[0].entity)}"`;
       const sub = S.note || (many ? say("shutters.open", { n: off ? 0 : S.open, all: list.length }) : "");
-      return `<div class="${ticks ? "tk" : "wrap"} sh${S.open && !off ? "" : " is-off"}">
+      const compact = c.dial === "none", pos = `${off ? "–" : S.avg != null ? `${fmt(S.avg, 0)}<span>%</span>` : `${S.open}<span>/${S.live.length}</span>`}`;
+      return `<div class="${compact ? "cp" : ticks ? "tk" : "wrap"} sh${S.open && !off ? "" : " is-off"}">
         <button class="shd" ${head}><b class="disp">${esc(c.name || (many ? say("shutters") : this._name(list[0].entity, list[0].name)))}${many ? `<ha-icon class="chev${open ? " up" : ""}" icon="mdi:chevron-down"></ha-icon>` : ""}</b>${sub ? `<small class="${S.note ? "warn" : "muted"}">${esc(sub)}</small>` : ""}</button>
-        ${ticks ? `<div class="td">${dialTicks(0, part, NaN, off || !part)}<div class="tt"><small>${esc(word)}</small><b class="disp">${big}</b></div></div>`
+        ${compact ? `<div class="cpv disp" title="${esc(word)}">${pos}</div>` : ticks ? `<div class="td">${dialTicks(0, part, NaN, off || !part)}<div class="tt"><small>${esc(word)}</small><b class="disp">${big}</b></div></div>`
           : `<div class="dial">${dialArc(0, part, [part], off)}<div class="mid"><div class="tgt disp">${big}</div><div class="muted">${esc(word)}</div></div></div>`}
         <div class="pm2">${S.buttons}</div>
         ${S.presets.length ? `<div class="hv" style="--n:${Math.min(4, S.presets.length)}">${S.presets.join("")}</div>` : ""}
@@ -3709,6 +3710,10 @@
     .sh .dial, .sh .td { flex:1 0 auto; min-height:170px; } .sh .td svg { height:auto; max-width:250px; } .sh .tt b span { font-size:.55em; color:inherit; }
     .hv button.cur { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } .hv { margin-top:4px; }
     .each { margin-top:6px; }
+    /* no dial: the name and the position share one line, the buttons follow */
+    .cp { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; } .cp .shd { flex:1 1 0; min-width:0; width:auto; } .cp .pm2, .cp .hv, .cp .each { flex:0 0 100%; margin-top:0; }
+    .cpv { font-size:26px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; } .cpv span { font-size:.55em; opacity:.7; }
+    .cp.is-off .cpv { opacity:.55; }
     /* two cards side by side in a narrow column: the buttons get smaller and stay round, and the words stay inside theirs */
     ha-card { container:card / inline-size; } .sh .pm2 button { flex:0 1 44px; height:auto; aspect-ratio:1; }
     @container card (max-width:230px) { .sh .pm2 { gap:8px; } .sh .hv { gap:4px; } .sh .hv button { font-size:12.5px; padding:0 2px; } }
