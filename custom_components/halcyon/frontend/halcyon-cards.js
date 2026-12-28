@@ -1725,8 +1725,14 @@
   }, { rootMargin: "200px", scrollMargin: "200px" });
   // A picture that can't load is hidden, so the browser's broken-picture icon never shows (an error event doesn't bubble, so it
   // is caught on the way down). Cameras say what went wrong instead: see CamFeed
+  // An artwork: picture (see _playerPic) that can't load gives way to the player's own, and gets another try a minute later
+  const ARTWORK = new Map(); // address: until when it is left out, 0 for one that hasn't failed
   const noBroken = (root) => {
-    const mark = (bad) => (ev) => { const im = ev.target; if (im.localName !== "img" || im.camera) return; im.classList.toggle("hx-bad", bad); im.parentElement?.classList.toggle("hx-nopic", bad); };
+    const mark = (bad) => (ev) => { const im = ev.target; if (im.localName !== "img" || im.camera) return;
+      const src = im.getAttribute("src");
+      // (each card that shows it draws once more for each time it fails)
+      if (bad && ARTWORK.has(src)) { if (ARTWORK.get(src) < Date.now()) ARTWORK.set(src, Date.now() + 6e4); const t = ARTWORK.get(src); if (root.artBad !== t) { root.artBad = t; root.host._redraw?.(); return; } }
+      im.classList.toggle("hx-bad", bad); im.parentElement?.classList.toggle("hx-nopic", bad); };
     root.addEventListener("error", mark(true), true); root.addEventListener("load", mark(false), true);
   };
 
@@ -2262,12 +2268,24 @@
       }
       return this._tv[t] ?? TPL.get(t) ?? ""; // a new copy of a card (the editor's preview) shows the last answer while it waits for its own
     }
+    // artwork: a picture to show for a player in place of its own (an Apple TV has only the app's logo for YouTube). It is an
+    // entity (its state when that is a link, else its picture), a link, or a template that gives either. While it has none,
+    // or the player is off or idle, the player's own picture (own) shows
+    _artwork(id) { return [this._c?.entity, this._c?.media].includes(id) ? this._c.artwork : undefined; }
+    _playerPic(s, own = s?.attributes.entity_picture_local || s?.attributes.entity_picture) {
+      const v = this._text(this._artwork(s?.entity_id)), x = this._s(v), a = x?.attributes || {};
+      const u = [v, x?.state, a.entity_picture_local, a.entity_picture].find((y) => /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(y));
+      if (!u || u === own || ARTWORK.get(u) > Date.now() || /^(off|standby|idle|un)/.test(s.state)) return own;
+      ARTWORK.set(u, 0);
+      return u;
+    }
     // a card with its own disconnectedCallback calls _untext() there
     _untext() { for (const u of Object.values(this._ts || {})) u.then((f) => f()).catch(() => {}); this._ts = {}; }
     disconnectedCallback() { this._untext(); }
     _fire(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true })); }
     // Tapping opens the Halcyon pop-up; more_info: home-assistant in a card's config opens Home Assistant's own instead
-    _more(id) { if (!id) return; if (this._c?.more_info === "home-assistant") this._fire("hass-more-info", { entityId: id, halcyon: true }); else popup(id); }
+    // (a player's pop-up shows the same artwork as the card it opened from)
+    _more(id) { if (!id) return; const artwork = this._artwork(id); if (this._c?.more_info === "home-assistant") this._fire("hass-more-info", { entityId: id, halcyon: true }); else popup(id, artwork && { ...POPUP_OPTS.get(id), artwork }); }
     _nav(path) { if (!path) return; history.pushState(null, "", path); this._fire("location-changed", { replace: false }); window.dispatchEvent(new CustomEvent("location-changed")); }
     _call(service, data) {
       const [d, s] = service.split(".");
@@ -2585,8 +2603,10 @@
     _image(h) { const i = this._c.image; return i && typeof i === "object" ? i[partOfDay(h)] || i.day || Object.values(i)[0] : i; }
     static editorNeeds(c, h) { return [...(c.now ? nowNeeds(h, c.now, adbOf(h, [c.remote, ...ids(c.media)])) : []), ...privacyNeeds(c)]; }
     static options = ["commands", "now_apps", "locale", "play", "phone_head", "bell", "phone_now", "phone_media"]; // options it reads that its editor doesn't show
+    // each player in media can have artwork of its own: { entity, artwork }
+    _artwork(id) { return [].concat(this._c.media).find((x) => x?.entity === id)?.artwork; }
     _deps() { const pn = this._c.phone_now || {};
-      return [this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
+      return [...[].concat(this._c.media).map((x) => this._text(x?.artwork)), this._c.weather, this._c.recent, this._c.remote, this._c.now, this._c.now_seek, ...ids(this._c.entities), ...ids(this._c.media), ...(this._c.message ? [] : this._pick(["light"])),
         pn.inside, pn.humidity, ...ids(pn.running), ...ids(pn.alerts), ...(pn.alerts || []).map((a) => a?.while?.entity), ...ids(pn.offline), pn.comfort?.climate].filter(Boolean); }
     _extra() { const d = new Date(), np = this._playing(); return (this._c.clock || np ? d.getHours() + ":" + d.getMinutes() : d.getHours() + "|" + d.getDate()) + "|" + (this._tplOut || "") + "|" + (this._quips() || "") + "|" + (np ? Math.floor(Date.now() / 5000) : "")
       + "|" + (this._fc?.[0]?.temperature ?? "") + "|" + (this._rp ?? "") + "|" + (this._c.phone_now && this._h.user?.is_admin ? statesOf(this._h, "update").filter((x) => x.state === "on").length : ""); }
@@ -2673,7 +2693,7 @@
       // volume and mute belong to the TV: the first listed player that knows its volume (a cast player often doesn't)
       const tv = N ? m.tv : [m, ...ids(this._c.media).map((x) => this._s(x))].find((x) => x?.attributes.volume_level != null) || m, ta = tv.attributes;
       const a = N ? {} : m.attributes, id = N ? tv.entity_id : m.entity_id, f = N ? 0 : a.supported_features || 0, tf = ta.supported_features || 0, art = N ? m.art || {} : {};
-      const pic = N ? art.poster || "" : a.entity_picture_local || a.entity_picture, bgPic = N ? art.still || art.bg || art.poster || "" : pic;
+      const pic = N ? art.poster || "" : this._playerPic(m), bgPic = N ? art.still || art.bg || art.poster || "" : pic;
       const app = N ? m.app.name || "TV" : a.app_name || this._name(id), ready = N && m.state === "ready", paused = m.state === "paused" || ready;
       const pos = N ? m.pos : num(a.media_position, 0) + (m.state === "playing" && a.media_position_updated_at ? (Date.now() - new Date(a.media_position_updated_at)) / 1000 : 0);
       const dur = N ? m.dur : num(a.media_duration), approx = N && m.approx;
@@ -2742,7 +2762,7 @@
     }
     _mrows(list) {
       return list.map((s) => {
-        const a = s.attributes, pic = a.entity_picture_local || a.entity_picture;
+        const a = s.attributes, pic = this._playerPic(s);
         const ep = [a.media_season != null ? `S${a.media_season}` : "", a.media_episode != null ? `E${a.media_episode}` : ""].filter(Boolean).join(" · ");
         const sub = ep || a.media_artist || a.media_series_title || a.media_album_name || a.app_name || "";
         return this._mrow(s.entity_id, pic, "mdi:play", a.media_title, sub, `${s.state === "playing" ? say("playing") : this._state(s)} · ${this._name(s.entity_id)}`); }).join("");
@@ -3785,17 +3805,17 @@
     static editorNeeds(c, h) { return [...(c.now ? nowNeeds(h, c.now, adbOf(h, [c.entity])) : []), ...privacyNeeds(c)]; }
     static getStubConfig(hass) { return { type: "custom:halcyon-media-card", entity: stub(hass, ["media_player"], (s) => s.state === "playing")[0] || stub(hass, ["media_player"])[0] }; }
     static getConfigForm() {
-      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } },
+      return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } }, { name: "name", selector: { text: {} } }, { name: "artwork", selector: { entity: {} } },
         { name: "group", selector: { boolean: {} } }, { name: "speakers", selector: { entity: { multiple: true, filter: { domain: "media_player", supported_features: [524288] } } } }],
-        computeLabel: (s) => ({ entity: "Player", name: "Name", group: "Group speakers", speakers: "Speakers to group with" })[s.name],
-        computeHelper: (s) => ({ group: "A button under the player for each speaker that can play in step with it.", speakers: "Empty: every speaker of the same integration." })[s.name] };
+        computeLabel: (s) => ({ entity: "Player", name: "Name", artwork: "Artwork from", group: "Group speakers", speakers: "Speakers to group with" })[s.name],
+        computeHelper: (s) => ({ artwork: "An image or a sensor with a picture to show in place of the player's own, such as a video's thumbnail.", group: "A button under the player for each speaker that can play in step with it.", speakers: "Empty: every speaker of the same integration." })[s.name] };
     }
     static options = ["detail", "recent", "attribute", "play", "actions", "kinds", "now", "now_app", "lookup", "subtitle", "status_on", "status_off", "play_where", "icon", "locale"]; // options it reads that its editor doesn't show
     _check(c) { if (!c.entity && !c.recent) throw new Error("Pick a media player"); }
     _grouping() { return !this._c?.detail && this._c?.group !== false && (this._c?.group === true || favIds(this._c?.speakers).length > 0); }
     getGridOptions() { return this._c?.detail ? { columns: "full", rows: "auto" } : this._grouping() ? { columns: 12, rows: "auto", min_columns: 6 } : { columns: 12, rows: 3, min_columns: 6, min_rows: 3 }; }
     getCardSize() { return this._c?.detail ? 12 : 3; }
-    _deps() { return [this._c.entity, this._c.recent, this._c.now, ...(this._grouping() ? this._mates(this._c.entity, this._c.speakers) : [])].filter(Boolean); }
+    _deps() { return [this._c.entity, this._text(this._c.artwork), this._c.recent, this._c.now, ...(this._grouping() ? this._mates(this._c.entity, this._c.speakers) : [])].filter(Boolean); }
     _extra() { return `${this._flt || ""}|${this._pick ?? ""}|${this._sure || ""}|${this._note || ""}|${this._busyOn() ? this._busy.k : ""}|${Math.floor(Date.now() / 60000)}`; }
     // a short line at the bottom of the page after a tap (an action's toast:, play's toast: and toast_off:), gone after 3 seconds
     _toast(t) { if (!t) return; this._note = t; this._redraw(); clearTimeout(this._noteT); this._noteT = setTimeout(() => { this._note = ""; this._redraw(); }, 3200); }
@@ -3917,7 +3937,7 @@
       const s = this._s(this._c.entity);
       if (!s) return this._missing(this._c.entity);
       const a = s.attributes, off = ["off", "unavailable", "standby"].includes(s.state), playing = s.state === "playing";
-      const pic = a.entity_picture_local || a.entity_picture;
+      const pic = this._playerPic(s);
       const title = a.media_title || (off ? say("off") : say("nothing_playing")), sub = a.media_artist || a.media_album_name || a.app_name || a.media_series_title || "";
       const dur = num(a.media_duration), pos = num(a.media_position);
       const pct = dur > 0 && Number.isFinite(pos) ? Math.min(100, pos / dur * 100) : 0;
@@ -5965,7 +5985,7 @@
       const rId = c.entity.startsWith("remote.") ? c.entity : undefined;
       return tvNeeds(h, { rId, mId: c.media || (rId ? undefined : c.entity), commands: c.commands, apps: true });
     }
-    static options = ["apps", "commands", "device"]; // options it reads that its editor doesn't show
+    static options = ["apps", "commands", "device", "artwork"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) {
       const r = stub(hass, ["remote"])[0], reg = hass?.entities || {}, dev = reg[r]?.device_id;
       const media = dev ? Object.keys(reg).find((id) => id.startsWith("media_player.") && reg[id].device_id === dev) : undefined;
@@ -5984,7 +6004,7 @@
     _check(c) { if (!c.entity) throw new Error("Pick a remote"); }
     getGridOptions() { return { columns: 6, rows: 7, min_columns: 6, min_rows: 5 }; }
     getCardSize() { return 7; }
-    _deps() { return [this._c.entity, this._c.media]; }
+    _deps() { return [this._c.entity, this._c.media, this._text(this._c.artwork)]; }
     _rid() { return this._c.entity.startsWith("remote.") ? this._c.entity : undefined; }
     _mid() { return this._c.media || (this._c.entity.startsWith("media_player.") ? this._c.entity : undefined); }
     _keys() { return keyMap(this, this._rid(), this._mid(), this._c.commands); }
@@ -6006,13 +6026,13 @@
       const sub = [on ? app : this._state(s)].filter(Boolean).join(" · ") || this._state(s);
       const playing = m && ["playing", "paused", "buffering"].includes(m.state) && a.media_title;
       const ep = a.media_season && a.media_episode ? `S${a.media_season} · E${a.media_episode}` : a.media_artist || a.media_series_title || a.app_name || "";
-      const list = this._c.apps?.length ? this._c.apps : (s.attributes.activity_list || a.source_list || []).slice(0, 6);
+      const list = this._c.apps?.length ? this._c.apps : (s.attributes.activity_list || a.source_list || []).slice(0, 6), pic = playing && this._playerPic(m, a.entity_picture);
       const k = (key, icon, label, cls = "") => keys[key] || (m && key !== "ok" && /vol|mute|play/.test(key))
         ? `<button class="k ${cls}" data-act="key" data-k="${key}" aria-label="${label}" title="${label}"><ha-icon icon="${icon}"></ha-icon></button>` : `<span class="${cls}"></span>`;
       return `<div class="rm">
         <div class="top"><span class="tx"><b class="disp name">${esc(this._name(this._c.entity, this._c.name))}</b><small class="muted">${esc(sub)}</small></span>
           <button class="pw ${on ? "on" : ""}" data-act="power" aria-label="${say("power")}" title="${say("power")}"><ha-icon icon="mdi:power"></ha-icon></button></div>
-        ${playing ? `<div class="np">${a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : `<span class="art"><ha-icon icon="mdi:play-box-outline"></ha-icon></span>`}
+        ${playing ? `<div class="np">${pic ? `<img src="${esc(pic)}" alt="">` : `<span class="art"><ha-icon icon="mdi:play-box-outline"></ha-icon></span>`}
           <span class="tx"><b>${esc(a.media_title)}</b><small class="muted">${esc(ep)}</small></span>
           ${k("play_pause", m.state === "playing" ? "mdi:pause" : "mdi:play", m.state === "playing" ? say("pause") : say("play"), "pp")}</div>` : ""}
         <div class="padw"><div class="pad">${k("up", "mdi:chevron-up", say("up"), "u")}${k("left", "mdi:chevron-left", say("left"), "l")}

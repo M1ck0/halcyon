@@ -73,6 +73,7 @@
     recent: ["Recently played", { entity: {} }],
     now: ["Now playing", { entity: {} }],
     now_app: ["Only for this app", TXT, "An app id: Now playing shows only while it runs."],
+    artwork: ["Artwork from", ENT(), "An image or a sensor with a picture to show in place of the player's own, such as a video's thumbnail."],
     lookup: ["Look up titles", BOOL, "Finds a film's or a series' poster and details by its title."],
     title: ["Title", TXT], subtitle: ["Subtitle", TXT],
     status_on: ["Status when on", TXT], status_off: ["Status when off", TXT], play_where: ["Plays on", TXT, "Shown under the play buttons, for example on TV."],
@@ -315,6 +316,8 @@
         if (!fits(sel, v)) return { name: f.name, selector: { object: {} }, yaml: true };
         if (sel.entity?.multiple && v.some((x) => typeof x !== "string")) { this._keep[f.name] = v; data[f.name] = v.map(idOf); }
         if (sel.object?.multiple && sel.object.fields) { this._groups.add(f.name); data[f.name] = v.map((x) => (typeof x === "string" ? { entity: x } : x)); }
+        // artwork takes a link or a template too: only an entity gets the list of devices
+        if (f.name === "artwork" && !/^[a-z_]+\.\w+$/.test(v)) return { ...f, selector: isTpl(v) ? { template: {} } : TXT };
         if (sel.text && !sel.text.multiple && isTpl(v)) return { ...f, selector: { template: {} } };
         return f;
       });

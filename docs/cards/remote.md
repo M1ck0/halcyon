@@ -48,6 +48,7 @@ By default the card takes half a section's width. On a phone, give it the full w
 | `name` | text | Your own name for the card. Empty: the device's |
 | `apps` | text | App buttons: names from the remote's activity list |
 | `commands` | a command by key | The command each key sends. Empty: the TV's own. See [Any other remote](#any-other-remote) |
+| `artwork` | an entity, a link or a template | A picture to show for what plays, in place of the player's own. See [A different picture for what plays](media.md#a-different-picture-for-what-plays) |
 | `device` | text | Sent with each key, for remotes with several devices (Harmony, Broadlink) |
 
 It also takes the [options every card shares](shared-options.md).

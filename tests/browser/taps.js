@@ -500,6 +500,63 @@ test("Light card: the slider ends at 1%, and a light that is off comes on when y
   slide(await lamp50("off"), -0.9); called(["light.turn_on", on("light.desk", { brightness_pct: 1 })]);
 });
 test("Media card: play or pause", () => { tap(card("media", { entity: "media_player.speaker" }), '[data-svc="media_player.media_play_pause"]'); called(["media_player.media_play_pause", on("media_player.speaker")]); });
+// artwork: another picture in place of the player's own
+{
+  const GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", LOGO = GIF + "#logo", THUMB = GIF + "#thumb", NEXT = GIF + "#next", SPK = "media_player.speaker", ART = "sensor.artwork";
+  const made = (id, state, attributes = {}) => ({ entity_id: id, state, attributes, last_updated: String(Math.random()) });
+  const homeWith = (art, player = {}) => { const h = home(), s = h.states[SPK]; return { ...h, states: { ...h.states, [SPK]: { ...s, state: player.state || s.state, last_updated: String(Math.random()), attributes: { ...s.attributes, entity_picture: LOGO } }, ...(art ? { [ART]: art } : {}) } }; };
+  const draw = (name, c, h) => { const el = card(name, c); el.hass = ha.hass = h; return el; };
+  const shows = (el, want, what, sel = "img") => { const got = el.shadowRoot.querySelector(sel)?.getAttribute("src"); if (got !== want) fail(`${what}: ${got}`); };
+  const MEDIA = { entity: SPK, artwork: ART };
+  test("Media card: artwork from a sensor's state or its picture, else the player's own", () => {
+    shows(draw("media", { entity: SPK }, homeWith(made(ART, THUMB))), LOGO, "without the option");
+    shows(draw("media", MEDIA, homeWith(made(ART, THUMB))), THUMB, "a link as the state");
+    shows(draw("media", MEDIA, homeWith(made(ART, "2026-12-28T08:00:00", { entity_picture: THUMB }))), THUMB, "an image entity");
+    shows(draw("media", { ...MEDIA, artwork: THUMB }, homeWith()), THUMB, "a link in the option");
+    for (const s of ["", "unknown", "unavailable", "None", "javascript:alert(1)", "//example.com/a.jpg"]) shows(draw("media", MEDIA, homeWith(made(ART, s))), LOGO, `with ${show(s)}`);
+    shows(draw("media", MEDIA, homeWith()), LOGO, "a sensor that isn't there");
+    for (const state of ["off", "idle", "standby"]) shows(draw("media", MEDIA, homeWith(made(ART, THUMB), { state })), LOGO, `a player that is ${state}`);
+  });
+  test("Media card: artwork follows its sensor", () => { const el = draw("media", MEDIA, homeWith(made(ART, THUMB))); el.hass = homeWith(made(ART, NEXT)); shows(el, NEXT, "after a change"); });
+  test("Media card: artwork from a template, which can give a link or an entity", async () => {
+    let answer; const h = homeWith(made(ART, NEXT)), el = card("media", { entity: SPK });
+    el.hass = { ...h, connection: { ...h.connection, subscribeMessage: (cb, q) => { if (q.template === "{{ art }}") answer = cb; return Promise.resolve(() => {}); } } };
+    el.setConfig({ ...el._c, artwork: "{{ art }}" }); shows(el, LOGO, "before the answer");
+    answer({ result: THUMB }); await wait(10); shows(el, THUMB, "a link");
+    answer({ result: ART }); await wait(10); shows(el, NEXT, "an entity");
+    answer({ result: "" }); await wait(10); shows(el, LOGO, "nothing");
+  });
+  test("Media card: artwork that can't load gives way to the player's own", async () => {
+    const el = draw("media", MEDIA, homeWith(made(ART, "data:image/png;base64,broken"))); await wait(150); shows(el, LOGO, "after it failed");
+    if (find(el, "img").classList.contains("hx-bad")) fail("the player's own is hidden");
+    el.hass = homeWith(made(ART, THUMB)); shows(el, THUMB, "the next one");
+  });
+  test("Media card: artwork that can't load does so on every card that shows it, and once when it is the player's own too", async () => {
+    const BAD = "data:image/png;base64,both", h = homeWith(made(ART, BAD)), all = [draw("media", MEDIA, h), ...[1, 2].map(() => { const el = document.createElement("halcyon-media-card"); el.setConfig(MEDIA); el.hass = h; document.body.append(el); return el; })];
+    await wait(150); for (const el of all) shows(el, LOGO, "after it failed");
+    const own = homeWith(made(ART, BAD)); own.states[SPK].attributes.entity_picture = BAD; const el = draw("media", MEDIA, own), html = el._html; let drawn = 0; el._html = function () { drawn++; return html.call(this); };
+    await wait(150); if (drawn > 2) fail(`drawn ${drawn} times`);
+  });
+  test("Remote and Adaptive card: artwork", () => {
+    shows(draw("remote", { entity: "remote.tv", media: SPK, artwork: ART }, homeWith(made(ART, THUMB))), THUMB, "Remote", ".np img");
+    shows(draw("adaptive", MEDIA, homeWith(made(ART, THUMB))), THUMB, "Adaptive", ".tvh img");
+    shows(draw("adaptive", { entity: SPK }, homeWith(made(ART, THUMB))), LOGO, "Adaptive without it", ".tvh img");
+  });
+  test("Welcome card: artwork for one of its players, in the list and as the player", () => {
+    for (const player of [false, true]) { const c = { weather: "weather.home", player }, sel = player ? ".npp img" : ".pr img";
+      shows(draw("welcome", { ...c, media: [MEDIA] }, homeWith(made(ART, THUMB))), THUMB, `player ${player}`, sel);
+      shows(draw("welcome", { ...c, media: [SPK] }, homeWith(made(ART, THUMB))), LOGO, `player ${player}, without it`, sel); }
+  });
+  test("Media card: the pop-up it opens has the same artwork", async () => {
+    const el = draw("media", MEDIA, homeWith(made(ART, THUMB))); tap(el, ".cover"); await wait(50);
+    shows(document.querySelector("halcyon-popup").shadowRoot.querySelector("halcyon-control-card, halcyon-adaptive-card"), THUMB, "the pop-up", ".tvh img");
+  });
+  test("Media card editor: artwork is a list of devices, and a text or template field for the rest", () => {
+    const kind = (artwork) => { const ed = document.createElement("halcyon-card-editor"); ed.card = customElements.get("halcyon-media-card"); ed.setConfig({ type: "custom:halcyon-media-card", entity: SPK, ...(artwork ? { artwork } : {}) }); ed.hass = home();
+      return Object.keys(ed.querySelector("ha-form").schema.find((f) => f.name === "artwork").selector)[0]; };
+    const got = [undefined, ART, "/local/a.jpg", "{{ x }}"].map(kind); if (!same(got, ["entity", "entity", "text", "template"])) fail(show(got));
+  });
+}
 // phone_media: on a phone a row for each player, in place of the large player
 for (const phone of [true, false]) for (const now of [true, false]) test(`Welcome card, phone_media on a ${phone ? "phone" : "computer"}${now ? " with phone_now" : ""}`, () => {
   const real = window.matchMedia; window.matchMedia = (q) => (q.includes("640") ? { matches: phone } : real(q));
