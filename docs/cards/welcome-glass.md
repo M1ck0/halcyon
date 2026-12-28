@@ -48,7 +48,7 @@ Without `shade` it is 100, as on the Welcome card. Go lower only when your theme
 | `entities` | list of entities | Small readings along the bottom, such as the inside temperature or the alarm |
 | `only_active` | true/false | `true` shows a small reading only while something is going on. See [Only what is going on](#only-what-is-going-on) |
 | `shade` | 0 to 100 | How dark the sky is under the words, in percent. Empty: 100. See [A lighter sky](#a-lighter-sky) |
-| `media` | list of entities (media_player) | Players shown in a panel on the right |
+| `media` | list of entities (media_player), or `{ entity, artwork }` | Players shown in a panel on the right. `artwork` is [a different picture for that player](welcome.md#a-different-picture-for-one-player) |
 | `media_title` | text | The heading over the players. Empty: Now playing |
 | `recent` | entity (sensor) | What you watched lately, shown when nothing plays. Needs a sensor that keeps that list |
 | `player` | true/false | While one of the players plays, the card becomes its player |

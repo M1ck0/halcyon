@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Shutters card: a compact version.** `dial: none` leaves out the dial. The position sits beside the name, with the buttons, presets and rows below. See [A compact card without the dial](docs/cards/shutters.md#a-compact-card-without-the-dial).
 - **Print an automation, or save it as a PDF.** A printer button in Home Assistant's automation editor and on its traces opens a page with a flow chart, every step in plain words and the YAML. The path its last run took is drawn on the chart, and you can pick an older run or none. See [Print an automation](docs/reference/print-an-automation.md).
 - **Theme editor: a background behind the cards.** Plain, a soft light in your theme's colours, or your own picture. See [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards).
 - **Theme editor: colours that no theme could change before.** The colours of charts and tips, heating and cooling, and each kind of coloured reading tile. In YAML they are `halcyon-chart-…`, `halcyon-heat`, `halcyon-cool` and `halcyon-tile-…`. See [Charts, tips and reading tiles](docs/themes/your-own-theme.md#charts-tips-and-reading-tiles).
@@ -25,6 +26,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 - **Climate card: a third dial, a ring you set by hand.** `dial: ring` has a handle at the temperature it is set to: drag it, press the ring anywhere, or use the arrow keys. The room's temperature is a dot that fits in the handle, with its number under the set temperature. Quick taps on plus and minus show at once and make one call. `dial: ring-arc` is the same with one arc in place of the ticks. The arc and the ring of ticks stay as they are. See [The ring with a handle](docs/cards/climate.md#the-ring-with-a-handle).
 - **Quips on the Welcome and Weather cards.** With `quips: true` the Welcome card has a remark about the weather in place of its summary, and one about your home when something stands out there, such as a window open in the cold or a washing machine that has been done for a while. The Weather and Weather backdrop cards can show the ones about the weather. You can change them or write them in your language. See [Quips](docs/cards/welcome.md#quips).
 - **Welcome card: a word that stands out.** `**word**` in your own message is bold. See [A word that stands out](docs/cards/welcome.md#a-word-that-stands-out).
+- **A different picture for what plays.** Some players send only an app's logo, such as an Apple TV with YouTube. `artwork` on the Media, Remote and Adaptive cards, and on a player in the Welcome card's `media`, shows a picture from an entity, a link or a template in its place. Halcyon doesn't look the picture up: something in your Home Assistant supplies it. See [A different picture for what plays](docs/cards/media.md#a-different-picture-for-what-plays).
 
 ### Changed
 

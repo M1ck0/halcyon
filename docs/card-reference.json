@@ -1113,6 +1113,11 @@
      "label": "Name",
      "kind": "text"
     },
+    "artwork": {
+     "label": "Artwork from",
+     "help": "An image or a sensor with a picture to show in place of the player's own, such as a video's thumbnail.",
+     "kind": "entity"
+    },
     "group": {
      "label": "Group speakers",
      "help": "A button under the player for each speaker that can play in step with it.",
@@ -1452,6 +1457,7 @@
     }
    },
    "more_settings": [
+    "artwork",
     "commands",
     "device"
    ],
@@ -1744,11 +1750,12 @@
     },
     "dial": {
      "label": "Dial",
-     "help": "The same two as on the Climate card.",
+     "help": "The two of the Climate card, or none for a compact card with the position beside the name.",
      "kind": "select",
      "choices": [
       "arc",
-      "ticks"
+      "ticks",
+      "none"
      ]
     },
     "list": {

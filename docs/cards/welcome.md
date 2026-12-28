@@ -113,6 +113,20 @@ player: true                  # the large player, on a tablet or a computer
 phone_media: true             # on a phone, a short list instead
 ```
 
+### A different picture for one player
+
+A player that sends only an app's logo, such as an Apple TV with YouTube, can take its picture from another entity, a link or a template. Give it `artwork` in the list:
+
+```yaml
+type: custom:halcyon-welcome-card
+media:
+  - entity: media_player.apple_tv
+    artwork: sensor.now_playing_picture
+  - media_player.kitchen
+```
+
+What it takes, and when the player's own picture comes back, is on the [Media card's page](media.md#a-different-picture-for-what-plays).
+
 ## All options
 
 | Option | Takes | What it does |
@@ -124,7 +138,7 @@ phone_media: true             # on a phone, a short list instead
 | `quips` | `true`, `weather` or `home` | A remark about the weather in place of the summary, one about your home under the summary, or both with `true`. See [Quips](#quips) |
 | `quips_about` | list of entities (binary_sensor, cover, sensor, climate) | What the quips keep an eye on besides lights and windows: outside doors, a washing machine or dishwasher, the power your home uses, an inside temperature |
 | `entities` | list of entities | Small readings along the bottom, such as the inside temperature or the alarm |
-| `media` | list of entities (media_player) | Players shown in a panel on the right |
+| `media` | list of entities (media_player), or `{ entity, artwork }` | Players shown in a panel on the right. `artwork` is [a different picture for that player](#a-different-picture-for-one-player) |
 | `media_title` | text | The heading over the players. Empty: Now playing |
 | `recent` | entity (sensor) | What you watched lately, shown when nothing plays. Needs a sensor that keeps that list |
 | `player` | true/false | While one of the players plays, the card becomes its player |

@@ -30,6 +30,43 @@ speakers: [media_player.living_room, media_player.bathroom]   # optional: only t
 - When no other speaker can join, the list isn't there.
 - The list is also in the player's [pop-up](../popups/tv.md#group-speakers), without any setting.
 
+## A different picture for what plays
+
+Some players send a title but no real picture. An Apple TV, for example, has only the YouTube logo for a video. With `artwork` the card shows a picture from somewhere else in its place:
+
+<img src="../screenshots/media-artwork.webp" width="640" alt="The same Media card twice: with the app's logo the player sends, and with artwork set, showing the picture of what plays">
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.apple_tv
+artwork: sensor.now_playing_picture
+```
+
+`artwork` takes one of these:
+
+| Give it | The card shows |
+| --- | --- |
+| An `image` entity, or any other entity with a picture | That picture |
+| A sensor or a text helper with a link as its state | The picture at that link |
+| A link, such as `/local/tv.jpg` or `https://...` | That picture, always |
+| A [template](https://www.home-assistant.io/docs/configuration/templating/) | The link or the entity it gives |
+
+A template can keep it to one app, so the other apps still show their own pictures:
+
+```yaml
+type: custom:halcyon-media-card
+entity: media_player.apple_tv
+artwork: >-
+  {% if is_state_attr('media_player.apple_tv', 'app_name', 'YouTube') %}
+    {{ states('input_text.youtube_picture') }}
+  {% endif %}
+```
+
+- **Halcyon doesn't look for the picture.** Something in your Home Assistant has to supply it, such as an automation that finds a video by its title and writes the link to its picture in a text helper. A text helper holds 255 characters at most, and 100 until you raise its maximum length.
+- **The player's own picture comes back** while `artwork` has none, when the picture can't load, and while the player is off or idle.
+- The pop-up that opens from the card shows the same picture.
+- It also works on the [Remote card](remote.md), the [Welcome card](welcome.md#a-different-picture-for-one-player) and the [Adaptive card](../popups/tv.md#all-options). The whole media page (`detail: true`) has the pictures of its own list and doesn't use it.
+
 ## A whole media page
 
 With `detail: true` and a sensor in `recent`, the card shows what you watched last, with filters by kind, Continue watching and Watched. Put it in a view of its own.
@@ -69,6 +106,7 @@ actions:
 | --- | --- | --- |
 | `entity` | entity (media_player) | The player. Not needed on a whole page with `recent` |
 | `name` | text | Your own name for the card. Empty: the device's |
+| `artwork` | an entity, a link or a template | A picture to show in place of the player's own. See [A different picture for what plays](#a-different-picture-for-what-plays) |
 | `group` | true/false | Lists the speakers that can play in step with this one. See [Group speakers](#group-speakers) |
 | `speakers` | list of entities (media_player) | Only these speakers in that list. Also turns it on |
 | `detail` | true/false | A whole media page: what you watched last, filters by kind, and Continue watching and Watched |
@@ -92,6 +130,8 @@ It also takes the [options every card shares](shared-options.md).
 
 - **The card says "Pick a media player".** It needs an `entity`, or a `recent` list.
 - **There's no title or picture.** The player doesn't report one. See [What's playing](../devices/tv.md#whats-playing).
+- **It shows an app's logo, not the video's picture.** That logo is all the player sends, as an Apple TV does for YouTube. [`artwork`](#a-different-picture-for-what-plays) can show another one.
+- **`artwork` changes nothing.** Look at its entity under Developer tools > States. Its state has to be a link that starts with `https://`, `http://` or `/`, or it needs an `entity_picture`. If you open Home Assistant over `https`, a picture from an `http` address may be blocked by the browser.
 
 ## Related
 
