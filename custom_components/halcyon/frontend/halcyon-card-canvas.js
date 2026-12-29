@@ -189,7 +189,7 @@ class CanvasCard extends HalcyonCard {
     this._fkey = key; this._ffor = all;
     return (this._fall = all.map((p) => { if (p?.type === "switcher") return p; let q = p;
       for (const [from, to] of swaps) { const s = JSON.stringify(q); if (!s.includes(from)) continue; const mine = q.entity === from;
-        q = JSON.parse(s.replace(new RegExp(`(?<![\\w.])${from.replace(".", "\\.")}(?!\\w)`, "g"), () => to.entity)); if (mine && q.type === "picture" && to.image) q.image = String(to.image); }
+        q = JSON.parse(s.replace(new RegExp(`(?<![\\w.])${from.replace(/[^\w]/g, "\\$&")}(?!\\w)`, "g"), () => to.entity)); if (mine && q.type === "picture" && to.image) q.image = String(to.image); }
       return q; }));
   }
   _pickDev(i, k) {
@@ -856,7 +856,7 @@ class CanvasCard extends HalcyonCard {
     const poly = cvPoly(p.shape), cut = p.shape === "cutout" || poly, sh = ({ bottom: "to top", top: "to bottom", left: "to right", right: "to left" })[p.shade];
     const z = Math.min(400, Math.max(100, num(p.zoom, 100))), f = [p.blur ? `blur(${Math.min(30, num(p.blur, 0))}px)` : "", p.gray ? "grayscale(1)" : "", p.dim ? `brightness(${1 - Math.min(90, num(p.dim, 0)) / 100})` : ""].filter(Boolean).join(" ");
     const fit = ({ whole: "contain", stretch: "fill", actual: "none" })[p.fit] || (cut && !poly ? "contain" : "cover"), pos = CV_FOCUS.includes(p.focus) ? p.focus : "center";
-    return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${p.mix ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}${poly && !p.fit ? "; width:auto; height:auto; max-width:100%; max-height:100%; flex:none; margin:auto" : ""}${poly ? `; clip-path:polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""}">${sh ? `<i class="shd" style="background:linear-gradient(${sh}, var(--halcyon-shade, rgb(0 0 0 / .66)), transparent 62%)"></i>` : ""}`;
+    return `<img src="${esc(src)}" alt="${alt}" style="object-fit:${fit}; object-position:${pos}; transform-origin:${pos}${z !== 100 ? `; transform:scale(${z / 100})` : ""}${f ? `; filter:${f}` : ""}${CV_MIX.some(([k]) => k === p.mix) ? `; mix-blend-mode:${p.mix}` : ""}${p.op != null && p.op !== "" ? `; opacity:${Math.min(100, Math.max(5, num(p.op, 100))) / 100}` : ""}${poly && !p.fit ? "; width:auto; height:auto; max-width:100%; max-height:100%; flex:none; margin:auto" : ""}${poly ? `; clip-path:polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(", ")})` : ""}">${sh ? `<i class="shd" style="background:linear-gradient(${sh}, var(--halcyon-shade, rgb(0 0 0 / .66)), transparent 62%)"></i>` : ""}`;
   }
   _act(act, el) {
     // a stage on a stages piece: show what it says, or go back to the one it is in now

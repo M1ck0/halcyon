@@ -442,7 +442,6 @@
     // A bar of the form's parts at its top, staying in view while the form scrolls: a tap opens that group and brings it up,
     // so a long form needs no hunting. A number says how many settings a group holds.
     _bar(schema) {
-      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
       const groups = schema.filter((f) => f.type === "expandable" && f.title).map((f) => ({ t: f.title.replace(/ · \d+ set$/, ""), n: / · (\d+) set$/.exec(f.title)?.[1] }));
       if (!this._jump) {
         const st = document.createElement("style");
@@ -508,7 +507,6 @@
     _mode(all) { this._all = all; try { localStorage.setItem("halcyon-editor-all", all ? "1" : "0"); } catch { /* no storage: for this visit only */ } this._render(); }
     // a card can warn about what its settings need (ADB, a player that can't do it) above the form
     _notes() {
-      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
       let n = []; try { n = this.card?.editorNotes?.(this._c, this._h) || []; } catch {}
       if (!this._note) { if (!n.length) return; this._note = document.createElement("div"); this._note.className = "hx-notes"; this._note.style.cssText = "display:grid;gap:8px"; this._f.before(this._note); }
       const html = n.map((x) => `<ha-alert alert-type="${x.type === "warning" ? "warning" : "info"}"${x.title ? ` title="${esc(x.title)}"` : ""}>${esc(x.text)}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noreferrer">How to set it up</a>` : ""}</ha-alert>`).join("");
@@ -517,7 +515,7 @@
     // What this card needs to work (an integration, a setting on the TV, a permission on the phone), checked against this home.
     // Open while something is missing; once you open or close it, it stays that way until you close the editor.
     _needs(schema) {
-      const h = this._h, esc = (t) => String(t).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      const h = this._h;
       this._needFor = [Date.now(), schema];
       let n = []; try { n = this.card?.editorNeeds?.(this._c, h) || []; } catch {}
       // any card: the kind of device its first choice asks for, when this home has none
@@ -1123,7 +1121,7 @@
     _rows() {
       const r = this.shadowRoot, box = r.querySelector(".rows"), all = this._c.pieces, at = this._places(), kept = box.contains(r.activeElement) ? r.activeElement.dataset.row : null, up = this._path.length;
       const order = (l) => l.sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0]), on = all.map((_, i) => cvOn(all, at, i)), out = [];
-      const cur1 = [], row = (key, icon, name, cur, deep, lock) => (cur1.push(cur), `<button class="r${deep ? " in" : ""}" data-row="${key}" aria-current="false"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`);
+      const cur1 = [], row = (key, icon, name, cur, deep, lock) => (cur1.push(cur), `<button class="r${deep ? " in" : ""}" data-row="${esc(key)}" aria-current="false"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(name)}</span>${lock ? `<ha-icon class="lk" icon="mdi:lock" title="Locked in place"></ha-icon>` : ""}</button>`);
       const put = (i, deep) => { const p = all[i]; out.push(row(i, CV_KIND[p.type]?.i || "mdi:shape", this._called(p), i === this._sel, deep, p.locked)); order(all.map((_, k) => k).filter((k) => on[k] === i)).forEach((k) => put(k, true)); };
       out.push(row("card", up ? "mdi:card-text-outline" : "mdi:card-outline", up ? "The whole pop-up" : "The whole card", this._sel == null && !this._many && !(this._tabC === "pic" && all.some(cvBack)), false));
       if (all.some(cvBack)) out.push(row("bg", "mdi:image-area", "Background picture", this._sel == null && this._tabC === "pic", false));
@@ -1134,7 +1132,7 @@
       if (cvFree(this._c)) heads(all.map((_, i) => i).filter((i) => !cvBack(all[i])).reverse());
       else if (all.some((p) => p.group)) heads(order(all.map((_, i) => i).filter((i) => !cvBack(all[i]))));
       else order(all.map((_, i) => i).filter((i) => !cvBack(all[i]) && on[i] < 0)).forEach((i) => put(i, false));
-      const html = out.join(""), fresh = html !== this._rowsWas; if (fresh) box.innerHTML = this._rowsWas = html; [...box.children].forEach((b, n) => { const v = String(!!cur1[n]); if (b.getAttribute("aria-current") !== v) b.setAttribute("aria-current", v); }); if (fresh && kept != null) box.querySelector(`[data-row="${kept}"]`)?.focus({ preventScroll: true });
+      const html = out.join(""), fresh = html !== this._rowsWas; if (fresh) box.innerHTML = this._rowsWas = html; [...box.children].forEach((b, n) => { const v = String(!!cur1[n]); if (b.getAttribute("aria-current") !== v) b.setAttribute("aria-current", v); }); if (fresh && kept != null) [...box.children].find((b) => b.dataset.row === kept)?.focus({ preventScroll: true });
     }
     _hint(i) { (this._els || []).forEach((el, k) => el.classList.toggle("hint", String(k) === i)); }
     // add a device with everything it has at once: its name, reading and controls

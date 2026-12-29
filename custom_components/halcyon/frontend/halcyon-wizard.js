@@ -196,7 +196,7 @@ class Flow {
     if (hard) this._haForm(errors);
   }
   _field(f, path, errors) {
-    const base = `config.step.${this.step.step_id}.${path.length ? `sections.${path[0]}.` : ""}`, at = path.reduce((o, k) => o?.[k], this.data) || {}, v = at[f.name], id = `f-${[...path, f.name].join("-")}`, name = esc(JSON.stringify([...path, f.name]));
+    const base = `config.step.${this.step.step_id}.${path.length ? `sections.${path[0]}.` : ""}`, at = path.reduce((o, k) => o?.[k], this.data) || {}, v = at[f.name], id = esc(`f-${[...path, f.name].join("-")}`), name = esc(JSON.stringify([...path, f.name]));
     if (f.type === "expandable") return `<details ${f.expanded ? "open" : ""}><summary><b class="grow">${esc(this.w(`config.step.${this.step.step_id}.sections.${f.name}.name`) || f.name)}</b>${icon("mdi:chevron-down", "ch")}</summary><div class="in">${(f.schema || []).map((x) => this._field(x, [...path, f.name], errors)).join("")}</div></details>`;
     if (f.type === "constant" || f.selector?.constant) return "";
     const label = this.w(`${base}data.${f.name}`) || f.selector?.text?.label || f.name.replace(/_/g, " "), help = this.w(`${base}data_description.${f.name}`), bad = errors[f.name] && (this.w(`config.error.${errors[f.name]}`) || errors[f.name]);
@@ -395,7 +395,7 @@ class HalcyonWizard extends HTMLElement {
     const missing = [...new Set(domains)].filter((d) => !this._titles?.[d]); if (!missing.length) return;
     const r = await this._ws("frontend/get_translations", { language: this._h.locale?.language || "en", category: "title", integration: missing }).catch(() => null); this._titles = { ...this._titles }; for (const d of missing) this._titles[d] = brandOf(d)?.n || r?.resources?.[`component.${d}.title`] || d;
   }
-  _brand(b, at = "") { const on = this._entries?.has(b.d) || this._new.has(b.d); return `<button class="chip ${on ? "on" : ""}" data-a="connect" data-d="${b.d}" data-n="${esc(b.n)}" data-key="${esc(`c-${at}-${b.d}-${b.n}`)}">${on ? icon("mdi:check", "ok") : ""}${esc(b.n)}${on ? `<span class="vh">${t("wizard.connect.added")}</span>` : ""}</button>`; }
+  _brand(b, at = "") { const on = this._entries?.has(b.d) || this._new.has(b.d); return `<button class="chip ${on ? "on" : ""}" data-a="connect" data-d="${esc(b.d)}" data-n="${esc(b.n)}" data-key="${esc(`c-${at}-${b.d}-${b.n}`)}">${on ? icon("mdi:check", "ok") : ""}${esc(b.n)}${on ? `<span class="vh">${t("wizard.connect.added")}</span>` : ""}</button>`; }
   _connectHtml() {
     const n = counts(this._h), can = (b) => !this._can || this._can.has(b.d), kinds = this._kinds(), shut = kinds.find((k) => !n[k.id])?.id;
     const found = this._found.length ? `<section class="card"><div><h2>${t("wizard.connect.found")}</h2><p class="mu">${t("wizard.connect.found_text")}</p></div><div class="grid">${this._found.map((f) => { const nm = this._titles?.[f.handler] || f.handler, at = f.context?.title_placeholders?.name;

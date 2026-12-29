@@ -967,7 +967,7 @@ By default a button switches its device, and a reading, icon, graph, name or pic
 | Open a pop-up you design | `{ action: popup }`, with the pop-up under `popup` |
 | Step up or down | `{ action: step }` for up, `{ action: step, by: down }` for down, or your own step such as `by: 0.5` or `by: -10`. See [Buttons that go up or down](#buttons-that-go-up-or-down) |
 | Open another page | `{ action: navigate, navigation_path: /dashboard-home/lights }` |
-| Open a website | `{ action: url, url_path: "https://example.com" }` |
+| Open a website | `{ action: url, url_path: "https://example.com" }`. An address that is really a script (`javascript:`) doesn't open |
 | Do something else… | `{ action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.dinner } }` |
 
 **Do something else…** lists every action your Home Assistant has, with a search field. The ones for the piece's own kind of device come first.
