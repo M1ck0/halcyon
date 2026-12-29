@@ -1338,13 +1338,15 @@ for (const [kind, storage] of Object.entries(STORAGE)) {
 for (const off of [false, true]) {
   test(`Page styling ${off ? "off: only the bottom bar is left" : "on: the pages and the bottom bar"}`, async () => {
     const sheet = await (await fetch("/halcyon_static/halcyon-ui.css")).text(), dash = location.pathname.split("/")[1] || "";
-    const kept = { selectedTheme: JSON.stringify({ theme: "Halcyon Modern" }), "halcyon-ui-css": sheet, [`halcyon-phone-nav:${dash}`]: JSON.stringify([{ path: "home", icon: "mdi:home", name: "Home" }, { path: "rooms", icon: "mdi:sofa", name: "Rooms" }]) };
+    const kept = { selectedTheme: JSON.stringify({ theme: "Halcyon Modern" }), "halcyon-ui-css": sheet, [`halcyon-phone-nav:${dash}`]: JSON.stringify([{ path: "home", icon: "mdi:home", name: "Home" }, { path: "rooms", icon: "mdi:sofa", name: "Rooms" }, { path: "x", icon: "mdi:a\"><b id=bad>", name: "A\"><img id=bad src=x>" }]) };
     const { w, failed } = await frameWith(() => ({ getItem: (k) => kept[k] ?? null, setItem() {}, removeItem() {} }), `halcyon-ui.js?v=test${off ? "&pages=off" : ""}`);
     if (failed.length) fail(`the script stopped: ${failed[0]}`);
     const nav = w.document.querySelector("#halcyon-nav"); if (!nav) fail("there is no bottom bar");
     const rules = (tag) => { const el = w.document.createElement(tag); el.attachShadow({ mode: "open" }); w.__halcyonStyle(el); return el.shadowRoot.adoptedStyleSheets.flatMap((sh) => [...sh.cssRules]).map((r) => r.cssText).join(""); };
     const page = w.document.adoptedStyleSheets.reduce((n, sh) => n + sh.cssRules.length, 0), bar = rules("hui-root");
     if (!bar.includes("halcyon-phone-nav") || !bar.includes("position: fixed")) fail("the dashboard has no room for the bar");
+    if (nav.querySelector("#bad, img, b")) fail("a view's name or icon added markup to the bottom bar");
+    for (const b of nav.querySelectorAll("button")) if (b.children.length !== 1 || b.firstChild.localName !== "ha-icon") fail("a bottom bar button has more than its icon");
     if (bar.includes(".exit-edit-mode") === off) fail(`the dashboard's header is ${off ? "still" : "not"} styled`);
     for (const tag of ["ha-sidebar", "hass-subpage", "ha-dialog"]) if (!!rules(tag) === off) fail(`${tag} is ${off ? "still" : "not"} styled`);
     if (page > 0 === off) fail(`the page has ${page} rules of Halcyon's styling`);

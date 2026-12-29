@@ -10,21 +10,21 @@ Halcyon is mostly cards and themes that run in your browser. A small part runs i
 
 Home Assistant's Pi-hole integration gives counters, such as queries and ads blocked. It has no lists, such as the sites blocked most or the busiest devices. Halcyon's ad blocking cards and the Adaptive card's `lists` block (`source: pihole`) get those from Pi-hole itself.
 
-- **Where the login comes from.** Halcyon reuses the address and the app password you gave the Pi-hole integration. It doesn't ask for them again and doesn't keep a copy: it reads them from the integration each time it needs them.
+- **Where the login comes from.** You enter it in Halcyon's own options, under **Pi-hole**: the address and an app password (a password field). Halcyon keeps them in its own settings and never reads another integration's settings, including the Pi-hole integration's.
 - **Where it goes.** To the Pi-hole you configured, and nowhere else. Halcyon logs in to Pi-hole's own API (`/api/auth`), reads the top sites, the top devices, the summary and the history, and logs out again when Home Assistant stops. Pi-hole 6 is needed; Pi-hole 5 has no such API.
 - **Who can ask.** Only a signed-in administrator. The two commands are `halcyon/pihole_top` and `halcyon/pihole_stats`, and the password never reaches your browser.
 - **Read only.** It changes nothing on Pi-hole. The pause buttons on the ad blocking page call the Pi-hole integration's own `pi_hole.disable` action through Home Assistant, as any button would.
 - **Gentle.** One session, answers kept for a minute, and a pause of ten minutes when Pi-hole says all its sessions are taken.
 
-Without the Pi-hole integration, or when Pi-hole refuses, the cards show the reason and fall back to the integration's sensors. The code is [pihole.py](../../custom_components/halcyon/pihole.py).
+Without an address in Halcyon's options, or when Pi-hole refuses, the cards show the reason and fall back to the integration's sensors. The code is [pihole.py](../../custom_components/halcyon/pihole.py).
 
 ## Trust and custom integrations
 
-Home Assistant doesn't sandbox its integrations. Any custom integration, Halcyon included, runs as Python inside Home Assistant with the same rights as Home Assistant itself: it can read every saved login, such as the Pi-hole app password, and it can reach the network. That is true of every custom integration you install, not only this one.
+Home Assistant doesn't sandbox its integrations. Any custom integration, Halcyon included, runs as Python inside Home Assistant with the same rights as Home Assistant itself: it can read every saved login and it can reach the network. That is true of every custom integration you install, not only this one.
 
 - Install custom integrations only from authors you trust, or whose code you have read. Halcyon's is short and open, see [Check it yourself](#check-it-yourself).
 - Give each service its own login. Pi-hole 6 lets you create a separate app password just for Home Assistant, which you can revoke without touching your main one.
-- Halcyon only uses the Pi-hole login as described above.
+- Halcyon uses only the Pi-hole app password you give it in its own options, as described above, and no other integration's login.
 
 ## What Halcyon stores in Home Assistant
 

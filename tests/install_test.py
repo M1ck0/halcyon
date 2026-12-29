@@ -164,6 +164,7 @@ async def main():
     await theme_editor(hass)
     await health(hass)
     await phone_alerts(hass, entry)
+    await pihole_login(hass, entry)
 
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
@@ -393,6 +394,38 @@ async def health(hass):
         await guest.close()
         await hass.async_block_till_done()
         check("Health card: a closed page is no longer told", not known.listeners, str(known.listeners))
+
+
+async def pihole_login(hass, entry):
+    """The Pi-hole top lists use the address and app password saved in Halcyon's own options, never another integration's."""
+    from homeassistant.config_entries import ConfigEntryState
+    from custom_components.halcyon import pihole
+
+    client = pihole._Pihole(hass)
+    try:
+        client._data()
+        check("pi-hole: nothing saved means no login", False)
+    except RuntimeError as err:
+        check("pi-hole: nothing saved means no login", "Halcyon's options" in str(err), str(err))
+    async def options(part):
+        f = await hass.config_entries.options.async_init(entry.entry_id)
+        return await hass.config_entries.options.async_configure(f["flow_id"], {"pihole": part} if part is not None else {})
+    f = await options({"pihole_host": "pi.hole:8080", "pihole_ssl": True, "pihole_password": "app-secret"})
+    check("pi-hole: the options are saved", f["type"] == "create_entry", str(f.get("type")))
+    await hass.async_block_till_done()
+    d = client._data()
+    check("pi-hole: the login comes from Halcyon's own options", d == {"host": "pi.hole:8080", "ssl": True, "verify_ssl": False, "api_key": "app-secret"}, str(d))
+    await options({"pihole_host": "pi.hole:8080", "pihole_ssl": True})  # password left empty: the saved one stays
+    await options(None)  # other options leave it alone
+    await hass.async_block_till_done()
+    check("pi-hole: an empty password or another save keeps the login", client._data()["api_key"] == "app-secret")
+    await options({"pihole_host": ""})
+    await hass.async_block_till_done()
+    try:
+        client._data()
+        check("pi-hole: an empty address turns it off", False)
+    except RuntimeError:
+        check("pi-hole: an empty address turns it off", True)
 
 
 async def phone_alerts(hass, entry):
