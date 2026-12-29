@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.15.1 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.15.2 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -381,7 +381,7 @@ A security problem never goes in a public issue: follow [SECURITY.md](../../SECU
 
 ## Changing Halcyon itself
 
-This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes, no code built from text and no new web addresses without a line in `tests/check_code_safety.py`), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
+This page is about building dashboards. To change Halcyon's code, its themes or its docs, read [Contributing](../../CONTRIBUTING.md): the house rules (CSS first, no new dependencies, readable in all eleven themes, no code built from text, no new web addresses without a line in `tests/check_code_safety.py`, and every setting, name, state and attribute through `esc()` before it goes into HTML), the checks to run, and what a pull request needs. [Build your own card](../reference/build-a-card.md) shows how to write a card of your own on Halcyon's building blocks, which is rarely needed: try the Adaptive card first.
 
 ## Related
 

@@ -1,5 +1,7 @@
 // Every card and every pop-up at once, in homes that try to break them. taps.js runs these as tests:
 //   hostile text   a name, an attribute, a state, a server's answer or a setting that carries HTML comes out as text
+//   any option     the same for every word in a card's settings, one at a time, and for every option and attribute the scripts read
+//                  that these cards and devices don't have. The names come from the scripts, so a new option is tried by itself
 //   broken homes   devices that are offline, unknown, bare, odd or gone don't stop a card, and nothing shows "NaN" or "undefined"
 //   names          every button and field has a name a screen reader can say, and none sits inside another
 //   memory         a card or pop-up that left the page is not kept in memory
@@ -16,15 +18,23 @@ const MORE = {
   energy: [{ entity: "sensor.temperature" }, { entity: "sensor.temperature", detail: true, devices: ["sensor.temperature"] }],
   agenda: [{ entities: ["calendar.home"] }],
   camera: [{ entity: "camera.ok" }],
-  network: [{ download: "sensor.temperature", upload: "sensor.temperature" }, { download: "sensor.temperature", upload: "sensor.temperature", detail: true, latency: "input_select.mode", speedtest_download: "sensor.temperature", data: ["sensor.temperature"] }],
+  network: [{ download: "sensor.temperature", upload: "sensor.temperature" }, { download: "sensor.temperature", upload: "sensor.temperature", detail: true, latency: "input_select.mode", speedtest_download: "sensor.temperature", data: ["sensor.temperature"] },
+    { download: "sensor.temperature", upload: "sensor.temperature", detail: true, style: "cards", latency: "sensor.temperature", online: "binary_sensor.window", speedtest_download: "sensor.temperature", speedtest_ping: "sensor.temperature", test_every: "6 h", data: [{ entity: "sensor.temperature", name: "Today" }], entities: ["sensor.temperature"] }],
   "network-totals": [{ download: "sensor.temperature", upload: "sensor.temperature" }],
   "network-page": [{ download: "sensor.temperature", upload: "sensor.temperature", latency: "input_select.mode", speedtest_download: "sensor.temperature", data: ["sensor.temperature"] }],
   page: [{ title: "Page", card: { type: "custom:halcyon-light-card", entity: "light.desk" }, side: { entity: "light.desk" } }],
-  canvas: [{ pieces: [{ type: "text", text: "Hello" }, { type: "state", entity: "input_select.mode" }, { type: "choice", entity: "input_select.mode" }, { type: "field", entity: "input_text.note" }, { type: "list", entity: "sensor.recent", attribute: "items" }, { type: "weather", entity: "weather.home" }, { type: "graph", entity: "sensor.temperature" }, { type: "ring", entity: "sensor.temperature" }, { type: "slider", entity: "light.desk" }, { type: "picture", entity: "media_player.speaker" }, { type: "days", entity: "light.desk" }, { type: "stages", entity: "sensor.temperature" }] }],
+  canvas: [{ pieces: [{ type: "text", text: "Hello" }, { type: "state", entity: "input_select.mode" }, { type: "choice", entity: "input_select.mode" }, { type: "field", entity: "input_text.note" }, { type: "list", entity: "sensor.recent", attribute: "items" }, { type: "weather", entity: "weather.home" }, { type: "graph", entity: "sensor.temperature" }, { type: "ring", entity: "sensor.temperature" }, { type: "slider", entity: "light.desk" }, { type: "picture", entity: "media_player.speaker" }, { type: "days", entity: "light.desk" }, { type: "stages", entity: "sensor.temperature" }] },
+    { background: "blue", accent: "orange", gradient: { from: "#123", to: "#456" }, glass: true, pieces: [{ type: "picture", image: "/x.png", back: true, tint: "red", blend: "multiply", fade: "bottom" }, { type: "picture", image: "/x.png", mix: "screen", shape: "circle", shade: "bottom", fit: "whole", focus: "top" },
+      { type: "text", text: "Hi", color: "red", size: "l", group: "g1" }, { type: "graph", entity: "sensor.temperature", color: "red", style: "bars" }, { type: "bars", entities: [{ entity: "sensor.temperature", color: "red", name: "T" }] }, { type: "shape", shape: "star", color: "red" }, { type: "progress", entity: "sensor.temperature", color: "red" }, { type: "loader" }] }],
   devices: [{}, { style: "large", tabs: true, search: true }],
   "ad-blocking": [{ entity: "switch.kettle", pihole: {}, sections: ["pi_head", "pi_hint", "pi_tiles", "pi_chart", "pi_lists", "pi_devices", "pi_answers", "pi_types"] }],
   adaptive: ["sensor.temperature", "input_select.mode", "input_number.amount", "input_text.note", "alarm_control_panel.home", "binary_sensor.window", "person.ana", "weather.home", "update.app", "lawn_mower.garden", "scene.movie", "script.good_night", "button.restart", "camera.ok", "calendar.home"].map((entity) => ({ entity }))
-    .concat([{ device: "d1" }, { entity: "light.desk", sections: ["tiles", "buttons", "bars", "alerts", "links", "lists", "groups", "updates"], tiles: ["sensor.temperature", { entity: "input_select.mode" }], bars: ["sensor.temperature"], buttons: [{ entity: "scene.movie" }], links: [{ name: "Site", url: "https://example.com" }], lists: [{ entity: "sensor.recent", attribute: "items" }], alerts: [{ entity: "binary_sensor.window", state: "on", text: "{name} is {value}" }], updates: true }]),
+    .concat([{ device: "d1" }, { entity: "light.desk", sections: ["head", "alert", "tiles", "buttons", "bars", "links", "lists", "groups", "updates"], tiles: ["sensor.temperature", { entity: "input_select.mode" }], bars: ["sensor.temperature"], buttons: [{ entity: "scene.movie" }], links: [{ name: "Site", url: "https://example.com" }], lists: [{ entity: "sensor.recent", attribute: "items" }], alerts: [{ entity: "binary_sensor.window", state: "on", text: "{name} is {value}" }], updates: true },
+      { entity: "light.desk", picture: "/x.png", pins: [{ entity: "sensor.temperature", x: 20, y: 20 }, { entity: "light.hall", name: "Hall", icon: "mdi:lamp", show: "both" }] },
+      { entity: "light.desk", sections: ["alert", "tiles", "bars", "groups"], alerts: [{ entity: "binary_sensor.window", state: "on", title: "Open", color: "red", icon: "mdi:door" }], tiles: [{ entity: "sensor.temperature", color: "red", art: "ring", foot: "Now" }, { count: { domain: "update", state: "on" }, name: "Updates" }], bars: [{ entity: "sensor.temperature", color: "red", max: 50 }], groups_title: "Rooms", groups: [{ name: "Bath", icon: "mdi:shower", entity: "binary_sensor.window", text: "Open", off_text: "Closed", color_on: "orange", color_off: "green", bars: [{ entity: "sensor.temperature", name: "Warm", color: "red" }] }, { name: "Desk", entity: "light.desk", text: "{value} now", text_entity: "sensor.temperature" }] },
+      { entity: "light.desk", sections: ["alert"], alerts: [{ entity: "binary_sensor.window", state: "off", title: "Open" }], ok: { title: "Fine", color: "green", icon: "mdi:check" } },
+      { entity: "media_player.lg", apps: [{ id: "a", name: "Films", icon: "mdi:youtube", color: ["#f00", "#0f0"] }, { id: "b", name: "Music", color: "#00f", logo: "/x.png" }] },
+      { entity: "media_player.lg", apps_style: "chips", apps: [{ id: "a", name: "Films", icon: "mdi:youtube" }] }]),
 };
 
 const now = Date.now(), iso = (ms) => new Date(now + ms).toISOString();
@@ -32,6 +42,7 @@ const now = Date.now(), iso = (ms) => new Date(now + ms).toISOString();
 const LIVE = new Map(); let listeners = 0;
 // What a server would answer, with tail on every text it is free to hold
 function answers(hass, tail = "") {
+  const many = (n) => (tail ? n + tail : n); // even where a number belongs
   const fc = { daily: [0, 1, 2, 3, 4, 5].map((d) => ({ datetime: iso(d * 864e5), condition: d % 2 ? "rainy" + tail : "sunny", temperature: 20, templow: 10, precipitation: 1, precipitation_probability: 40, wind_speed: 10, humidity: 50 })),
     hourly: [0, 1, 2, 3, 4, 5, 6, 7].map((h) => ({ datetime: iso(h * 36e5), condition: h % 2 ? "cloudy" + tail : "sunny", temperature: 20, precipitation: 0, wind_speed: 5 })) };
   hass.callWS = async (q) => {
@@ -41,11 +52,11 @@ function answers(hass, tail = "") {
     if (t === "energy/get_prefs") return { energy_sources: [{ type: "grid", flow_from: [{ stat_energy_from: "sensor.temperature" }], flow_to: [] }], device_consumption: [{ stat_consumption: "sensor.temperature", name: "Oven" + tail }] };
     if (t === "repairs/list_issues") return { issues: [{ domain: "demo", issue_id: "x" + tail, translation_key: "x", severity: "warning" }] };
     if (t === "halcyon/pihole_top") return { blocked: [{ name: "ads.example" + tail, count: 5 }], domains: [{ name: "site.example" + tail, count: 9 }], clients: [{ name: "phone" + tail, count: 3 }] };
-    if (t === "halcyon/pihole_stats") return { summary: { queries: { total: 100, blocked: 10, percent_blocked: 10, unique_domains: 5, forwarded: 50, cached: 40, types: { A: 60, ["AAAA" + tail]: 40 }, status: {}, replies: {} }, clients: { active: 3, total: 5 }, gravity: { domains_being_blocked: 1000, last_update: now / 1000 } },
+    if (t === "halcyon/pihole_stats") return { summary: { queries: { total: 100, blocked: 10, percent_blocked: 10, unique_domains: 5, forwarded: 50, cached: 40, types: { A: 60, ["AAAA" + tail]: 40 }, status: {}, replies: {} }, clients: { active: many(3), total: 5 }, gravity: { domains_being_blocked: 1000, last_update: now / 1000 } },
       history: { history: [0, 1, 2].map((i) => ({ timestamp: now / 1000 - i * 600, total: 10, blocked: 2, cached: 3, forwarded: 5 })) },
       blocked: { domains: [{ domain: "ads.example" + tail, count: 5 }] }, allowed: { domains: [{ domain: "site.example" + tail, count: 9 }] },
       clients: { clients: [{ name: "phone" + tail, ip: "10.0.0.2" + tail, count: 3 }] }, clients_blocked: { clients: [{ name: "tv" + tail, ip: "10.0.0.3", count: 2 }] },
-      upstreams: { upstreams: [{ name: "dns.example" + tail, ip: "1.1.1.1" + tail, port: 53, count: 5, statistics: { response: 0.02, variance: 0 } }] }, types: { types: { A: 60, ["AAAA" + tail]: 40 } } };
+      upstreams: { upstreams: [{ name: "dns.example" + tail, ip: "1.1.1.1" + tail, port: 53, count: many(5), statistics: { response: 0.02, variance: 0 } }] }, types: { types: { A: 60, ["AAAA" + tail]: 40 } } };
     if (t === "halcyon/texts") return { texts: {}, problems: [] };
     if (t === "frontend/get_user_data") return { value: null };
     if (t === "media_source/resolve_media") return { url: "/x.mp3" + tail, mime_type: "audio/mpeg" + tail };
@@ -260,6 +271,46 @@ export function sweeps({ ha, wait, fail, errors, configs }) {
     report(found);
     if (!shown) fail("the hostile text reached no card, so nothing was checked");
   };
+  // Draws many cards one after the other, each with one thing changed, and names what came out as HTML. pairs: [what, tag, settings, home]
+  async function eachOf(pairs) {
+    LIVE.clear(); clear(); window.__pwn = 0; const found = new Set(), here = []; let drawn = 0;
+    const look = async () => { await wait(0); for (const [what, el] of here) { for (const x of el.shadowRoot ? htmlIn(el.shadowRoot) : []) found.add(`${what}: ${x}`); el.remove(); } here.length = 0; };
+    for (const [what, tag, config, hass] of pairs) {
+      const el = document.createElement(tag); ha.hass = hass;
+      // a setting it can't work with may be refused; Home Assistant then says so in the card's place
+      try { el.setConfig({ type: `custom:${tag}`, ...config }); el.hass = hass; document.body.append(el); drawn++; } catch { continue; }
+      if (here.push([what, el]) >= 100) await look();
+    }
+    await look(); await wait(SETTLE); await tidy(); errors.length = 0; // (a word where a number belongs may stop a card: "broken homes" is about that)
+    if (window.__pwn && !found.size) found.add(`a script that came with the text ran ${window.__pwn} times`);
+    return { found: [...found], drawn };
+  }
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  function* words(v, at = []) { if (typeof v === "string") yield at; else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) yield* words(x, [...at, Array.isArray(v) ? +k : k]); }
+  const put = (v, [k, ...rest], to) => { const o = Array.isArray(v) ? [...v] : { ...v }; o[k] = rest.length ? put(o[k], rest, to) : to(o[k]); return o; };
+  // these options with the hostile text, on the card and on each item in it, where it doesn't have them. An item that is only an entity can carry them too
+  const give = (v, names) => Array.isArray(v) ? v.map((x) => give(typeof x === "string" && /^[a-z_]+\.\w+$/.test(x) ? { entity: x } : x, names))
+    : isObj(v) ? { ...Object.fromEntries(names.map((n) => [n, `red${PAY}`])), ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, give(x, names)])) } : v;
+  // every name the scripts read from something, in groups: twice, each time with other neighbours, as one option can hide what another does
+  let groups; const NOT = new Set(["type", "entity", "entities", "length", "hass", "constructor", "prototype"]);
+  const optionGroups = async () => { if (groups) return groups;
+    const files = ["cards", "light", "dial", "shapes", ...window.Halcyon._cardFiles.keys()].map((n) => (/^(cards|light|dial|shapes)$/.test(n) ? n : `card-${n}`)), all = new Set();
+    for (const f of files) { const r = await fetch(`/halcyon_static/halcyon-${f}.js`); if (r.ok) for (const [, n] of (await r.text()).matchAll(/[\w)\]]\??\.([a-z][a-z0-9_]*)\b(?!\()/g)) if (!NOT.has(n)) all.add(n); }
+    const list = [...all].sort(); if (list.length < 400 || !["color", "show", "mix", "icon", "precipitation_unit"].every((n) => all.has(n))) fail(`only ${list.length} names were found in the scripts`);
+    return groups = [29, 37].flatMap((n) => Array.from({ length: n }, (_, i) => list.filter((_x, k) => k % n === i))); };
+  // which of a group's names it was, for the report
+  const blame = async (found, make) => { const out = []; for (const [what, tag, config, hass, names] of found.slice(0, 6)) for (const n of names) if ((await eachOf([[what, tag, ...make(config, hass, [n])]])).found.length) out.push(`${what}: ${n} came out as HTML`); return out.length ? out : found.map(([what, , , , names]) => `${what}: one of ${names.join(", ")} came out as HTML`); };
+  const grouped = async (make) => { const hass = world(), bad = []; let drawn = 0;
+    for (const names of await optionGroups()) { const got = await eachOf(cards().map(([label, tag, config], i) => [`${i}`, tag, ...make(config, hass, names)])); drawn += got.drawn;
+      for (const i of new Set(got.found.map((x) => parseInt(x, 10)))) if (cards()[i]) { const [label, tag, config] = cards()[i]; bad.push([label, tag, config, hass, names]); } }
+    if (drawn < 2000) fail(`only ${drawn} cards were drawn, so little was checked`);
+    if (bad.length) report([...new Set(await blame(bad, make))]); };
+  tests["Every card, any option: each word in its settings, one at a time"] = async () => {
+    const hass = world(), pairs = cards().flatMap(([, tag, config]) => [...words(config)].flatMap((at) => [(v) => v + PAY, () => `red${PAY}`].map((to) => [`${tag}, ${at.filter((k) => typeof k === "string").join(".")}`, tag, put(config, at, to), hass])));
+    const { found, drawn } = await eachOf(pairs); if (drawn < 500) fail(`only ${drawn} cards were drawn, so little was checked`); report(found);
+  };
+  tests["Every card, any option: the options it doesn't have"] = () => grouped((config, hass, names) => [give(config, names), hass]);
+  tests["Every card, any option: attributes that its devices don't have"] = () => grouped((config, hass, names) => [config, { ...hass, states: Object.fromEntries(Object.entries(hass.states).map(([id, s]) => [id, { ...s, attributes: { ...Object.fromEntries(names.map((n) => [n, `red${PAY}`])), ...s.attributes } }])) }]);
   for (const pass of Object.keys(BROKEN)) tests[`Every card, broken homes: ${pass}`] = async () => report(await each(pass, (root, d) => {
     const card = root.querySelector(d.popup ? "dialog" : "ha-card");
     return [...(!card || (!card.children.length && !card.textContent.trim()) ? ["it draws nothing"] : []), ...oddIn(root)];

@@ -8,6 +8,8 @@
 
   const DOCS = "https://github.com/M1ck0/halcyon/blob/main/docs/", ADB_DOCS = `${DOCS}devices/android-tv-adb.md`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // whether a link may be opened: anything but a script, and data that is a page of its own
+  const webUrl = (u) => { try { return !!u && !/^(javascript|data|vbscript):$/.test(new URL(u, location.href).protocol); } catch { return false; } };
   const num = (v, d = NaN) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
   // the start of an hour as Home Assistant's history counts hours: on the hour in UTC. That is the hour on the clock too, except
   // where the clock is half or three quarters of an hour off (India, Nepal, central Australia): there its hours start at half past
@@ -1611,7 +1613,7 @@
   const PRIVACY = "https://github.com/M1ck0/halcyon/blob/main/docs/reference/privacy-and-data.md";
   const privacyNeeds = (c) => { const s = JSON.stringify(c || {}), out = [];
     if (/"pi_(head|hint|tiles|chart|lists|devices|answers|types)"|"source":"pihole"/.test(s))
-      out.push({ ok: null, fyi: true, name: "Pi-hole top lists", text: "Pi-hole's integration has no lists, so Halcyon asks your Pi-hole itself, with the address and app password that integration already saved in Home Assistant. It only reads, only for administrators, and the password never reaches the browser. Needs Pi-hole 6.", link: `${PRIVACY}#pi-hole-the-lists-the-integration-doesnt-have`, linkText: "What it reads" });
+      out.push({ ok: null, fyi: true, name: "Pi-hole top lists", text: "Pi-hole's integration has no lists, so Halcyon asks your Pi-hole itself, with the address and app password you enter in Halcyon's options, under Pi-hole. It only reads, only for administrators, and the password never reaches the browser. Needs Pi-hole 6.", link: `${PRIVACY}#pi-hole-the-lists-the-integration-doesnt-have`, linkText: "What it reads" });
     if (/"lookup":true/.test(s))
       out.push({ ok: null, fyi: true, name: "Posters from other sites", text: "While this is on, each browser that shows the card sends the title of what plays to TVmaze, Wikipedia and Wikidata, and gets pictures from MetaHub.", link: `${PRIVACY}#what-your-browser-asks-other-sites`, linkText: "What it sends" });
     return out; };
@@ -2141,7 +2143,7 @@
       if (this._relight(html, own, fresh)) return;
       holdHeight(this);
       const keep = [...r.children].filter((x) => x.hasAttribute("data-keep")), focus = this._focused() || this._refocus;
-      if (!ADOPT) { r.innerHTML = `<style>${cardCss(this.constructor)}${own}</style><ha-card>${html}</ha-card>`; r.querySelector("style").after(...keep); }
+      if (!ADOPT) { r.innerHTML = `<style></style><ha-card>${html}</ha-card>`; const st = r.querySelector("style"); st.textContent = cardCss(this.constructor) + own; st.after(...keep); }
       else {
         // The card's styles are parsed once per kind of card and shared by every copy; only a card's own color and css get a sheet of their own
         let sh = SHEETS.get(this.constructor);
@@ -2221,7 +2223,7 @@
       // more-info opens the same pop-up a tile does (with this card's popups: for that entity), or Home Assistant's own with more_info: home-assistant
       if (a.action === "more-info") return e && this._more(e);
       if (a.action === "navigate" && a.navigation_path) return this._nav(a.navigation_path);
-      if (a.action === "url" && a.url_path) return window.open(a.url_path, "_blank", "noopener");
+      if (a.action === "url" && webUrl(a.url_path)) return window.open(a.url_path, "_blank", "noopener");
       // what Home Assistant's cards send for fire-dom-event, such as halcyon_popup for a pop-up of your own
       if (a.action === "fire-dom-event") return this._fire("ll-custom", a);
     }
@@ -3224,7 +3226,7 @@
           <div class="bento">${tiles.join("")}</div></div></div>`;
     };
     const row = (d, i) => { const l = num(d.templow, num(d.temperature)), h = num(d.temperature);
-      return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${pu}` : ""}</em>
+      return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${esc(pu)}` : ""}</em>
         <i>${deg(l)}</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i${Number.isFinite(h) ? ` style="color:${tc(h)}"` : ""}>${deg(h)}</i></button>`; };
     const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${icon(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
         <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>${say("weather")}</b></div><button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
@@ -6341,7 +6343,7 @@
       const btn = (act, icon, label, cls = "", svc = "") => `<button class="pill ${cls}" data-act="${act}"${svc ? ` data-svc="${svc}"` : ""}${busy ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
       // the notes are kept per version, so a newer one fetches them again
       const notes = this._notes?.v === a.latest_version ? this._notes : null;
-      const link = a.release_url ? `<a class="pill" href="${esc(a.release_url)}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${f & 16 ? say("update.read_more") : say("update.notes")}</a>` : "";
+      const link = webUrl(a.release_url) ? `<a class="pill" href="${esc(a.release_url)}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${f & 16 ? say("update.read_more") : say("update.notes")}</a>` : "";
       const row = [
         on && f & 1 ? btn("install", busy ? "mdi:progress-download" : "mdi:download", busy ? say("update.installing") : say("update.install"), "main") : "",
         on ? btn("svc", "mdi:debug-step-over", say("update.skip"), "", "update.skip") : "",

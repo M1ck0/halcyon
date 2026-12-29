@@ -13,7 +13,7 @@ const store = {
 };
 const NAMES = ["Modern", "Mono", "Mission", "Tactile", "Dot", "Monochrome", "Minimal", "Condensed", "Glass", "Porcelain", "Night"];
 const MODES = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]];
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const CSS = `
 :host { display:inline-flex; }

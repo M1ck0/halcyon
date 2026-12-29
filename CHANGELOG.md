@@ -2,6 +2,18 @@
 
 What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
+## 1.15.2 (2026-12-29)
+
+### Security
+
+- **Settings, attributes and answers that hold HTML now always show as text.** A few places put a value on the page as it was: on the Adaptive card the colour of an alert, of its `ok` line and of the TV apps, a pin's `show` and the numbers of a Pi-hole; on the Canvas card a picture's `mix`; on the Network card the icon of a `data` row; on the Weather card a forecast's rain unit; and a few names in the Canvas studio, the setup wizard and the theme editor's menu. A card copied from someone else's dashboard could have used that to run a script in your browser. Every option of every card, and every attribute the cards read, is now tried with harmful text before each release.
+- **A link that is really a script doesn't open.** `action: url` and the release notes of an update refuse a `javascript:` address. Websites, your own pages and app links open as before.
+
+### Fixed
+
+- **Network card: the heading over the data used** with `style: cards` and `detail: true` showed a piece of code in place of its words.
+- **The card editor's notes on Pi-hole** still said that the top lists use the login of the Pi-hole integration. They use the address and app password in Halcyon's options, since 1.15.1.
+
 ## 1.15.1 (2026-12-29)
 
 ### Added
