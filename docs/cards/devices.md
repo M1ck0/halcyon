@@ -141,6 +141,8 @@ type: custom:halcyon-devices-card
 active_filter: true
 ```
 
+<img src="../screenshots/devices-active.webp" width="640" alt="Left: a Devices card with eight devices, three of them on. Right: after a press on Active, only those three are left">
+
 ### Lights in their own colour
 
 `lamp_colors: true` gives a light that's on the colour of the lamp, on small and large tiles. The [Room card](room.md#lights-in-their-own-colour) has the details.
