@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.15.2 (2026-12-29)
+
 ### Security
 
 - **Settings, attributes and answers that hold HTML now always show as text.** A few places put a value on the page as it was: on the Adaptive card the colour of an alert, of its `ok` line and of the TV apps, a pin's `show` and the numbers of a Pi-hole; on the Canvas card a picture's `mix`; on the Network card the icon of a `data` row; on the Weather card a forecast's rain unit; and a few names in the Canvas studio, the setup wizard and the theme editor's menu. A card copied from someone else's dashboard could have used that to run a script in your browser. Every option of every card, and every attribute the cards read, is now tried with harmful text before each release.
