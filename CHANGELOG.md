@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.15.1 (2026-12-29)
+
 ### Added
 
 - **Shutters card: a compact version.** `dial: none` leaves out the dial. The position sits beside the name, with the buttons, presets and rows below. See [A compact card without the dial](docs/cards/shutters.md#a-compact-card-without-the-dial).

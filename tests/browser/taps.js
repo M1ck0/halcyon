@@ -2653,7 +2653,7 @@ test("Theme editor: the community themes are asked for only on a press, from the
   document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); localStorage.removeItem("halcyon-theme-draft");
   const look = { "halcyon-surface": "#ffffff", modes: { light: {}, dark: {} } }, asked = [], real = window.fetch;
   const sw = { bg: "#ffffff", surface: "#f0f0f0", on: "#3344cc" }, entry = (name, file, extra) => ({ name, file, by: "Someone", community: true, text: "A theme", swatch: { light: sw, dark: sw }, ...extra });
-  window.fetch = async (url) => { const u = String(url); if (!u.includes("raw.githubusercontent.com")) return real(url); asked.push(u);
+  window.fetch = async (url) => { const u = String(url); if (new URL(u, location.href).hostname !== "raw.githubusercontent.com") return real(url); asked.push(u);
     if (u.endsWith("index.json")) return new Response(JSON.stringify([entry("Halcyon Good", "halcyon-good.yaml"), entry("Halcyon Bad", "../evil.yaml"), entry("Halcyon Odd", "halcyon-odd.yaml", { swatch: { light: { ...sw, bg: "url(//evil)" }, dark: sw } }), entry("Halcyon Pic", "halcyon-pic.yaml", { picture: "x.webp" })]));
     return new Response("Halcyon Good:\n  halcyon-surface: '#fff'\n"); };
   const reads = [], hass = { ...home(), themes: { default_theme: "Halcyon Modern", darkMode: false, themes: { "Halcyon Modern": look } }, callWS: async ({ type, filename }) => { if (type === "halcyon/themes/read") { reads.push(filename); return { themes: [], problems: [] }; } return type === "halcyon/themes/list" ? { themes: {}, builtin: ["Halcyon Modern"], files: [] } : {}; } };
