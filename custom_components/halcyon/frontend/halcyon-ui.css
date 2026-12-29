@@ -640,6 +640,8 @@ ha-expansion-panel { --hx-panel-sticky: sticky; }
 :host([expanded]) ha-list-nav.after-spacer { border-top: var(--halcyon-line-width, 1px) solid var(--halcyon-line); margin: 6px 16px 10px !important; padding-top: 8px !important; }
 :host([expanded]) ha-list-nav.after-spacer ha-list-item-button { width: 100% !important; margin: 2px 0 !important; }
 /* Notification count: the same orange as on the rail */
+/* custom-sidebar adds an empty badge to every item and hides it itself: keep it hidden */
+.badge:empty { display: none !important; }
 .badge { background: var(--halcyon-badge) !important; color: var(--halcyon-badge-ink, #fff) !important; font-weight: calc(650 + var(--halcyon-weight-shift, 0)) !important; }
 :host([expanded]) .badge[slot=end] { min-width: 22px; height: 22px; line-height: 22px; padding: 0 7px; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)) !important; font-size: 12px; text-align: center; box-sizing: border-box; }
 :host([expanded]) ha-user-badge { width: 30px !important; height: 30px !important; }
@@ -851,8 +853,8 @@ html.wa-scroll-lock, html.halcyon-lock { overscroll-behavior: none !important; }
 /* ===== Sidebar ===== */
 /*@ ha-sidebar */
 :host, :host([expanded]) { background: var(--halcyon-chrome, var(--sidebar-background-color)) !important; }
-ha-list-item-button [slot=start] { --mdc-icon-size: 20px !important; width: 20px !important; height: 20px !important; min-width: 20px; display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
-ha-list-item-button [slot=start] ha-svg-icon { width: 20px; height: 20px; }
+ha-list-item-button [slot=start]:not(.badge) { --mdc-icon-size: 20px !important; width: 20px !important; height: 20px !important; min-width: 20px; display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+ha-list-item-button [slot=start]:not(.badge) ha-svg-icon { width: 20px; height: 20px; }
 :host(:not([expanded]):not([narrow])) ha-list-item-button { margin: 3px auto !important; }
 :host(:not([expanded]):not([narrow])) ha-list-item-button::part(base) { justify-content: center !important; }
 :host(:not([expanded]):not([narrow])) ha-list-item-button::part(start) { width: 40px; height: 40px; }
