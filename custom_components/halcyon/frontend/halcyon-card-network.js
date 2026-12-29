@@ -129,7 +129,7 @@ class NetworkCard extends HalcyonCard {
     return c.detail ? (c.style === "cards" ? this._cards() : this._page()) : c.style === "totals" ? this._totals() : this._small();
   }
   // style: totals: the speed now in a chip, then what was used in each period of data ({ entity, upload, name }), split into received and sent
-  _totals() {
+  _totals(title = this._c.name || say("network.network")) {
     const c = this._c, b = (id) => { const x = this._s(id), u = x?.attributes.unit_of_measurement || "B", v = num(x?.state); return x && Number.isFinite(v) && SIZE[u] ? v * SIZE[u] : NaN; };
     const mb = (bps) => { const m = bps / 1e6; return Number.isFinite(m) ? fmt(m, m < 1 ? 2 : m < 10 ? 1 : 0) : "–"; };
     const sz = (x) => { if (!Number.isFinite(x)) return ["–", ""]; const [u, f] = x >= 1e12 ? ["TB", 1e12] : x >= 1e9 ? ["GB", 1e9] : x >= 1e6 ? ["MB", 1e6] : ["kB", 1e3]; const y = x / f; return [fmt(y, y < 10 ? 2 : y < 100 ? 1 : 0), u]; };
@@ -138,7 +138,7 @@ class NetworkCard extends HalcyonCard {
         <div class="split ${!has || t <= 0 ? "none" : ""}"><i style="flex:${Number.isFinite(d) ? d : 0} 1 0"></i>${x.upload ? `<i style="flex:${Number.isFinite(u) ? u : 0} 1 0"></i>` : ""}</div>
         <div class="tdl"><span class="d"><ha-icon icon="mdi:arrow-down"></ha-icon>${sz(d).join(" ")}</span>${x.upload ? `<span class="u"><ha-icon icon="mdi:arrow-up"></ha-icon>${sz(u).join(" ")}</span>` : ""}</div></button>`; }).join("");
     const sd = this._bps(c.download), su = c.upload ? this._bps(c.upload) : NaN;
-    return `<div class="wrap totals"><div class="th"><b class="disp">${esc(c.name || say("network.network"))}</b>
+    return `<div class="wrap totals"><div class="th"><b class="disp">${esc(title)}</b>
         <span class="nowc"><i></i><span><ha-icon icon="mdi:arrow-down"></ha-icon><b>${mb(sd)}</b></span>${c.upload ? `<span><ha-icon icon="mdi:arrow-up"></ha-icon><b>${mb(su)}</b></span>` : ""}<span>Mbit/s</span></span></div>
       <div class="tg">${rows}</div>
       ${c.navigation_path ? `<button class="lkr" data-act="nav" data-path="${esc(c.navigation_path)}"><span class="ic"><ha-icon icon="mdi:speedometer"></ha-icon></span><span class="tx"><b>${say("network.network_details")}</b><small class="muted">${say("network.details_text")}</small></span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>`;
@@ -192,7 +192,7 @@ class NetworkCard extends HalcyonCard {
       <div class="plot n-plot">${ch.svg ? `<span class="max muted">${sp(ch.top / 1.12)}</span>${ch.svg}<div class="ticks muted"><span>${esc(when(t0))}</span><span>${esc(when(tm))}</span><span>${say("now")}</span></div>`
         : this._pts ? `<div class="muted nohist">${say("network.no_history")}</div>` : ""}</div>
       ${c.traffic_note ? `<p class="n-note">${esc(c.traffic_note)}</p>` : ""}</div>`;
-    const used = ids(c.data).length ? `<div class="n-card">${this._totals().replace('<b class="disp">' + esc(c.name || say("network.network")) + "</b>", '<b class="disp">${say("network.data_used")}</b>')}</div>` : "";
+    const used = ids(c.data).length ? `<div class="n-card">${this._totals(say("network.data_used"))}</div>` : "";
     const ex = (c.entities || []).map(item).filter((x) => this._s(x.entity));
     const more = ex.length ? `<div class="n-card"><div class="n-head"><h2 class="disp">${esc(c.entities_title || say("more"))}</h2>${c.entities_path ? `<button class="n-pill" data-act="nav" data-path="${esc(c.entities_path)}">${say("open")}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}</div>
       <div class="n-grid">${ex.map((x) => { const s = this._s(x.entity), v = num(s.state), u = s.attributes.unit_of_measurement || "";
@@ -210,7 +210,7 @@ class NetworkCard extends HalcyonCard {
     const ranges = [[1, say("range.1h")], [24, say("range.24h")], [168, say("range.7d")]].map(([r, l]) => `<button class="${r === hours ? "sel" : ""}" data-act="range" data-r="${r}">${l}</button>`).join("");
     const tests = [[c.speedtest_download, say("network.download"), "mdi:download"], [c.speedtest_upload, say("network.upload"), "mdi:upload"], [c.speedtest_ping, say("network.ping"), "mdi:pulse"]].filter(([id]) => id && this._s(id));
     const last = tests.length ? this._s(tests[0][0]).last_updated : null;
-    const tile = (id, label, icon) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble"><ha-icon icon="${icon}"></ha-icon></span>
+    const tile = (id, label, icon) => `<button class="tile" data-act="more" data-e="${esc(id)}"><span class="bubble"><ha-icon icon="${esc(icon)}"></ha-icon></span>
       <span class="muted">${esc(label)}</span><b class="disp">${this._val(id)}</b></button>`;
     const tr = this._trackers().filter((id) => id.startsWith("device_tracker."));
     const online = tr.filter((id) => this._s(id)?.state === "home").sort((a, b) => this._name(a).localeCompare(this._name(b)));

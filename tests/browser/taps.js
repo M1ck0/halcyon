@@ -4256,6 +4256,50 @@ test("Print an automation: the button, the path of the run, what is on the page,
   } finally { page?.isConnected && page.close(); window.print = print; editor.remove(); if (was === null) localStorage.removeItem("halcyon-print"); else localStorage.setItem("halcyon-print", was); }
 });
 
+// ---------- Text from a shared dashboard, a device or an integration that would run as a script. What the cards draw is tested by the
+// sweeps below; these are the links, the styles, and the pages that no sweep opens
+const EVIL = `x"'><b class="pwn">!</b>`, noHtml = (root, what) => { if (root.querySelector(".pwn")) fail(`${what} came out as HTML`); };
+test("Links: a button's own address opens, and one that is a script doesn't", () => {
+  const opened = [], w = window.open, go = (url_path) => { opened.length = 0; const el = card("adaptive", { entity: "light.desk", sections: ["buttons"], buttons: [{ name: "Go", tap_action: { action: "url", url_path } }] }); tap(el, "[data-act=hact]"); return opened[0]; };
+  window.open = (u) => { opened.push(u); };
+  try {
+    for (const u of ["https://example.com/a?b=1", "/local/plan.pdf", "tel:112", "app://com.example", "homeassistant://navigate/x"]) if (go(u) !== u) fail(`${u} doesn't open`);
+    for (const u of ["javascript:alert(1)", " JavaScript:alert(1)", "java\nscript:alert(1)", "data:text/html,<b>x</b>", "vbscript:x"]) if (go(u) !== undefined) fail(`${JSON.stringify(u)} opens`);
+  } finally { window.open = w; }
+});
+test("Pop-up: the release notes of an update link to a page, never to a script", async () => {
+  const link = async (release_url) => { card("light", { entity: "light.hall" }).remove(); const s = ha.hass.states["update.app"]; ha.hass.states["update.app"] = { ...s, attributes: { ...s.attributes, release_url } };
+    window.Halcyon.popup("update.app"); await wait(20); const a = document.querySelector("halcyon-popup").shadowRoot.querySelector("a.pill"); return a && a.getAttribute("href"); };
+  if (await link("https://example.com/notes") !== "https://example.com/notes") fail("the link is missing");
+  for (const u of ["javascript:alert(1)", "\tjavascript:alert(1)"]) if (await link(u) !== null) fail(`${JSON.stringify(u)} became a link`);
+});
+test("css: stays a style in a browser without shared style sheets", async () => {
+  const p = await newPage("", "/page/lovelace/0", (w) => { delete w.ShadowRoot.prototype.adoptedStyleSheets; delete w.CSSStyleSheet.prototype.replaceSync; });
+  const el = p.add("halcyon-light-card", { entity: "light.desk", css: 'ha-card { outline:3px solid red; } </style><b class="pwn">!</b>' }); await p.drawn(el);
+  if (el.shadowRoot.adoptedStyleSheets) fail("this browser still has them, so nothing was tested"); noHtml(el.shadowRoot, "css");
+  if (p.w.getComputedStyle(el.shadowRoot.querySelector("ha-card")).outlineWidth !== "3px") fail("the card's own css does nothing"); p.done();
+});
+test("Network card: style cards calls its totals Data used", () => {
+  const el = card("network", { download: "sensor.temperature", upload: "sensor.temperature", detail: true, style: "cards", name: "Home", data: [{ entity: "sensor.temperature", name: "Today" }] });
+  const heads = [...el.shadowRoot.querySelectorAll(".n-card .disp")].map((x) => x.textContent); if (!heads.includes("Data used") || el.shadowRoot.textContent.includes("${")) fail(`headings: ${heads}`);
+});
+test("Canvas studio: a group's name and every word of a piece are text in its lists", async () => {
+  card("light", { entity: "light.hall" }).remove(); const group = `g${EVIL}`;
+  const st = studio({ layout: "free", groups: { [group]: { name: EVIL } }, pieces: [{ type: "text", text: EVIL, name: EVIL, group, at: [0, 0, 4, 2] }, { type: "button", entity: "light.desk", name: EVIL, icon: EVIL, color: EVIL, group, at: [4, 0, 4, 2] }, { type: "picture", image: EVIL, mix: EVIL, tint: EVIL, at: [0, 3, 4, 2] }] }); await wait(80);
+  try { noHtml(st.shadowRoot, "the studio"); const row = [...st.shadowRoot.querySelectorAll(".rows [data-row]")].find((x) => x.dataset.row === `g:${group}`) || fail("the group has no row");
+    row.focus(); row.click(); await wait(20); noHtml(st.shadowRoot, "the group's settings"); for (const i of [0, 1, 2]) { st._pick(i); await wait(20); noHtml(st.shadowRoot, `the settings of piece ${i}`); }
+  } finally { st.remove(); }
+});
+test("Setup wizard: an integration's form can't put HTML on the page", async () => {
+  await import("/halcyon_static/halcyon-wizard.js"); const w = document.createElement("halcyon-wizard");
+  Object.assign(w, { _h: { ...home(), callWS: async () => ({ resources: { [`component.demo.config.step.user.title`]: EVIL, [`component.demo.config.step.user.description`]: EVIL, [`component.demo.config.error.base`]: EVIL } }) }, s: {}, _asking: true }); document.body.append(w);
+  const f = w._flow, fields = [["string"], ["integer"], ["boolean"], ["select", { options: [[EVIL, EVIL]] }], ["multi_select", { options: { [EVIL]: EVIL } }], ["string", { selector: { select: { options: [EVIL], custom_value: true } } }], ["string", { selector: { text: { multiline: true, label: EVIL } } }]];
+  w._h.callApi = async () => ({ type: "form", flow_id: "1", handler: "demo", step_id: "user", errors: { base: "base", [`f0${EVIL}`]: EVIL }, data_schema: [...fields.map(([type, more], n) => ({ type, name: `f${n}${EVIL}`, required: true, default: type === "string" ? EVIL : undefined, ...more })), { type: "expandable", name: `s${EVIL}`, schema: [{ type: "string", name: EVIL }] }] });
+  try { await f.open("demo", EVIL); await wait(20); if (f.box.querySelectorAll("form input, form select, form textarea").length < 8) fail(`the form was not drawn: ${f.box.textContent.trim().slice(0, 200)}`); noHtml(f.box, "the form");
+    // a question and its field still belong together
+    const label = f.box.querySelector("label[for]"); if (!label?.control) fail("a label has no field"); } finally { f.box.close(); w.remove(); }
+});
+
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
 // screen readers and memory. They are in sweeps.js; node tests/test_cards.mjs "every card" runs only these
 for (const [name, run] of Object.entries(sweeps({ ha, wait, fail, errors, configs: SWEEP }))) test(name, run);

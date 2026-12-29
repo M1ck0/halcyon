@@ -16,4 +16,4 @@ Fixes go into the latest release. Update to it before reporting.
 
 ## What counts
 
-Anything that lets a page, a device name, an entity state or a theme run code or show content that it shouldn't, anything that exposes tokens, keys, locations or other private data, and anything in the CI workflows that could be abused. A card that looks wrong is a normal bug: open an issue for that.
+Anything that lets a page, a device name, an entity state, an attribute, a card's settings (such as an example copied from a forum), an answer from another service or a theme run code or show content that it shouldn't, anything that exposes tokens, keys, locations or other private data, and anything in the CI workflows that could be abused. A card that looks wrong is a normal bug: open an issue for that.

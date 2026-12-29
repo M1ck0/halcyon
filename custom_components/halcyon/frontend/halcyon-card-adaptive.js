@@ -53,6 +53,7 @@ const PI_LABEL = { pi_head: "Pi-hole: status and today's numbers", pi_hint: "Pi-
 
 // ---- The Adaptive card: what each of a device's entities is for, worked out from what Home Assistant says about it.
 // Every entity gets a place (see ADAPT_PLACES); entities: [{ entity, place, name, icon, role, ... }] changes any of them.
+const PIN_SHOWS = ["both", "value", "name", "icon"]; // what a pin on the picture says
 const ADAPT_PLACES = ["main", "tile", "row", "alert", "status", "more", "hidden"];
 const ADAPT_PLACE_NAMES = { main: "Main control", tile: "Tile", row: "Row", alert: "Alert", status: "Status", more: "More", hidden: "Hidden", profile: "Built-in picture", off: "Not shown",
   pin: "On your picture", kind: "In the device's controls", none: "Not shown" };
@@ -328,7 +329,7 @@ class AdaptiveCard extends HalcyonCard {
   static editorNeeds(c, h) {
     const out = [...privacyNeeds(c)], P = adaptPlan(h, c), main = P.main, dom = String(main || "").split(".")[0];
     if (c.pihole || (Array.isArray(c.sections) && partNames(c.sections).some((x) => /^pi_/.test(x)))) { const pi = Object.values(h.entities || {}).some((e) => e.platform === "pi_hole");
-      out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The numbers, chart and lists need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
+      out.push({ ok: pi, name: "Pi-hole", text: pi ? "Read from the Pi-hole integration." : "The counters and the pause buttons need the Pi-hole integration.", ...(pi ? {} : { add: "pi_hole" }) }); }
     if (dom !== "media_player" && dom !== "remote") return out;
     const card = Object.create(AdaptiveCard.prototype); card._h = h; card._c = { ...c, entity: main }; card._kin = () => P.list.filter((x) => x.place !== "hidden").map((x) => x.id);
     const rId = card._remote(), mId = card._media(), plat = h.entities?.[main]?.platform;
@@ -715,7 +716,7 @@ class AdaptiveCard extends HalcyonCard {
       ${pill ? `<button class="pill ${on ? "on" : ""}" ${pill}>${on ? say("on") : say("off")}</button>` : ""}${extra}
       ${this._c.close ? `<button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</header>`;
   }
-  _hint(t) { return t ? `<div class="tip" style="--c:${t[3]}"><span><ha-icon icon="${esc(t[2])}"></ha-icon></span><div><b>${esc(t[0])}</b>${t[1] ? `<small>${esc(t[1])}</small>` : ""}</div></div>` : ""; }
+  _hint(t) { return t ? `<div class="tip" style="--c:${esc(t[3])}"><span><ha-icon icon="${esc(t[2])}"></ha-icon></span><div><b>${esc(t[0])}</b>${t[1] ? `<small>${esc(t[1])}</small>` : ""}</div></div>` : ""; }
   _tiles(list) {
     const items = list.filter(Boolean).slice(0, 6);
     for (const t of items) if (t.e) { this._seen?.add(t.e); this._tileIds?.add(t.e); }
@@ -955,13 +956,13 @@ class AdaptiveCard extends HalcyonCard {
     if (k === "devices") { const bl = new Map((A?.clients_blocked?.clients || []).map((c) => [c.ip, c.count])), self = (ip) => ["::", "::1", "127.0.0.1"].includes(ip);
       const nice = (c) => { if (self(c.ip)) return "Pi-hole itself"; const n = (c.name || "").replace(/\.(tailscale|lan|local|home)$/i, "").replace(/-/g, " "); return n && n !== c.ip ? n.charAt(0).toUpperCase() + n.slice(1) : c.ip; };
       const L = A?.clients?.clients || [], m = Math.max(...L.map((c) => c.count), 1);
-      return `<h3 class="sh pi-t"><span>${say("devices")}</span><span class="pi-w">${say("adaptive.n_active", { n: CL.active ?? "–" })}</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
+      return `<h3 class="sh pi-t"><span>${say("devices")}</span><span class="pi-w">${say("adaptive.n_active", { n: num(CL.active, "–") })}</span></h3><div class="pl">${L.length ? L.slice(0, num(this._c.devices_count, 10)).map((c, i) => { const b = bl.get(c.ip) || 0, col = PI_COLS[i % PI_COLS.length];
         return `<div class="pd"><i class="dot" style="background:${col}"></i><span class="n"><b title="${esc(c.name || c.ip)}">${esc(nice(c))}</b><small>${((p) => (self(c.ip) ? say("adaptive.pct_blocked_own", { p }) : say("adaptive.pct_blocked", { p })))(Math.round((b / Math.max(c.count, 1)) * 100))}</small></span>
           <span class="br"><em style="width:${Math.max(2, (c.count / m) * 100).toFixed(1)}%;background:${col}"></em></span><b>${short(c.count)}</b></div>`; }).join("") : wait(say("adaptive.no_devices_yet"))}</div>`; }
     if (k === "answers") { const U = (A?.upstreams?.upstreams || []).filter((u) => u.count > 0), tot = U.reduce((a, u) => a + u.count, 0) || 1; if (!U.length) return "";
       const col = (u, i) => ({ blocklist: "var(--halcyon-chart-red, #ff7a90)", cache: "var(--halcyon-chart-green, #7ee2a8)" })[u.ip] || ["var(--halcyon-chart-blue, #8e9dff)", "var(--halcyon-chart-cyan, #6fd3ff)", "var(--halcyon-chart-purple, #c79bff)", "var(--halcyon-chart-yellow, #f5d76e)"][i % 4];
       const nm = (u) => (u.ip === "blocklist" ? say("adaptive.blocked") : u.ip === "cache" ? say("adaptive.from_cache") : say("adaptive.asked", { name: u.name && u.name !== u.ip ? u.name : u.ip }));
-      return `<h3 class="sh">${say("adaptive.how_requests_were_answered")}</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${u.count};background:${col(u, i)}"></i>`).join("")}</div>
+      return `<h3 class="sh">${say("adaptive.how_requests_were_answered")}</h3><div class="pstack">${U.map((u, i) => `<i style="flex:${num(u.count, 0)};background:${col(u, i)}"></i>`).join("")}</div>
         <div class="pl">${U.map((u, i) => `<div class="pk"><i style="background:${col(u, i)}"></i><span>${esc(nm(u))}</span><b>${pc(u.count / tot)}</b></div>`).join("")}</div>`; }
     if (k === "types") { const T = Object.entries(A?.types?.types || Q.types || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), tot = T.reduce((a, [, n]) => a + n, 0) || 1; if (!T.length) return "";
       return `<h3 class="sh">${say("adaptive.what_was_asked")}</h3><div class="pl">${T.map(([t, n]) => `<div class="pk"><span>${esc(word2("dns", t))}</span><b>${pc(n / tot)}</b></div>`).join("")}</div>`; }
@@ -1439,7 +1440,7 @@ class AdaptiveCard extends HalcyonCard {
     const vars = [L.focus ? `--pf:${L.focus}` : "", L.dim ? `--pd:${L.dim}` : "", L.height ? `--ph:${L.height}px` : ""].filter(Boolean).join(";");
     return `<div class="${cls}"${vars ? ` style="${vars}"` : ""}>${src ? `<img src="${esc(src)}" alt="${esc(this._c.picture_alt || "")}">` : `<div class="pic-wait"></div>`}${pins.map((x) => {
       // a whole number that comes as 38.0 shows as 38, as on a tile; anything else as Home Assistant formats it
-      const st = this._s(x.entity), r0 = this._value(st, x), r = { ...r0, v: x.precision == null ? String(r0.v).replace(/([0-9])[.,]0+$/, "$1") : r0.v }, show = x.show || (x.name ? "both" : "value"), nm = x.name || this._plan?.list.find((y) => y.id === x.entity)?.name || this._name(x.entity);
+      const st = this._s(x.entity), r0 = this._value(st, x), r = { ...r0, v: x.precision == null ? String(r0.v).replace(/([0-9])[.,]0+$/, "$1") : r0.v }, show = PIN_SHOWS.includes(x.show) ? x.show : x.name ? "both" : "value", nm = x.name || this._plan?.list.find((y) => y.id === x.entity)?.name || this._name(x.entity);
       const icon = x.icon || (show === "icon" ? this._h.entities?.[x.entity]?.icon || st.attributes.icon : "");
       this._seen.add(x.entity);
       // a pin's own anchor moves with it, so one at the edge stays inside the picture
@@ -1635,7 +1636,7 @@ class AdaptiveCard extends HalcyonCard {
       const hc = it.app.icon || it.app.color ? col(it.app) : TV_BRAND["mdi:cast"], seek10 = it.now ? this._nowSeek() && it.dur : f & 2;
       const jump = (sec) => (it.now ? `data-act="nvjump" data-sec="${sec}"` : f & 2 ? `data-act="seek" data-sec="${sec}"` : `data-act="key" data-k="${sec < 0 ? "rewind" : "fast_forward"}"`);
       const pp = it.now || !(f & 1 || f & 16384) ? `data-act="key" data-k="play_pause"` : this._svc("media_player.media_play_pause", {}, mId);
-      now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${hc[0]};--c2:${hc[1]}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${cssUrl(it.pic)}')"></div>` : ""}
+      now = `<div class="tvh now ${it.pic ? "pic" : ""}" style="--c1:${esc(hc[0])};--c2:${esc(hc[1])}">${it.pic ? `<div class="tvh-bg" style="background-image:url('${cssUrl(it.pic)}')"></div>` : ""}
         <div class="tvh-row">${it.pic ? `<img alt="" src="${esc(it.pic)}">` : logo(it.app, true) || `<span class="tvh-ic"><ha-icon icon="${esc(it.app.icon || "mdi:television-play")}"></ha-icon></span>`}
           <div class="tvh-t"><small>${esc(it.app.name || say("playing"))}${it.paused ? ` · ${say("adaptive.paused_small")}` : ""}</small><b class="two">${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</div></div>
         ${it.dur > 0 ? `<div class="tvh-prog" data-p0="${it.pos.toFixed(1)}" data-t0="${Date.now()}" data-dur="${it.dur}" ${it.paused ? "" : "data-run"}><i style="width:${Math.min(100, (it.pos / it.dur) * 100).toFixed(2)}%"></i></div>
@@ -1645,13 +1646,13 @@ class AdaptiveCard extends HalcyonCard {
           ${!it.now && f & 32 ? tc("mdi:skip-next", say("next"), this._svc("media_player.media_next_track", {}, mId), "sm") : ""}</div></div>`;
     } else {
       const hc = cur.icon || cur.color ? col(cur) : DEF, icon = cur.icon || (this._c.app_icons || {})[appName] || "mdi:television";
-      now = `<div class="tvh" style="--c1:${hc[0]};--c2:${hc[1]}">${logo(cur, true) || `<span class="tvh-ic"><ha-icon icon="${esc(icon)}"></ha-icon></span>`}
+      now = `<div class="tvh" style="--c1:${esc(hc[0])};--c2:${esc(hc[1])}">${logo(cur, true) || `<span class="tvh-ic"><ha-icon icon="${esc(icon)}"></ha-icon></span>`}
         <div class="tvh-t"><small>${say("adaptive.now_on_tv")}</small><b>${esc(cur.name || appName || say("adaptive.home_screen"))}</b><span>${vol != null ? say(a.is_volume_muted ? "adaptive.volume_muted" : "adaptive.volume_pct", { p: vol }) : ""}</span></div></div>`;
     }
     const isCur = (x) => on && ((a.app_id != null && x.id === a.app_id) || (appName && (x.name === appName || x.id === appName)));
     const apps = !APPS.length ? "" : this._c.apps_style === "chips"
       ? `<div class="chips apps">${APPS.map((x) => `<button data-act="app" data-app="${esc(x.id)}" class="${isCur(x) ? "cur" : ""}" ${on ? "" : "disabled"}>${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : ""}${esc(x.name)}</button>`).join("")}</div>`
-      : `<div class="tva">${APPS.map((x) => { const cc = col(x); return `<button style="--c1:${cc[0]};--c2:${cc[1]}" class="${isCur(x) ? "cur" : ""}" data-act="app" data-app="${esc(x.id)}" ${on ? "" : "disabled"}>
+      : `<div class="tva">${APPS.map((x) => { const cc = col(x); return `<button style="--c1:${esc(cc[0])};--c2:${esc(cc[1])}" class="${isCur(x) ? "cur" : ""}" data-act="app" data-app="${esc(x.id)}" ${on ? "" : "disabled"}>
           ${logo(x) || `<ha-icon icon="${esc(x.icon || "mdi:application-outline")}"></ha-icon>`}<b>${esc(x.name)}</b>${isCur(x) ? `<em>${say("open")}</em>` : ""}</button>`; }).join("")}
           <button class="more" data-act="more" data-e="${esc(mId || rId)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><b>${say("more")}</b></button></div>`;
     // the remote as arrows or as a touchpad (swipe to move, tap for OK), remembered on this device; a keyboard that types
