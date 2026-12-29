@@ -47,6 +47,22 @@
               "offline_alerts_to": "People get it on every phone where they use the Home Assistant app. Nobody in the list? Sign in to the app on a phone first, and allow notifications.",
               "offline_alerts_wait": "How long a device is offline before the message. Shorter tells you sooner, but also about a device that is only away for a moment."
             }
+          },
+          "pihole": {
+            "name": "Pi-hole",
+            "description": "Only for the ad blocking card and the top lists from Pi-hole 6. Halcyon keeps its own address and app password here and never reads another integration's settings. Leave the address empty to turn it off.",
+            "data": {
+              "pihole_host": "Address",
+              "pihole_ssl": "Use https",
+              "pihole_verify_ssl": "Check the certificate",
+              "pihole_password": "App password"
+            },
+            "data_description": {
+              "pihole_host": "Host and port, such as pi.hole or 192.168.1.2:80.",
+              "pihole_ssl": "Turn on if your Pi-hole answers on https.",
+              "pihole_verify_ssl": "Turn on only if the certificate is valid (not self-signed).",
+              "pihole_password": "Create one in Pi-hole under Settings, Web interface / API. Leave empty to keep the saved one."
+            }
           }
         }
       }

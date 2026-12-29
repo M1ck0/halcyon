@@ -11,10 +11,10 @@ except ImportError:  # pragma: no cover
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
-from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType, NumberSelector, NumberSelectorConfig, NumberSelectorMode, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from . import alerts
-from .const import ALERTS_PART, CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_SCROLLBARS, CONF_THEMES, DOMAIN
+from .const import ALERTS_PART, CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT, CONF_ALL_DASHBOARDS, CONF_HALCYON_DASHBOARDS, CONF_NEW, CONF_PAGES, CONF_PIHOLE_HOST, CONF_PIHOLE_PASSWORD, CONF_PIHOLE_SSL, CONF_PIHOLE_VERIFY, CONF_PLAIN_DASHBOARDS, CONF_POPUPS, CONF_SCROLLBARS, CONF_THEMES, DOMAIN, PIHOLE_PART
 
 
 class HalcyonConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -44,7 +44,12 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
             part = user_input.pop(ALERTS_PART, None)
             if part is None:  # a form without that part leaves it as it is
                 part = {k: opts[k] for k in (CONF_ALERTS, CONF_ALERTS_TO, CONF_ALERTS_WAIT) if k in opts}
-            opts = {**user_input, **part}
+            pi = user_input.pop(PIHOLE_PART, None)
+            if pi is None:
+                pi = {k: opts[k] for k in (CONF_PIHOLE_HOST, CONF_PIHOLE_SSL, CONF_PIHOLE_VERIFY, CONF_PIHOLE_PASSWORD) if k in opts}
+            elif not pi.get(CONF_PIHOLE_PASSWORD) and pi.get(CONF_PIHOLE_HOST):  # left empty: keep the saved one
+                pi = {**pi, CONF_PIHOLE_PASSWORD: opts.get(CONF_PIHOLE_PASSWORD, "")}
+            opts = {**user_input, **part, **{k: v for k, v in pi.items() if v not in ("", None)}}
             if not opts.get(CONF_ALERTS) or opts.get(CONF_ALERTS_TO):
                 return self.async_create_entry(data=opts)
             errors["base"] = "alerts_to"
@@ -65,4 +70,10 @@ class HalcyonOptionsFlow(OptionsFlowWithReload):
                     options=[SelectOptionDict(value=k, label=v) for k, v in who.items()], multiple=True, mode=SelectSelectorMode.DROPDOWN)),
                 vol.Optional(CONF_ALERTS_WAIT, default=opts.get(CONF_ALERTS_WAIT, alerts.WAIT)): NumberSelector(NumberSelectorConfig(min=1, max=1440, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)),
             }), {"collapsed": not opts.get(CONF_ALERTS)}),
+            vol.Optional(PIHOLE_PART): section(vol.Schema({
+                vol.Optional(CONF_PIHOLE_HOST, default=opts.get(CONF_PIHOLE_HOST, "")): str,
+                vol.Optional(CONF_PIHOLE_SSL, default=opts.get(CONF_PIHOLE_SSL, False)): bool,
+                vol.Optional(CONF_PIHOLE_VERIFY, default=opts.get(CONF_PIHOLE_VERIFY, False)): bool,
+                vol.Optional(CONF_PIHOLE_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            }), {"collapsed": not opts.get(CONF_PIHOLE_HOST)}),
         }))

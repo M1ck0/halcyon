@@ -8,7 +8,7 @@ Please include what you found, how to reproduce it, and which Halcyon and Home A
 
 ## What Halcyon reads and sends
 
-[What Halcyon reads, stores and sends](docs/reference/privacy-and-data.md) lists everything that reaches beyond the cards: the Pi-hole login it reuses, what it keeps in Home Assistant, and the few sites a card can ask. Something that isn't on that page is worth a report.
+[What Halcyon reads, stores and sends](docs/reference/privacy-and-data.md) lists everything that reaches beyond the cards: the Pi-hole login you give it, what it keeps in Home Assistant, and the few sites a card can ask. Something that isn't on that page is worth a report.
 
 ## Supported versions
 

@@ -332,7 +332,20 @@
     const on = !!views && /^Halcyon /.test(window.__halcyonTheme(h));
     const cur = location.pathname.split("/")[2] || views?.[0]?.path || "";
     const key = on ? views.map((v) => v.path + v.icon).join(",") + "|" + to : "";
-    if (key !== navKey) { navKey = key; navEl.innerHTML = on ? views.map((v) => `<button data-path="/${to}/${v.path}${location.search.includes("kiosk") ? "?kiosk" : ""}" data-v="${v.path}" aria-label="${v.name}" title="${v.name}"><ha-icon icon="${v.icon}"></ha-icon></button>`).join("") : ""; }
+    if (key !== navKey) {
+      navKey = key;
+      navEl.replaceChildren();
+      if (on) for (const v of views) { // built with setAttribute, so a title or icon from a shared dashboard can't add markup
+        const b = document.createElement("button"), ic = document.createElement("ha-icon");
+        b.setAttribute("data-path", `/${to}/${v.path}${location.search.includes("kiosk") ? "?kiosk" : ""}`);
+        b.setAttribute("data-v", v.path);
+        b.setAttribute("aria-label", v.name);
+        b.setAttribute("title", v.name);
+        ic.setAttribute("icon", v.icon);
+        b.append(ic);
+        navEl.append(b);
+      }
+    }
     // while editing, Home Assistant's own tab bar (with "+") is at the bottom instead, so this one steps aside
     navEl.classList.toggle("show", on && PHONE.matches && !root?.lovelace?.editMode);
     navEl.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === cur));

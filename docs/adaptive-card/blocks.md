@@ -117,7 +117,7 @@ entity: switch.pi_hole
 sections: [pi_hint, pi_tiles, pi_chart, pi_lists]
 ```
 
-The lists need Pi-hole 6. Halcyon reads them from your Pi-hole with the address and app password the Pi-hole integration saved: see [what Halcyon reads from Pi-hole](../reference/privacy-and-data.md#pi-hole-the-lists-the-integration-doesnt-have). If you only want the top lists in a panel of your own blocks, use the `lists` block above with `source: pihole`.
+The lists need Pi-hole 6. Halcyon reads them from your Pi-hole with the address and app password you enter in Halcyon's options, under **Pi-hole**: see [what Halcyon reads from Pi-hole](../reference/privacy-and-data.md#pi-hole-the-lists-the-integration-doesnt-have). If you only want the top lists in a panel of your own blocks, use the `lists` block above with `source: pihole`.
 
 A home server, with its load, its disks and a button that asks before it restarts:
 

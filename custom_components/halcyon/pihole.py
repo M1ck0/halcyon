@@ -2,8 +2,8 @@
 `halcyon/pihole_stats`).
 
 Home Assistant's Pi-hole integration has counters but no lists, such as the sites blocked most often.
-This asks the same Pi-hole (version 6 API) with the address and app password that integration already
-keeps, so there is nothing more to set up. It only reads, for admins, and keeps answers for a minute.
+This asks a Pi-hole (version 6 API) with the address and app password given in Halcyon's own options; it
+never reads another integration's settings. It only reads, for admins, and keeps answers for a minute.
 Pi-hole allows few logins at once, so this keeps one session, logs it out when Home Assistant stops, and
 waits a while before trying again when Pi-hole says all its sessions are taken.
 """
@@ -22,6 +22,8 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .const import CONF_PIHOLE_HOST, CONF_PIHOLE_PASSWORD, CONF_PIHOLE_SSL, CONF_PIHOLE_VERIFY, DOMAIN
+
 KEY = "halcyon_pihole"
 TTL = 60
 BUSY_WAIT = 600  # seconds to leave Pi-hole alone after it says all its sessions are taken
@@ -37,10 +39,12 @@ class _Pihole:
         self.stats_cache: tuple[float, dict] | None = None
 
     def _data(self) -> dict:
-        entries = [e for e in self.hass.config_entries.async_entries("pi_hole") if not e.disabled_by]
-        if not entries:
-            raise RuntimeError("The Pi-hole integration isn't set up")
-        return dict(entries[0].data)
+        """The address and app password saved in Halcyon's own options."""
+        for e in self.hass.config_entries.async_entries(DOMAIN):
+            o = e.options
+            if o.get(CONF_PIHOLE_HOST):
+                return {"host": o[CONF_PIHOLE_HOST], "ssl": o.get(CONF_PIHOLE_SSL, False), "verify_ssl": o.get(CONF_PIHOLE_VERIFY, False), "api_key": o.get(CONF_PIHOLE_PASSWORD, "")}
+        raise RuntimeError("Add your Pi-hole address and app password in Halcyon's options")
 
     def _url(self, d: dict, path: str) -> str:
         return f"{'https' if d.get('ssl') else 'http'}://{d['host']}/api/{path}"
@@ -59,7 +63,7 @@ class _Pihole:
                     self.busy_until = time.monotonic() + BUSY_WAIT
                     raise RuntimeError("Pi-hole has no free sessions right now, trying again in a few minutes")
                 if not s.get("valid"):
-                    raise RuntimeError("Pi-hole refused the saved password (top lists need Pi-hole 6)")
+                    raise RuntimeError("Pi-hole refused the password saved in Halcyon's options (top lists need Pi-hole 6)")
                 self.sid = s.get("sid")
             async with sess.get(self._url(d, path), params=params, headers={"X-FTL-SID": self.sid or ""}, timeout=aiohttp.ClientTimeout(total=15)) as r:
                 if r.status == 401 and attempt == 0:
