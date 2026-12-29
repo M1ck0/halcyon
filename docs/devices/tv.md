@@ -35,7 +35,7 @@ The TV's own integration does both jobs. Add it, then pick its entities in the c
 | Sony Bravia TV | Yes | Title, when the TV reports it | Add Android TV Remote | No |
 | Philips TV | With your own `commands` | Title, when the TV reports it | Add Android TV Remote | No |
 | Samsung Smart TV | Yes | No title | No | No |
-| Apple TV | Yes | Title and picture | No | No |
+| Apple TV | Yes | Title and picture. For YouTube, only the app's logo | No | No |
 | Roku | Yes | Title, when the app reports it | No | No |
 | LG webOS TV | Yes, through its media player | Title, when the TV reports it | No | No |
 
@@ -69,6 +69,10 @@ If you have a sensor that does know it, name it as `now` on the Adaptive, Welcom
 | `anchor` | While playing: the time at which position 0 was, in epoch seconds. The card counts on from there. |
 
 Halcyon doesn't make this sensor. People often build one with Android Debug Bridge, and then it only gets new titles while debugging is on.
+
+### An app's logo in place of a picture
+
+Some apps give Home Assistant a title but only their logo as the picture, as YouTube does on an Apple TV. The cards show what the player sends, and Halcyon doesn't look for another picture. If something in your Home Assistant knows the right picture, name it as `artwork`: see [A different picture for what plays](../cards/media.md#a-different-picture-for-what-plays). For YouTube, [an example automation](../cards/media.md#example-the-picture-of-a-youtube-video) finds the video's picture by its title.
 
 ## Touchpad and keyboard
 

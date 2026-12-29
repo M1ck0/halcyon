@@ -31,7 +31,7 @@ After you [install Halcyon](#install), open **Halcyon setup** in the menu on the
 
 - **[A setup wizard](docs/dashboards/setup-wizard.md)** that asks what you have, connects it and makes your dashboard. Simple or detailed, and you can run it again at any time.
 - **[Eleven themes](docs/themes/README.md)**, each with a light and a dark mode, except Night, which is dark only.
-- **[Twenty-eight cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
+- **[Thirty cards](docs/cards/README.md)**, each with a [visual editor](docs/dashboards/visual-editor.md) that covers nearly every option, colours and spacing included. [Drag](docs/dashboards/visual-editor.md#drag-to-change-the-order) devices, or the parts of a card, to put them in order.
 - **[The Canvas card](#build-your-own-card)**, a card you arrange yourself by dragging pieces, with no code.
 - **[The Adaptive card](#the-adaptive-card)**, one card for any device. It works out the controls, readings, settings and alerts by itself, then lets you change every part of it.
 - **[The Halcyon pop-up](docs/popups/README.md)**, which opens a full panel when you tap a device. Use it from any card, or turn it on everywhere.
@@ -57,7 +57,8 @@ You need Home Assistant 2026.6 or newer.
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**, then **Submit** when Home Assistant offers to set it up.
-3. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
+3. Refresh the page, so it gets Halcyon's cards.
+4. Pick a Halcyon theme from the theme menu in a dashboard header, or in your profile.
 
 You can also install it with HACS, as a custom repository of the type **Integration**, or by hand from a zip. **[Install Halcyon](docs/getting-started/install.md)** has every way step by step, and how to update it or turn it off.
 
@@ -71,6 +72,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Have my dashboard made for me, or made again | [The setup wizard](docs/dashboards/setup-wizard.md) |
 | Copy a finished dashboard | [Example layouts](docs/dashboards/example-layouts.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](docs/dashboards/arrange-my-home.md) |
+| Print an automation or save it as a PDF, as a flow chart with the path its last run took | [Print an automation](docs/reference/print-an-automation.md) |
 | Build my own card by dragging | [Canvas card](docs/cards/canvas.md) |
 | See what a card of my own can look like, and copy one | [Canvas cards to copy](docs/canvas-showcase/README.md) |
 | See what the card editor can do, in short clips | [The Canvas editor](docs/canvas-editor/README.md) |
@@ -114,6 +116,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Change colours, corners and spacing | [Style one card](docs/themes/card-style.md) |
 | Show lights in the colour they give, and let the room glow | [Lights in their own colour](docs/cards/room.md#lights-in-their-own-colour) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](docs/themes/theme-editor.md) |
+| Put a picture or a soft light behind my cards | [A background behind the cards](docs/themes/theme-editor.md#a-background-behind-the-cards) |
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
@@ -155,7 +158,7 @@ Modern, Mono, Mission, Tactile, Dot, Monochrome, Minimal, Condensed, Glass, Porc
 
 | For | Cards |
 | --- | --- |
-| The top of a page | [Welcome](docs/cards/welcome.md), [Weather](docs/cards/weather.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md), [Right now](docs/cards/right-now.md) |
+| The top of a page | [Welcome](docs/cards/welcome.md), [Welcome glass](docs/cards/welcome-glass.md), [Weather](docs/cards/weather.md), [Weather backdrop](docs/cards/weather-backdrop.md), [Agenda](docs/cards/agenda.md), [People](docs/cards/people.md), [Right now](docs/cards/right-now.md) |
 | Devices and rooms | [Devices](docs/cards/devices.md), [Room](docs/cards/room.md), [Light](docs/cards/light.md), [Climate](docs/cards/climate.md), [Shutters](docs/cards/shutters.md), [Vacuum](docs/cards/vacuum.md), [Camera](docs/cards/camera.md), and the [Adaptive card](docs/adaptive-card/README.md) for anything else |
 | Music and TV | [Media](docs/cards/media.md), [Favourites](docs/cards/favorites.md), [Remote](docs/cards/remote.md) |
 | Keeping an eye on things | [Energy](docs/cards/energy.md), [Energy tips](docs/cards/energy-tips.md), [Network](docs/cards/network.md), [Diagram](docs/cards/diagram.md), [Sensor](docs/cards/sensor.md), [Security](docs/cards/security.md), [Health](docs/cards/health.md), [Today](docs/cards/today.md) |
@@ -201,7 +204,7 @@ Chrome slowed down to match a low-end phone (Moto G Power 2022) and a tablet jus
 | The same page, after that | 3.7 s | 3.5 s |
 | Looking at one change in a home with 4000 extra entities | 0.3 ms | 0.3 ms |
 
-The times include Home Assistant's own start. Halcyon is about 350 KB to download, once, or about 265 KB over HTTPS. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
+The times include Home Assistant's own start. Halcyon is about 205 KB to download before a page draws, once, or about 165 KB over HTTPS. The Adaptive card, which most pop-ups are made of, follows with about 58 KB once the page is up. A few other cards, such as Canvas, add a little to the pages that have one. **[Performance](docs/reference/performance.md)** has every page we measured, how, and what makes an old tablet faster.
 
 ## Requirements
 

@@ -20,7 +20,7 @@ const md = (s) => esc(s).replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+
   .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noreferrer noopener">$2</a>')
   .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/^\s*[-*] /gm, "• ").replace(/^#+ (.*)$/gm, "<b>$1</b>").replace(/\n/g, "<br>");
 
-const STYLE = `
+const STYLE = /* css */ `
 :host { --a:var(--halcyon-accent, var(--primary-color)); --on:var(--halcyon-on, var(--a)); --on-ink:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); --s:var(--halcyon-surface, var(--card-background-color)); --s2:var(--halcyon-surface-2, var(--secondary-background-color));
   --tx:var(--halcyon-text, var(--primary-text-color)); --mu:var(--halcyon-muted, var(--secondary-text-color)); --li:var(--halcyon-line, var(--divider-color)); --ro:var(--halcyon-round, 1);
   display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; box-sizing:border-box; background:var(--primary-background-color); color:var(--tx); font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, sans-serif)); font-size:16px; line-height:1.45; }
@@ -65,7 +65,7 @@ details { border-top:1px solid var(--li); } details:first-of-type { border-top:0
 .dev .ib[aria-label] { background:var(--s2); } .note { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:calc(16px * var(--ro)); background:color-mix(in srgb, var(--a) 10%, var(--s)); } .note.bad { background:color-mix(in srgb, var(--error-color, #c62828) 14%, var(--s)); }
 .tile { flex-direction:column; align-items:stretch; gap:8px; min-height:0; padding:8px 8px 10px; text-align:center; } .tile b { font-size:15px; }
 .looks { grid-template-columns:repeat(5, minmax(0, 1fr)); } .mini { display:grid; grid-template-columns:2fr 1fr; grid-template-rows:1fr 1fr; gap:5px; aspect-ratio:3 / 2; padding:8px; border-radius:calc(11px * var(--ro)); box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); } .mini i { border-radius:calc(6px * var(--ro)); } .mini i:first-child { grid-row:span 2; padding:7px 6px; display:grid; gap:4px; align-content:start; } .mini u { height:4px; border-radius:4px; background:currentColor; } .mini u + u { width:60%; opacity:.5; }
-.lays { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; } .lay { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(132px, 1fr); gap:10px; overflow-x:auto; scrollbar-width:none; padding:4px; margin:-4px; position:relative; } .lay svg { width:100%; fill:color-mix(in srgb, currentColor 32%, transparent); } .lay [aria-checked=true] svg { fill:var(--a); }
+.lays { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; } .lay { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(132px, 1fr); gap:10px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:4px; margin:-4px; position:relative; } .lay svg { width:100%; fill:color-mix(in srgb, currentColor 32%, transparent); } .lay [aria-checked=true] svg { fill:var(--a); }
 .help ul { margin:6px 0 0; padding-left:20px; display:grid; gap:6px; } .phone { display:flex; gap:20px; align-items:center; flex-wrap:wrap; } .phone ol { flex:1 1 260px; } .qr { flex:none; min-width:165px; min-height:165px; padding:10px; border-radius:calc(14px * var(--ro)); background:#fff; color:#000; display:grid; place-items:center; }
 .fold { padding-block:4px; } .m2 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items:start; } .m2 .card { gap:4px; } .m2 summary { min-height:48px; font-weight:600; } .nr { display:none; } footer .end { margin-left:auto; }
 .pv { overflow:hidden; border-radius:calc(18px * var(--ro)); border:1px solid var(--li); background:var(--primary-background-color); position:relative; } .pv > div { transform-origin:0 0; position:absolute; top:0; left:0; padding:20px; display:grid; gap:16px; align-items:start; pointer-events:none; } .pv .sec { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:14px; align-content:start; }
@@ -267,6 +267,14 @@ function haForm(h) {
 
 // ---------- The page
 const OWN_FLOWS = ["user", "reauth", "reconfigure", "import", "system", "onboarding"]; // started by a person or by Home Assistant itself, not found
+// A page that was open before Halcyon was added never asked for the cards, so the preview and the new dashboard would have none:
+// it is loaded again, once. Home Assistant writes the address of each script into the page, so one that is still on its way is
+// there too. The mark stays with the tab: when the cards are missing again after that, or the mark can't be kept, the wizard goes on
+const again = () => {
+  const asked = window.__halcyonCards || [...document.scripts].some((s) => (s.src + s.textContent).includes("halcyon-cards.js")), key = "halcyon-setup-again";
+  try { if (asked) sessionStorage.removeItem(key); if (asked || sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, "1"); } catch { return false; }
+  location.reload(); return true;
+};
 let ended = null; // the finished screen: Home Assistant builds this page anew when its place in the sidebar changes
 class HalcyonWizard extends HTMLElement {
   constructor() {
@@ -292,6 +300,7 @@ class HalcyonWizard extends HTMLElement {
   _ws(type, o) { return this._h.callWS({ type, ...o }); }
 
   async _start() {
+    if (again()) { this._draw(); return; } // before anything is asked
     const lang = this._h.locale?.language || "en";
     const [state, own] = await Promise.all([this._ws("halcyon/wizard/get").catch((e) => ({ failed: e })), this._ws("halcyon/texts", { language: lang }).catch(() => null)]);
     if (own?.texts) setWords(Object.fromEntries(Object.entries(own.texts).filter(([k, v]) => k.startsWith("wizard.") && typeof v === "string")), lang);
@@ -485,9 +494,10 @@ class HalcyonWizard extends HTMLElement {
   }
   _busyHtml() { return `<div class="intro"><h1>${t("wizard.saving")}</h1></div><section class="card"><ul class="do" role="status">${this._busy.map((x) => `<li>${x.at === "done" ? icon("mdi:check-circle", "ok") : x.at === "bad" ? icon("mdi:alert-circle-outline", "err") : x.at === "now" ? '<span class="spin"></span>' : icon("mdi:circle-outline")}<span>${t(`wizard.do.${x.id}`)}</span></li>`).join("")}</ul></section>`; }
   _doneHtml() {
-    const d = this._done;
+    // the cards can still be missing here, see again(): "external" makes Home Assistant leave the link to the browser, which loads the page whole
+    const d = this._done, whole = window.__halcyonCards ? "" : ' rel="external"';
     return `<div class="intro" style="padding-top:min(8vh, 64px)">${icon("mdi:check-circle", "ok")}<h1>${t(d.bad.length ? "wizard.done.part" : "wizard.done.title")}</h1><p class="mu">${t(things(this._h, this.a).length ? "wizard.done.text" : "wizard.done.empty")}</p></div>${d.bad.map((b) => `<div class="note bad">${icon("mdi:alert-circle-outline")}<div>${esc(b)}</div></div>`).join("")}
-      <div><a class="btn go" href="/${esc(d.url)}/home" data-a="leave">${t("wizard.done.open")}${icon("mdi:arrow-right")}</a></div>${this._phoneHtml()}${this._laterHtml()}<section class="card"><p>${t("wizard.done.again")}</p>${this._switch("sidebar", this.s.sidebar === true, say("wizard.done.sidebar"))}</section>`;
+      <div><a class="btn go" href="/${esc(d.url)}/home"${whole} data-a="leave">${t("wizard.done.open")}${icon("mdi:arrow-right")}</a></div>${this._phoneHtml()}${this._laterHtml()}<section class="card"><p>${t("wizard.done.again")}</p>${this._switch("sidebar", this.s.sidebar === true, say("wizard.done.sidebar"))}</section>`;
   }
 
   _laterHtml() { const l = Object.values(this.a.later || {}); return l.length ? `<section class="card"><h2>${t("wizard.done.later")}</h2><p>${esc(l.join(", "))}</p><p class="mu sm">${t("wizard.done.later_text")}</p></section>` : ""; }

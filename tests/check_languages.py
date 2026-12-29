@@ -1,6 +1,6 @@
-"""Checks the words on the cards, in the setup wizard, in the theme editor and in what Halcyon says with no page open: the
-English tables in halcyon-cards.js, halcyon-wizard-build.js, halcyon-theme-model.js and texts.py, and their copy,
-frontend/languages/en.json.
+"""Checks the words on the cards, in the setup wizard, in the theme editor, on the print page and in what Halcyon says with
+no page open: the English tables in halcyon-cards.js, halcyon-quips.js, halcyon-wizard-build.js, halcyon-theme-model.js,
+halcyon-print.js and texts.py, and their copy, frontend/languages/en.json.
 
 Fails when something asks for a key its table doesn't have, a table has a key nothing uses, a text has characters that would
 break a card's HTML, or en.json isn't the same as the tables. en.json is there for people to start their own file from:
@@ -42,18 +42,43 @@ def check_text(where: str, key: str, text: object) -> None:
 
 editor = (FRONTEND / "halcyon-editor.js").read_text(encoding="utf-8")
 arrange = (FRONTEND / "halcyon-arrange.js").read_text(encoding="utf-8")
-code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor + arrange, flags=re.M)
+cards = "".join(p.read_text(encoding="utf-8") for p in sorted(FRONTEND.glob("halcyon-card-*.js")))  # the cards with a file of their own
+code = re.sub(r"^\s*//.*$", "", src[:start] + src[end:] + editor + arrange + cards, flags=re.M)
 keys = {base(k) for k in english}
 used = set(re.findall(r'\bsay\("([^"]+)"', code))
 used |= {k for a, b in re.findall(r'\bsay\([^"`()]*\? "([^"]+)" : "([^"]+)"', code) for k in (a, b)}
 # say(`hvac.${...}`) and word2("mode", ...) pick from a group of keys
 groups = set(re.findall(r"\bsay\(`([\w.]+\.)\$\{", code)) | {g + "." for g in re.findall(r'\bword2\("(\w+)"', code)}
 for key in sorted(used - keys):
-    problems.append(f"halcyon-cards.js, halcyon-editor.js or halcyon-arrange.js: say(\"{key}\") is not in the English table")
+    problems.append(f"halcyon-cards.js, a halcyon-card-*.js, halcyon-editor.js or halcyon-arrange.js: say(\"{key}\") is not in the English table")
 for key in sorted(k for k in keys - used if not any(k.startswith(g) for g in groups)):
     problems.append(f"English table: no card uses {key}")
 for key, text in english.items():
     check_text("English table", key, text)
+
+# the quips of the Welcome and Weather cards: the same rules. A key is quips.<what about>.<number>
+source_quips = (FRONTEND / "halcyon-quips.js").read_text(encoding="utf-8")
+at = source_quips.index("export const EN = {\n")
+to = source_quips.index("\n};", at)
+lines = [x for x in source_quips[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+quips = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),$', source_quips[at:to], re.M)}
+if len(lines) != len(quips):
+    problems.append("the quips: one \"key\": \"text\", per line, and no key twice")
+rest = source_quips[to:]
+# how many there can be: a place in WHEN for each about the weather, and three for each thing about the home
+room = {k: len(re.findall(r"ANY|\[(?=\")", v)) for k, v in re.findall(r"^  (\w+): \[(.*)\],$", rest[rest.index("const WHEN = {"):rest.index("const SKY = {")], re.M)}
+room |= {k: 3 for k in re.findall(r'\badd\("(\w+)"', rest)}
+seen = set()
+for key, text in quips.items():
+    check_text("the quips", key, text)
+    m = re.fullmatch(r"quips\.(\w+)\.(\d+)(?:\.(?:one|other))?", key)
+    if not m or not 0 < int(m[2]) <= room.get(m[1], 0):
+        problems.append(f"the quips: nothing uses {key}")
+    else:
+        seen.add(m[1])
+for name in sorted(set(room) - seen):
+    problems.append(f"the quips: there is none for {name}")
+english |= quips
 
 # the setup wizard's table: the same rules, and every key starts with wizard.
 build = (FRONTEND / "halcyon-wizard-build.js").read_text(encoding="utf-8")
@@ -89,14 +114,14 @@ editor_words = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:
 if len(lines) != len(editor_words):
     problems.append("the theme editor's table: one \"key\": \"text\", per line, and no key twice")
 code = re.sub(r"^\s*//.*$", "", model[:at] + model[to:] + (FRONTEND / "halcyon-theme-editor.js").read_text(encoding="utf-8"), flags=re.M)
-offered = set(re.findall(r'"((?:halcyon|app|sidebar|ha|primary|secondary|accent|card|divider|warning)-[\w-]+)"', code))
+offered = set(re.findall(r'"((?:halcyon|app|sidebar|ha|primary|secondary|accent|card|divider|warning|success|error|info|state|lovelace)-[\w-]+)"', code))
 used = set(re.findall(r'"(themes\.[\w.-]*\w)"', code)) | set(re.findall(r'say\(`(themes\.[\w.]+)`', code))
 shapes = [re.compile(r"[\w-]*".join(re.escape(p) for p in re.split(r"\$\{[^}]*\}", x))) for x in set(re.findall(r"`(themes\.[^`]*\$\{[^`]*)`", code)) if x not in ("themes.set.${key}", "themes.hint.${key}")]
 stems = {k.rpartition(".")[0] if k.rpartition(".")[2] in PLURALS and f"{k.rpartition('.')[0]}.other" in editor_words else k for k in editor_words}
 for key in sorted(used - stems):
     problems.append(f"the theme editor: \"{key}\" is not in its table")
 for key in sorted(k for k in stems - used if not any(s.fullmatch(k) for s in shapes)):
-    if key.startswith(("themes.set.", "themes.hint.")) and (key.rpartition(".")[2] in offered or key.startswith("themes.set.halcyon-sky-")):
+    if key.startswith(("themes.set.", "themes.hint.")) and (key.rpartition(".")[2] in offered or key.startswith(("themes.set.halcyon-sky-", "themes.set.halcyon-chart-", "themes.hint.halcyon-chart-", "themes.set.halcyon-tile-"))):
         continue
     problems.append(f"the theme editor's table: nothing uses {key}")
 for key, text in editor_words.items():
@@ -104,6 +129,28 @@ for key, text in editor_words.items():
     if not key.startswith("themes."):
         problems.append(f"the theme editor's table: {key} has to start with themes.")
 english |= editor_words
+
+# the page that prints an automation: the same rules, and every key starts with print.
+source_print = (FRONTEND / "halcyon-print.js").read_text(encoding="utf-8")
+at = source_print.index("export const EN = {\n")
+to = source_print.index("\n};", at)
+lines = [x for x in source_print[at:to].split("\n")[1:] if x.strip() and not x.strip().startswith("//")]
+printed = {json.loads(k): json.loads(v) for k, v in re.findall(r'^    ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', source_print[at:to], re.M)}
+if len(lines) != len(printed):
+    problems.append("the print page's table: one \"key\": \"text\", per line, and no key twice")
+code = re.sub(r"^\s*//.*$", "", source_print[:at] + source_print[to:], flags=re.M)
+used = set(re.findall(r'"(print\.[\w.]*\w)"', code))
+# `print.trigger.${k}` picks from a group of keys
+groups = set(re.findall(r"`(print\.[\w.]+\.)\$\{", code)) | ({"print."} if "`print.${k}`" in code else set())
+for key in sorted(used - set(printed)):
+    problems.append(f"the print page: \"{key}\" is not in its table")
+for key in sorted(k for k in set(printed) - used if not any(k.startswith(g) and "." not in k[len(g):] for g in groups)):
+    problems.append(f"the print page's table: nothing uses {key}")
+for key, text in printed.items():
+    check_text("the print page's table", key, text)
+    if not key.startswith("print."):
+        problems.append(f"the print page's table: {key} has to start with print.")
+english |= printed
 
 # what Halcyon says with no page open, the phone alerts and the wizard's notice: the table in texts.py, read by alerts.py and
 # wizard.py. The same rules. Its keys start with alerts. or wizard., which the cards leave alone in a person's file.

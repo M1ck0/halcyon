@@ -543,7 +543,9 @@
      "kind": "select",
      "choices": [
       "arc",
-      "ticks"
+      "ticks",
+      "ring",
+      "ring-arc"
      ]
     }
    },
@@ -1086,6 +1088,11 @@
     "name": {
      "label": "Name",
      "kind": "text"
+    },
+    "controls": {
+     "label": "More controls",
+     "help": "Colour, colour temperature and effects, if the light has them.",
+     "kind": "boolean"
     }
    },
    "example": {
@@ -1105,6 +1112,11 @@
     "name": {
      "label": "Name",
      "kind": "text"
+    },
+    "artwork": {
+     "label": "Artwork from",
+     "help": "An image or a sensor with a picture to show in place of the player's own, such as a video's thumbnail.",
+     "kind": "entity"
     },
     "group": {
      "label": "Group speakers",
@@ -1445,6 +1457,7 @@
     }
    },
    "more_settings": [
+    "artwork",
     "commands",
     "device"
    ],
@@ -1737,11 +1750,12 @@
     },
     "dial": {
      "label": "Dial",
-     "help": "The same two as on the Climate card.",
+     "help": "The two of the Climate card, or none for a compact card with the position beside the name.",
      "kind": "select",
      "choices": [
       "arc",
-      "ticks"
+      "ticks",
+      "none"
      ]
     },
     "list": {
@@ -1908,6 +1922,56 @@
     "type": "custom:halcyon-vacuum-card"
    }
   },
+  "custom:halcyon-weather-backdrop-card": {
+   "options": {
+    "entity": {
+     "label": "Weather",
+     "required": true,
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "name": {
+     "label": "Name",
+     "kind": "text"
+    },
+    "forecast": {
+     "label": "Next five days",
+     "help": "Off: one compact line.",
+     "kind": "boolean"
+    },
+    "video": {
+     "label": "Weather video",
+     "help": "Off: a drawn sky.",
+     "kind": "boolean"
+    },
+    "color_icons": {
+     "label": "Coloured icons",
+     "help": "Drawn icons in place of the plain ones, in the pop-up too.",
+     "kind": "boolean"
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "A remark about the weather, in place of its name, such as Sunny.",
+     "kind": "boolean"
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, shown instead of the moving sky.",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "close",
+    "detail",
+    "locale",
+    "videos"
+   ],
+   "example": {
+    "type": "custom:halcyon-weather-backdrop-card"
+   }
+  },
   "custom:halcyon-weather-card": {
    "options": {
     "entity": {
@@ -1930,6 +1994,16 @@
     "video": {
      "label": "Weather video",
      "help": "Off: a drawn sky.",
+     "kind": "boolean"
+    },
+    "color_icons": {
+     "label": "Coloured icons",
+     "help": "Drawn icons in place of the plain ones, in the pop-up too.",
+     "kind": "boolean"
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "A remark about the weather, in place of its name, such as Sunny.",
      "kind": "boolean"
     },
     "image": {
@@ -1975,6 +2049,31 @@
      "label": "Small readings",
      "help": "Small readings along the bottom, such as the inside temperature or the alarm.",
      "kind": "entity",
+     "multiple": true
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "The one about the weather takes the place of the summary, the one about your home comes under it.",
+     "group": "Quips",
+     "kind": "select",
+     "choices": [
+      "off",
+      "all",
+      "weather",
+      "home"
+     ]
+    },
+    "quips_about": {
+     "label": "Also keep an eye on",
+     "help": "Lights and windows are found by themselves. Add outside doors, a washing machine or dishwasher, the power your home uses, and an inside temperature.",
+     "group": "Quips",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor",
+      "cover",
+      "sensor",
+      "climate"
+     ],
      "multiple": true
     },
     "media": {
@@ -2060,6 +2159,160 @@
    ],
    "example": {
     "type": "custom:halcyon-welcome-card",
+    "entities": []
+   }
+  },
+  "custom:halcyon-welcome-glass-card": {
+   "options": {
+    "name": {
+     "label": "Name",
+     "help": "Empty: your first name.",
+     "kind": "text"
+    },
+    "clock": {
+     "label": "Show the time",
+     "kind": "boolean"
+    },
+    "weather": {
+     "label": "Weather",
+     "kind": "entity",
+     "domains": [
+      "weather"
+     ]
+    },
+    "message": {
+     "label": "Message",
+     "help": "Your own words under the greeting. Empty: a short summary of your home, such as the weather and the lights that are on.",
+     "kind": "text"
+    },
+    "entities": {
+     "label": "Small readings",
+     "help": "Small readings along the bottom, such as the inside temperature or the alarm.",
+     "kind": "entity",
+     "multiple": true
+    },
+    "only_active": {
+     "label": "Small readings only while active",
+     "help": "A closed window or an alarm that is off stays away. Temperatures and other numbers always show.",
+     "kind": "boolean"
+    },
+    "shade": {
+     "label": "Shade under the words",
+     "help": "Less shows more of the sky. Keep it at 100 on a light sky, so the words stay easy to read.",
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "step": 5,
+     "unit_of_measurement": "%"
+    },
+    "quips": {
+     "label": "Quips",
+     "help": "The one about the weather takes the place of the summary, the one about your home comes under it.",
+     "group": "Quips",
+     "kind": "select",
+     "choices": [
+      "off",
+      "all",
+      "weather",
+      "home"
+     ]
+    },
+    "quips_about": {
+     "label": "Also keep an eye on",
+     "help": "Lights and windows are found by themselves. Add outside doors, a washing machine or dishwasher, the power your home uses, and an inside temperature.",
+     "group": "Quips",
+     "kind": "entity",
+     "domains": [
+      "binary_sensor",
+      "cover",
+      "sensor",
+      "climate"
+     ],
+     "multiple": true
+    },
+    "media": {
+     "label": "Players",
+     "help": "Shown in a panel on the right.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "media_player"
+     ],
+     "multiple": true
+    },
+    "media_title": {
+     "label": "Panel title",
+     "help": "Empty: Now playing.",
+     "group": "Now playing",
+     "kind": "text"
+    },
+    "recent": {
+     "label": "Recently watched",
+     "help": "What you watched lately, shown when nothing plays. Needs a sensor that keeps that list.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "player": {
+     "label": "Turn into the player",
+     "help": "While one of the players plays, the card becomes its player.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "remote": {
+     "label": "Remote",
+     "help": "Its arrows and OK drive the player.",
+     "group": "Now playing",
+     "kind": "entity",
+     "domains": [
+      "remote"
+     ]
+    },
+    "lookup": {
+     "label": "Look up posters online",
+     "help": "Posters and episode details from TVmaze and Wikipedia.",
+     "group": "Now playing",
+     "kind": "boolean"
+    },
+    "now": {
+     "label": "What a TV app plays",
+     "help": "Only if you have one: a reading with the title that a TV app is playing.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
+    "now_seek": {
+     "label": "Jump in a video",
+     "help": "Only if you have one: a script that moves to a point in that app. Most people leave this empty.",
+     "group": "Apps on the TV",
+     "kind": "entity",
+     "domains": [
+      "script"
+     ]
+    },
+    "image": {
+     "label": "Background picture",
+     "help": "A link to a picture, such as /local/sky.jpg. Empty: a sky that follows the time of day.",
+     "group": "Background",
+     "kind": "text"
+    }
+   },
+   "more_settings": [
+    "bell",
+    "commands",
+    "locale",
+    "now_apps",
+    "phone_head",
+    "phone_media",
+    "phone_now",
+    "play"
+   ],
+   "example": {
+    "type": "custom:halcyon-welcome-glass-card",
     "entities": []
    }
   }

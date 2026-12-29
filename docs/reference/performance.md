@@ -22,19 +22,34 @@ Earlier versions of this page gave other times. They were measured another way, 
 
 ## What gets downloaded
 
-| | 1.9.0 | 1.12.0 | 1.13.0 | 1.13.1 | 1.15.0 |
-| --- | --- | --- | --- | --- | --- |
-| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB | 345 KB | 350 KB |
-| The same over HTTPS | 260 KB | 325 KB | 260 KB | 265 KB | 265 KB |
-| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS | The same | 98 KB more, 81 KB over HTTPS |
+| | 1.9.0 | 1.12.0 | 1.13.0 | 1.13.1 | 1.15.0 | 1.15.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Everything a page needs, compressed | 260 KB | 325 KB | 340 KB | 345 KB | 350 KB | 205 KB |
+| The same over HTTPS | 260 KB | 325 KB | 260 KB | 265 KB | 265 KB | 165 KB |
+| The Adaptive card and most pop-ups, once the page is up | Included | Included | Included | Included | Included | 58 KB more, 51 KB over HTTPS |
+| The visual editors, the first time you open one | 47 KB more | 57 KB more | 57 KB more, 49 KB over HTTPS | The same | 98 KB more, 81 KB over HTTPS | 93 KB more, 79 KB over HTTPS |
 
 A page needs four scripts and a style sheet. The browser keeps them until Halcyon changes. Fonts come on top (20 KB on Home, 105 KB on Showcase, which uses four), and weather pictures and videos when a page has them. The setup wizard and the theme editor are files of their own, loaded only when you open them.
+
+**The Adaptive card has a file of its own** since 1.15.1. Most pop-ups are one, so every page gets it, but it doesn't hold up the page: it comes about two seconds after Halcyon has started, or with your first touch if that is sooner. A page with Adaptive cards on it asks for it together with the rest. If you open a pop-up while the file is still on its way, it has its name and its close button at once, and the panel follows.
+
+**Six more cards have one too**, which only a page with that card loads:
+
+| Card | Compressed | Over HTTPS |
+| --- | --- | --- |
+| [Canvas](../cards/canvas.md) | 35 KB | 31 KB |
+| [Diagram](../cards/diagram.md) | 13 KB | 11 KB |
+| [Energy tips](../cards/energy-tips.md) and [Network](../cards/network.md) | 9 KB each | 9 and 8 KB |
+| [To-do](../cards/todo.md) | 6 KB | 5 KB |
+| [Page](../cards/page.md) | 4 KB | 4 KB |
+
+The first time you open a page with one of these cards, or with an Adaptive card, that card shows up a moment after the others. From then on the browser knows which of these files the page needs and asks for them together with the rest. It also gets the ones your other pages need, a few seconds after the page is up, so going there takes no longer than before.
 
 **Over HTTPS** a browser can take a file packed with brotli, which comes out about a quarter smaller than with gzip. Since 1.13.0, Halcyon keeps such a copy of each file next to the gzip one, and Home Assistant sends it to the browsers that ask for it, as it does with its own files. Browsers ask over HTTPS only: through Home Assistant Cloud, or at your own address that starts with `https://`. That is how most people reach their home from outside, where a connection is most likely to be slow. Over plain `http://` on your home network they get the gzip copies, as before.
 
 The brotli copies are made a few seconds after Home Assistant has started, once after each update. They need the brotli module, which Home Assistant OS and the Home Assistant container have. Without it, every browser gets the gzip copies.
 
-A check that runs on every change to Halcyon fails when a page would download more than 350 KB, so it can't grow unnoticed.
+A check that runs on every change to Halcyon fails when a page would download more than 206 KB before it draws, so it can't grow unnoticed.
 
 On every visit, Home Assistant also sends the home itself over its live connection: about 140 KB on the wire in the demo home. Halcyon's themes are about 15 KB of that.
 
@@ -79,6 +94,20 @@ There the first visit waits for the file with the cards, which takes 2.6 s to ar
 | Showcase | 3.1 s | 2.8 s |
 
 On the low-end phone the two are the same (3.8 s on Home and on Ground floor), since it spends its time starting Home Assistant, not waiting for files.
+
+**The smaller download of 1.15.1** saves about 0.3 seconds more on that slow 4G, right after an update, when Halcyon's files have to come again. Old and new were measured side by side on a small page on 26 December 2026, with the brotli copies and a fast processor in both:
+
+| Page | The first card, compared with before |
+| --- | --- |
+| With none of the cards that have their own file | 0.3 s sooner |
+| With Adaptive cards | 0.2 s sooner |
+| With Adaptive cards, the first time this browser shows the page | 0.1 s sooner |
+| With a Canvas card | 0.1 s sooner |
+| With a Canvas card, the first time this browser shows the page | 0.15 s later |
+
+On weak Wi-Fi the difference is under 0.1 s each way, and on every visit after that there is none: the files are already on the device.
+
+A device's pop-up opens as fast as before from about a second after the first card. Opened the moment the first card shows, on that slow 4G and right after an update, its panel can take up to 0.9 s to come.
 
 ## While a page is open
 

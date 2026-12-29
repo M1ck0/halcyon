@@ -11,7 +11,7 @@ const PAY = `pwn"'><b class="pwn">!</b><img src="x" onerror="window.__pwn=(windo
 // More ways of using a card than the tap tests' SWEEP has, where another way draws more of the card
 const MORE = {
   welcome: [{ weather: "weather.home", message: "{{ states('sensor.temperature') }}", chips: ["sensor.temperature", "light.desk"], people: ["person.ana"] }],
-  weather: [{ entity: "weather.home", detail: true }],
+  weather: [{ entity: "weather.home", detail: true }, { entity: "weather.home", color_icons: true }],
   people: [{ entities: ["person.ana"], detail: true }],
   energy: [{ entity: "sensor.temperature" }, { entity: "sensor.temperature", detail: true, devices: ["sensor.temperature"] }],
   agenda: [{ entities: ["calendar.home"] }],

@@ -10,21 +10,21 @@ Halcyon is mostly cards and themes that run in your browser. A small part runs i
 
 Home Assistant's Pi-hole integration gives counters, such as queries and ads blocked. It has no lists, such as the sites blocked most or the busiest devices. Halcyon's ad blocking cards and the Adaptive card's `lists` block (`source: pihole`) get those from Pi-hole itself.
 
-- **Where the login comes from.** Halcyon reuses the address and the app password you gave the Pi-hole integration. It doesn't ask for them again and doesn't keep a copy: it reads them from the integration each time it needs them.
+- **Where the login comes from.** You enter it in Halcyon's own options, under **Pi-hole**: the address and an app password (a password field). Halcyon keeps them in its own settings and never reads another integration's settings, including the Pi-hole integration's.
 - **Where it goes.** To the Pi-hole you configured, and nowhere else. Halcyon logs in to Pi-hole's own API (`/api/auth`), reads the top sites, the top devices, the summary and the history, and logs out again when Home Assistant stops. Pi-hole 6 is needed; Pi-hole 5 has no such API.
 - **Who can ask.** Only a signed-in administrator. The two commands are `halcyon/pihole_top` and `halcyon/pihole_stats`, and the password never reaches your browser.
 - **Read only.** It changes nothing on Pi-hole. The pause buttons on the ad blocking page call the Pi-hole integration's own `pi_hole.disable` action through Home Assistant, as any button would.
 - **Gentle.** One session, answers kept for a minute, and a pause of ten minutes when Pi-hole says all its sessions are taken.
 
-Without the Pi-hole integration, or when Pi-hole refuses, the cards show the reason and fall back to the integration's sensors. The code is [pihole.py](../../custom_components/halcyon/pihole.py).
+Without an address in Halcyon's options, or when Pi-hole refuses, the cards show the reason and fall back to the integration's sensors. The code is [pihole.py](../../custom_components/halcyon/pihole.py).
 
 ## Trust and custom integrations
 
-Home Assistant doesn't sandbox its integrations. Any custom integration, Halcyon included, runs as Python inside Home Assistant with the same rights as Home Assistant itself: it can read every saved login, such as the Pi-hole app password, and it can reach the network. That is true of every custom integration you install, not only this one.
+Home Assistant doesn't sandbox its integrations. Any custom integration, Halcyon included, runs as Python inside Home Assistant with the same rights as Home Assistant itself: it can read every saved login and it can reach the network. That is true of every custom integration you install, not only this one.
 
 - Install custom integrations only from authors you trust, or whose code you have read. Halcyon's is short and open, see [Check it yourself](#check-it-yourself).
 - Give each service its own login. Pi-hole 6 lets you create a separate app password just for Home Assistant, which you can revoke without touching your main one.
-- Halcyon only uses the Pi-hole login as described above.
+- Halcyon uses only the Pi-hole app password you give it in its own options, as described above, and no other integration's login.
 
 ## What Halcyon stores in Home Assistant
 
@@ -48,13 +48,19 @@ Nothing, until you turn on **Tell me when a safety sensor or lock is offline** u
 | When | What is asked | Of whom |
 | --- | --- | --- |
 | A Media card has `lookup: true` (off unless you turn it on) | The title of what is playing, for posters and episode details | TVmaze for a series, Wikipedia and Wikidata for a film, and MetaHub for pictures. Sent without a referrer |
+| A player has `artwork` with a link to another site (nothing is set unless you do) | The picture at that link, and nothing else | The site in the link you or your helper gave |
 | You play a favourite that is a YouTube playlist on a Chromecast or Roku | The playlist's address, to find a video in it | YouTube (`oembed`) |
+| An administrator presses **Show community themes** in the theme editor | The list of themes, and then a theme file if they press **Import** on one. Nothing is sent but the address, with no cookies and no referrer. The files are those of this repository at the tag of the installed version | `raw.githubusercontent.com` (GitHub) |
 
 Nothing else leaves your network. In particular, a camera's picture is fetched from the address Home Assistant gives it, and the theme editor's fonts come from Halcyon's own files.
 
+## What it reads when you print an automation
+
+[Print an automation](print-an-automation.md) asks Home Assistant for that automation, its saved runs and the names of your devices, with the rights of the administrator who pressed the button. The page is made in your browser and nothing is stored or sent. A print holds the names of your devices and people, and whatever is written in the automation, such as a webhook's address, so look it over before you share one.
+
 ## What your browser keeps
 
-A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, and the switch that turns the styling off (see [Install](../getting-started/install.md)).
+A few small settings stay in the browser's own storage on that device, and none of them leaves it: the card editor's "show all options" choice, the TV touchpad's mode, the speaker you picked last for a favourite, how long the theme menu waits before it glances at the page, the loading screen's colours, media details found by `lookup`, which parts you print of an automation, which pages needed a card with a file of its own (for a month, so the file is asked for right away the next time), and the switch that turns the styling off (see [Install](../getting-started/install.md)).
 
 ## Check it yourself
 

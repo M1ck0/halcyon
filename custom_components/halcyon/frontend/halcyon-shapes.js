@@ -245,7 +245,7 @@ function part(p, cfg) {
 // down in a wide space, stands up in a tall one, and keeps only the most important in a small one. Only CSS, so it follows at once
 const TALL = "(max-aspect-ratio: 5/4) and (min-height: 76px)", SLIM = "(max-aspect-ratio: 4/5) and (min-height: 90px)", WIDE = "(min-aspect-ratio: 9/2)", TINY = "(max-width: 75px) and (max-height: 75px)";
 const BT = ".fld:not(.chip) .bt:not(.b-round, .b-pill, .b-soft_pill, .stack)", UP = ".fld:not(.chip) .sl:not(.up)", BAR = ".fld .pg2.line:not(.up, .flat)";
-const FLUID = `
+const FLUID = /* css */ `
   @container ${TALL} {
     ${BT} { flex-direction:column; align-items:var(--al, flex-start); justify-content:space-between; gap:6px; padding:min(12px, 10cqw); }
     ${BT}.noi { justify-content:flex-end; } ${BT} .bubble { width:min(44px, 42cqh, 60cqw); height:min(44px, 42cqh, 60cqw); --mdc-icon-size:min(24px, 24cqh, 34cqw); }
@@ -361,10 +361,31 @@ const fluid = {
     .al { flex-direction:column; align-items:flex-start; gap:8px; } .arms { grid-template-columns:repeat(2, minmax(0, 1fr)); height:auto; } .arms .arm { min-height:40px; }
     .r { grid-template-columns:auto minmax(0, 1fr); height:auto; row-gap:2px; } .r .ic { grid-row:span 2; } .r > b { grid-column:2; justify-self:start; }`),
   "halcyon-vacuum-card": box + narrow(".top { flex-direction:column; align-items:flex-start; gap:8px; }", 200),
-  "halcyon-light-card": box + narrow(".top { flex-direction:column; align-items:flex-start; gap:8px; } .top .tx { width:100%; }", 160),
+  // the slider stands up when its place is at least three quarters as tall as wide; Dot fills its rows of dots from the bottom (halcyon-light.js draws the handle)
+  "halcyon-light-card": box + narrow(`
+    .top { flex-direction:column; align-items:flex-start; gap:8px; } .wrap .top .tx { width:100%; min-width:0; flex:none; }
+    .top .tx b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+    .wrap .lt { max-width:100%; box-sizing:border-box; } .wrap .lt button { flex:0 1 40px; min-width:0; padding:0; }`, 160) + narrow(`
+    .wrap { padding:12px; gap:10px; } .wrap .top { align-items:center; } .wrap .top .tx { text-align:center; align-items:center; } .wrap .lb { justify-content:center; } .wrap .sws { gap:8px; } .wrap .sv, .wrap .slider, .wrap .ls { min-height:44px; }
+    .wrap .bubble { width:40px; height:40px; --mdc-icon-size:20px; }
+    .wrap .top .tx b { order:2; font-size:11px; font-weight:calc(450 + var(--halcyon-weight-shift, 0)); letter-spacing:-.01em; color:var(--halcyon-text-2, var(--secondary-text-color)); }
+    .wrap .top .tx small { font-size:22px; line-height:1.2; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); font-variant-numeric:tabular-nums; color:var(--halcyon-text, var(--primary-text-color)); }
+    .wrap .lt { width:100%; padding:3px; } .wrap .lt button { flex:1; --mdc-icon-size:16px; }
+    .wrap .fx { flex:none; width:40px; padding:0; margin:0; justify-content:center; border-radius:var(--halcyon-circle, 50%); } .wrap .fx span { display:none; }
+    .wrap .fx.on { background:var(--hx-g, none), var(--halcyon-on, var(--primary-color)); color:var(--halcyon-on-ink, var(--halcyon-ink, #fff)); } @container style(--halcyon-style: tactile) { .wrap .fx.on { box-shadow:inset 0 0 0 2px var(--halcyon-on-ink, currentColor); } }
+    .wrap .lb:has(.pick) { display:flex; } .wrap .pick { display:grid; flex:none; width:40px; border-radius:var(--halcyon-circle, 50%); } .lb:has(.pick) .sws, .wrap:has(.lt [data-m=hue]) .sws, .wrap:has(.lt [data-m=hue]) .lb:not(:has(.fx)) { display:none; }`, 130) + `
+    .sv { container:sv / size; } .sv > * { min-height:0; }
+    @container sv (max-aspect-ratio: 4/3) {
+      .slider { cursor:ns-resize; --go:1.5 1; }
+      .slider i { clip-path:inset(calc(100% - var(--f)) 0 0 0 round var(--r) var(--r) 0 0); }
+      .slider i::after { left:50%; top:auto; bottom:calc(var(--f) - 12px); width:28px; height:4px; translate:-50% 0; }
+      @container style(--halcyon-style: dot) { .slider i { clip-path:none; mask:var(--dots), linear-gradient(0deg, #000 round(up, var(--p), 13px), transparent round(up, var(--p), 13px)) !important; mask-composite:intersect !important; } }
+    }`,
   "halcyon-weather-card": box + narrow(".days { grid-template-columns:repeat(3, minmax(0, 1fr)) !important; } .days .d:nth-child(n+4) { display:none; } .now { flex-direction:column; }"),
   "halcyon-compact-weather": box + narrow(".wrap { flex-direction:column; align-items:flex-start; justify-content:center; gap:8px; }", 200),
   "halcyon-welcome-card": narrow(".chips { flex-direction:column; align-items:stretch; } .chips .chip { max-width:100%; min-width:0; box-sizing:border-box; } .chips .chip > :first-child { flex:none; } .chips .chip span { min-width:0; } .chips .chip :is(b, small) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }", 260),
   "halcyon-network-totals": narrow(".th { flex-direction:column; align-items:flex-start; gap:8px; } .th .nowc { max-width:100%; box-sizing:border-box; padding-inline:8px; } .tg { grid-template-columns:minmax(0, 1fr) !important; } .tt { min-width:0; max-width:100%; box-sizing:border-box; } .th .nowc i { flex:none; }"),
 };
+fluid["halcyon-weather-backdrop-card"] = fluid["halcyon-weather-card"];
+fluid["halcyon-welcome-glass-card"] = fluid["halcyon-welcome-card"];
 export default { shape, progress, loader, table, callout, effect, media, films, edges, motion, now, words, step, part, fluid };

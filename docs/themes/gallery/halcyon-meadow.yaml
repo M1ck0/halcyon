@@ -2,6 +2,7 @@
 # It then shows in the theme menu and in your profile, with a light and a dark mode. See docs/themes/gallery.md.
 Halcyon Meadow:
   <<: &meadow-base
+    halcyon-author: "Halcyon"
     # Type
     halcyon-font: '"Nunito", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     halcyon-font-display: '"Nunito", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'

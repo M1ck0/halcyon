@@ -1,0 +1,8 @@
+# Who must review a change before it can be merged (the rules for main and beta ask for a code owner's review).
+# The owner reviews everything. The paths below are named on purpose: they are what runs in CI and in every Home Assistant.
+*                                       @M1ck0
+/.github/                               @M1ck0
+/tests/                                 @M1ck0
+/custom_components/halcyon/__init__.py  @M1ck0
+/custom_components/halcyon/frontend/    @M1ck0
+/SECURITY.md                            @M1ck0

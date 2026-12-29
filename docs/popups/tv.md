@@ -79,6 +79,7 @@ popups:
 | `now_seek` | entity (script) | A script that moves to a point in that app |
 | `now_apps` | list of `{ id, name, icon, logo, color }` | A name and a logo for each app in `now` |
 | `lookup` | true/false | Posters and episode details, found by title |
+| `artwork` | an entity, a link or a template | A picture to show for what plays, in place of the player's own. See [A different picture for what plays](../cards/media.md#a-different-picture-for-what-plays) |
 
 Its colours follow `--halcyon-tv-1`, `--halcyon-tv-2`, `--halcyon-ok-1`, `--halcyon-ok-2`, `--halcyon-ok-ink` and `--halcyon-volume`, which you can set in `css` or in a [theme](../themes/your-own-theme.md).
 

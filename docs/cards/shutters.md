@@ -28,6 +28,8 @@ entities:
 
 ### Beside the Climate card
 
+On a phone, two cards in a row are about 175 px wide each. The number in the dial and the word under it shrink with the dial, so they stay inside it, and the buttons get smaller and stay round.
+
 Give both the same `dial`, and leave the rows behind a tap with `list: false`:
 
 <img src="../screenshots/shutters-beside-climate.webp" width="560" alt="The Climate card and the Shutters card side by side, each with an arc">
@@ -40,6 +42,20 @@ list: false
 entities:
   - { entity: cover.living_room_left, name: Left window }
   - { entity: cover.living_room_right, name: Right window }
+```
+
+### A compact card without the dial
+
+`dial: none` leaves the dial out. The position (or how many are open) shows beside the name, with up, stop and down, the presets and the rows below it:
+
+```yaml
+type: custom:halcyon-shutters-card
+name: Living room
+dial: none
+list: false
+entities:
+  - cover.living_room_left
+  - cover.living_room_right
 ```
 
 ### A door that keeps its shutter up
@@ -72,7 +88,7 @@ shutter_presets:
 | --- | --- | --- |
 | `name` | text | The heading, such as the room. Empty: Shutters |
 | `entities` **required** | list of covers | The shutters, blinds or curtains. Each can be `{ entity, name, icon }` |
-| `dial` | one of `arc`, `ticks` | The dial as an arc, or as a ring of ticks |
+| `dial` | one of `arc`, `ticks`, `none` | The dial as an arc, or as a ring of ticks. `none`: no dial, a compact card with the position beside the name |
 | `list` | true or false | A row for each one. `false`: the rows show after a tap on the name |
 | `windows` | list of entities (binary_sensor, input_boolean) | Contacts. An open one shows on the card. Each can be `{ entity, name, cover }`; `cover` keeps that shutter up while it is open |
 | `shade_position` | number (0 to 100) | Where Shade moves the shutters. Empty: 30 |

@@ -1,6 +1,6 @@
 ## What changed and why
 
-<!-- One change per pull request. Link the issue or discussion if there is one. -->
+<!-- One change per pull request. Link the issue or discussion if there is one. For a theme for the gallery: say who made it (`halcyon-author` in the file), and that a picture, if there is one, is yours to share. -->
 
 ## How I tested it
 

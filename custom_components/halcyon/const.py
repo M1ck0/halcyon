@@ -1,7 +1,7 @@
 """Constants for Halcyon."""
 
 DOMAIN = "halcyon"
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 URL_BASE = "/halcyon_static"
 # Loaded on every page: the dashboard strategies (a small file, so they are registered within Home Assistant's
 # 5 seconds), the UI layer (styles Home Assistant's own pages), the theme menu in the dashboard header,
@@ -32,3 +32,9 @@ ALERTS_PART = "phone_alerts"
 CONF_ALERTS = "offline_alerts"
 CONF_ALERTS_TO = "offline_alerts_to"
 CONF_ALERTS_WAIT = "offline_alerts_wait"
+# Options for the Pi-hole top lists (pihole.py), in a part of their own on the form: Halcyon keeps its own address and app password
+PIHOLE_PART = "pihole"
+CONF_PIHOLE_HOST = "pihole_host"
+CONF_PIHOLE_SSL = "pihole_ssl"
+CONF_PIHOLE_VERIFY = "pihole_verify_ssl"
+CONF_PIHOLE_PASSWORD = "pihole_password"

@@ -36,12 +36,19 @@ Everything that ships is in `custom_components/halcyon`:
 | `theme_file.py` | What a theme may hold, and reading and writing theme files. Plain Python with no Home Assistant imports. Anything someone imports goes through it |
 | `themes.py` | The rules for short themes (`halcyon-extends`), plain Python with no Home Assistant imports |
 | `texts.py` | Reads people's own texts from their config folder, for the `halcyon/texts` command |
-| `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comment lines, no indentation, the same line numbers. It keeps them next to the files in gzip, and in brotli for browsers that ask for it. Your files stay as they are |
+| `slim.py` | Makes the smaller copies of the scripts and the style sheet that browsers get: no comments, no spaces that nothing needs, the same line numbers. CSS in a script gets smaller too when the name in front of its template string ends in `css` or `CSS`, or the mark `/* css */` is there. Every other template string stays as you wrote it. It keeps the copies next to the files in gzip, and in brotli for browsers that ask for it. Your files stay as they are |
 | `pihole.py` | The `halcyon/pihole_stats` command that the ad blocking blocks read |
 | `start_page.py` | The loading screen colours |
 | `themes/halcyon.yaml` | All eleven themes. The comment at the top lists every token |
-| `frontend/halcyon-cards.js` | Every card, the pop-up, the device panels, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/halcyon-cards.js` | The cards, but for those with a file of their own (the next two rows), the pop-up, the two dashboard layouts and `Halcyon.report()` |
+| `frontend/halcyon-card-adaptive.js` | The Adaptive card: the panel for one device, and with it most pop-ups. `halcyon-cards.js` loads it about two seconds after it has started, with the first touch, or for the first such card, whichever is sooner |
+| `frontend/halcyon-card-*.js` | Cards that many pages do without, each in a file of its own: Canvas, Diagram, Energy tips, Network, Page and To-do. Only a page with that card loads it. What Home Assistant asks before the file is there stays in `halcyon-cards.js`, in a short class that extends `cardFile("<name>")`. What the file uses of `halcyon-cards.js` is listed in `window.__halcyonShared`. A name that is missing there shows as "Halcyon was updated" in place of the card, and the console says which one |
 | `frontend/halcyon-editor.js` | The visual editors: the one for each card, the Canvas editor and the one for a dashboard layout. `halcyon-cards.js` loads it the first time an editor opens, so a page that only shows cards never does. What it uses of the cards file is listed in `window.__halcyonShared` |
+| `frontend/halcyon-weather-backdrop.js` | The Weather backdrop card's film behind the dashboard. `halcyon-cards.js` loads it for the first such card |
+| `frontend/halcyon-weather-icons.js` | The drawn icons for `color_icons` on the Weather card. `halcyon-cards.js` loads it the first time a card asks for them |
+| `frontend/halcyon-light.js` | How the Light card's slider moves, its layouts for one to three rows, and what `controls` adds: the switch between brightness, colour and temperature, and the effects. `halcyon-cards.js` loads it for the first Light card |
+| `frontend/halcyon-dial.js` | The Climate card with `dial: ring` or `ring-arc`: how it looks, and how it is set with the handle, the buttons and the arrow keys. `halcyon-cards.js` loads it for the first such card |
+| `frontend/halcyon-quips.js` | The `quips` of the Welcome and Weather cards: the words, when each about the weather fits, and what counts as standing out at home. `halcyon-cards.js` loads it the first time a card asks for them |
 | `frontend/halcyon-shapes.js` | The Canvas card's basic elements (shapes, progress, loaders, tables), its **Step up or down** tap, a device panel piece's own sizes, and how each fluid card changes its layout. `halcyon-cards.js` loads it the first time a card needs it. A card that gets a fluid layout goes in `fluid` there, in `FLUID` in `halcyon-editor.js` and in the table in `docs/cards/shared-options.md` |
 | `frontend/languages/en.json` | A copy of the `EN` table at the top of `halcyon-cards.js`, the words on the cards, for people to start their own file from |
 | `frontend/halcyon-ui.css` | Home Assistant's own pages, and the rules that are different for each style |
@@ -55,9 +62,11 @@ Everything that ships is in `custom_components/halcyon`:
 | `frontend/halcyon-wizard-after.js` | What comes after the wizard: the tips on the new dashboard, and the question about a new device. Loaded only on a dashboard the wizard made |
 | `frontend/halcyon-theme-menu.js` | The theme menu in each dashboard header |
 | `frontend/halcyon-arrange.js` | The Arrange my home panel, loaded when a person opens it. What it saves, and how a page is made from it, is in `halcyon-cards.js`, before the strategies, and for a dashboard with cards of its own after them |
+| `frontend/halcyon-print.js` | The page that prints an automation: its words, the YAML it writes, what each step says, the path of a run, and the sheet itself. `halcyon-theme-menu.js` puts the button on Home Assistant's automation editor and traces, and loads this file when it is pressed. A new kind of trigger, condition or action in Home Assistant gets its sentence in `teller()`; without one it still prints, under its own name with all its settings |
 | `frontend/halcyon-theme-editor.js` | The theme editor's page. Loaded only when that page opens |
 | `frontend/halcyon-theme-model.js` | The theme editor's words, the settings it offers and which go together, contrast, and the made-up home in its preview. No Home Assistant calls, so Node can test it |
-| `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js` |
+| `frontend/halcyon-strategies.js` | Registers the two dashboard layouts at once, before the cards file has loaded, and hands over to the real ones in `halcyon-cards.js`. It also asks for the card files that the page needed before, so they come next to the large one and not after it |
+| `frontend/halcyon-late.js` | For Home Assistant before 2026.12 only: loads each script once Home Assistant is ready for new elements. Newer releases never load it |
 | `frontend/fonts`, `frontend/weather` | Bundled fonts and the weather videos |
 
 Outside it:
@@ -66,10 +75,12 @@ Outside it:
 - `tests/check_languages.py` checks the English texts against the code, and that `en.json` is the same.
 - `tests/test_texts.py` tests how people's own text files are read, and `tests/test_languages.mjs` how the cards put them on top of the English ones.
 - `tests/check_docs.py` checks the docs against the code: every link and anchor, every YAML example (each card loads in the real `halcyon-cards.js`, run in Node by `tests/cards_node.mjs`), `docs/card-reference.json`, and the [structure of the docs](#how-the-docs-are-organised).
-- `tests/test_slim.py` tests how the smaller copies are made, that only comment lines and indentation are left out of each file, and when a gzip or a brotli copy is made again.
+- `tests/test_slim.py` tests how the smaller copies are made, that each script and its copy are the same program (it runs `tests/same_program.mjs` for that, in Node), and when a gzip or a brotli copy is made again.
 - `tests/check_size.py` prints what a page downloads, and fails when that is more than the limit in it.
+- `tests/check_code_safety.py` fails when a script builds code from text, names a site that is not on its list, or when a workflow uses an action that is not pinned to a full commit. A new site needs a line in that file and on the [privacy page](docs/reference/privacy-and-data.md).
 - `tests/test_wizard.mjs` tests the devices the setup wizard finds in made-up homes, its one-tap modes, and that every card it builds takes its configuration.
-- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes.
+- `tests/test_theme_file.py` tests what an imported theme file may hold, and that export and import give the same theme. `tests/test_theme_model.mjs` tests which settings the theme editor moves together, and that it finds nothing hard to read in the eleven themes. It also fails when a card isn't in the editor's preview, or a `--halcyon-` setting is read that the editor doesn't have.
+- `tests/test_print.mjs` tests the page that prints an automation: that its YAML reads back as what it was, what each step says, and which path of a run is drawn.
 - `tests/test_energy_tips.mjs` tests each rule of the Energy tips card on made-up history, with its edge cases.
 - `tests/test_cards.mjs` draws the cards in a headless browser, taps them and checks which service each tap calls. The tests are in `tests/browser/taps.js`, and the made-up home they run in is `tests/browser/home.js`.
 - `tests/browser/sweeps.js` holds the last of those tests. They draw every card and every pop-up at once, in homes that try to break them: names, states and answers that carry HTML, devices that are offline, unknown or gone, numbers that aren't, and a Home Assistant that answers with errors. They also check that every button has a name for screen readers, and that a card that left the page is not kept in memory.
@@ -158,6 +169,7 @@ What a page downloads, which may not be more than the limit in the file. It weig
 
 ```bash
 python3 tests/check_size.py
+python3 tests/check_code_safety.py
 ```
 
 The words on the cards, and people's own texts (the last one needs Node). If you changed the `EN` table, first run `python3 tests/check_languages.py --write` to update `en.json`:
@@ -207,6 +219,12 @@ node tests/test_energy_tips.mjs
 node tests/test_wizard.mjs
 ```
 
+What is printed of an automation (needs PyYAML and Node):
+
+```bash
+node tests/test_print.mjs
+```
+
 The docs (needs PyYAML and Node). If you changed a card's options, first run `node tests/card_reference.mjs` to update `docs/card-reference.json`, and add the option to the **All options** table on [the card's page](docs/cards/README.md) (for the Adaptive card, [its options page](docs/adaptive-card/options.md)):
 
 ```bash
@@ -220,10 +238,12 @@ The install test, in a fresh Home Assistant (needs Docker). It is slower; CI run
 - **CSS first, as little JavaScript as possible.** If a style rule can do it, use the rule. JavaScript is for data and behaviour, not for looks.
 - **No load-in or size animations.** Cards appear at their final size. Short transitions on hover, press and state changes are fine. Anything that moves on its own, like the weather videos, must stop when "reduce motion" is on.
 - **No new dependencies.** Halcyon ships as plain files with nothing to install: no build step, no npm packages, no Python requirements, no card-mod.
-- **Mind the download.** Every page gets the whole file with the cards, so each line there is paid for on every first visit. `tests/check_size.py` fails when a page would download more than its limit. When your change needs more room, see first if it can load later, as the visual editors do. Raise the limit only when the change is worth it, in the same pull request, and say why there.
-- **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow.
+- **Nothing built from text, no new sites without a line.** The scripts never use `eval`, `new Function` or `document.write`, and never load code from another site. A web address in a script has to be on the list in `tests/check_code_safety.py` and on the [privacy page](docs/reference/privacy-and-data.md). Anything that goes into `innerHTML` from a device name, a state or a config goes through `esc()`. Third-party actions in `.github/workflows` are pinned to a full commit; Dependabot keeps the pins current.
+- **Mind the download.** Every page gets the whole file with the cards, so each line there is paid for on every first visit. Comments aren't: the copies browsers get leave them out. `tests/check_size.py` fails when a page would download more than its limit. When your change needs more room, see first if it can load later, as the visual editors do, or if a card that many pages do without can have [a file of its own](#a-card-with-a-file-of-its-own). Raise the limit only when the change is worth it, in the same pull request, and say why there.
+- **Read colours and sizes from tokens** (`var(--halcyon-accent)` and so on), never from fixed values, so every theme and your own themes follow. The sheet in `halcyon-print.js` is the one exception: it is paper, always dark on white. A new one also goes in the theme editor: in `GROUPS` in `frontend/halcyon-theme-model.js`, or in `RARE` when almost nobody needs it, with what the cards use without it in `ELSE`.
 - **Readable in all eleven themes,** light and dark: text at 4.5:1 contrast or more (3:1 for large text), buttons with a name screen readers can say, and controls you can reach with a keyboard. [Accessibility](ACCESSIBILITY.md) has the full list and the problems we still know about.
 - **A card redraws only when its own entities change.** List them in `_deps()`.
+- **A player's picture comes from `this._playerPic(player)`,** never from `entity_picture` directly, so the `artwork` option works on every card that shows one. Put `this._text(this._c.artwork)` in `_deps()` with it.
 - **Words go in the table.** A text that people read or a screen reader says goes in the `EN` table in `halcyon-cards.js`, and the card draws it with `say("key")`. Use a `{name}` for a part that changes, never two texts joined together, since people translate these texts and other languages have another word order. [Languages](docs/reference/languages.md) has the details. A table of names that is made once, when the file loads, holds functions (`heat: [() => say("mode.heat"), "mdi:fire"]`), so each word is read when a card draws, in the language of the person looking. The editors still hold their own English texts; move them when you change them.
 - **Private data stays out:** no tokens, keys, stream addresses, real locations or your own entity names in code, tests, screenshots or issues. Use generic names like `climate.living_room_ac`.
 - **Plain, short words** in the interface and the docs, written for someone who doesn't know Home Assistant's internals.
@@ -242,9 +262,22 @@ All in `frontend/halcyon-cards.js`:
 6. A page in `docs/cards`, named after the tag (`weather.md` for `halcyon-weather-card`), from the [card page template](#how-the-docs-are-organised), and a picture of it in `docs/screenshots/card-<name>.webp`. The card's **documentation** link in Home Assistant goes to that page by itself.
 7. A row in the table in [Cards](docs/cards/README.md), a row in [Card sizes](docs/cards/shared-options.md#card-sizes), and a link in the README. The card count is in the README, `docs/cards/README.md`, `docs/ai-agents/README.md` and `llms.txt`.
 8. Its taps in `tests/browser/taps.js`: a test for each thing a tap should do, and a line in `SWEEP`, which taps every button on the card. With the same line the card is drawn in the homes that try to break it. A way of using the card that draws more of it, with no buttons worth tapping one by one, goes in `MORE` in `tests/browser/sweeps.js`.
-9. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen. [One picture of it in every theme](#a-card-in-every-theme-as-one-picture) shows the others.
+9. The card in the theme editor's preview: a line in `cards` in `frontend/halcyon-theme-model.js`, with made-up devices from `demo()`. If it can't be shown, a line in `NO_PREVIEW` that says why.
+10. Try it in at least Modern, Glass, Condensed and Minimal, in light and dark, on a phone-sized screen. [One picture of it in every theme](#a-card-in-every-theme-as-one-picture) shows the others.
+
+### A card with a file of its own
+
+For a card of more than a few KB that many pages do without. `halcyon-card-todo.js` is a small one to copy from.
+
+1. The class goes in `frontend/halcyon-card-<name>.js`, with its drawing, its styles and its form for the editor. The file takes what it needs from `window.__halcyonShared` in its first line of code and ends with `export default`. Add what isn't on that list yet, at the end of `halcyon-cards.js`.
+2. In `halcyon-cards.js` stays `class <Name>Card extends cardFile("<name>")`, with only what is asked before the file is there: `getStubConfig`, `_check` and its size (`getGridOptions`, `getCardSize`). Its line in `CARDS` and its words in `EN` stay there too.
+3. Code that other cards use stays in `halcyon-cards.js`. They can't wait for this file.
+4. A card that a pop-up shows is made with `popCard`, so that the page isn't noted as one that needs the file before it draws.
+5. Add a row to the table in [Performance](docs/reference/performance.md#what-gets-downloaded). The integration and the tests find the file by its name.
 
 ### An Adaptive card block, or a new kind of device
+
+All in `frontend/halcyon-card-adaptive.js`.
 
 1. A device's blocks come from `_<domain>Blocks(s)` (such as `_climateBlocks`), or `_genericBlocks(s)` for any other kind. Each returns an object from block name to HTML. A block that works on any device goes in the `own` map in the control card's draw code instead.
 2. The default order for a kind of device is in `CTL_SECTIONS`.
@@ -260,6 +293,15 @@ All in `frontend/halcyon-cards.js`:
 4. Add it to the table in [Themes and styling](docs/themes/README.md) and to the list in the README, change the theme count wherever it's named, and redo the screenshots that show all themes.
 
 A theme for yourself doesn't need any of this: see [the theme editor](docs/themes/theme-editor.md).
+
+### A theme for the gallery
+
+For a theme that people import, not one that is built in. These are community themes: the page says who made each one, and they aren't part of the promise that every card reads well in all eleven themes.
+
+1. A YAML file in `docs/themes/gallery`, named `halcyon-<name>.yaml`, with `halcyon-author` set to the maker's name (`check_files` and `test_theme_file.py` read the whole folder).
+2. A picture, if the theme has one, as `halcyon-<name>.webp` next to it, small, and made by you or free to use. Say so in the pull request.
+3. A row in the table on [Community themes](docs/themes/gallery.md) with the maker in the **By** column, and an entry in `docs/themes/gallery/index.json`, which the theme editor's Community themes tab lists: the name, the file, the maker (the same as `halcyon-author`), `community: true`, one line of text, and three colours for each mode (`bg`, `surface`, `on`). `tests/test_theme_file.py` checks that the index and the files agree.
+4. Real colours for every token, in both modes. A chart or heating colour that matches the page is invisible.
 
 ### Styling a page of Home Assistant
 

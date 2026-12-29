@@ -10,6 +10,7 @@ import json
 import logging
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
@@ -86,13 +87,17 @@ async def main():
     urls = [u for u in hass.data["frontend_extra_module_url"].urls]
     check("strategies, UI layer, theme menu and cards loaded on every page", all(any(m in u for u in urls) for m in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-theme-menu.js", "halcyon-cards.js")), str(urls))
 
+    asked = [parse_qs(urlsplit(u).query).get("src", [u])[0] for u in urls]  # (older releases load each one through halcyon-late.js)
+    first, cards = (urlsplit(next(u for u in asked if name in u)).query for name in ("halcyon-strategies.js", "halcyon-cards.js"))
+    check("the first script knows the address of the cards with a file of their own", parse_qs(first).get("cards") == [f"?{cards}"], f"{first} and {cards}")
+
     # the brotli copies are made once Home Assistant has started, where it has the brotli module
     if not brotli:
         print("NOTE this Home Assistant has no brotli module, so Halcyon keeps gzip copies only", flush=True)
     await packed()
 
     async with aiohttp.ClientSession() as s:
-        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2"):
+        for path in ("halcyon-strategies.js", "halcyon-ui.js", "halcyon-ui.css", "halcyon-theme-menu.js", "halcyon-arrange.js", "halcyon-print.js", "halcyon-cards.js", "halcyon-editor.js", "halcyon-shapes.js", "halcyon-weather-backdrop.js", "halcyon-weather-icons.js", "halcyon-light.js", "halcyon-dial.js", "halcyon-quips.js", "halcyon-wizard.js", "halcyon-wizard-build.js", "halcyon-wizard-after.js", "halcyon-theme-editor.js", "halcyon-theme-model.js", "fonts/figtree/figtree-latin.woff2", *sorted(p.name for p in front.glob("halcyon-card-*.js"))):
             kind = {"js": "javascript", "css": "text/css"}.get(path.rsplit(".", 1)[1])
             async with s.get(f"http://127.0.0.1:{PORT}/halcyon_static/{path}", headers={"Accept-Encoding": "gzip"}) as r:
                 body = await r.read()
@@ -159,6 +164,7 @@ async def main():
     await theme_editor(hass)
     await health(hass)
     await phone_alerts(hass, entry)
+    await pihole_login(hass, entry)
 
     # a Halcyon house default must survive "Reload themes" (which only knows configuration.yaml)
     await hass.services.async_call("frontend", "set_theme", {"name": "Halcyon Glass"}, blocking=True)
@@ -246,7 +252,7 @@ async def main():
     after = card_url()
     check("an edit changes the address after a reload", after and after != before, f"{before} -> {after}")
     gz = gzip.decompress(src.with_name(src.name + ".gz").read_bytes()).decode()
-    check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest = 1;\n"))
+    check("an edit refreshes the gzip copy after a reload", gz.endswith("window.__halcyonInstallTest=1;\n"), gz[-60:])  # (the copy has no spaces that nothing needs)
     if brotli:
         import brotli as codec
         await packed(src.name)
@@ -388,6 +394,38 @@ async def health(hass):
         await guest.close()
         await hass.async_block_till_done()
         check("Health card: a closed page is no longer told", not known.listeners, str(known.listeners))
+
+
+async def pihole_login(hass, entry):
+    """The Pi-hole top lists use the address and app password saved in Halcyon's own options, never another integration's."""
+    from homeassistant.config_entries import ConfigEntryState
+    from custom_components.halcyon import pihole
+
+    client = pihole._Pihole(hass)
+    try:
+        client._data()
+        check("pi-hole: nothing saved means no login", False)
+    except RuntimeError as err:
+        check("pi-hole: nothing saved means no login", "Halcyon's options" in str(err), str(err))
+    async def options(part):
+        f = await hass.config_entries.options.async_init(entry.entry_id)
+        return await hass.config_entries.options.async_configure(f["flow_id"], {"pihole": part} if part is not None else {})
+    f = await options({"pihole_host": "pi.hole:8080", "pihole_ssl": True, "pihole_password": "app-secret"})
+    check("pi-hole: the options are saved", f["type"] == "create_entry", str(f.get("type")))
+    await hass.async_block_till_done()
+    d = client._data()
+    check("pi-hole: the login comes from Halcyon's own options", d == {"host": "pi.hole:8080", "ssl": True, "verify_ssl": False, "api_key": "app-secret"}, str(d))
+    await options({"pihole_host": "pi.hole:8080", "pihole_ssl": True})  # password left empty: the saved one stays
+    await options(None)  # other options leave it alone
+    await hass.async_block_till_done()
+    check("pi-hole: an empty password or another save keeps the login", client._data()["api_key"] == "app-secret")
+    await options({"pihole_host": ""})
+    await hass.async_block_till_done()
+    try:
+        client._data()
+        check("pi-hole: an empty address turns it off", False)
+    except RuntimeError:
+        check("pi-hole: an empty address turns it off", True)
 
 
 async def phone_alerts(hass, entry):

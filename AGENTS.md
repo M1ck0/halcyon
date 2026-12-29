@@ -28,7 +28,7 @@ The full rules and what to include are in [For AI agents](docs/ai-agents/README.
 
 ## Changing Halcyon's code
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md): where things live, the test loop, the checks CI runs, the house rules (CSS first, no new dependencies, no load-in animations, readable in all eleven themes, private data stays out), and the checklists for a new card, device panel block, theme or option. `main` is protected: work on a branch and open a pull request. Every change a user can notice gets a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md): where things live, the test loop, the checks CI runs, the house rules (CSS first, no new dependencies, no load-in animations, readable in all eleven themes, private data stays out), and the checklists for a new card, device panel block, theme or option. `beta` and `main` are protected: branch from `beta` and open the pull request against `beta`. Every change a user can notice gets a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
 
 Before a pull request, run:
 
@@ -39,6 +39,7 @@ python3 tests/test_themes.py
 python3 tests/test_theme_file.py
 python3 tests/test_slim.py
 python3 tests/check_size.py
+python3 tests/check_code_safety.py
 python3 tests/check_languages.py
 python3 tests/test_texts.py
 python3 tests/test_health_rules.py

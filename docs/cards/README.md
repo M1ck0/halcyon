@@ -2,7 +2,7 @@
 
 # Cards
 
-Halcyon has twenty-eight cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
+Halcyon has thirty cards. Add one from **Add card** by typing "Halcyon", and set it up in [the visual editor](../dashboards/visual-editor.md) or in YAML. To change the order of a card's devices, [drag them in the editor's preview](../dashboards/visual-editor.md#drag-to-change-the-order). This page helps you pick one; each card's own page has an example to copy and every option.
 
 ## Pick a card
 
@@ -10,7 +10,9 @@ Halcyon has twenty-eight cards. Add one from **Add card** by typing "Halcyon", a
 | --- | --- | --- |
 | **The top of a page** | | |
 | A greeting or a big clock | [Welcome](welcome.md) | A greeting with the date or a clock, a summary of your home, small readings, and what's playing |
+| A greeting that goes with a glass theme | [Welcome glass](welcome-glass.md) | The Welcome card with a glass edge and a lighter sky if you like, and small readings only while something is going on |
 | The weather | [Weather](weather.md) | Today on a looping video of the weather outside, and the next five days or one compact line |
+| The weather behind the whole page | [Weather backdrop](weather-backdrop.md) | The weather without a box, on a film that runs behind the top of the dashboard |
 | Your next events | [Agenda](agenda.md) | What's coming up on your calendars |
 | Who is home | [People](people.md) | Each person and where they are |
 | Only what matters now | [Right now](right-now.md) | A door left open, the washing machine, the lights that are on, what plays; one calm line when nothing does |
@@ -19,7 +21,7 @@ Halcyon has twenty-eight cards. Add one from **Add card** by typing "Halcyon", a
 | One room | [Room](room.md) | A room's temperature and humidity, and a button for each device |
 | One light | [Light](light.md) | A big brightness slider and colours |
 | A thermostat or air conditioner | [Climate](climate.md) | A dial, with the device's modes |
-| A room's shutters, blinds or curtains | [Shutters](shutters.md) | The Climate card's dial for all of them together, up, stop and down, and a row for each |
+| A room's shutters, blinds or curtains | [Shutters](shutters.md) | The Climate card's dial for all of them together (or `dial: none` for a compact card), up, stop and down, and a row for each |
 | A robot vacuum | [Vacuum](vacuum.md) | Status, battery, and clean, dock and find |
 | A camera | [Camera](camera.md) | A still that refreshes by itself, or live video |
 | **Any other device** | **[Adaptive](../adaptive-card/README.md)** | A full panel for any device, worked out from what it has |

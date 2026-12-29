@@ -82,6 +82,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Show a window or door contact as a green or orange dot, with a line that says open or closed | [Boxes](adaptive-card/blocks.md#boxes-a-line-and-a-dot-that-follow-an-entity) |
 | Put my thermostat, shutters and windows in a room, with up, stop and down | [Climate and shade](cards/room.md#climate-and-shade) |
 | Move all the shutters of a room together, on a card that looks like the thermostat's | [Shutters card](cards/shutters.md) |
+| Move a room's shutters together on a small card, without the dial | [A compact card without the dial](cards/shutters.md#a-compact-card-without-the-dial) |
 | Give one shutter its own row with up, stop and down | [Shutters and valves](cards/room.md#shutters-and-valves-with-up-stop-and-down) |
 | Control a device that has no card | [The Adaptive card](adaptive-card/README.md) |
 | Show my 3D printer, with its camera and filament | [Bambu Lab printer](adaptive-card/examples/bambu-lab-printer.md) |
@@ -92,9 +93,12 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Change the whole look | [Themes and styling](themes/README.md) |
 | Show scrollbars, or hide them again | [Show or hide scrollbars](reference/integration-options.md#show-or-hide-scrollbars) |
 | Use Halcyon on one dashboard and keep my others as they are | [Keep Halcyon's colours off your other dashboards](reference/integration-options.md#keep-halcyons-colours-off-your-other-dashboards) |
-| Get more themes than the eleven | [More themes to import](themes/gallery.md) |
+| Get more themes than the eleven | [Community themes](themes/gallery.md) |
 | Make my own theme with colour pickers, or share and import one, without YAML | [The theme editor](themes/theme-editor.md) |
+| Put a picture or a soft light behind my cards | [A background behind the cards](themes/theme-editor.md#a-background-behind-the-cards) |
 | Use my TV's remote, or see what's playing | [Set up your TV](devices/tv.md) |
+| Show a real picture when my player only sends an app's logo, such as YouTube on an Apple TV | [A different picture for what plays](cards/media.md#a-different-picture-for-what-plays) |
+| Get the picture of a YouTube video from an Apple TV | [Example: the picture of a YouTube video](cards/media.md#example-the-picture-of-a-youtube-video) |
 | Play music on any speaker | [Favourites card](cards/favorites.md) |
 | Play on several speakers at once | [Group speakers](cards/media.md#group-speakers) |
 | Show the same favourites on several views | [One list for the whole dashboard](cards/favorites.md#one-list-for-the-whole-dashboard) |
@@ -108,6 +112,7 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | Put it on a wall tablet | [Wall tablets](dashboards/wall-tablets.md) |
 | See how fast it is on an old tablet, or make mine faster | [Performance](reference/performance.md) |
 | Move, hide and pin things on my own page, without changing anyone else's | [Arrange my home](dashboards/arrange-my-home.md) |
+| Print an automation or save it as a PDF, as a flow chart with the path its last run took | [Print an automation](reference/print-an-automation.md) |
 | Hide editing and settings for family and guests | [Simple mode](dashboards/simple-mode.md) |
 | Fix something | [Help](help/README.md) |
 
@@ -120,10 +125,10 @@ With the [Canvas card](cards/canvas.md) you drag pieces where you want them: rea
 | [Cards](cards/README.md) | A page for each card with an example and every option, and what all cards share |
 | [The Adaptive card](adaptive-card/README.md) | One card for any device: what it shows, your own picture, buttons and blocks, and thirteen examples |
 | [Pop-ups](popups/README.md) | Turning them on, making your own, the TV pop-up, and what to check when yours doesn't show |
-| [Themes and styling](themes/README.md) | The eleven themes, three more to import, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
+| [Themes and styling](themes/README.md) | The eleven themes, twelve more to import, styling one card, the theme editor, your own theme, and Home Assistant's own pages |
 | [Devices and integrations](devices/README.md) | Setting up a TV, and ADB on an Android TV |
 | [Help](help/README.md) | Common problems, questions people ask, and reporting a problem |
-| [Reference](reference/README.md) | Integration options, performance, JavaScript, and building your own card |
+| [Reference](reference/README.md) | Integration options, printing an automation, performance, JavaScript, and building your own card |
 | [For AI agents](ai-agents/README.md) | One page with what an AI agent needs to build a dashboard |
 
 ## The project

@@ -31,6 +31,34 @@ videos:
   rain: /local/my-rain.mp4   # sun, pcloud, cloud, cloudnight, night, rain, snow, fog, wind
 ```
 
+## Coloured icons
+
+`color_icons: true` draws a yellow sun, blue drops and white clouds in place of the plain icons, for today, the next days and the pop-up that a tap opens:
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home
+color_icons: true
+```
+
+<img src="../screenshots/card-weather-icons.webp" width="720" alt="The Weather card with coloured icons for today and the next five days, next to the same card with the plain ones">
+
+The pop-up has a light background in a light theme. The clouds, the moon and the wind are darker there, so they stand out.
+
+## Quips
+
+With `quips: true` a remark about the weather, such as "The sky is wearing its **grey** jumper again.", takes the place of the word for the weather, such as "Cloudy". The icon still tells which it is:
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home
+quips: true
+```
+
+It goes by the sky, the temperature and day or night, and changes every three hours. While your weather service warns of something exceptional, or is offline, the usual word is back.
+
+The [Welcome card](welcome.md#quips) has them too, and more of them about your home. With the ones about the weather here, `quips: home` there keeps the two apart. You can change them or write them in [your own language](../reference/languages.md): their keys start with `quips.`.
+
 ## All options
 
 | Option | Takes | What it does |
@@ -39,6 +67,8 @@ videos:
 | `name` | text | Your own name for the place |
 | `forecast` | true/false | `false` shows one compact line, without the next days |
 | `video` | true/false | `false` shows a drawn sky in place of the video |
+| `color_icons` | true/false | `true` draws the weather icons in colour, in the pop-up too. See [Coloured icons](#coloured-icons) |
+| `quips` | true/false | `true` shows a remark about the weather in place of the word for it, such as "Sunny". See [Quips](#quips) |
 | `image` | text | A link to a picture, shown instead of the moving sky |
 | `videos` | a video by kind of sky | Your own clips, in place of Halcyon's. See [Your own videos](#your-own-videos) |
 | `detail` | true/false | Everything this card can show, as in its pop-up |
@@ -56,6 +86,7 @@ It also takes the [options every card shares](shared-options.md).
 
 ## Related
 
+- [Weather backdrop card](weather-backdrop.md), with the film behind the whole page
 - [Welcome card](welcome.md), which can show the weather in its greeting
 - [The weather in a pop-up](../popups/your-own.md#cameras-switches-and-the-weather)
 - [Weather on a Canvas card](canvas.md#weather): the weather now, or a strip of hours or days, as one piece of a card you arrange yourself

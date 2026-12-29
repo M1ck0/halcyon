@@ -19,6 +19,7 @@ No **Marketplace** in your settings? Then your Home Assistant is older than it: 
 
 1. Go to **Settings > Marketplace** and select **Add from link**. Paste `https://github.com/M1ck0/halcyon` and select **Add**. The first time, Home Assistant asks you to connect a GitHub account.
 2. Open **Halcyon** in the Marketplace and select **Install**. Home Assistant then offers to set it up: select **Submit**. If it doesn't, go to **Settings > Devices & services > Add integration > Halcyon**.
+3. [Refresh the page](#refresh-the-page).
 
 Halcyon is waiting to join the Marketplace catalog. Once it's in, you can search for it there and you won't need GitHub.
 
@@ -27,6 +28,7 @@ Halcyon is waiting to join the Marketplace catalog. Once it's in, you can search
 1. Add `https://github.com/M1ck0/halcyon` as a custom repository of the type **Integration**, and install **Halcyon**.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration > Halcyon**.
+4. [Refresh the page](#refresh-the-page).
 
 ### By hand
 
@@ -36,6 +38,17 @@ You don't need a GitHub account for this one.
 2. Copy its `custom_components/halcyon` folder into the `custom_components` folder of your config.
 3. Restart Home Assistant.
 4. Go to **Settings > Devices & services > Add integration > Halcyon**.
+5. [Refresh the page](#refresh-the-page).
+
+## Refresh the page
+
+A page that was open before you added Halcyon doesn't have its cards yet, and shows "Custom element doesn't exist: halcyon-…" in their place. Refresh it once, on every screen that had Home Assistant open:
+
+- **In a browser:** the refresh button, or F5 (Cmd+R on a Mac).
+- **In the Home Assistant app for Mac:** **View > Reload page** in the menu bar.
+- **In the app on a phone or tablet:** close the app completely and open it again.
+
+Forgot it? [The setup wizard](../dashboards/setup-wizard.md) refreshes the page itself, once, when you open it on a page without the cards. Other screens still need it.
 
 ## Pick a theme
 
@@ -69,6 +82,19 @@ Once a week, a test installs Halcyon into a fresh copy of the current Home Assis
 - **Only the restyled Home Assistant pages, for everyone:** turn off **Style Home Assistant's own pages** in the [integration options](../reference/integration-options.md#turn-off-the-page-styling-for-everyone).
 - **All of Halcyon, for everyone:** remove the integration under **Settings > Devices & services**. Its scripts and its loading screen are gone from the next page load, without a restart. Its themes stay in the theme menu until Home Assistant restarts.
 - **On one browser:** open the browser console, run `localStorage.setItem("halcyon-ui-off", "1")` and reload. Remove that entry to turn it back on.
+
+## Reinstall it
+
+Your dashboards stay when you remove Halcyon. Their cards show "Custom element doesn't exist: halcyon-…" until it runs again:
+
+1. Install Halcyon [the way you like](#install-it).
+2. Restart Home Assistant.
+3. Go to **Settings > Devices & services**. If **Halcyon** isn't in the list, select **Add integration > Halcyon**. The files alone aren't enough: the cards only load while the integration is there.
+4. [Refresh the page](#refresh-the-page).
+
+**To uninstall it cleanly,** remove the integration under **Settings > Devices & services** first, then the files (in the Marketplace, in HACS, or the `custom_components/halcyon` folder), and restart Home Assistant.
+
+Removing the integration also deletes its [options](../reference/integration-options.md), the setup wizard's saved answers, what you marked as known on the Health card, and the record of phone alerts it sent. Themes you made in the [theme editor](../themes/theme-editor.md) stay in Home Assistant's storage and are back when Halcyon is. To be safe, export the ones you want to keep first.
 
 ## Related
 

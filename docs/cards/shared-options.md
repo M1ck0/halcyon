@@ -52,8 +52,8 @@ grid_options: { columns: 6, rows: 6 }
 | Card | What changes | When it is narrower than |
 | --- | --- | --- |
 | Media | The picture goes above the title, as wide as the card, and the buttons go under it | 260 px |
-| Welcome | The chips go under each other | 260 px |
-| Weather | Three days instead of five, and the icon under the temperature | 230 px |
+| Welcome, Welcome glass | The chips go under each other | 260 px |
+| Weather, Weather backdrop | Three days instead of five, and the icon under the temperature | 230 px |
 | Compact weather | The icon goes under the temperature | 200 px |
 | Modes | One button to a row, with its icon beside the name | 285 px |
 | Energy | Day and Week go under the title | 230 px |
@@ -61,7 +61,8 @@ grid_options: { columns: 6, rows: 6 }
 | Security | The alarm's buttons take two rows, and each lock's state goes under its name | 230 px |
 | Network totals | The speed goes under the title, and the totals stay in the card | 230 px |
 | Vacuum | The picture goes above the name | 200 px |
-| Light | The bulb goes above the name | 160 px |
+| Light | The slider stands up, and you drag it up and down | Its slider is at least three quarters as tall as it is wide |
+| Light | The bulb goes above the name, and it can be 3 columns wide instead of 6 | 160 px |
 
 It is the card's own width that counts, not the screen's. A card that stands up is taller, so give it more rows, or `rows: auto`. Leave `fluid` out and the card is drawn as before.
 
@@ -130,8 +131,8 @@ Each card has a default size, which `grid_options` overrides. A section is 12 co
 
 | Card | Default `columns` × `rows` | Smallest |
 | --- | --- | --- |
-| Welcome | 12 × 4 | 6 × 3 |
-| Weather | 12 × 4 | 6 × 2 |
+| Welcome, Welcome glass | 12 × 4 | 6 × 3 |
+| Weather, Weather backdrop | 12 × 4 | 6 × 2 |
 | Room | 6 × auto | 6 wide |
 | Shutters | 6 × auto | 6 wide |
 | Climate | 6 × 5 | 6 × 4 |

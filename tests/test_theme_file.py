@@ -103,6 +103,16 @@ class Files(unittest.TestCase):
         self.refused("name_empty", T.check_name, 5)
         self.refused("name_long", T.check_name, "a" * 61)
 
+    def test_what_the_editor_writes_comes_back_the_same(self):
+        # its own ways to write a background, a glow, round ends and the colours of tiles and charts (halcyon-theme-model.js)
+        sent = {"halcyon-surface": "#ffffff", "halcyon-pill": "12px", "halcyon-circle": "30%", "halcyon-tile-temp": "#8a1f2b", "halcyon-chart-teal": "#118877", "halcyon-heat": "#dd5511",
+                "halcyon-display-spacing": "-0.03em", "halcyon-on-shadow": "0 4px 18px color-mix(in srgb, var(--halcyon-on, var(--halcyon-accent)) 45%, transparent)",
+                "modes": {"light": {"halcyon-scrim": "rgba(18, 22, 34, 0.55)", "lovelace-background": 'url("/local/a b/beach.jpg?v=2") center / cover no-repeat, #edf0f5'},
+                          "dark": {"lovelace-background": "radial-gradient(1400px 700px at 50% -20%, rgba(142, 157, 255, 0.28) 0%, transparent 65%), #07080c"}}}
+        self.assertEqual(T.check_theme(sent), sent)
+        got = one(T.write_file("Mine", sent))
+        self.assertEqual((got["theme"], got["left_out"]), (sent, []))
+
     def test_the_author_is_only_text(self):
         self.assertEqual(T.check_author(" Ana  @ana-k "), "Ana @ana-k")
         self.assertEqual(T.check_theme({"x": "red", "halcyon-author": ""}), {"x": "red"})
@@ -138,7 +148,7 @@ class Files(unittest.TestCase):
         """The themes in docs/themes/gallery: each file reads as one theme, with nothing refused or left out, a light and
         a dark mode, every setting Halcyon Modern has, and a name none of the built-in themes has."""
         files = sorted((HERE.parent.parent / "docs" / "themes" / "gallery").glob("*.yaml"))
-        self.assertEqual([f.name for f in files], ["halcyon-breeze.yaml", "halcyon-meadow.yaml", "halcyon-volt.yaml"])
+        self.assertEqual([f.name for f in files], ["halcyon-amber.yaml", "halcyon-apricot.yaml", "halcyon-blue.yaml", "halcyon-breeze.yaml", "halcyon-cloud.yaml", "halcyon-dune.yaml", "halcyon-lavender.yaml", "halcyon-meadow.yaml", "halcyon-peach.yaml", "halcyon-sage.yaml", "halcyon-teal.yaml", "halcyon-volt.yaml"])
         modern = BUILTIN["Halcyon Modern"]
         for f in files:
             got = T.read_file(f.read_text(encoding="utf-8"), f.name, BUILTIN)
@@ -154,6 +164,26 @@ class Files(unittest.TestCase):
                 self.assertEqual(set(modern["modes"][mode]) - set(theme["theme"]["modes"][mode]), set(), f"{f.name} {mode}")
             again = T.read_file(T.write_file(theme["name"], theme["theme"]), "", BUILTIN)["themes"][0]
             self.assertEqual(again["theme"], theme["theme"], f.name)
+
+    def test_the_gallery_index_matches_the_files(self):
+        """index.json is what the theme editor's Community themes tab lists: one entry for each file, the maker the file names,
+        and colours the editor accepts. It's read without YAML, so the colours are checked against the file's own."""
+        import json, re
+        folder = HERE.parent.parent / "docs" / "themes" / "gallery"
+        index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(x["file"] for x in index), sorted(f.name for f in folder.glob("*.yaml")))
+        colour = re.compile(r"^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$", re.I)
+        for x in index:
+            text = (folder / x["file"]).read_text(encoding="utf-8")
+            self.assertEqual(re.search(r'halcyon-author: "([^"]+)"', text).group(1), x["by"], x["file"])
+            self.assertEqual(x["community"], x["by"] != "Halcyon", x["file"])
+            self.assertIn(f"Halcyon {x['file'].split('-')[1].split('.')[0].capitalize()}:", text, x["file"])
+            for mode in ("light", "dark"):
+                self.assertEqual(set(x["swatch"][mode]), {"bg", "surface", "on"}, x["file"])
+                for v in x["swatch"][mode].values():
+                    self.assertRegex(v, colour, x["file"])
+            if x.get("picture"):
+                self.assertTrue((folder / x["picture"]).exists(), x["file"])
 
 
 if __name__ == "__main__":

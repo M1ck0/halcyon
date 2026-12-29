@@ -1,8 +1,10 @@
 """Makes the copies of the scripts and the style sheet that browsers get smaller, without a build step.
 
-slim_js leaves out the lines that are only a // comment and the spaces at the start of a line, and slim_css the comments
-and those spaces. Nothing else changes: every line keeps its number, so a line in someone's error report is the same
-line in the file here. Text inside template strings (the cards' HTML and CSS) is left as it is.
+slim_js leaves out what only people read in a script: the comments and the spaces that separate nothing. slim_css does the
+same with a style sheet, and slim_js with the CSS in a script's template strings. It knows those by what is in front of them:
+a name that ends in css (Card.css = `...`, const DIAL_CSS = `...`) or the comment /* css */. Every other template string,
+such as a card's HTML, stays as it is.
+Nothing else changes: every line keeps its number, so a line in someone's error report is the same line in the file here.
 gzip_copies and brotli_copies keep those copies next to the files, compressed, and Home Assistant sends them to browsers.
 set_aside takes the brotli ones out of the way while Halcyon isn't running.
 Plain Python, no Home Assistant imports, so tests/test_slim.py can check it.
@@ -20,7 +22,7 @@ from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
 
-SLIM = "1"  # goes into the mark on each copy: raise it when the rules below change, so old copies are made again
+SLIM = "2"  # goes into the mark on each copy: raise it when the rules below change, so old copies are made again
 
 # The parts of a script that can hold a quote, a brace or two slashes that mean nothing to the code around them
 _JS = re.compile(
@@ -32,29 +34,60 @@ _REGEX = re.compile(r"/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*")
 _TEMPLATE = re.compile(r"(?:[^`\\$]|\\.|\$(?!\{))*", re.S)
 # after these words a slash starts a regular expression, after any other word it divides
 _BEFORE_REGEX = {"return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "await", "yield"}
+# what is in front of a template string with CSS in it: css = `, X.css += A + B.css + `, X_CSS = (a, b) => ` or /* css */ `
+_CSS_NAME = re.compile(r"(?:(?:css|CSS)\s*\+?=\s*(?:(?:\([^()]*\)|[\w$]+)\s*=>\s*)?(?:[\w$.]+\s*\+\s*)*|/\*\s*css\s*\*/\s*)$")
+_HOLE = "\0"  # stands for a ${ } while the CSS around it is slimmed, as a string or a comment can go on after one
+
+
+_NAME = re.compile(r"[\w$\\]")
+
+
+def _apart(end: str, start: str) -> bool:
+    """Whether two parts of a script need the space between them: without it they would read as something else."""
+    if _NAME.match(end):
+        return bool(_NAME.match(start)) or (start == "." and end.isdigit())
+    return end + start in ("++", "--", "//", "/*", "<!", "->")
 
 
 def slim_js(src: str) -> str:
-    """The script without comment lines and indentation, or as it is when it can't be read for certain."""
+    """The script without comments and the spaces nothing needs, or as it is when it can't be read for certain."""
     out: list[str] = []
     stack: list[str] = []  # what each open brace belongs to: "{" for code, "$" for a ${ } in a template string
+    open_css: list[list[int] | None] = []  # for each template string being read: where its text is in out, or None if it isn't CSS
     pos, size, last = 0, len(src), ""  # last: the code just before, which tells a regular expression from a division
+    end, gap = "\n", False  # the last character that went out, and whether a space or a comment came after it
+
+    def put(text: str, ends: str = "") -> None:
+        """Adds a part of the script, after a space if the two would run together."""
+        nonlocal end, gap
+        if gap and _apart(end, text[0]):
+            out.append(" ")
+        out.append(text)
+        end, gap = ends or text[-1], False
 
     def template(at: int) -> int:
         """Copies a template string from here to its end, or to the next ${ in it."""
         nonlocal last
-        end = _TEMPLATE.match(src, at).end()
-        if end >= size:
+        stop = _TEMPLATE.match(src, at).end()
+        if stop >= size:
             raise ValueError("a template string that doesn't end")
-        if src[end] == "`":
+        if open_css[-1] is not None:
+            open_css[-1].append(len(out))
+        out.append(src[at:stop])
+        if src[stop] == "`":
+            put("`")
             last = "`"
-            end += 1
-        else:
-            stack.append("$")
-            last = "{"
-            end += 2
-        out.append(src[at:end])
-        return end
+            places = open_css.pop()
+            if places:
+                parts = slim_css(_HOLE.join(out[i] for i in places)).split(_HOLE)
+                if len(parts) == len(places):  # not when a comment around a ${ } would take it along
+                    for i, part in zip(places, parts):
+                        out[i] = part
+            return stop + 1
+        put("${")
+        stack.append("$")
+        last = "{"
+        return stop + 2
 
     try:
         while pos < size:
@@ -62,18 +95,19 @@ def slim_js(src: str) -> str:
             kind, text = m.lastgroup, m.group()
             pos = m.end()
             if kind == "nl":
-                out.append("\n")
+                put("\n")
             elif kind == "line":
-                # a comment with a line to itself goes; one after code stays, so nothing on a line with code changes
-                if out and not out[-1].endswith("\n"):
-                    out.append(text)
+                pass
+            elif kind == "block" and "\n" in text:
+                put("\n" * text.count("\n"))
             elif kind in ("space", "block"):
-                out.append(text)
+                gap = end != "\n"
             elif kind == "tick":
-                out.append("`")
+                put("`")
+                open_css.append([] if _CSS_NAME.search(src, max(0, m.start() - 300), m.start()) else None)
                 pos = template(pos)
             elif kind == "close":
-                out.append("}")
+                put("}")
                 last = "}"
                 if stack.pop() == "$":
                     pos = template(pos)
@@ -82,14 +116,13 @@ def slim_js(src: str) -> str:
                     found = _REGEX.match(src, m.start())
                     if not found:
                         raise ValueError("a slash that is neither a division nor a regular expression")
-                    text = found.group()
                     pos = found.end()
-                    out.append(text)
+                    put(found.group(), "g")  # a word after it would read as its flags
                     last = ")"  # like a value: a slash after it divides
                     continue
                 if kind == "open":
                     stack.append("{")
-                out.append(text)
+                put(text)
                 last = text
     except (ValueError, IndexError):
         return src
@@ -97,10 +130,23 @@ def slim_js(src: str) -> str:
     return slim if not stack and slim.count("\n") == src.count("\n") else src
 
 
+# What stays as it is in CSS: the /*@ ... */ lines that say where a block goes, text in quotes, and addresses
+_CSS_KEEP = r"""(?P<keep>/\*@.*?\*/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\([^)"']*\)"""
+_CSS_COMMENTS = re.compile(_CSS_KEEP + r""")|(?P<drop>/\*.*?\*/)|[ \t]*(?P<nl>\n)[ \t]*""", re.S)
+# then the spaces: around { } ; and a comma, after a colon and before !important. One in front of a colon stays (a :hover isn't
+# a:hover), and so do those around + and - in calc(). An empty value (--a: ;) keeps its space
+_CSS_SPACES = re.compile(_CSS_KEEP + r"""|:[ \t]+(?=[;}]))|[ \t]*;(?=\s*\})|[ \t]*(?P<sign>[{};,])[ \t]*|(?P<colon>:)[ \t]+|[ \t]+(?=!)|(?P<run>[ \t]{2,})""", re.S)
+
+
 def slim_css(src: str) -> str:
-    """The style sheet without comments and indentation. The /*@ ... */ lines that say where a block goes stay."""
-    part = re.compile(r"""(?P<keep>/\*@.*?\*/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\([^)"']*\))|(?P<drop>/\*.*?\*/)|(?P<nl>\n[ \t]*)""", re.S)
-    return part.sub(lambda m: m.group() if m["keep"] else "\n" * m.group().count("\n"), src)
+    """The style sheet without comments and the spaces nothing needs. The /*@ ... */ lines that say where a block goes stay."""
+    def comment(m: re.Match[str]) -> str:
+        # one that is all there is between two values (1px/* a */2px) leaves a space
+        glue = m["drop"] and re.match(r"[\w-]", src[max(0, m.start() - 1):m.start()]) and re.match(r"[\w-]", src[m.end():m.end() + 1])
+        return m["keep"] or "\n" * m.group().count("\n") or (" " if glue else "")
+
+    text = _CSS_COMMENTS.sub(comment, src)
+    return _CSS_SPACES.sub(lambda m: m["keep"] or m["sign"] or m["colon"] or (" " if m["run"] else ""), text)
 
 
 # One at a time: a copy is only ever put next to the file it was made from
@@ -133,8 +179,8 @@ def _mark(path: Path) -> str:
 def gzip_copies(folder: Path) -> dict[str, str]:
     """Keep a small gzip copy next to each script and the style sheet, and return a short hash of each file by name.
 
-    Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comment lines and
-    indentation, so the cards file is about a quarter of its size on its way to the browser.
+    Home Assistant sends the copy to browsers that accept gzip. It is made from the file without its comments and the
+    spaces nothing needs, so the cards file is about a quarter of its size on its way to the browser.
     Each copy carries a mark with the hash of the file it was made from, and is made again only when that differs:
     contents are compared, not dates, as an update can unpack files with old dates. If the folder cannot be written,
     the files are sent as they are. When a copy is made again, the file's brotli copy goes first, so that no browser

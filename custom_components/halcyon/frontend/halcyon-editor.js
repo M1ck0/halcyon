@@ -5,8 +5,10 @@
   if (window.__halcyonEditor) return;
   window.__halcyonEditor = true;
   const { cvSlide, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
-    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvOn, cvHolds, cvLayer, cvRoom, cvRows, cvWide, cvPhone, cvFree, CV_FULL,
-    CV_COLORS, cvColor, CV_FOCUS, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, CV_CHOICE, cvChoiceList, cvSeries, cvRowRoom, cvDevs, cvPoly, gradOf } = window.__halcyonShared;
+    IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvRows, cvWide, cvFree, CV_FULL, CV_COLORS, cvColor, CV_FOCUS,
+    cvRowRoom, cvPoly, gradOf } = window.__halcyonShared;
+  // the Canvas card's own, from halcyon-card-canvas.js: there once its studio opens, and other cards' editors do without
+  let cvOn, cvHolds, cvLayer, cvRoom, cvPhone, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, cvChoiceList, cvSeries, cvDevs;
 
   // ---------- The visual editor every Halcyon card uses: the card's own form (getConfigForm), made safe for settings the
   // form can't draw. Chips and tiles with their own options ({entity, name, icon}) show by their device and keep those
@@ -71,6 +73,7 @@
     recent: ["Recently played", { entity: {} }],
     now: ["Now playing", { entity: {} }],
     now_app: ["Only for this app", TXT, "An app id: Now playing shows only while it runs."],
+    artwork: ["Artwork from", ENT(), "An image or a sensor with a picture to show in place of the player's own, such as a video's thumbnail."],
     lookup: ["Look up titles", BOOL, "Finds a film's or a series' poster and details by its title."],
     title: ["Title", TXT], subtitle: ["Subtitle", TXT],
     status_on: ["Status when on", TXT], status_off: ["Status when off", TXT], play_where: ["Plays on", TXT, "Shown under the play buttons, for example on TV."],
@@ -313,6 +316,8 @@
         if (!fits(sel, v)) return { name: f.name, selector: { object: {} }, yaml: true };
         if (sel.entity?.multiple && v.some((x) => typeof x !== "string")) { this._keep[f.name] = v; data[f.name] = v.map(idOf); }
         if (sel.object?.multiple && sel.object.fields) { this._groups.add(f.name); data[f.name] = v.map((x) => (typeof x === "string" ? { entity: x } : x)); }
+        // artwork takes a link or a template too: only an entity gets the list of devices
+        if (f.name === "artwork" && !/^[a-z_]+\.\w+$/.test(v)) return { ...f, selector: isTpl(v) ? { template: {} } : TXT };
         if (sel.text && !sel.text.multiple && isTpl(v)) return { ...f, selector: { template: {} } };
         return f;
       });
@@ -441,10 +446,10 @@
       const groups = schema.filter((f) => f.type === "expandable" && f.title).map((f) => ({ t: f.title.replace(/ · \d+ set$/, ""), n: / · (\d+) set$/.exec(f.title)?.[1] }));
       if (!this._jump) {
         const st = document.createElement("style");
-        st.textContent = `
+        st.textContent = /* css */ `
           /* The parts bar: a rounded tray in a solid colour that stays at the top while the form scrolls. The tray's corner is the
              buttons' corner plus its padding, so the two curves sit evenly inside each other. */
-          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+          .hx-jump { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y:hidden; scrollbar-width: none;
             padding: 5px; margin: 0 0 10px; box-sizing: border-box;
             border-radius: calc(20px * var(--halcyon-round, 1)); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, var(--divider-color));
             background: color-mix(in srgb, var(--halcyon-text, var(--primary-text-color)) 6%, var(--halcyon-bg, var(--card-background-color, #1c1c1c)));
@@ -755,7 +760,7 @@
   const cvBase = (kind) => kind.split(":")[0];
   // the pieces that change their layout with their size, and the cards that can (halcyon-shapes.js has how)
   const CV_FLUID = ["button", "switch", "slider", "reading", "clock", "weather", "choice", "progress", "player", "switcher", "name", "text"];
-  const FLUID = ["media-card", "modes-card", "energy-card", "energy-tips-card", "security-card", "vacuum-card", "light-card", "weather-card", "compact-weather", "welcome-card", "network-totals"].map((n) => "halcyon-" + n);
+  const FLUID = ["media-card", "modes-card", "energy-card", "energy-tips-card", "security-card", "vacuum-card", "light-card", "weather-card", "weather-backdrop-card", "compact-weather", "welcome-card", "welcome-glass-card", "network-totals"].map((n) => "halcyon-" + n);
   const cvList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x) => typeof x === "string" && x.includes("."));
   const CV_KIND = Object.fromEntries([...CV_ELEMENTS, ["shape", "Shape", "mdi:shape-outline"], ["progress", "Progress", "mdi:progress-helper"], ...CV_KINDS].map(([k, n, i]) => [k, { n, i }]));
   const CV_ABOUT = { effect: "Rain, snow, clouds, sun, stars, lightning or fog that move, and can follow your weather", media: "Anything of yours: a picture, an animation, a video or a drawing, from a file, a web address or Figma", shape: "A box, a circle, a star and more, in any colour. Other pieces can lie on it", progress: "How far something is, as a bar, a ring or a gauge", loader: "Something that moves, always or while a device is on", table: "Rows and columns of words and readings", name: "A title, or a device's name", reading: "A number or state, such as a temperature", button: "Switches a device, or opens something", slider: "Brightness, volume, how far a blind is open", icon: "Just an icon, in the device's colour", graph: "A reading over time", bars: "Readings side by side as bars, such as power per device",
@@ -949,7 +954,7 @@
     .ask p { margin:0 0 20px; font-size:16px; } .ask .acts { justify-content:flex-end; } .ask dl { display:grid; grid-template-columns:auto 1fr; gap:10px 16px; margin:0 0 20px; align-items:center; } .ask dd { margin:0; } kbd { font:inherit; font-size:13px; font-weight:600; padding:3px 8px; border-radius:7px; background:var(--s2); white-space:nowrap; }
     .add, .shut { display:none; }
     @media (max-width:900px) {
-      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .menu button { min-height:44px; } .menu small:not(:has(ha-icon)) { display:none; } .top .try { width:40px; padding:0; border-color:transparent; } .find input { font-size:16px; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
+      .main { grid-template-columns:minmax(0, 1fr); } .top { grid-template-columns:auto 1fr auto; padding:8px; gap:4px; } .top > div { gap:0; } .top > .mid { justify-self:center; } .top .seg button { width:44px; padding:0; min-height:38px; } .top .pw { display:none; } h1, .dirty, .w, .help, .top .lay, .zoom { display:none; } .menu button { min-height:44px; } .menu small:not(:has(ha-icon)) { display:none; } .top .try { width:40px; padding:0; border-color:transparent; } .find input { font-size:16px; } .tl button { width:44px; height:44px; } .b.ic { width:44px; } .b { min-height:44px; } .top .b.p { margin-left:4px; }
       .stage { padding:64px 12px 120px; } .sheet .stage { padding-bottom:62dvh; } .toast { bottom:88px; width:max-content; max-width:calc(100% - 32px); box-sizing:border-box; } .sheet .toast { bottom:auto; top:72px; }
       .pal, .props { position:absolute; left:0; right:0; bottom:0; z-index:8; border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgb(0 0 0 / .24); border:0; overscroll-behavior:contain; }
       .pal { max-height:72%; box-sizing:border-box; transform:translateY(105%); visibility:hidden; transition:transform .2s ease-out, visibility .2s; } .pal.open { transform:none; visibility:visible; } .props { max-height:56%; transform:translateY(105%); visibility:hidden; transition:transform .24s cubic-bezier(.2, .8, .2, 1), visibility .24s; } .props.open { transform:none; visibility:visible; }
@@ -965,6 +970,7 @@
   // a device panel with nothing in it
   const cvBlank = (el) => !el?.shadowRoot?.querySelector("ha-card .ctl")?.childElementCount;
   class CanvasStudio extends HTMLElement {
+    constructor() { super(); ({ cvOn, cvHolds, cvLayer, cvRoom, cvPhone, CV_MIX, CV_TAP, CV_PARTS, cvPopTitle, cvFromEntity, cvDayNum, cvChoiceList, cvSeries, cvDevs } = window.__halcyonShared); }
     set hass(h) {
       this._h = h; for (const el of this._live || []) el.hass = h;
       if (!this._card) return; if (this._card._drag) { this._card.hass = h; return; } const cv = this._card.shadowRoot?.querySelector(".cv"); this._inks(); this._hold(); this._card.hass = h;
@@ -992,7 +998,7 @@
       const kinds = (list) => list.map(([k, n, i]) => `<button class="t" data-kind="${k}" title="${esc(CV_ABOUT[cvBase(k)])}"><ha-icon icon="${i}"></ha-icon>${esc(n)}</button>`).join("");
       r.innerHTML = `<style>${CV_STUDIO_CSS}</style><dialog aria-label="Edit card"><div class="app">
         <div class="top"><div>${ib("close", "mdi:close", "Close")}<h1>Edit card</h1><span class="dirty" hidden>Unsaved changes</span></div>
-          <div class="mid"><span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span><span class="seg lay" role="group" aria-label="Placement"><button data-lay="grid" title="Pieces sit in cells and make room for each other"><ha-icon icon="mdi:view-grid-outline"></ha-icon>Grid</button><button data-lay="free" title="Pieces go anywhere, also on top of each other"><ha-icon icon="mdi:layers-outline"></ha-icon>Free</button></span></div>
+          <div class="mid"><span class="seg" role="group" aria-label="Screen size"><button data-mode="wide" aria-label="Big screens" title="How it looks on a computer or tablet"><ha-icon icon="mdi:monitor"></ha-icon><span class="w">Big screens</span></button><button data-mode="phone" aria-label="Phones" title="How it looks on a phone"><ha-icon icon="mdi:cellphone"></ha-icon><span class="w">Phones</span></button></span><span class="seg lay" role="group" aria-label="Placement"><button data-lay="grid" title="Pieces sit in cells and make room for each other"><ha-icon icon="mdi:view-grid-outline"></ha-icon>Grid</button><button data-lay="free" title="Pieces go anywhere, also on top of each other"><ha-icon icon="mdi:layers-outline"></ha-icon>Free</button></span><span class="seg pw" role="group" aria-label="Width of the preview"><button data-pw="full" title="A card across the whole dashboard, as on a big screen"><ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon><span class="w">Full width</span></button><button data-pw="half" title="A card that shares the row with another"><ha-icon icon="mdi:arrow-collapse-horizontal"></ha-icon><span class="w">Half</span></button></span></div>
           <div>${ib("keys", "mdi:help-circle-outline", "Help and keyboard shortcuts", "help")}${ib("undo", "mdi:undo", "Undo", "", "Undo (Ctrl + Z)")}${ib("redo", "mdi:redo", "Redo", "", "Redo (Ctrl + Shift + Z)")}<button class="b try" data-do="try" title="Use the card for real, without leaving the editor"><ha-icon icon="mdi:gesture-tap"></ha-icon><span class="w">Try it</span></button><button class="b p" data-do="done">Done</button></div></div>
         <div class="live" role="status"><span>This is the real card. Its buttons switch your real devices.</span><button class="b" data-do="untry"><ha-icon icon="mdi:pencil-outline"></ha-icon>Keep editing</button></div>
         <div class="crumb" hidden><button class="b" data-do="up"><ha-icon icon="mdi:arrow-left"></ha-icon><span class="to"></span></button><b class="where"></b></div>
@@ -1063,10 +1069,18 @@
     }
     _undoIt() { this._back(this._undo, this._redo); }
     _redoIt() { this._back(this._redo, this._undo); }
+    // the preview is as wide as the card really is on a big screen, shrunk to fit the stage, so what you see is what the dashboard shows
+    _viewFit(w) {
+      const f = this._frame, st = this._stage; if (this._fitW === w) return; f.style.setProperty("--fw", w + "px");
+      if (this._small || !st.clientWidth) { this._fitW = null; this._zoom = 1; f.style.maxWidth = ""; return; }
+      this._fitW = w; f.style.maxWidth = "none"; f.style.transition = "none"; this._zoom = Math.max(0.25, Math.min(1, (st.clientWidth - 48) / w)); if (this._zoom > 0.97) this._zoom = 1;
+      this._zoomed(); void f.offsetWidth; f.style.transition = ""; st.scrollLeft = 0;
+    }
     _sync(panel = true, soon) {
       const r = this.shadowRoot, phone = this._mode === "phone";
       this._card.toggleAttribute("force-phone", phone); const up = this._parent(), title = up ? cvPopTitle(up, this._h) : "";
-      this._frame.style.setProperty("--fw", phone ? "380px" : up && this._c.width === "wide" ? "800px" : "560px");
+      this._viewFit(phone ? 380 : up ? (this._c.width === "wide" ? 800 : 560) : this._pw === "half" ? 560 : 1180);
+      const pw = r.querySelector(".top .pw"); pw.hidden = phone || !!up; for (const b of pw.querySelectorAll("[data-pw]")) b.setAttribute("aria-pressed", String(b.dataset.pw === (this._pw === "half" ? "half" : "full")));
       // on phones pieces stack by themselves until one is moved there
       const own = this._c.pieces.some((p) => cvAt(p.phone)), lbl = r.querySelector(".lbl"), empty = this._c.pieces.every(cvBack); lbl.hidden = !phone || empty;
       const free = cvFree(this._c); this._ov.classList.toggle("free", free); for (const b of r.querySelectorAll(".top [data-lay]")) b.setAttribute("aria-pressed", String((b.dataset.lay === "free") === free));
@@ -2061,7 +2075,7 @@
     // the settings of a small screen are a sheet, open or not
     _open1() { const on = !!this._sheet && (this._sel != null || !!this._many || !!this._whole); this.shadowRoot.querySelector(".props").classList.toggle("open", on); this.shadowRoot.querySelector(".app").classList.toggle("sheet", on); }
     _click(e) {
-      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
+      const b = e.target.closest?.("[data-do], [data-mode], [data-row], .top [data-lay], .top [data-pw]"); if (!b) return; if (this._slid) { this._slid = false; return; } if (b.dataset.pw) { if (b.dataset.pw !== this._pw) { this._pw = b.dataset.pw; this._sync(false); } return; } if (b.dataset.lay) { this._wantFree(b.dataset.lay === "free"); return; }
       if (b.dataset.row) { const k = b.dataset.row; this.shadowRoot.querySelector(".pal").classList.remove("open"); if (k === "card" || k === "bg") { this._tabC = k === "bg" ? "pic" : "look"; this._do("whole"); } else if (k.startsWith("g:")) { this._inside = null; this._pickMany(this._members(k.slice(2))); } else if (e.shiftKey) { const had = this._many || (this._sel != null ? [this._sel] : []); this._pickMany(had.includes(+k) ? had.filter((x) => x !== +k) : [...had, +k]); } else { this._inside = this._c.pieces[k].group || null; this._pick(+k); this._els[k]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
       if (b.dataset.mode) { if (b.dataset.mode !== this._mode) { this._mode = b.dataset.mode; this._sync(true); } return; }
       this._do(b.dataset.do);

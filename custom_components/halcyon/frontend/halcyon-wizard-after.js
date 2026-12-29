@@ -17,7 +17,7 @@ const store = {
   del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
 };
 
-const STYLE = `
+const STYLE = /* css */ `
 :host { --a:var(--halcyon-accent, var(--primary-color)); --on:var(--halcyon-on, var(--a)); --on-ink:var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, #fff))); --s:var(--halcyon-surface, var(--card-background-color)); --s2:var(--halcyon-surface-2, var(--secondary-background-color));
   --tx:var(--halcyon-text, var(--primary-text-color)); --mu:var(--halcyon-muted, var(--secondary-text-color)); --li:var(--halcyon-line, var(--divider-color)); --ro:var(--halcyon-round, 1); font-family:var(--halcyon-font, var(--ha-font-family-body, Roboto, sans-serif)); font-size:16px; line-height:1.45; color:var(--tx); }
 * { box-sizing:border-box; } h2, p { margin:0; } h2 { font-size:18px; line-height:1.3; overflow-wrap:anywhere; } button, select { font:inherit; color:inherit; } button { cursor:pointer; } .mu { color:var(--mu); font-size:14px; }
