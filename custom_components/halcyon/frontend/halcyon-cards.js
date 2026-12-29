@@ -5611,7 +5611,16 @@
       if (!this._h || !this._c) return;
       // the search field stays in place while you type; only the tiles below it are redrawn
       const input = this.shadowRoot.querySelector("input.q"), focused = input && this.shadowRoot.activeElement === input;
+      const tabs = () => this.shadowRoot.querySelector(".tabs"), was = tabs(), at = was?.scrollLeft, room = this._room;
       super._paint();
+      // the tabs stay where they were scrolled to, and a tab you picked at the edge comes into view whole
+      const back = () => {
+        const row = tabs(); if (!row || row === was) return;
+        const on = this._shownRoom !== room && row.querySelector(".on"), r = row.getBoundingClientRect(); row.scrollLeft = at || 0;
+        if (on) { const b = on.getBoundingClientRect(); row.scrollLeft += Math.min(0, b.left - r.left - 4) + Math.max(0, b.right - r.right + 4); this._shownRoom = room; }
+      };
+      // (a new ha-card shows its contents a moment later)
+      if (tabs() !== was) Promise.resolve(this.shadowRoot.querySelector("ha-card")?.updateComplete).then(back);
       if (focused) { const q = this.shadowRoot.querySelector("input.q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     }
     // Readings on a large tile: your own (data: [{entity, attribute, name, unit}]) or a sensible one for the kind of device

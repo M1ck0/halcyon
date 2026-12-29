@@ -114,6 +114,20 @@ test("Devices card: a device with all_rooms is in every room's tab, in its own p
   for (const [room, id] of [["Office", "light.desk"], ["Kitchen", "switch.kettle"], ["Bedroom", "fan.bedroom"]]) { tap(el, `[data-room="${room}"]`); if (!same(tiles(), ["input_boolean.guests", id])) fail(`${room} shows ${show(tiles())}`); }
 });
 
+// ---------- Room tabs that don't all fit
+test("Devices card: the room tabs stay where they were scrolled to, and a tab picked at the edge shows whole", async () => {
+  const el = card("devices", { entities: ["Living room", "Kitchen", "Hallway", "Study", "Balcony", "Laundry"].map((room, i) => ({ entity: ["light.desk", "switch.kettle", "fan.bedroom", "light.hall", "lock.front_door", "lock.back_door"][i], room })) });
+  el.style.cssText = "display:block; width:300px"; await wait(50);
+  const row = () => find(el, ".tabs"), whole = () => { const r = row().getBoundingClientRect(), b = find(el, ".tab.on").getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1; };
+  if (row().scrollWidth <= row().clientWidth + 100) fail("the tabs all fit, so this tests nothing");
+  row().scrollLeft = 9999; const end = row().scrollLeft; tap(el, '[data-room="Laundry"]'); await wait(50);
+  if (Math.abs(row().scrollLeft - end) > 12 || !whole()) fail(`after a tap the tabs are at ${row().scrollLeft}, not ${end}`); // (a chosen tab is a little wider)
+  row().scrollLeft = 60; el.hass = { ...ha.hass, states: { ...ha.hass.states, "light.desk": { ...ha.hass.states["light.desk"], state: "unavailable", last_updated: "later" } } }; await wait(50);
+  if (Math.abs(row().scrollLeft - 60) > 1) fail(`after a device changed the tabs are at ${row().scrollLeft}, not 60`);
+  const cut = [...row().children].find((b) => b.getBoundingClientRect().right > row().getBoundingClientRect().right + 1); cut.click(); await wait(50);
+  if (!whole()) fail("a tab picked at the edge is still cut off");
+});
+
 // ---------- Holding a tile
 const press = (el, type, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: 50, clientY: 50, ...more }));
 async function hold(el, selector, ms = 560, move = 0) {

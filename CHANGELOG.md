@@ -4,6 +4,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+### Fixed
+
+- **Devices card: the room tabs stay where you scrolled them.** On a narrow card they jumped back to the first room whenever you picked one further along, or when a device changed. A tab you pick at the edge now also comes into view whole.
+
 ## 1.15.2 (2026-12-29)
 
 ### Security
