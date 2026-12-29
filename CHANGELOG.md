@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Fixed
 
 - **The sidebar no longer shows empty notification dots when you use custom-sidebar.** custom-sidebar adds a hidden badge to every item; the theme made it visible and cut its shape short. The badge stays hidden until it has a number, and shows in full when it does.
+- **Devices card: the room tabs stay where you scrolled them.** On a narrow card they jumped back to the first room whenever you picked one further along, or when a device changed. A tab you pick at the edge now also comes into view whole.
 
 ## 1.15.2 (2026-12-29)
 
