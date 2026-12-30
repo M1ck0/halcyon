@@ -4372,7 +4372,8 @@ test("Setup wizard and Arrange my home: names, answers and what was found can't 
   try {
     await wait(50); if (w.steps.length !== 9) fail(`the steps are ${show(w.steps)}`); w._note = EVIL; w._found = found; await w._learn([found[0].handler]);
     for (const step of w.steps) { w.step = step; w._draw(); w.shadowRoot.querySelectorAll("details").forEach((d) => { d.open = true; }); await wait(20); if (!find(w, "main").textContent.trim()) fail(`${step} is empty`); noHtml(w.shadowRoot, `the step ${step}`); }
-    w.step = "connect"; w._draw(); w._find = "pwn"; await w._results(); if (!find(w, ".res button")) fail("the search found nothing"); noHtml(w.shadowRoot, "the search");
+    w.step = "connect"; w._draw(); w._find = "pwn"; const hits = () => w.shadowRoot.querySelector(".res button"); // the step may be drawn again meanwhile, which empties the list
+    for (let i = 0; i < 40 && !hits(); i++) { await w._results(); if (!hits()) await wait(50); } if (!hits()) fail("the search found nothing"); noHtml(w.shadowRoot, "the search");
     w._done = { url: `x${EVIL}`, bad: [EVIL] }; w._draw(); await wait(20); noHtml(w.shadowRoot, "the last page");
   } finally { w.remove(); }
   forget(); const el = await panel(tainted(person("ana")));
