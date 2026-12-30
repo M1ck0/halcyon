@@ -4370,7 +4370,8 @@ test("Setup wizard and Arrange my home: names, answers and what was found can't 
     "config_entries/flow/progress": found, "config_entries/get": [{ domain: `demo${EVIL}`, source: "user" }], "frontend/get_translations": { resources: { [`component.demo${EVIL}.title`]: EVIL } }, "integration/descriptions": { core: { integration: { [`demo${EVIL}`]: { name: EVIL, config_flow: true } } } } })[type] ?? null;
   h.callApi = async () => [`demo${EVIL}`]; document.body.append(w); w.hass = h;
   try {
-    await wait(50); if (w.steps.length !== 9) fail(`the steps are ${show(w.steps)}`); w._note = EVIL; w._found = found; await w._learn([found[0].handler]);
+    await wait(50); w._done = null; // (a wizard that another test finished less than 3 seconds ago opens on its last page)
+    if (w.steps.length !== 9) fail(`the steps are ${show(w.steps)}`); w._note = EVIL; w._found = found; await w._learn([found[0].handler]);
     for (const step of w.steps) { w.step = step; w._draw(); w.shadowRoot.querySelectorAll("details").forEach((d) => { d.open = true; }); await wait(20); if (!find(w, "main").textContent.trim()) fail(`${step} is empty`); noHtml(w.shadowRoot, `the step ${step}`); }
     w.step = "connect"; w._draw(); w._find = "pwn"; const hits = () => w.shadowRoot.querySelector(".res button"); // the step may be drawn again meanwhile, which empties the list
     for (let i = 0; i < 40 && !hits(); i++) { await w._results(); if (!hits()) await wait(50); } if (!hits()) fail("the search found nothing"); noHtml(w.shadowRoot, "the search");
