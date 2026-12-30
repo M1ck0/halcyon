@@ -30,6 +30,8 @@ The pencil opens the item's fields in its place on the card: its name, and the d
 
 **Delete** takes the item off the list. It asks you to tap twice, since it can't be brought back. A done item has no pencil: tap it to open it again first.
 
+<img src="../screenshots/todo-edit.webp" width="640" alt="Left: a To-do card with a pencil beside each item. Right: the birthday cake is open, with its name, due date, time and note, and Delete, Cancel and Save">
+
 For a screen where items are only ticked, leave the pencils out:
 
 ```yaml
