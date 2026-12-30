@@ -1225,12 +1225,13 @@ test("Welcome card: **a word** in the message is bold, and nothing else gets int
   if (weight(p.querySelector("b")) < weight(p) + 300) fail(`the word weighs ${weight(p.querySelector("b"))}, the text ${weight(p)}`);
 });
 // the Welcome card's quips, with only these devices at home. said: its lines
-const quip = async (states, config = {}, name = "welcome") => {
+// (in the afternoon, whatever the time is here: late in the evening lights that are on get a quip about bedtime)
+const quip = (states, config = {}, name = "welcome") => clocked("14:00", async () => {
   const at = (s, min = 60) => ({ attributes: {}, last_changed: new Date(Date.now() - min * 6e4).toISOString(), ...s });
   const el = await drawn(name, { weather: "weather.home", quips: true, ...config }, { ...home(), entities: {}, states: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { entity_id: id, ...at(s, s.min) }])) });
   for (let i = 0; i < 40 && (config.quips === "home" && !config.message ? !find(el, "p").textContent.includes("\n") : !find(el, "p").textContent.trim()); i++) await wait(50);
   return find(el, "p").textContent.split("\n");
-};
+});
 const outside = (state, temperature, more = {}) => ({ "weather.home": { state, attributes: { temperature, temperature_unit: "°C", ...more } } });
 test("Welcome card: a quip for every kind of weather, and none for a warning", async () => {
   for (const st of ["sunny", "clear-night", "partlycloudy", "cloudy", "fog", "windy", "windy-variant", "rainy", "pouring", "lightning", "lightning-rainy", "snowy", "snowy-rainy", "hail"]) for (const t of [-20, 0, 12, 40]) {
@@ -4325,6 +4326,65 @@ test("Setup wizard: an integration's form can't put HTML on the page", async () 
   try { await f.open("demo", EVIL); await wait(20); if (f.box.querySelectorAll("form input, form select, form textarea").length < 8) fail(`the form was not drawn: ${f.box.textContent.trim().slice(0, 200)}`); noHtml(f.box, "the form");
     // a question and its field still belong together
     const label = f.box.querySelector("label[for]"); if (!label?.control) fail("a label has no field"); } finally { f.box.close(); w.remove(); }
+});
+
+// Halcyon's own pages. Home Assistant takes a theme file as it is, so a theme's name, each setting's name and each value can be any text at all
+const evilTheme = () => { const part = { [`a${EVIL}`]: EVIL, [`b${EVIL}`]: "#3344cc", "halcyon-surface": EVIL, "halcyon-bg": `red;${EVIL}`, "halcyon-text": "#111111", "halcyon-accent": "#3344cc", "halcyon-round": EVIL, "primary-color": EVIL }; return { [`c${EVIL}`]: "12px", "halcyon-author": EVIL, ...part, modes: { light: part, dark: part } }; };
+test("Theme editor: a theme from someone else's file can't put HTML on the page, and its settings still work", async () => {
+  await import("/halcyon_static/halcyon-theme-editor.js"); const DRAFT = "halcyon-theme-draft", mine = `Halcyon ${EVIL}`, file = `File ${EVIL}`, real = window.fetch;
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove());
+  localStorage.setItem(DRAFT, JSON.stringify({ name: EVIL, theme: evilTheme(), start: evilTheme(), was: EVIL }));
+  const themes = { [mine]: evilTheme(), [file]: evilTheme(), Plain: { [`a${EVIL}`]: EVIL, "primary-color": "#3344cc" } };
+  const hass = { ...home(), selectedTheme: { theme: "Plain" }, themes: { default_theme: "Plain", darkMode: false, themes }, callWS: async ({ type }) => {
+    if (type === "halcyon/themes/list") return { themes: { [mine]: themes[mine] }, builtin: [], files: [file, "Plain"] };
+    if (type === "halcyon/themes/read") return { themes: [{ name: EVIL, theme: evilTheme(), left_out: [EVIL] }, { name: mine, theme: evilTheme(), left_out: [] }], problems: [{ name: EVIL, code: EVIL, detail: EVIL }] };
+    if (type === "halcyon/themes/save") throw { code: EVIL, message: EVIL }; return {}; } };
+  const sw = { bg: "#ffffff", surface: "#f0f0f0", on: "#3344cc" };
+  window.fetch = async (url) => (String(url).endsWith("/index.json") ? new Response(JSON.stringify([{ name: EVIL.slice(0, 60), file: "halcyon-x.yaml", by: EVIL.slice(0, 60), text: EVIL, picture: `x${EVIL}`, swatch: { light: sw, dark: sw } }])) : real(url));
+  const el = document.createElement("halcyon-theme-editor"), all = (s) => [...el.shadowRoot.querySelectorAll(s)], safe = (what) => noHtml(el.shadowRoot, what); el.hass = hass; document.body.append(el);
+  try {
+    await wait(50); if (all("[data-a=new]").length !== 2) fail(`${all("[data-a=new]").length} themes to start from, not 2`); safe("the list");
+    tap(el, "[data-a=community]"); await wait(50); safe("the community themes");
+    const reading = el._read(new File(["x"], `${EVIL}.yaml`)); await wait(50); if (all("dialog .one").length !== 3) fail("the import was not drawn"); safe("the import"); el._q("dialog").close(); await reading;
+    localStorage.removeItem(DRAFT);
+    for (const name of [file, "Plain"]) {
+      all("[data-a=new]").find((b) => b.dataset.n === name).click(); await wait(50); all("details").forEach((d) => { d.open = true; }); await wait(50); safe(`${name.slice(0, 5)}, open`);
+      const key = `a${EVIL}`, row = all(".all .set").find((r) => r.dataset.k === key); if (!row) fail(`${name.slice(0, 5)}: the setting isn't listed under its own name`);
+      // every setting has a control its label names, also one with an odd name
+      for (const l of all(".set label[for]")) if (!l.control) fail(`the label "${l.textContent}" has no control`);
+      const field = row.querySelector("input"); if (field.id !== `s-${key}`) fail(`its id is ${field.id}`);
+      field.value = "7px"; field.dispatchEvent(new Event("change", { bubbles: true })); await wait(0);
+      const now = () => el.d.theme.modes?.[el.mode]?.[key] ?? el.d.theme[key]; if (now() !== "7px") fail(`it became ${now()}`);
+      row.querySelector("[data-a=one]").click(); await wait(0); if (now() !== EVIL) fail(`after a reset it is ${now()}`);
+      await el._save(); safe("why it can't be saved"); el._change({ ...el.d.start }); await el._act("back", {}); await wait(20); safe("the list again");
+    }
+  } finally { window.fetch = real; el._q("dialog").close(); el.remove(); clearTimeout(el._later); clearTimeout(el._gone); localStorage.removeItem(DRAFT); }
+});
+test("Setup wizard and Arrange my home: names, answers and what was found can't put HTML on the page", async () => {
+  await import("/halcyon_static/halcyon-wizard.js"); const tainted = (h) => {
+    for (const s of Object.values(h.states)) s.attributes = { ...s.attributes, friendly_name: (s.attributes.friendly_name || "") + EVIL, icon: `mdi:home${EVIL}` };
+    for (const list of [h.areas, h.floors, h.devices]) for (const x of Object.values(list || {})) Object.assign(x, { name: x.name + EVIL, icon: `mdi:home${EVIL}`, manufacturer: EVIL, model: EVIL });
+    return Object.assign(h, { user: { ...h.user, name: EVIL }, config: { ...h.config, location_name: EVIL } }); };
+  const was = ha.hass, h = tainted(person("ana")), w = document.createElement("halcyon-wizard"), found = [{ flow_id: `1${EVIL}`, handler: `demo${EVIL}`, context: { source: "zeroconf", title_placeholders: { name: EVIL } } }];
+  h.callWS = async ({ type }) => ({ "halcyon/wizard/get": { step: "rooms", done: true, backup: { at: EVIL }, answers: { mode: "detailed", have: { lights: true, phones: true }, later: { [`demo${EVIL}`]: EVIL }, name: EVIL, home_name: EVIL } }, "halcyon/wizard/save": {},
+    "config_entries/flow/progress": found, "config_entries/get": [{ domain: `demo${EVIL}`, source: "user" }], "frontend/get_translations": { resources: { [`component.demo${EVIL}.title`]: EVIL } }, "integration/descriptions": { core: { integration: { [`demo${EVIL}`]: { name: EVIL, config_flow: true } } } } })[type] ?? null;
+  h.callApi = async () => [`demo${EVIL}`]; document.body.append(w); w.hass = h;
+  try {
+    await wait(50); w._done = null; // (a wizard that another test finished less than 3 seconds ago opens on its last page)
+    if (w.steps.length !== 9) fail(`the steps are ${show(w.steps)}`); w._note = EVIL; w._found = found; await w._learn([found[0].handler]);
+    for (const step of w.steps) { w.step = step; w._draw(); w.shadowRoot.querySelectorAll("details").forEach((d) => { d.open = true; }); await wait(20); if (!find(w, "main").textContent.trim()) fail(`${step} is empty`); noHtml(w.shadowRoot, `the step ${step}`); }
+    w.step = "connect"; w._draw(); w._find = "pwn"; const hits = () => w.shadowRoot.querySelector(".res button"); // the step may be drawn again meanwhile, which empties the list
+    for (let i = 0; i < 40 && !hits(); i++) { await w._results(); if (!hits()) await wait(50); } if (!hits()) fail("the search found nothing"); noHtml(w.shadowRoot, "the search");
+    w._done = { url: `x${EVIL}`, bad: [EVIL] }; w._draw(); await wait(20); noHtml(w.shadowRoot, "the last page");
+  } finally { w.remove(); }
+  forget(); const el = await panel(tainted(person("ana")));
+  try { noHtml(el.shadowRoot, "Arrange my home"); tap(el, "[data-a=find]"); const box = find(el, "input"); box.value = "hall"; box.dispatchEvent(new Event("input", { bubbles: true })); await wait(20); if (!find(el, ".found [data-a=add]").textContent.includes("pwn")) fail("the search shows no name"); tap(el, ".found [data-a=add]"); noHtml(el.shadowRoot, "a pinned device"); }
+  finally { tap(el, "[data-a=close]"); await wait(20); forget(); ha.hass = was; }
+});
+test("Theme menu: a theme from someone else's file can't put HTML on the page", async () => {
+  await import("/halcyon_static/halcyon-theme-menu.js"); const was = ha.hass, name = `Halcyon ${EVIL}`, el = document.createElement("halcyon-theme-menu");
+  ha.hass = { ...home(), selectedTheme: { theme: name }, themes: { default_theme: "Halcyon Modern", darkMode: false, themes: { [name]: evilTheme() } } }; document.body.append(el);
+  try { const box = document.createElement("div"); box.innerHTML = el._look(); if (box.querySelector("[data-style]")?.dataset.style !== name) fail("the theme isn't in the menu"); noHtml(box, "the menu"); box.innerHTML = el._settings(); noHtml(box, "its settings"); } finally { el.remove(); ha.hass = was; }
 });
 
 // ---------- Every card and every pop-up at once, in homes that try to break them: hostile text, broken homes, names for
