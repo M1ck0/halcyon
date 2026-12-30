@@ -1961,12 +1961,12 @@ test("Energy card: carbon: true finds the sensor", async () => reads(await carbo
 for (const [state, limits, want] of [["149", {}, "Clean"], ["150", {}, "Mixed"], ["400", {}, "Mixed"], ["401", {}, "Dirty"], ["90", { clean_below: 50, dirty_above: 80 }, "Dirty"], ["unavailable", {}, "No reading right now"]])
   test(`Energy card: ${state} g/kWh with limits ${show(limits)} is ${want}`, async () => reads(await carbon({ carbon: { entity: CO2, ...limits } }, state), ".co2l em", want));
 test("Energy card: a sensor in kg/kWh reads as grams", async () => reads(await carbon({ carbon: { entity: CO2 } }, "0.3", "kg/kWh"), ".co2l", "300 g/kWh", "300 g CO₂ today"));
-test("Energy card: a tap on the grid's carbon opens its panel", async () => {
+test("Energy card: a tap on the grid's carbon opens its panel", () => clocked("14:00", async () => { // (just after midnight there is no whole hour of today yet)
   tap(await carbon({ carbon: true }), ".co2l"); await wait(60);
   const panel = document.querySelector("halcyon-popup")?.shadowRoot.querySelector("halcyon-control-card") || fail("no panel opened");
   reads(panel, ".co2h", "300", "73% low-carbon, 27% fossil fuels"); reads(panel, ".bento", "Your home today", "300");
   for (const r of ["week", "month", "day"]) { tap(panel, `[data-act=edrange][data-r=${r}]`); if (!panel.shadowRoot.querySelector(`[data-r=${r}].on`)) fail(`${r} isn't chosen`); }
-});
+}));
 
 // ---------- Energy tips card: tips from the home's own history, and the rest behind a button
 async function tips(config, hourly = 0.5) {
@@ -4380,6 +4380,46 @@ test("Setup wizard and Arrange my home: names, answers and what was found can't 
   forget(); const el = await panel(tainted(person("ana")));
   try { noHtml(el.shadowRoot, "Arrange my home"); tap(el, "[data-a=find]"); const box = find(el, "input"); box.value = "hall"; box.dispatchEvent(new Event("input", { bubbles: true })); await wait(20); if (!find(el, ".found [data-a=add]").textContent.includes("pwn")) fail("the search shows no name"); tap(el, ".found [data-a=add]"); noHtml(el.shadowRoot, "a pinned device"); }
   finally { tap(el, "[data-a=close]"); await wait(20); forget(); ha.hass = was; }
+});
+// the same through every shadow root inside
+const noHtmlIn = (root, what) => { noHtml(root, what); for (const x of root.querySelectorAll("*")) if (x.shadowRoot) noHtmlIn(x.shadowRoot, what); };
+const evil = (v) => (typeof v === "string" ? v + EVIL : Array.isArray(v) ? v.map(evil) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "type" ? x : evil(x)])) : v);
+const evilHome = () => { const h = home(); for (const s of Object.values(h.states)) s.attributes = { ...evil(s.attributes), entity_id: s.attributes.entity_id }; for (const k of ["areas", "floors", "devices"]) for (const x of Object.values(h[k] || {})) x.name += EVIL; h.user = { ...h.user, name: EVIL }; return h; };
+test("Editors: a card's settings, a dashboard's settings and a colour can't put HTML on the page", async () => {
+  document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); const was = ha.hass, h = ha.hass = evilHome(); let drawn = 0, asked = 0;
+  const show1 = async (el, what, configs) => { document.body.append(el); el.hass = h;
+    for (const c of configs) { try { el.setConfig(c); } catch { continue; } await wait(0); drawn++; noHtmlIn(el.shadowRoot || el, what); // Home Assistant's form asks for a name and a note for each field
+      const f = [el, el.shadowRoot].map((r) => r?.querySelector("ha-form")).find(Boolean), all = (l) => (l || []).flatMap((x) => [x, ...all(x.schema)]); for (const x of all(f?.schema)) { asked++; f.computeLabel?.(x, f.data); f.computeHelper?.(x, f.data); } noHtmlIn(el.shadowRoot || el, what); }
+    el.remove(); };
+  try {
+    for (const { type } of window.customCards.filter((c) => c.type.startsWith("halcyon-"))) { const C = customElements.get(type), stub = C.getStubConfig?.(home()) || {}, name = type.replace(/^halcyon-|-card$/g, ""), list = [stub, ...(SWEEP[name] || [])].map((c) => ({ ...c, type: `custom:${type}` }));
+      // as they are with one odd word in each of the texts, then with every word odd, devices too
+      await show1(await C.getConfigElement(), type, list.flatMap((c) => [{ ...c, name: EVIL, title: EVIL, icon: EVIL, color: EVIL, look: { background: EVIL, preset: EVIL, gradient: EVIL } }, evil(c)])); }
+    await show1(document.createElement("halcyon-strategy-editor"), "the dashboard's settings", [{ type: "custom:halcyon", title: EVIL, layout: EVIL, areas: [EVIL], hide: [EVIL], cards: { welcome: { name: EVIL } } }]);
+    const x = document.createElement("ha-selector-halcyon_colour"); document.body.append(x); Object.assign(x, { label: EVIL, helper: EVIL, selector: { halcyon_colour: { theme: EVIL, palette: [EVIL, "#112233"] } }, value: EVIL }); noHtmlIn(x.shadowRoot, "the colour field"); if (!x.shadowRoot.querySelector(".lab b").textContent.includes("pwn")) fail("the colour field has no name"); x.remove();
+    if (drawn < 60 || asked < 500) fail(`only ${drawn} editors and ${asked} fields were drawn, so little was checked`);
+  } finally { document.querySelectorAll("body > :not(home-assistant, script)").forEach((x) => x.remove()); ha.hass = was; errors.length = 0; } // (settings that make no sense may stop a card)
+});
+test("Print an automation: names, steps, runs and errors can't put HTML on the page", async () => {
+  const { setWords } = await import("/halcyon_static/halcyon-print.js"), was = ha.hass, kept = localStorage.getItem("halcyon-print"), h = ha.hass = evilHome(), key = `k${EVIL}`; localStorage.removeItem("halcyon-print");
+  const step = { action: EVIL, target: { entity_id: EVIL, area_id: EVIL }, data: { [key]: EVIL }, metadata: {} }, config = { id: "7", alias: EVIL, description: EVIL, mode: EVIL, max: EVIL, triggers: [{ trigger: EVIL, id: EVIL, [key]: EVIL }, { trigger: "state", entity_id: `light.x${EVIL}`, to: EVIL }], conditions: [{ condition: EVIL, value_template: EVIL }], actions: [step, { choose: [{ alias: EVIL, conditions: EVIL, sequence: [step] }], default: [step] }, { [key]: EVIL }] };
+  const run = { run_id: `r${EVIL}`, item_id: "7", state: "stopped", script_execution: EVIL, trigger: EVIL, error: EVIL, timestamp: { start: "2026-01-01T10:00:00Z", finish: "2026-01-01T10:00:01Z" }, config, last_step: "action/0", trace: { "trigger/0": [{ timestamp: "2026-01-01T10:00:00Z", changed_variables: { trigger: { description: EVIL } } }], "action/0": [{ timestamp: "2026-01-01T10:00:00Z", error: EVIL, result: { params: EVIL } }] } };
+  h.states["automation.x"] = { entity_id: "automation.x", state: "on", attributes: { id: "7", friendly_name: EVIL } }; let broken = false;
+  h.callWS = async ({ type }) => { if (broken) throw { message: EVIL }; return type === "trace/list" ? [run] : type === "trace/get" ? run : type === "halcyon/texts" ? { texts: { "print.title": EVIL, "print.flow": EVIL, "print.show": EVIL } } : []; };
+  const from = document.createElement("div"); document.body.append(from);
+  try {
+    for (const part of [{ config }, { automationId: "7", config: undefined }]) { broken = !part.config; Object.assign(from, { hass: h, automationId: "7", ...part }); const page = document.createElement("halcyon-print"); await page.start(from); await wait(20);
+      if (!page.shadowRoot.textContent.includes("pwn")) fail("nothing of it is on the page"); noHtmlIn(page.shadowRoot, broken ? "what went wrong" : "the sheet"); page.close(); }
+  } finally { setWords({}); document.querySelector("halcyon-print")?.close(); from.remove(); ha.hass = was; if (kept === null) localStorage.removeItem("halcyon-print"); else localStorage.setItem("halcyon-print", kept); }
+});
+test("After the setup wizard: a new device's name, icon and rooms can't put HTML on the page", async () => {
+  const { visit } = await import("/halcyon_static/halcyon-wizard-after.js"), root = document.createElement("div"), h = evilHome(), late = localStorage.getItem("halcyon-new-later"); document.body.append(root); localStorage.removeItem("halcyon-new-later");
+  const note = () => document.querySelector(".halcyon-after")?.shadowRoot, one = "light.hall"; h.states = { [one]: h.states[one] }; h.states[one].attributes.icon = EVIL; h.devices = {}; h.areas = { a: { area_id: `a${EVIL}`, name: EVIL } }; h.user = { ...h.user, is_admin: true };
+  h.callWS = async ({ type }) => { if (type === "frontend/get_user_data") return { value: { seen: true } }; if (type === "halcyon/wizard/get") return { dashboard: location.pathname.split("/")[1], known: [EVIL], built: {} }; if (type === "halcyon/texts") return { texts: { "wizard.title": EVIL } }; throw { message: EVIL }; };
+  try {
+    root.hass = h; await visit(root); if (!note()?.querySelector("h2")?.textContent.includes("pwn")) fail(`the note doesn't name the device: ${note()?.textContent.slice(-200)}`); noHtml(note(), "the note");
+    note().querySelector(".add").click(); for (let i = 0; i < 40 && !note()?.querySelector("[role=status]"); i++) await wait(10); if (!note()?.querySelector("[role=status]").textContent.includes("pwn")) fail("it doesn't say what went wrong"); noHtml(note(), "what went wrong");
+  } finally { (await import("/halcyon_static/halcyon-wizard-build.js")).setWords({}); root.remove(); document.querySelector(".halcyon-after")?.remove(); if (late === null) localStorage.removeItem("halcyon-new-later"); else localStorage.setItem("halcyon-new-later", late); }
 });
 test("Theme menu: a theme from someone else's file can't put HTML on the page", async () => {
   await import("/halcyon_static/halcyon-theme-menu.js"); const was = ha.hass, name = `Halcyon ${EVIL}`, el = document.createElement("halcyon-theme-menu");
