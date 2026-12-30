@@ -193,8 +193,9 @@ class HalcyonThemeEditor extends HTMLElement {
         <div class="scroll" tabindex="0" role="region" aria-label="${t("themes.preview")}"><div></div></div></div></div>`;
     this._stage(); this._paint(); this._sync();
   }
+  /** One setting. key is any text at all: Home Assistant takes a theme file's setting names as they are. */
   _row(key, kind, o) {
-    const id = `s-${key}`, name = esc(nameOf(key)), hint = has(`themes.hint.${key}`) ? `<span class="mu sm" id="h-${key}">${t(`themes.hint.${key}`)}</span>` : "", at = `data-k="${esc(key)}" data-t="${kind}"${o.each ? " data-e" : ""}`, desc = hint ? `aria-describedby="h-${key}"` : "";
+    const id = esc(`s-${key}`), hid = esc(`h-${key}`), name = esc(nameOf(key)), hint = has(`themes.hint.${key}`) ? `<span class="mu sm" id="${hid}">${t(`themes.hint.${key}`)}</span>` : "", at = `data-k="${esc(key)}" data-t="${kind}"${o.each ? " data-e" : ""}`, desc = hint ? `aria-describedby="${hid}"` : "";
     const back = `<button class="ib" data-a="one" data-k="${esc(key)}"${o.each ? " data-e" : ""} title="${t("themes.reset")}" aria-label="${t("themes.reset_one", { name: nameOf(key) })}">${icon("mdi:restore")}</button>`, lab = (f) => `<div class="lab"><label for="${id}">${name}</label>${hint}${o.only || o.not ? `<span class="sm why" hidden></span>` : ""}</div>${f}`;
     const pick = (opts) => lab(`<div class="put">${back}</div><div class="full"><select id="${id}" ${desc}>${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div>`), opt = (x) => [x, say(`themes.opt.${x}`)], asis = ["?", say("themes.opt.asis")];
     const body = kind === "colour" ? lab(`<div class="put">${back}<input type="color" id="${id}" ${desc}><input type="text" class="hex" aria-label="${t("themes.code", { name: nameOf(key) })}" autocomplete="off" spellcheck="false"></div><div class="full clear" hidden><input type="range" min="0" max="100" aria-label="${t("themes.see_through", { name: nameOf(key) })}"><output></output></div>`)
