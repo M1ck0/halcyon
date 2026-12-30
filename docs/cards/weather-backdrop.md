@@ -30,7 +30,7 @@ The film is as wide as the page, keeps its shape and fades out downwards. Your o
 | --- | --- | --- |
 | `entity` **required** | entity (weather) | The weather to show |
 | `name` | text | Your own name for the place |
-| `forecast` | true/false | `false` shows one compact line, without the next days |
+| `forecast` | `days`, `hours`, `both` or `false` | The next five days (empty, or `true`), the next hours, or both. `false` shows one compact line. See [Hours, days or both](weather.md#hours-days-or-both) |
 | `video` | true/false | `false` shows a drawn sky in the card, with nothing behind the page |
 | `color_icons` | true/false | `true` draws the weather icons in colour, darker ones on a light page. See [Coloured icons](weather.md#coloured-icons) |
 | `quips` | true/false | `true` shows a remark about the weather in place of the word for it, such as "Sunny". See [Quips](weather.md#quips) |

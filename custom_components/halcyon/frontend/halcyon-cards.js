@@ -3079,23 +3079,27 @@
   const wxDrawn = (el, light) => { if (wxArt) return wxArt(light);
     wxArtL ||= import(besideThis("halcyon-weather-icons.js")).then((m) => m.css, () => () => "").then((f) => { wxArt = f; });
     wxArtL.then(() => el._redraw()); return ""; };
+  // the icon of an hour: a clear one at night is a moon
+  const wxAt = (st, t) => { const dark = t && partOfDay(new Date(t).getHours()) === "night"; return dark && st === "sunny" ? WX_ICON["clear-night"] : dark && st === "partlycloudy" ? "mdi:weather-night-partly-cloudy" : WX_ICON[st] || "mdi:weather-cloudy"; };
   class WeatherCard extends HalcyonCard {
     static options = ["videos", "detail", "close", "locale"]; // options it reads that its editor doesn't show
     static getStubConfig(hass) { return { type: "custom:halcyon-weather-card", entity: stub(hass, ["weather"])[0] }; }
     static getConfigForm() {
       return { schema: [{ name: "entity", required: true, selector: { entity: { domain: "weather" } } }, { name: "name", selector: { text: {} } },
-        { type: "grid", name: "", schema: [{ name: "forecast", selector: { boolean: {} }, default: true }, { name: "video", selector: { boolean: {} }, default: true }, { name: "color_icons", selector: { boolean: {} } }, { name: "quips", selector: { boolean: {} } }] },
+        { type: "grid", name: "", schema: [{ name: "forecast", selector: { select: { mode: "dropdown", options: [{ value: "days", label: "Next five days" }, { value: "hours", label: "Next hours" }, { value: "both", label: "Hours and days" }, { value: "off", label: "None, one compact line" }] } }, values: { days: undefined, hours: "hours", both: "both", off: false } }, { name: "video", selector: { boolean: {} }, default: true }, { name: "color_icons", selector: { boolean: {} } }, { name: "quips", selector: { boolean: {} } }] },
         { name: "image", selector: { text: {} } }],
-        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Next five days", video: "Weather video", color_icons: "Coloured icons", quips: "Quips", image: "Background picture" })[s.name],
-        computeHelper: (s) => ({ forecast: "Off: one compact line.", video: "Off: a drawn sky.", color_icons: "Drawn icons in place of the plain ones, in the pop-up too.", quips: "A remark about the weather, in place of its name, such as Sunny.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
+        computeLabel: (s) => ({ entity: "Weather", name: "Name", forecast: "Forecast", video: "Weather video", color_icons: "Coloured icons", quips: "Quips", image: "Background picture" })[s.name],
+        computeHelper: (s) => ({ forecast: "Hours need a weather service that has them.", video: "Off: a drawn sky.", color_icons: "Drawn icons in place of the plain ones, in the pop-up too.", quips: "A remark about the weather, in place of its name, such as Sunny.", image: "A link to a picture, shown instead of the moving sky." })[s.name] };
     }
     _check(c) { if (!c.entity) throw new Error("Pick a weather entity"); }
-    getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 2 }; }
+    getGridOptions() { return { columns: 12, rows: this._c?.forecast === "both" ? 6 : 4, min_columns: 6, min_rows: 2 }; }
     getCardSize() { return 5; }
     connectedCallback() { this._sub(); this._film(); }
     _near() { this._film(); }
     disconnectedCallback() { this._untext(); for (const k of ["_unsub", "_unsubH"]) { this[k]?.then((u) => u()).catch(() => {}); this[k] = null; } }
-    set hass(h) { super.hass = h; if (!this._unsub && this.isConnected) this._sub(); }
+    set hass(h) { super.hass = h; if (this.isConnected) this._sub(); }
+    // forecast: hours or both. A service without hours (2 in its supported features) shows the days in their place
+    _hours() { return ["hours", "both"].includes(this._c.forecast) && !!(num(this._s(this._c.entity)?.attributes.supported_features, 0) & 2); }
     // The card is redrawn when the weather changes. The video element is kept and moved into the new card in the
     // same step, so it plays on without restarting; a new one is made only when the clip itself changes.
     _paint() { super._paint(); this._film(); }
@@ -3119,15 +3123,13 @@
       if (v.paused) v.play().catch(() => {});
     }
     _sub() {
-      if (!this._h || !this._c?.entity || this._unsub) return;
-      this._unsub = this._h.connection.subscribeMessage((m) => { this._fc = m.forecast; this._redraw(); },
-        { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: this._c.entity });
-      this._unsub.catch(() => { this._unsub = null; });
-      // detail: the hours too, for the strip and the rain chart
-      if (this._c.detail && !this._unsubH) {
-        this._unsubH = this._h.connection.subscribeMessage((m) => { this._hr = m.forecast; this._redraw(); }, { type: "weather/subscribe_forecast", forecast_type: "hourly", entity_id: this._c.entity });
-        this._unsubH.catch(() => { this._unsubH = null; });
-      }
+      if (!this._h || !this._c?.entity) return;
+      const first = !this._unsub, ask = (k, to, forecast_type) => {
+        this[k] = this._h.connection.subscribeMessage((m) => { this[to] = m.forecast; this._redraw(); }, { type: "weather/subscribe_forecast", forecast_type, entity_id: this._c.entity });
+        this[k].catch(() => { this[k] = null; }); };
+      if (first) ask("_unsub", "_fc", "daily");
+      // the hours too: for the strip and the rain chart of detail, and for forecast: hours
+      if (!this._unsubH && (this._c.detail ? first : this._hours())) ask("_unsubH", "_hr", "hourly");
     }
     _act(act, el) { if (act === "wxday") { const i = +el.dataset.i; this._wxDay = this._wxDay === i ? -1 : i; this._redraw(); } else if (act === "close") this._fire("halcyon-close"); }
     _deps() { return [this._c.entity]; }
@@ -3152,13 +3154,19 @@
       const cls = `wrap sky ${sky}${this._c.image ? " photo" : clip ? " film" : ""}`, name = esc(this._c.name || a.friendly_name), cond = esc(off ? say("offline") : wx(s.state));
       if (compact) return `<div class="${cls} compact" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div><div class="muted">${name}${q ? "" : ` · ${cond}`}</div><div class="t disp">${deg(a.temperature)}</div>${said}<div class="muted small">${facts}</div></div>${icon}</div>`;
-      const days = (this._fc || []).slice(0, 5).map((f) => `<div class="d"><small>${esc(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }))}</small>
-          <ha-icon icon="${WX_ICON[f.condition] || "mdi:weather-cloudy"}"></ha-icon><b>${deg(f.temperature)}</b><small>${Number.isFinite(num(f.templow)) ? deg(f.templow) : "&nbsp;"}</small></div>`).join("");
+      const cell = (when, icon, t, low) => `<div class="d"><small>${esc(when)}</small>
+          <ha-icon icon="${icon}"></ha-icon><b>${deg(t)}</b>${low}</div>`;
+      const wantH = this._hours(), days = (wantH && this._c.forecast === "hours" ? [] : this._fc || []).slice(0, 5).map((f) => cell(new Date(f.datetime).toLocaleDateString(lang, { weekday: "short" }), WX_ICON[f.condition] || "mdi:weather-cloudy", f.temperature, `<small>${Number.isFinite(num(f.templow)) ? deg(f.templow) : "&nbsp;"}</small>`)).join("");
+      // the hours: as many of these as fit beside each other (see .hours), and under them the chance of rain from 30%, or how much where the service gives no chance
+      const now = Date.now(), next = wantH ? (this._hr || []).filter((f) => Date.parse(f.datetime) > now - 36e5).slice(0, 12) : [];
+      const rain = (f) => { const p = num(f.precipitation_probability), mm = num(f.precipitation, 0); return p >= 30 ? `${Math.round(p)}%` : !Number.isFinite(p) && mm >= 0.1 ? `${fmt(mm, mm < 10 ? 1 : 0)} ${a.precipitation_unit || "mm"}` : ""; }, rainy = next.some(rain);
+      const hours = next.map((f) => cell(Date.parse(f.datetime) <= now ? say("now") : new Date(f.datetime).toLocaleTimeString(lang, { ...hm(this._h), hour: "numeric", minute: undefined }), wxAt(f.condition, f.datetime), f.temperature,
+        rainy ? `<small>${esc(rain(f)) || "&nbsp;"}</small>` : "")).join("");
       return `<div class="${cls}" data-act="more" data-e="${esc(this._c.entity)}"><div class="bg"${bg}></div>
         <div class="now"><div><div class="muted">${name}</div>
           <div class="t disp">${deg(a.temperature)}</div>${said || `<div class="c">${cond}</div>`}
           <div class="muted small">${facts}</div></div>${icon}</div>
-        ${days ? `<div class="days glass">${days}</div>` : ""}</div>`;
+        ${hours ? `<div class="days hours glass">${hours}</div>` : ""}${days ? `<div class="days glass">${days}</div>` : ""}</div>`;
     }
   }
   // detail: true is the whole forecast (the weather pop-up uses it): a day opens to its sky, a tip, the hours, and
@@ -3167,7 +3175,6 @@
     const a = w.attributes, days = this._fc || [], hourly = this._hr || [], lang = this._c.locale || this._h.locale?.language || navigator.language;
     const hr = new Date().getHours(), darkNow = partOfDay(hr) === "night";
     const isNight = (t) => partOfDay(new Date(t).getHours()) === "night";
-    const icon = (st, t) => (st === "sunny" && t && isNight(t) ? WX_ICON["clear-night"] : st === "partlycloudy" && t && isNight(t) ? "mdi:weather-night-partly-cloudy" : WX_ICON[st] || "mdi:weather-cloudy");
     const dir = (b) => (b == null ? "" : say("compass").split(" ")[Math.round((((b % 360) + 360) % 360) / 45) % 8]);
     const windWord = (v) => (v < 12 ? say("wind.light") : v < 29 ? say("wind.breezy") : v < 50 ? say("wind.windy") : say("wind.strong"));
     const hm = (t) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }), hh = (t) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit" });
@@ -3178,7 +3185,7 @@
       lightning: "var(--halcyon-chart-purple, #c79bff)", "lightning-rainy": "var(--halcyon-chart-purple, #c79bff)", snowy: "#e3ecff", "snowy-rainy": "#cfe0ff", hail: "#cfe0ff", windy: "var(--halcyon-chart-teal, #5ec4b6)", "windy-variant": "var(--halcyon-chart-teal, #5ec4b6)", exceptional: "var(--halcyon-chart-red, #ff7a90)" };
     const cc = (st, t) => (st === "sunny" && t && isNight(t) ? CC["clear-night"] : CC[st] || "#a9b6cc");
     const F = this._unit?.() === "°F" || /F/.test(a.temperature_unit || ""), tc = (t) => { if (F) t = (t - 32) / 1.8; return t <= 0 ? "var(--halcyon-chart-cyan, #9cc2ff)" : t <= 7 ? "var(--halcyon-chart-cyan, #6fd3ff)" : t <= 14 ? "var(--halcyon-chart-green, #7ee2a8)" : t <= 21 ? "var(--halcyon-chart-yellow, #f5d76e)" : t <= 27 ? "var(--halcyon-chart-orange, #ffb36b)" : "var(--halcyon-chart-red, #ff7a90)"; };
-    const ic = (st, t) => `<ha-icon icon="${icon(st, t)}" style="color:${cc(st, t)}"></ha-icon>`;
+    const ic = (st, t) => `<ha-icon icon="${wxAt(st, t)}" style="color:${cc(st, t)}"></ha-icon>`;
     const dayName = (d, i) => (i === 0 ? say("today") : i === 1 ? say("tomorrow") : new Date(d.datetime).toLocaleDateString(lang, { weekday: "short" }));
     const tile = (cls, label, value, unit, art, foot) => `<div class="wb ${cls}"><small>${esc(label)}</small><b>${value}${unit ? `<i>${esc(unit)}</i>` : ""}</b><div class="art">${art}</div><span>${foot}</span></div>`;
     const open = (d, i) => {
@@ -3229,7 +3236,7 @@
     const row = (d, i) => { const l = num(d.templow, num(d.temperature)), h = num(d.temperature);
       return `<button class="sw-d" data-act="wxday" data-i="${i}" aria-expanded="false"><span>${esc(dayName(d, i))}</span>${ic(d.condition)}<em>${num(d.precipitation, 0) >= 0.5 ? `${Math.round(num(d.precipitation))} ${esc(pu)}` : ""}</em>
         <i>${deg(l)}</i><div class="rng"><b style="left:${((l - lo) / span) * 100}%;right:${100 - ((h - lo) / span) * 100}%;background:linear-gradient(90deg, ${tc(l)}, ${tc(h)})"></b></div><i${Number.isFinite(h) ? ` style="color:${tc(h)}"` : ""}>${deg(h)}</i></button>`; };
-    const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${icon(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
+    const head = this._c.close ? `<header class="sw-head"><span class="ap" style="color:${cc(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"><ha-icon icon="${wxAt(w.state, darkNow ? "2000-01-01T22:00:00" : null)}"></ha-icon></span>
         <div class="tt"><small>${esc(this._c.name || a.friendly_name || "")}</small><b>${say("weather")}</b></div><button class="x" data-act="close" aria-label="${say("close")}"><ha-icon icon="mdi:close"></ha-icon></button></header>` : "";
     return `<div class="sw">${head}<div class="sw-list">${days.map((d, i) => (i === sel ? open(d, i) : row(d, i))).join("") || `<div class="empty muted">${say("weather.waiting")}</div>`}</div>
       ${a.attribution ? `<div class="sw-attr">${esc(a.attribution)}</div>` : ""}</div>`;
@@ -3259,9 +3266,11 @@
     .days { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; padding:10px 6px; border-radius:calc(18px * var(--halcyon-round, 1)); }
     .d { display:flex; flex-direction:column; align-items:center; gap:4px; --mdc-icon-size:24px; }
     .d small { font-size:12px; color:rgba(255,255,255,.78); } .d b { font-size:15px; }
-    /* a quip takes two lines: with the next five days it still fits four rows on a phone */
-    .wrap:has(.quip):has(.days) { padding-block:14px; gap:8px; } .wrap:has(.quip) .days { padding-block:5px; } .wrap:has(.quip) .d { gap:2px; }
-    .wrap:has(.days) .quip ~ .small { line-height:1.2; } .wrap:has(.quip):has(.days) .t { font-size:44px; margin:2px 0; } .wrap:has(.quip):has(.days) .big { --mdc-icon-size:52px; }
+    /* one line of hours: the ones that don't fit go to a second line, which has no height */
+    .hours { grid-template-columns:repeat(auto-fit, minmax(50px, 1fr)); grid-template-rows:auto; grid-auto-rows:0; row-gap:0; } .hours .d { overflow:hidden; } .hours small { white-space:nowrap; }
+    /* a quip takes two lines: with the next five days it still fits four rows on a phone. So do the hours, and both fit six */
+    .wrap:has(.quip):has(.days), .wrap:has(.hours) { padding-block:14px; gap:8px; } .wrap:has(.quip, .hours) .days { padding-block:5px; } .wrap:has(.quip, .hours) .d { gap:2px; }
+    .wrap:has(.days) .quip ~ .small, .wrap:has(.hours) .now .small { line-height:1.2; } .wrap:has(.quip, .hours):has(.days) .t { font-size:44px; margin:2px 0; } .wrap:has(.quip, .hours):has(.days) .big { --mdc-icon-size:52px; }
   `;
 
   // ---------- Room: temperature and humidity, and a toggle for each device

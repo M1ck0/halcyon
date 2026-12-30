@@ -70,7 +70,7 @@ Every card has a form, with the card itself beside it as you work. [The visual e
 A few settings worth knowing for this layout:
 
 - **Welcome:** open **Now playing** and pick players under **Players** to list what's playing or paused. **Panel title** renames that panel, for example to "Continue watching". Under **Background**, **Background picture** takes a link to your own photo.
-- **Weather:** turn off **Next five days** for the compact line. It takes a **Background picture** too.
+- **Weather:** set **Forecast** to **None** for the compact line. It takes a **Background picture** too.
 - **Devices:** pick which devices to show, large or compact tiles, the room tabs, the search field and how many tiles go in a row.
 - **Modes:** **Line under each button** takes one line per button, such as "TV on, lights dim".
 - **Energy:** add the energy sensors of single devices under **Devices** to list what used the most, and a **Price per kWh** to see the cost.

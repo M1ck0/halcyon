@@ -1090,6 +1090,26 @@ test("Weather card: a forecast without a low shows the high alone", async () => 
   const phone = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky("rainy", { temperature: 8 }, days));
   reads(phone, ".nt.out", "H 9°"); never(phone, "L –", "NaN");
 });
+test("Weather card: forecast shows hours, days or both, and days where the service has no hours", async () => {
+  const at = (n) => new Date(Date.now() + n * 36e5).toISOString(), days = [0, 1].map((i) => ({ datetime: tomorrow(i), condition: "sunny", temperature: 20 + i, templow: 9 }));
+  const hours = [-2, -0.5, 0.5, 1.5].map((n, i) => ({ datetime: at(n), condition: "rainy", temperature: 5 + i, precipitation_probability: [90, 10, 60, 20][i] })), home2 = (f) => sky("rainy", { temperature: 8, supported_features: f }, days, hours);
+  const rows = (el) => [...el.shadowRoot.querySelectorAll(".days")].map((r) => [...r.querySelectorAll("b")].map((b) => b.textContent).join(" "));
+  for (const name of ["weather", "weather-backdrop"]) for (const [forecast, features, want] of [[undefined, 3, ["20° 21°"]], [true, 3, ["20° 21°"]], ["days", 3, ["20° 21°"]], ["hours", 3, ["6° 7° 8°"]], ["both", 3, ["6° 7° 8°", "20° 21°"]], ["hours", 1, ["20° 21°"]], ["both", 1, ["20° 21°"]], [false, 3, []]]) {
+    const el = await drawn(name, { entity: "weather.home", forecast }, home2(features)); if (!same(rows(el), want)) fail(`${name}, ${forecast} with ${features}: ${show(rows(el))}`);
+    if (want[0]?.startsWith("6")) { reads(el, ".hours", "Now", "60%"); never(el, "10%", "20%", "90%", "NaN"); }
+  }
+  const mm = await drawn("weather", { entity: "weather.home", forecast: "hours" }, sky("rainy", { temperature: 8, supported_features: 3 }, days, [0, 0.4, 0.04].map((precipitation, i) => ({ datetime: at(i), condition: "rainy", temperature: 5, precipitation })))); reads(mm, ".hours", "0.4 mm"); never(mm, "0 mm", "%", "NaN");
+  // the editor's field: a card from before has true or false
+  for (const [forecast, want] of [[undefined, "days"], [true, "days"], ["days", "days"], ["hours", "hours"], ["both", "both"], [false, "off"]]) {
+    const ed = document.createElement("halcyon-card-editor"); ed.card = customElements.get("halcyon-weather-card"); ed.setConfig({ type: "custom:halcyon-weather-card", entity: "weather.home", ...(forecast === undefined ? {} : { forecast }) }); ed.hass = home2(3); document.body.append(ed); await wait(30);
+    const got = [...ed.querySelectorAll("ha-form"), ...(ed.shadowRoot?.querySelectorAll("ha-form") || [])].map((f) => f.data?.forecast).find((v) => v !== undefined); ed.remove(); if (got !== want) fail(`the editor shows ${got} for ${forecast}`);
+  }
+  // chosen in the editor: the hours are asked for then, and a narrow card has one line of whole hours
+  const el = await drawn("weather", { entity: "weather.home" }, sky("rainy", { temperature: 8, supported_features: 3 }, days, Array.from({ length: 20 }, (_, i) => ({ datetime: at(i), condition: "rainy", temperature: i })))); el.style.cssText = "display:block; width:360px";
+  el.setConfig({ type: "custom:halcyon-weather-card", entity: "weather.home", forecast: "hours" }); el.hass = { ...ha.hass }; await wait(30);
+  const all = [...el.shadowRoot.querySelectorAll(".hours .d")], seen = all.filter((d) => d.offsetHeight > 0), box = find(el, ".hours").getBoundingClientRect(); if (all.length !== 12 || seen.length < 4 || seen.length > 6) fail(`${seen.length} of ${all.length} hours show`);
+  if (seen.some((d) => d.getBoundingClientRect().right > box.right + 1 || d.offsetTop !== seen[0].offsetTop)) fail("they aren't on one line");
+});
 test("Weather pop-up: a day without a low, or an hour without a temperature, is never NaN°", async () => {
   const days = [{ datetime: tomorrow(), condition: "rainy", temperature: 9 }, { datetime: tomorrow(1), condition: "sunny" }, { datetime: tomorrow(2), condition: "sunny", temperature: 12, templow: 5 }];
   const hours = [0, 1, 2].map((n) => ({ datetime: new Date(Date.now() + n * 36e5).toISOString(), condition: "rainy", ...(n === 1 ? {} : { temperature: 8 + n }) }));

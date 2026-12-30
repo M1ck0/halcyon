@@ -7,6 +7,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 ### Added
 
 - **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
+- **Weather card: the next hours.** `forecast: hours` shows the next hours in place of the next five days, with the chance of rain, and `forecast: both` shows the two. The Weather backdrop card has it too. See [Hours, days or both](docs/cards/weather.md#hours-days-or-both).
 
 ### Fixed
 
