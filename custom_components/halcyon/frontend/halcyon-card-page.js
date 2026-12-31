@@ -114,7 +114,7 @@ PageCard.css = `
     /* side by side, both stay in view: the page fits the window and a long panel scrolls inside itself. They stick just under
        the header, higher than where the view starts, so at rest neither is pushed down and both columns start level */
     .pg:not(.one) > .mm { height:auto; align-self:start; position:sticky; top:calc(var(--header-height, 56px) + 8px); }
-    .pg:not(.one):not(.long) > .side { position:sticky; top:calc(var(--header-height, 56px) + 8px); max-height:calc(100dvh - var(--header-height, 56px) - 40px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; border-radius:calc(28px * var(--halcyon-round, 1)); } }
+    .pg:not(.one):not(.long) > .side { position:sticky; top:calc(var(--header-height, 56px) + 8px); max-height:calc(100dvh - var(--header-height, 56px) - 40px); overflow-y:auto; scrollbar-width:thin; border-radius:calc(28px * var(--halcyon-round, 1)); } }
   .mm { --mp:calc(clamp(16px, 1.6cqi + 10px, 22px) * var(--halcyon-pad, 1)); display:flex; flex-direction:column; gap:calc(16px * var(--halcyon-gap, 1)); min-width:0; padding:var(--mp); box-sizing:border-box; }
   /* a narrow card: a button with a name goes to its own line under the title, so the title and status keep the width */
   @container (max-width:600px) { .hd { flex-wrap:wrap; row-gap:12px; } .hd:has(> .pb:not(.round):not(.pill)) > div { flex-basis:calc(100% - 80px); } .hd > .pb:not(.round):not(.pill) { order:3; height:34px; padding:0 12px; font-size:13px; gap:6px; --mdc-icon-size:16px; }
