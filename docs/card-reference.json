@@ -1628,6 +1628,15 @@
      "group": "Climate and shade",
      "kind": "object"
     },
+    "power": {
+     "label": "The whole room",
+     "help": "A power sensor for the room. Empty: the devices above, added up.",
+     "group": "Power use",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
+    },
     "navigation_path": {
      "label": "Page to open",
      "help": "Opens when the name is tapped, such as /dashboard-home/kitchen.",

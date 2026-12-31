@@ -6,8 +6,18 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
-- **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
 - **To-do card: change an item.** A pencil beside each open item opens its name, due date and note on the card, with a button to delete it. `edit: false` leaves the pencils out. See [Change an item](docs/cards/todo.md#change-an-item).
+
+## 1.16.0 (2026-12-31)
+
+### Security
+
+- **Theme editor: a theme file can't put code on the page through the name of a setting.** Home Assistant takes any text as the name of a setting in a theme file. Starting a new theme from such a theme and opening **Advanced: every other setting** used that name as it was, so a theme file from someone else could run a script in your browser. The name now always shows as text, and the setting can be changed like any other.
+
+### Added
+
+- **Room card: power use.** `power` on a device names the sensor that measures it, and its button says what it uses now, such as "On · 45 W". The top of the card adds them up, or shows the room's own sensor with `power` on the card. Both are in the visual editor under **Power use**. See [Power use](docs/cards/room.md#power-use).
+- **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
 
 ### Fixed
 

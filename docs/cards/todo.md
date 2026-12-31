@@ -26,7 +26,7 @@ The card offers what the list can do. A list that takes no new items has no fiel
 
 ## Change an item
 
-The pencil opens the item's fields in its place on the card: its name, and the due date, the time and the note if the list keeps them. Press Enter or tap **Save**, or go back with **Cancel** or Escape. To take a due date or a note off, empty its field.
+The pencil opens the item's fields in its place on the card: its name, and the due date, the time and the note if the list keeps them. Press Enter or tap **Save**, or go back with **Cancel** or Escape. To take a due date or a note off, empty its field. A time without a day is for today.
 
 **Delete** takes the item off the list. It asks you to tap twice, since it can't be brought back. A done item has no pencil: tap it to open it again first.
 

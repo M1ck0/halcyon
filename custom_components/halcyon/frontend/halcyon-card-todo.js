@@ -10,6 +10,7 @@ const { esc, hm, say, timed, HalcyonCard } = window.__halcyonShared;
 // TODO_STAY: how long that moment is. A tap is believed while Home Assistant works on it (TODO_SLOW at most: a list kept by
 // a service online can take seconds), and for TODO_TRUST after it, which is how long some lists take to read themselves again
 const TODO_STAY = 2500, TODO_TRUST = 10000, TODO_SLOW = 60000;
+const two = (n) => String(n).padStart(2, "0"), isoDay = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 
 class TodoCard extends HalcyonCard {
   static getConfigForm() {
@@ -140,8 +141,8 @@ class TodoCard extends HalcyonCard {
   // ---------- Editing an item: its row makes place for its fields, and only what was changed is sent
   _edit(key) {
     const x = this._list().open.find((y) => y.key === key); if (!x) return;
-    const d = x.due ? this._when(x.due) : null, two = (n) => String(n).padStart(2, "0");
-    const was = { text: x.text, note: x.note, day: d ? `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` : "", time: d && String(x.due).includes("T") ? `${two(d.getHours())}:${two(d.getMinutes())}` : "" };
+    const d = x.due ? this._when(x.due) : null;
+    const was = { text: x.text, note: x.note, day: d ? isoDay(d) : "", time: d && String(x.due).includes("T") ? `${two(d.getHours())}:${two(d.getMinutes())}` : "" };
     this._ed = { key, due: x.due, was, ...was }; this._sureDrop = false; this._bump();
     const i = this.shadowRoot.querySelector(".ed input"); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); }
     this.shadowRoot.querySelector(".ed")?.scrollIntoView?.({ block: "nearest" });
@@ -152,13 +153,14 @@ class TodoCard extends HalcyonCard {
   }
   _save() {
     const e = this._ed, w = e.was, text = e.text.trim(), note = e.note.trim(), f = this._s(this._c.entity)?.attributes.supported_features || 0; if (!text) return;
-    const data = {}, now = { text, note: w.note, due: e.due };
+    // a time without a day is for today; one that was there before goes with its day
+    const data = {}, now = { text, note: w.note, due: e.due }, day = e.day || (e.time && e.time !== w.time ? isoDay(new Date()) : "");
     if (text !== w.text) data.rename = text;
     if (note !== w.note) { data.description = note || null; now.note = note; }
-    if (e.day !== w.day || (e.day && e.time !== w.time)) {
+    if (day !== w.day || (day && e.time !== w.time)) {
       // a list that only knows due times gets the start of the day where no time was given
-      const clock = e.day && (f & 32) && (e.time || !(f & 16));
-      now.due = !e.day ? null : clock ? new Date(`${e.day}T${e.time || "00:00"}:00`).toISOString() : e.day;
+      const clock = day && (f & 32) && (e.time || !(f & 16));
+      now.due = !day ? null : clock ? new Date(`${day}T${e.time || "00:00"}:00`).toISOString() : day;
       data[clock || !(f & 16) ? "due_datetime" : "due_date"] = now.due;
     }
     if (Object.keys(data).length) this._send(e.key, now, "todo.update_item", data);

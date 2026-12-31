@@ -5,7 +5,7 @@
 const { esc, num, hourOf, fmt, hm, cssUrl, ids, item, say, has, word2, WX_ICON, countAll, statesOf, isObj, privacyNeeds, meet, cardList, camUrl,
   camWhy, CamFeed, CAM_CSS, HalcyonCard, WelcomeCard, moveText, moveButtons, MOVE_BTN_CSS, JOIN_CSS, favIds, FAV_CSS, FavoritesCard, TIP_CSS,
   BENTO_CSS, carbonLimits, carbonLevel, carbonScale, grams, pctOf, carbonOf, EnergyCard, SWITCHABLE, keyMap, pressKey, tvNeeds, CTL_MODE, CTL_FAN,
-  CTL_SWING, CTL_PRESET, word, landKey, label, icn, ART, popup, plain, BOOL, OBJ, TXT, ENT, IC, NUM, SEL, LIST, GROUP, ROW, groupOf } = window.__halcyonShared;
+  CTL_SWING, CTL_PRESET, word, landKey, label, icn, ART, popup, plain, BOOL, OBJ, TXT, ENT, IC, NUM, SEL, LIST, GROUP, ROW, groupOf, wattsOf } = window.__halcyonShared;
 
 // The label under an hour's bar: the hour alone, "6" or "6 PM". Where the clock is half an hour off (see hourOf) a bar starts
 // at half past, and its label says so: "6:30"
@@ -200,8 +200,6 @@ const flowAsk = (card) => {
   });
 };
 const FLOW_KEYS = ["solar", "grid", "battery", "home", "battery_level"];
-// a power reading in watts, whatever unit its sensor has
-const wattsOf = (st) => { const n = num(st?.state); return Number.isFinite(n) ? n * ({ mW: 0.001, kW: 1000, MW: 1e6, GW: 1e9 }[st.attributes.unit_of_measurement] || 1) : null; };
 class AdaptiveCard extends HalcyonCard {
   // the Picture group: the image, its description, and a fold-out for each reading pinned on it, with sliders beside the preview
   static _pics(c, h) {
