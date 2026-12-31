@@ -4,7 +4,7 @@
 
 Everything an AI agent needs to build or change a Home Assistant dashboard with Halcyon: how a dashboard is put together, which card to pick, the mistakes that are easy to make, and how to check your work. The people who run them can read it too.
 
-Written for Halcyon 1.15.2 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
+Written for Halcyon 1.16.0 and Home Assistant 2026.12. Each card's options are in the **All options** table on its own page, and all of them as data in [card-reference.json](../card-reference.json), generated from the cards' editors. CI checks that every option there is in those tables, and that every YAML example in the docs loads in the real cards. If something here disagrees with the code, the code wins, and that is worth an issue (see [Found a problem?](#found-a-problem-open-an-issue-only-for-serious-ones)).
 
 - [Ground rules](#ground-rules)
 - [How a Halcyon dashboard is put together](#how-a-halcyon-dashboard-is-put-together)
@@ -68,7 +68,7 @@ After a change, the page needs a refresh. You don't need to restart Home Assista
 | A greeting, the date or a big clock, a summary line | `halcyon-welcome-card` | `clock: true` for a wall clock. `media` adds what's playing. `quips: true` adds humorous remarks about the weather and the home, `weather` or `home` one kind; name doors and appliances in `quips_about`. |
 | The weather | `halcyon-weather-card` | `forecast: false` for one compact line. `quips: true` puts a humorous remark in place of the word for the weather. |
 | Many devices at once, with room tabs | `halcyon-devices-card` | `style: large` for big tiles with readings. Empty `entities`: every light, switch, fan, cover, lock and player. `all_rooms: true` on a device keeps it in every room's tab. |
-| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. A cover or valve with `controls: true` gets a row with up, stop and down (also in the Devices card). `climate`, `shutters` and `windows` add a climate and shade panel. |
+| One room: temperature, humidity and its devices | `halcyon-room-card` | One per room in a column. A cover or valve with `controls: true` gets a row with up, stop and down (also in the Devices card). `climate`, `shutters` and `windows` add a climate and shade panel. `power` on a device names its power sensor and shows the watts on its button, with the total at the top; `power` on the card is a sensor for the whole room. |
 | A thermostat or air conditioner | `halcyon-climate-card` | `dial: ticks`, `arc`, `ring` or `ring-arc`. The last two have a handle to drag. |
 | A room's shutters, blinds or curtains together | `halcyon-shutters-card` | `entities` is a list of covers. The same `dial` as the Climate card, or `dial: none` for a compact card without it. |
 | One light, large | `halcyon-light-card` | Brightness and colours. |

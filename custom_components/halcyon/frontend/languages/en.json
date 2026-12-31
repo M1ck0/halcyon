@@ -628,6 +628,7 @@
   "devices.search": "Search devices",
   "devices.count": "{n} devices",
   "devices.on": "{n} of {all} on",
+  "devices.active": "Active",
   "canvas.empty": "Open the editor to add pieces",
   "canvas.no_history": "No history yet",
   "canvas.no_picture": "No picture",

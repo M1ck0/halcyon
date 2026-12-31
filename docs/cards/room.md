@@ -40,6 +40,30 @@ entities: [light.living_room, light.shelf_strip, light.floor_lamp]
 - **Monochrome** has no colours, so there a light looks as it always does.
 - For every card at once, set `halcyon-lamp-colors: "on"` in [a theme of your own](../themes/your-own-theme.md#skies-photos-players-and-kinds-of-device). `lamp_colors: false` turns it off again on one card.
 
+## Power use
+
+Give a device the sensor that measures it, and its button says what it uses now, after its state: "On · 45 W". The top of the card shows what they use together.
+
+<img src="../screenshots/card-room-power.webp" width="420" alt="The Room card with a lamp, a TV, a coffee machine and an air purifier. Each button shows its power after its state, and the top right corner shows the room's total">
+
+```yaml
+type: custom:halcyon-room-card
+name: Living room
+icon: mdi:sofa
+temperature: sensor.living_room_temperature
+entities:
+  - { entity: light.floor_lamp, power: sensor.floor_lamp_power }
+  - { entity: media_player.tv, power: sensor.tv_plug_power }
+  - { entity: switch.air_purifier, power: sensor.air_purifier_power }
+  - fan.living_room
+```
+
+- In the visual editor it's under **Power use**: a sensor for each device, and one for the whole room.
+- A device that's off shows its power only while it still draws something, such as a TV on standby.
+- From 1,000 W it's in kW. The sensors can measure in W or kW, also mixed.
+- **The total** adds up the sensors of the devices on the card, each once. If you have a sensor for the whole room, such as a meter on its circuit, use that one: `power: sensor.living_room_power`. `power: false` leaves the total out.
+- When some devices on the card share a power strip that you also measure, give the strip's sensor to the room and not to a device, or its power counts twice.
+
 ## Common setups
 
 ### Open the room's own page
@@ -124,15 +148,17 @@ In the visual editor, pick them under **Up, stop and down**.
 | `shade_position` | number (0 to 100) | Where Shade moves the shutters. Empty: 30 |
 | `shutter_presets` | list of `{ name, position, icon }` | Your own buttons in place of Open, Shade and Closed. `[]` for none |
 | `lamp_colors` | true/false | `true`: a light that's on takes the lamp's own colour, softer when it's dimmed, and the room glows in the same colours. Left out, the theme decides (off in the eleven themes). See [Lights in their own colour](#lights-in-their-own-colour) |
+| `power` | entity (sensor), or `false` | What the whole room uses, at the top right. Empty: the `power` of its devices, added up. `false`: no total. See [Power use](#power-use) |
 | `colors` | true/false | `false` gives every tile that's on the theme's accent, in place of a colour for its kind |
 
-Each device in `entities` can be a plain entity, or `{ entity, name, icon, color, color_ink, controls }`:
+Each device in `entities` can be a plain entity, or `{ entity, name, icon, color, color_ink, controls, power }`:
 
 | Option | What it does |
 | --- | --- |
 | `name`, `icon` | The device's name and icon on this card |
 | `color`, `color_ink` | The tile's colour while on, and the text on it |
 | `controls` | `true` on a cover or valve: a row with up, stop and down instead of a tile. See [Shutters and valves](#shutters-and-valves-with-up-stop-and-down) |
+| `power` | The sensor with the device's power, shown after its state. See [Power use](#power-use) |
 
 It also takes the [options every card shares](shared-options.md).
 

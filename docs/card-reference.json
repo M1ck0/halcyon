@@ -597,6 +597,11 @@
      "label": "Search field",
      "kind": "boolean"
     },
+    "active_filter": {
+     "label": "A button for what's on",
+     "help": "Shows only the devices that are on, until you press it again.",
+     "kind": "boolean"
+    },
     "columns": {
      "label": "Tiles per row",
      "kind": "number",
@@ -1622,6 +1627,15 @@
      "help": "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML.",
      "group": "Climate and shade",
      "kind": "object"
+    },
+    "power": {
+     "label": "The whole room",
+     "help": "A power sensor for the room. Empty: the devices above, added up.",
+     "group": "Power use",
+     "kind": "entity",
+     "domains": [
+      "sensor"
+     ]
     },
     "navigation_path": {
      "label": "Page to open",
