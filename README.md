@@ -120,6 +120,7 @@ Next: open **Halcyon setup** in the menu on the left. **[The setup wizard](docs/
 | Set up my TV | [Set up your TV](docs/devices/tv.md) |
 | Use less energy, or pay less for it | [Energy tips card](docs/cards/energy-tips.md) |
 | Show a button or a device only sometimes | [Show an item only sometimes](docs/cards/shared-options.md#show-an-item-only-sometimes) |
+| See what each device in a room uses, and the room's total | [Power use](docs/cards/room.md#power-use) |
 | Turn the power on before I pause or resume, from one button | [Another entity first](docs/adaptive-card/buttons-and-actions.md#another-entity-first) |
 | See how fast it is on an old tablet | [Performance](docs/reference/performance.md) |
 | Fix something | [Help](docs/help/README.md) |

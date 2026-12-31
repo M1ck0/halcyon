@@ -10,6 +10,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Room card: power use.** `power` on a device names the sensor that measures it, and its button says what it uses now, such as "On · 45 W". The top of the card adds them up, or shows the room's own sensor with `power` on the card. Both are in the visual editor under **Power use**. See [Power use](docs/cards/room.md#power-use).
 - **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
 
 ### Fixed
