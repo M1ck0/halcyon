@@ -1107,6 +1107,13 @@ test("Weather card: a forecast without a low shows the high alone", async () => 
   const phone = await drawn("welcome", { weather: "weather.home", phone_now: true }, sky("rainy", { temperature: 8 }, days));
   reads(phone, ".nt.out", "H 9°"); never(phone, "L –", "NaN");
 });
+test("Weather card: the lows of the next five days fit in four rows", async () => {
+  const days = [0, 1, 2, 3, 4].map((i) => ({ datetime: new Date(Date.now() + i * 864e5).toISOString(), condition: "rainy", temperature: 12, templow: 7 }));
+  const el = await drawn("weather", { entity: "weather.home" }, sky("cloudy", { temperature: 11, humidity: 70, wind_speed: 14, wind_speed_unit: "km/h", supported_features: 1 }, days));
+  for (const i of el.shadowRoot.querySelectorAll("ha-icon")) i.style.cssText = "display:block; height:var(--mdc-icon-size)"; // (they have no size here)
+  for (const w of [340, 388, 560]) { el.style.cssText = `display:block; width:${w}px; height:248px`; await wait(30);
+    const low = [...find(el, ".days").querySelectorAll(".d")].pop().lastElementChild.getBoundingClientRect(), card = el.getBoundingClientRect(); if (!low.height || low.bottom > card.bottom) fail(`${w} wide: the low ends at ${low.bottom - card.top} of ${card.height}`); }
+});
 test("Weather card: forecast shows hours, days or both, and days where the service has no hours", async () => {
   const at = (n) => new Date(Date.now() + n * 36e5).toISOString(), days = [0, 1].map((i) => ({ datetime: tomorrow(i), condition: "sunny", temperature: 20 + i, templow: 9 }));
   const hours = [-2, -0.5, 0.5, 1.5].map((n, i) => ({ datetime: at(n), condition: "rainy", temperature: 5 + i, precipitation_probability: [90, 10, 60, 20][i] })), home2 = (f) => sky("rainy", { temperature: 8, supported_features: f }, days, hours);

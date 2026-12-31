@@ -13,6 +13,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **The page scrolls again when your finger is on the Devices card.** On a phone, a swipe that started on the large tiles, as in **All devices**, did nothing in Chrome and the Home Assistant app for Android. The panel on the right of the Page card held the page still in the same way on a wide screen, also for a mouse wheel. ([#275](https://github.com/M1ck0/halcyon/issues/275))
 - **Weather backdrop card: the film changes with the weather.** The old film stayed on top of the new one until you opened the page again.
+- **Weather card: the lows of the next five days** are no longer cut off in a card four rows high.
 
 ## 1.16.0 (2026-12-31)
 
