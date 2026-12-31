@@ -6,8 +6,18 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
-- **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
 - **Weather card: the next hours.** `forecast: hours` shows the next hours in place of the next five days, with the chance of rain, and `forecast: both` shows the two. The Weather backdrop card has it too. See [Hours, days or both](docs/cards/weather.md#hours-days-or-both).
+
+## 1.16.0 (2026-12-31)
+
+### Security
+
+- **Theme editor: a theme file can't put code on the page through the name of a setting.** Home Assistant takes any text as the name of a setting in a theme file. Starting a new theme from such a theme and opening **Advanced: every other setting** used that name as it was, so a theme file from someone else could run a script in your browser. The name now always shows as text, and the setting can be changed like any other.
+
+### Added
+
+- **Room card: power use.** `power` on a device names the sensor that measures it, and its button says what it uses now, such as "On · 45 W". The top of the card adds them up, or shows the room's own sensor with `power` on the card. Both are in the visual editor under **Power use**. See [Power use](docs/cards/room.md#power-use).
+- **Devices card: only what's on.** `active_filter: true` puts an **Active** button beside the room tabs that leaves only the devices that are on. See [Only what's on](docs/cards/devices.md#only-whats-on).
 
 ### Fixed
 
