@@ -4,6 +4,8 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ## Unreleased
 
+## 1.16.0 (2026-12-31)
+
 ### Security
 
 - **Theme editor: a theme file can't put code on the page through the name of a setting.** Home Assistant takes any text as the name of a setting in a theme file. Starting a new theme from such a theme and opening **Advanced: every other setting** used that name as it was, so a theme file from someone else could run a script in your browser. The name now always shows as text, and the setting can be changed like any other.
