@@ -36,6 +36,9 @@
   const cssUrl = (u) => esc(String(u).replace(/['"()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase()));
   const ids = (list) => (list || []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
   const item = (x) => (typeof x === "string" ? { entity: x } : x || {});
+  // a power reading in watts, whatever unit its sensor has, and watts as text: 45 W, 1.25 kW (the unit never wraps away from its number)
+  const wattsOf = (st) => { const n = num(st?.state); return Number.isFinite(n) ? n * ({ mW: 0.001, kW: 1000, MW: 1e6, GW: 1e9 }[st.attributes.unit_of_measurement] || 1) : null; };
+  const wattText = (w) => { const a = Math.abs(w); return a >= 999.5 ? `${fmt(w / 1000, a >= 9995 ? 1 : 2)}\u00a0kW` : `${fmt(Math.round(w) || 0)}\u00a0W`; };
   // service data with {title}, {id} and the like filled in from an item; "{season}" alone keeps the number
   const fillData = (data, x) => {
     const out = {};
@@ -3316,10 +3319,12 @@
       .map(([k, icon, , end]) => { const wait = k === "close" && lock ? say("door.waits", { name: lock }) : "";
         return `<button class="mvb" data-act="call" data-svc="${d}.${k}_${v}" data-e="${esc(id)}" aria-label="${esc(wait || say(k))}" title="${esc(wait || say(k))}"${end || gone || wait ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`; }).join("");
   };
+  // power: a device's power sensor on the Room card, as " · 45 W" after its state. One that is off says it only while it still draws something
+  const usesText = (card, x, on) => { const w = x.power ? wattsOf(card._s(x.power)) : null; return w == null || (!on && Math.abs(w) < 0.5) ? "" : ` · ${wattText(w)}`; };
   const moveRow = (card, x, room, lock = "") => { const s = card._s(x.entity), nm = card._name(x.entity, x.name), on = card._isOn(s);
     return `<div class="crow k-${esc(x.entity.split(".")[0])}${on ? " on" : ""}" role="group" aria-label="${esc(nm)}">
       <button class="bubble" data-act="more" data-e="${esc(x.entity)}" aria-label="${esc(nm)}">${x.icon ? `<ha-icon icon="${esc(x.icon)}"></ha-icon>` : card._icon(x.entity)}</button>
-      <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="${lock ? "warn" : "muted"}">${esc(lock ? say("window.stays", { name: lock }) : moveText(card, s))}</small></button>
+      <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(card._short(x.entity, x.name, room))}</b><small class="${lock ? "warn" : "muted"}">${esc(lock ? say("window.stays", { name: lock }) : moveText(card, s) + usesText(card, x, on))}</small></button>
       <div class="cbs">${moveButtons(card, x.entity, lock)}</div></div>`; };
   // the editor's "Lights in their own colour" field
   const LAMP_FIELD = { name: "lamp_colors", selector: { select: { mode: "dropdown", options: [{ value: "theme", label: "As the theme says" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] } }, values: { theme: undefined, on: true, off: false } };
@@ -3370,7 +3375,20 @@
       return { type: "custom:halcyon-room-card", name: "Living room", icon: "mdi:sofa-outline", temperature: stub(hass, ["sensor"], isTemp)[0],
         entities: stub(hass, ["light", "switch", "fan"]).slice(0, 4) };
     }
-    static getConfigForm() {
+    // the editor's power sensor for each device, saved as that device's own power
+    static editorData(c) { return { ...moveData(c), ...Object.fromEntries(this._devs(c).map((x, i) => [`ed_power_${i}`, x.power])) }; }
+    static editorSave(config, old) {
+      moveSave(config, old);
+      this._devs(old).forEach((x, i) => {
+        const k = `ed_power_${i}`, has = k in config, v = config[k] || undefined; delete config[k];
+        if (!has || v === x.power || !Array.isArray(config.entities)) return;
+        config.entities = config.entities.map((e) => { if (item(e).entity !== x.entity) return e;
+          const o = { ...x, ...item(e), power: v }; if (!v) delete o.power; return o; });
+      });
+    }
+    static _devs(c) { return (Array.isArray(c?.entities) ? c.entities : []).map(item).filter((x) => x.entity); }
+    static getConfigForm(c, h) {
+      const watt = { entity: { domain: "sensor", device_class: "power" } }, devs = this._devs(c);
       return { schema: [
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
         { type: "grid", name: "", schema: [{ name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
@@ -3385,21 +3403,24 @@
           { name: "shade_position", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
           { name: "shutter_presets", selector: { object: {} } },
         ] },
+        { type: "expandable", name: "", title: "Power use", icon: "mdi:flash-outline", count: devs.filter((x) => x.power).length + (c?.power ? 1 : 0), schema: [
+          ...devs.map((x, i) => ({ name: `ed_power_${i}`, label: x.name || h?.states[x.entity]?.attributes.friendly_name || x.entity, selector: watt })),
+          { name: "power", selector: watt },
+        ] },
         { name: "navigation_path", selector: { text: {} } },
       ], computeLabel: (s) => ({ name: "Name", icon: "Icon", temperature: "Temperature", humidity: "Humidity", entities: "Devices",
         lamp_colors: "Lights in their own colour", ed_move_rows: "Up, stop and down", climate: "Thermostat", climate_name: "Its name on the card", shutters: "Shutters, moved together", windows: "Windows and doors", shade_position: "Shade",
-        shutter_presets: "Presets", navigation_path: "Page to open" })[s.name],
+        shutter_presets: "Presets", power: "The whole room", navigation_path: "Page to open" })[s.name],
       computeHelper: (s) => ({ entities: "Each gets an on and off switch.", lamp_colors: LAMP_HELP + " The room glows softly in the same colours.", ed_move_rows: MOVE_HELP, navigation_path: "Opens when the name is tapped, such as /dashboard-home/kitchen.",
         climate: "A line with the room and target temperature, and − and +. Tap it for the thermostat.",
         shutters: "One line with up, stop and down for all of them. Tap its name to see each one.",
         windows: "Contacts. An open one shows on the lines, and warns while it heats or cools. In YAML, cover: links a door to a shutter, whose down then waits until it is closed.",
         shade_position: "Where the Shade button moves the shutters. Empty: 30%.",
-        shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML." })[s.name] };
+        shutter_presets: "Your own buttons in place of Open, Shade and Closed: a list of { name, position, icon }. [] for none. In YAML.",
+        power: "A power sensor for the room. Empty: the devices above, added up." })[s.name] };
     }
-    static editorData(c) { return moveData(c); }
-    static editorSave(config, old) { moveSave(config, old); }
     getGridOptions() { return { columns: 6, rows: "auto", min_columns: 6 }; }
-    _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities), this._c.climate, ...ids(this._c.shutters), ...ids(this._c.windows)]; }
+    _deps() { return [this._c.temperature, this._c.humidity, ...ids(this._c.entities), this._c.climate, ...ids(this._c.shutters), ...ids(this._c.windows), this._c.power, ...(this._c.entities || []).map((x) => x?.power)]; }
     _extra() { return this._shadeOpen ? "1" : ""; }
     // ---- climate and shade: the windows and doors that are open, and the shutters each of them holds up
     _wins() { return (Array.isArray(this._c.windows) ? this._c.windows : []).map(item).filter((x) => x.entity && ["on", "open"].includes(this._s(x.entity)?.state)); }
@@ -3484,10 +3505,16 @@
       const cols = [...new Map(lit.map((l) => [l.col, l])).values()].slice(0, 3);
       return lampVars(lit.reduce((a, b) => (b.pct > a.pct ? b : a)), cols.map((l, i) => `;--g${i + 1}:${l.col.replace(")", `,${(0.1 + l.pct * 0.001).toFixed(3)})`)}`).join(""));
     }
+    // what the room uses now: its own sensor, or the devices' sensors added up, each once. power: false leaves it out
+    _uses(list) {
+      const own = this._c.power; if (own === false) return "";
+      const w = (own ? [own] : [...new Set(list.map((x) => x.power).filter(Boolean))]).map((id) => wattsOf(this._s(id))).filter((x) => x != null);
+      return w.length ? wattText(w.reduce((a, b) => a + b, 0)) : "";
+    }
     _html() {
       const list = (this._c.entities || []).map(item).filter((x) => x.entity);
       const on = list.filter((x) => this._isOn(this._s(x.entity))).length;
-      const t = this._s(this._c.temperature), hu = this._s(this._c.humidity);
+      const uses = this._uses(list), t = this._s(this._c.temperature), hu = this._s(this._c.humidity);
       const sub = [t ? `${fmt(num(t.state), 1)}°` : "", hu ? `${fmt(num(hu.state), 0)}%` : ""].filter(Boolean).join(" · ");
       const head = this._c.navigation_path ? `data-act="nav" data-path="${esc(this._c.navigation_path)}"` : this._c.temperature ? `data-act="more" data-e="${esc(this._c.temperature)}"` : "";
       const lock = this._locks(), wins = this._wins(), rows = list.filter(isRow).map((x) => moveRow(this, x, this._c.name, lock.get(x.entity) || "")).join("");
@@ -3496,11 +3523,11 @@
       const tiles = list.filter((x) => !isRow(x)).map((x) => { const s = this._s(x.entity); return `
         <div class="tog k-${esc(x.entity.split(".")[0])} ${this._isOn(s) ? "on" : ""}" title="${esc(this._name(x.entity, x.name))}"${tilePaint(this, x, this._isOn(s))}>
           <button class="bubble" data-act="toggle" data-e="${esc(x.entity)}" aria-label="${esc(this._turn(this._name(x.entity, x.name), this._isOn(s)))}">${this._icon(x.entity)}</button>
-          <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s))}</small></button></div>`; }).join("");
+          <button class="tx" data-act="more" data-e="${esc(x.entity)}"><b>${esc(this._short(x.entity, x.name, this._c.name))}</b><small class="muted">${esc(this._state(s) + usesText(this, x, this._isOn(s)))}</small></button></div>`; }).join("");
       return `<div class="wrap ${on ? "lit" : ""}"${this._glow(list)}>
         <button class="head" ${head}><span class="bubble ${on ? "on" : ""}"><ha-icon icon="${esc(this._c.icon || "mdi:sofa-outline")}"></ha-icon></span>
           <span class="tx"><b class="disp">${esc(this._c.name || say("room"))}</b><small class="muted">${sub || "&nbsp;"}</small></span>
-          <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}</span></button>
+          <span class="count muted">${list.length ? (on ? say("count_on", { n: on }) : say("all_off")) : ""}${uses ? `<b><ha-icon icon="mdi:flash"></ha-icon>${esc(uses)}</b>` : ""}</span></button>
         ${tiles ? `<div class="grid">${tiles}</div>` : ""}${rows ? `<div class="crows">${rows}</div>` : ""}${block}</div>`;
     }
   }
@@ -3525,7 +3552,8 @@
     .tx { display:flex; flex-direction:column; min-width:0; flex:1; }
     .tx b { font-size:17px; font-weight:calc(650 + var(--halcyon-weight-shift, 0)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tx small { font-size:13px; }
-    .count { font-size:13px; flex:none; }
+    .count { font-size:13px; flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:2px; font-variant-numeric:tabular-nums; }
+    .count b { display:flex; align-items:center; gap:2px; font-weight:calc(600 + var(--halcyon-weight-shift, 0)); color:var(--halcyon-text, var(--primary-text-color)); --mdc-icon-size:14px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
     .tog { display:flex; align-items:center; gap:10px; padding:8px; border-radius:calc(16px * var(--halcyon-round, 1)); background:var(--halcyon-surface-2, rgba(127,127,127,.1)); min-width:0; }
     .tog .bubble { width:40px; height:40px; --mdc-icon-size:18px; background:var(--halcyon-surface, rgba(127,127,127,.14)); } ${OWN_OFF}
@@ -7788,7 +7816,7 @@
   // says so at once (cardFile shows it, and Home Assistant in Edit card), instead of failing in the middle of a card
   window.__halcyonShared = new Proxy({ get cvB() { return cvB; }, hourOf, fmt, hm, ids, item, say, wx, WX_ICON, cssVal, gradCss, gradInk, gradMuted, cvBasic, privacyNeeds, meets, timed, inPreview,
     editorEl, HalcyonCard, carbonScale, EnergyCard, CTL_MODE, CTL_FAN, CTL_SWING, CTL_PRESET, label, icn, popup, cvPx, cvU, cvInside,
-    CV_NONE, cvPops,
+    CV_NONE, cvPops, wattsOf,
     CLIPS, wxClip, partOfDay, esc, num, hexOf, inkFor, px, BUSY_DEF, isObj, PLAYERS, FAV_TYPES, word, landKey, popupHost, idOf, plain, OBJ, TXT, BOOL,
     IC, NUM, ENT, SEL, LIST, GROUP, groupOf, hex6, KINDS, CV, cvAt, cvCols, cvRow, cvBack, cvRows, cvWide, cvFree, CV_FULL,
     CV_COLORS, cvColor, CV_FOCUS, cvRowRoom, cvPoly, gradOf, cvSlide, CV_FONTS,

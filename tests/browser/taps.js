@@ -1787,6 +1787,64 @@ test("Room card editor: Up, stop and down sets controls on the cover, and taking
   const off = { ...on1, entities: ["light.desk", "cover.blinds"], ed_move_rows: [] }; C.editorSave(off, on1);
   if (!same(off.entities, ["light.desk", { entity: "cover.blinds", name: "Blinds" }])) fail(`saved ${show(off)}`);
 });
+// ---------- Power use on the Room card: beside each device's state, and added up in the head
+const WATTS = { "sensor.desk_power": ["45.4", "W"], "sensor.kettle_power": ["1.2", "kW"], "sensor.room_power": ["1500", "W"] };
+const powered = (config, change = {}) => {
+  const el = card("room", config), h = ha.hass;
+  for (const [id, [state, unit_of_measurement]] of Object.entries({ ...WATTS, ...change })) h.states[id] = { entity_id: id, state, attributes: { unit_of_measurement, device_class: "power" }, last_updated: new Date().toISOString() };
+  el.hass = { ...h, states: { ...h.states } }; return el;
+};
+const DESK_W = { entity: "light.desk", power: "sensor.desk_power" }, KETTLE_W = { entity: "switch.kettle", power: "sensor.kettle_power" };
+const totalOf = (el) => el.shadowRoot.querySelector(".count b")?.textContent.replace("\u00a0", " "), lineOf = (el, id) => find(el, `.tx[data-e="${id}"] small`).textContent.replace("\u00a0", " ");
+test("Room card: a device with a power sensor says what it uses, and the head adds them up", () => {
+  const el = powered({ entities: [DESK_W, KETTLE_W, "fan.bedroom"] });
+  if (!lineOf(el, "light.desk").endsWith(" · 45 W")) fail(`the light says "${lineOf(el, "light.desk")}"`);
+  if (!lineOf(el, "switch.kettle").endsWith(" · 1.20 kW")) fail(`the kettle says "${lineOf(el, "switch.kettle")}"`);
+  if (/W$/.test(lineOf(el, "fan.bedroom"))) fail("a device without a sensor says a power");
+  if (totalOf(el) !== "1.25 kW") fail(`the room says ${totalOf(el)}`);
+  if (totalOf(card("room", { entities: ["light.desk"] })) != null) fail("a room without power sensors shows a total");
+});
+test("Room card: power follows its sensor, and one that is offline is left out", () => {
+  const el = powered({ entities: [DESK_W, KETTLE_W] }), h = ha.hass, s = h.states["sensor.desk_power"];
+  el.hass = { ...h, states: { ...h.states, "sensor.desk_power": { ...s, state: "60", last_updated: "2030-01-01T00:00:00Z" } } };
+  if (!lineOf(el, "light.desk").endsWith(" · 60 W") || totalOf(el) !== "1.26 kW") fail(`says ${lineOf(el, "light.desk")} and ${totalOf(el)}`);
+  const gone = powered({ entities: [DESK_W, KETTLE_W] }, { "sensor.kettle_power": ["unavailable", "kW"] });
+  if (/W$/.test(lineOf(gone, "switch.kettle")) || totalOf(gone) !== "45 W") fail(`says ${lineOf(gone, "switch.kettle")} and ${totalOf(gone)}`);
+});
+test("Room card: a device that is off says its power only while it draws some", () => {
+  const uses = (w) => lineOf(powered({ entities: [KETTLE_W] }, { "sensor.kettle_power": [w, "W"] }), "switch.kettle");
+  if (/W$/.test(uses("0"))) fail(`at 0 W it says "${uses("0")}"`);
+  if (!uses("3").endsWith(" · 3 W")) fail(`on standby it says "${uses("3")}"`);
+});
+test("Room card: two devices on one plug count once, the room's own sensor goes first, and power: false hides the total", () => {
+  const two = [DESK_W, { entity: "light.hall", power: "sensor.desk_power" }];
+  if (totalOf(powered({ entities: two })) !== "45 W") fail(`counted ${totalOf(powered({ entities: two }))}`);
+  if (totalOf(powered({ entities: two, power: "sensor.room_power" })) !== "1.50 kW") fail("the room's own sensor isn't used");
+  if (totalOf(powered({ entities: two, power: false })) != null) fail("power: false still shows a total");
+});
+test("Room card: a cover with controls says its power too", () => {
+  const el = powered({ entities: [{ entity: "cover.blinds", controls: true, power: "sensor.desk_power" }] });
+  if (!lineOf(el, "cover.blinds").endsWith("% · 45 W")) fail(`says "${lineOf(el, "cover.blinds")}"`);
+});
+test("Room card editor: a power sensor is saved on its device, and clearing takes it off", () => {
+  card("light", { entity: "light.hall" }).remove();
+  const edit = (entities, change) => {
+    const ed = document.createElement("halcyon-card-editor"), type = "custom:halcyon-room-card"; let saved = null;
+    ed.card = customElements.get("halcyon-room-card"); ed.hass = ha.hass; ed.setConfig({ type, name: "Desk", entities }); document.body.append(ed);
+    ed.addEventListener("config-changed", (e) => { saved = e.detail.config; });
+    const data = { type, name: "Desk", entities: entities.map((x) => x.entity || x), ...ed.card.editorData({ entities }) };
+    ed._changed({ ...data, ...change(data) }); ed.remove(); return saved;
+  };
+  const LAMP = { entity: "light.desk", name: "Lamp" };
+  const one = edit([LAMP, "switch.kettle"], () => ({ ed_power_1: "sensor.kettle_power" }));
+  if (!same(one, { type: "custom:halcyon-room-card", name: "Desk", entities: [LAMP, KETTLE_W] })) fail(`saved ${show(one)}`);
+  const off = edit([{ ...LAMP, power: "sensor.desk_power" }, KETTLE_W], () => ({ ed_power_0: "" }));
+  if (!same(off.entities, [LAMP, KETTLE_W])) fail(`cleared ${show(off.entities)}`);
+  const moved = edit([{ ...LAMP, power: "sensor.desk_power" }, KETTLE_W], () => ({ entities: ["switch.kettle", "light.desk"] }));
+  if (!same(moved.entities, [KETTLE_W, { ...LAMP, power: "sensor.desk_power" }])) fail(`dragged ${show(moved.entities)}`);
+  const row = edit([{ entity: "cover.blinds", power: "sensor.desk_power" }], () => ({ ed_move_rows: ["cover.blinds"], ed_power_0: "sensor.kettle_power" }));
+  if (!same(row.entities, [{ entity: "cover.blinds", power: "sensor.kettle_power", controls: true }])) fail(`a row ${show(row.entities)}`);
+});
 test("Adaptive card: actions_inline puts up, stop and down in the head", () => {
   const el = card("adaptive", { entity: "cover.blinds", actions_inline: true, sections: ["head", "actions"] });
   find(el, '.hd .cbs [data-svc="cover.stop_cover"]');
@@ -1879,7 +1937,7 @@ const SWEEP = {
   welcome: [{ weather: "weather.home", media: ["media_player.speaker"], remote: "remote.tv_adb", player: true }, { recent: "sensor.recent" }],
   "welcome-glass": [{ weather: "weather.home", entities: ["light.desk", "lock.front_door"], only_active: true }],
   "right-now": [{ open_after: 0 }], health: [{}], weather: [{ entity: "weather.home" }], "weather-backdrop": [{ entity: "weather.home" }], sensor: [{ entity: "sensor.temperature" }], people: [{ entities: ["person.ana"] }],
-  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE],
+  room: [{ name: "Desk", entities: ["light.desk", "lock.front_door", "cover.blinds"] }, { name: "Desk", entities: ["light.desk", { entity: "cover.blinds", controls: true }, { entity: "valve.garden", controls: true }] }, SHADE, { name: "Desk", power: "sensor.temperature", entities: [{ entity: "light.desk", power: "sensor.temperature" }] }],
   shutters: [SHUT, { ...SHUT, dial: "ticks", windows: SHADE.windows }, { ...SHUT, dial: "none" }, { entities: ["cover.blinds"] }],
   climate: [{ entity: "climate.living_room" }, { entity: "climate.bedroom", dial: "ticks" }],
   media: [{ entity: "media_player.speaker" }, { entity: "media_player.tv" }, { entity: "media_player.speaker", detail: true, recent: "sensor.recent" }],
