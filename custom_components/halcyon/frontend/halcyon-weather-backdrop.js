@@ -56,6 +56,7 @@ export function film(card, inside) {
   if (!bg.dataset.clip || matchMedia("(prefers-reduced-motion: reduce)").matches) { card._vid?.remove(); card._vid = null; }
   else inside();
   const v = card._vid;
+  for (const old of el.querySelectorAll("video")) if (old !== v) { old.pause(); old.remove(); } // the weather changed: its film would lie over the new one
   if (v && v.parentNode !== el) { v.style.cssText = "position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"; el.prepend(v); if (!card._far) v.play().catch(() => {}); }
   card.toggleAttribute("backdrop", true); tone(card);
 }

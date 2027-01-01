@@ -1122,6 +1122,9 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   if (films()[0].offsetHeight !== 450) fail(`the film is ${films()[0].offsetHeight}px high on a page of 800px`);
   if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
   a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
+  // the weather changes: the new film alone, not under the old one
+  const clips = () => [...films()[0].querySelectorAll("video")].map((v) => v.src.split("/").pop()), is = (state) => { b.hass = { ...hass, states: { ...hass.states, "weather.home": { ...hass.states["weather.home"], state, last_updated: state } } }; return wait(60); };
+  const rain = clips(); await is("snowy"); const snow = clips(); if (rain.length !== 1 || snow.length !== 1 || snow[0] === rain[0]) fail(`rain: ${show(rain)}, then snow: ${show(snow)}`);
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
   // one compact line: the plain icon has the colour of the words, not the white it has in a box; a drawn one has none
   const ink = (o) => { b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", forecast: false, ...o }); return wait(60).then(() => ["ha-icon.big", ".big ha-icon", ".big"].map((q) => b.shadowRoot.querySelector(q)).find(Boolean)).then((i) => [getComputedStyle(i).color, getComputedStyle(find(b, ".t")).color]); };
@@ -3854,6 +3857,50 @@ test("To-do card: Remove done items asks first, and the second tap removes them"
   tap(el, "[data-act=clear]"); called(); reads(el, ".clear", "Tap again to confirm");
   tap(el, "[data-act=clear]"); called(["todo.remove_completed_items", on(SHOP)]);
   if (el.shadowRoot.querySelector(".rest .it")) fail("the done items are still open");
+});
+const edits = (el, uid, change = {}) => { tap(el, `.pen[data-uid="${uid}"]`); for (const [k, v] of Object.entries(change)) { const f = find(el, `.ed [data-f=${k}]`); f.focus(); f.value = v; f.dispatchEvent(new Event("input", { bubbles: true, composed: true })); } return find(el, ".ed"); };
+const full = (el, items, features = 127) => { el.hass = ha.hass = { ...ha.hass, states: { ...ha.hass.states, [SHOP]: { ...ha.hass.states[SHOP], attributes: { ...ha.hass.states[SHOP].attributes, supported_features: features } } } }; ha.hass.todo.tell(SHOP, items); };
+const CAKE = { uid: "cake", summary: "Cake", status: "needs_action", due: "2030-05-04", description: "Two" };
+test("To-do card: the pencil opens an item's name, and Enter saves it", async () => {
+  const el = todoCard(), ed = edits(el, "milk", { text: " Oat milk " }); called(); if (ed.querySelectorAll("input").length !== 1) fail("a list with only names asks for more");
+  key(find(el, ".ed [data-f=text]"), "Enter"); called(["todo.update_item", on(SHOP, { item: "milk", rename: "Oat milk" })]); shows(el, ".open", "Oat milk", "Bread");
+  await wait(10); ha.hass.todo.tell(SHOP, [{ uid: "milk", summary: "Oat milk", status: "needs_action" }]); ha.hass.todo.tell(SHOP, [{ uid: "milk", summary: "Soy milk", status: "needs_action" }]); shows(el, ".open", "Soy milk");
+});
+test("To-do card: Escape and Cancel change nothing, nor does Save without a change, and an item needs a name", () => {
+  const el = todoCard(); edits(el, "milk", { text: "Oats" }); key(find(el, ".ed [data-f=text]"), "Escape"); if (el.shadowRoot.querySelector(".ed")) fail("Escape leaves it open"); if (el.shadowRoot.activeElement?.dataset.uid !== "milk") fail("the focus isn't back on the pencil");
+  edits(el, "milk", { text: "Oats" }); tap(el, "[data-act=back]"); edits(el, "milk"); tap(el, "[data-act=save]"); shows(el, ".open", "Milk", "Bread");
+  edits(el, "milk", { text: "  " }); if (!find(el, ".ed .ok").disabled) fail("an item without a name can be saved"); key(find(el, ".ed [data-f=text]"), "Enter"); called();
+});
+test("To-do card: a due date, a time and a note are changed and taken off", () => {
+  const el = todoCard(), done = []; full(el, [CAKE]);
+  edits(el, "cake", { day: "2030-05-06", note: "Three" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", description: "Three", due_date: "2030-05-06" })]); called(...done);
+  edits(el, "cake", { time: "14:30" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", due_datetime: new Date("2030-05-06T14:30:00").toISOString() })]); called(...done);
+  if (edits(el, "cake").querySelector("[data-f=time]").value !== "14:30") fail("the time isn't in its field"); tap(el, "[data-act=back]");
+  edits(el, "cake", { day: "", note: "" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", description: null, due_date: null })]); called(...done); if (el.shadowRoot.querySelector(".tx small")) fail("they are still under its name");
+  // a time without a day is for today, also where the day was emptied on the way
+  const today = (t) => { const d = new Date(), [h, m] = t.split(":"); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  edits(el, "cake", { time: "09:15" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", due_datetime: today("09:15") })]); called(...done); reads(el, ".tx small", "Today");
+  edits(el, "cake", { day: "", time: "10:45" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", due_datetime: today("10:45") })]); called(...done);
+  edits(el, "cake", { day: "" }); tap(el, "[data-act=save]"); done.push(["todo.update_item", on(SHOP, { item: "cake", due_date: null })]); called(...done);
+});
+test("To-do card: the date field is dark on a dark page", () => {
+  const el = todoCard(); for (const darkMode of [true, false]) { el.hass = ha.hass = { ...ha.hass, themes: { ...ha.hass.themes, darkMode } }; const ed = edits(el, "milk"); if (getComputedStyle(ed).colorScheme !== (darkMode ? "dark" : "light")) fail(`it is ${getComputedStyle(ed).colorScheme}`); tap(el, "[data-act=back]"); }
+});
+test("To-do card: Delete asks first, and an item Home Assistant keeps comes back", async () => {
+  const el = todoCard(); edits(el, "milk"); tap(el, "[data-act=drop]"); called(); reads(el, ".ed [data-act=drop]", "Tap again to confirm"); tap(el, "[data-act=drop]"); called(["todo.remove_item", on(SHOP, { item: "milk" })]); shows(el, ".open", "Bread"); reads(el, ".h .n", "1 left");
+  ha.hass = { ...ha.hass, callService: () => Promise.reject(new Error("no")) }; el.hass = ha.hass; edits(el, "bread"); tap(el, "[data-act=drop]"); tap(el, "[data-act=drop]"); shows(el, ".open"); await wait(10); shows(el, ".open", "Bread");
+  edits(el, "bread", { text: "Rolls" }); tap(el, "[data-act=save]"); shows(el, ".open", "Rolls"); await wait(10); shows(el, ".open", "Bread");
+});
+test("To-do card: a list that changes while an item is edited leaves its fields, its words and the focus alone", async () => {
+  const el = todoCard(), bread = { uid: "bread", summary: "Bread", status: "needs_action" }; edits(el, "bread", { text: "Bre" }); const f = find(el, ".ed [data-f=text]");
+  ha.hass.todo.tell(SHOP, [{ uid: "rice", summary: "Rice", status: "needs_action" }, bread, { uid: "tea", summary: "Tea", status: "needs_action" }]); shows(el, ".open", "Rice", "Tea");
+  if (find(el, ".ed [data-f=text]") !== f || f.value !== "Bre" || el.shadowRoot.activeElement !== f) fail("the field was made again"); if (!f.closest(".ed").previousElementSibling || !f.closest(".ed").nextElementSibling) fail("it isn't in its place any more");
+  el.setConfig({ ...el._c, title: "Shop", css: "ha-card { opacity:1; }" }); await wait(30); const g = find(el, ".ed [data-f=text]"); if (g.value !== "Bre" || el.shadowRoot.activeElement !== g) fail(`drawn again it holds "${g.value}"`);
+  ha.hass.todo.tell(SHOP, [{ ...bread, status: "completed" }]); if (el.shadowRoot.querySelector(".ed")) fail("an item ticked elsewhere is still open");
+});
+test("To-do card: no pencil on a done item, with edit: false, or on a list that can't be changed", () => {
+  const el = todoCard(); tap(el, "[data-act=done]"); if (el.shadowRoot.querySelectorAll(".pen").length !== 2) fail("a done item has one"); if (todoCard({ edit: false }).shadowRoot.querySelector(".pen")) fail("edit: false has one");
+  const no = todoCard(); full(no, [CAKE], 3); if (no.shadowRoot.querySelector(".pen")) fail("a fixed list has one");
 });
 test("To-do card: Enter adds what was typed, and the field is ready for the next item", () => {
   const el = todoCard(), f = jot(el, "  Tea ", "Enter");
