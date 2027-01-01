@@ -1955,9 +1955,15 @@
      "kind": "text"
     },
     "forecast": {
-     "label": "Next five days",
-     "help": "Off: one compact line.",
-     "kind": "boolean"
+     "label": "Forecast",
+     "help": "Hours need a weather service that has them.",
+     "kind": "select",
+     "choices": [
+      "days",
+      "hours",
+      "both",
+      "off"
+     ]
     },
     "video": {
      "label": "Weather video",
@@ -2005,9 +2011,15 @@
      "kind": "text"
     },
     "forecast": {
-     "label": "Next five days",
-     "help": "Off: one compact line.",
-     "kind": "boolean"
+     "label": "Forecast",
+     "help": "Hours need a weather service that has them.",
+     "kind": "select",
+     "choices": [
+      "days",
+      "hours",
+      "both",
+      "off"
+     ]
     },
     "video": {
      "label": "Weather video",

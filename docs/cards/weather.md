@@ -2,7 +2,7 @@
 
 # Weather card
 
-Today on a looping video of the weather outside (sun, clouds, rain, snow, fog, wind, a clear night), and the next five days or one compact line.
+Today on a looping video of the weather outside (sun, clouds, rain, snow, fog, wind, a clear night), and the next five days, the next hours, both, or one compact line.
 
 <img src="../screenshots/card-weather.webp" width="420" alt="The Weather card with today's weather on a moving sky and the next five days">
 
@@ -13,6 +13,22 @@ type: custom:halcyon-weather-card
 entity: weather.home                    # a weather entity
 forecast: false                         # one compact line instead of five days
 ```
+
+## Hours, days or both
+
+The card shows the next five days. `forecast: hours` shows the next hours in their place, and `forecast: both` shows the hours above the days:
+
+```yaml
+type: custom:halcyon-weather-card
+entity: weather.home
+forecast: both
+```
+
+<img src="../screenshots/card-weather-hours.webp" width="820" alt="The Weather card three times: with the next five days, with the next hours and the chance of rain, and with both">
+
+The hour you are in is **Now**, and the card shows as many as fit beside each other, up to twelve. A chance of rain of 30% or more is under its hour. A service that gives no chance shows how much rain it expects. With both, give the card six rows; a new one has them.
+
+A tap opens the pop-up with every hour of the day, as before.
 
 ## The moving sky
 
@@ -65,7 +81,7 @@ The [Welcome card](welcome.md#quips) has them too, and more of them about your h
 | --- | --- | --- |
 | `entity` **required** | entity (weather) | The weather to show |
 | `name` | text | Your own name for the place |
-| `forecast` | true/false | `false` shows one compact line, without the next days |
+| `forecast` | `days`, `hours`, `both` or `false` | What is under the weather now: the next five days (empty, or `true`), the next hours, or both. `false` shows one compact line. See [Hours, days or both](#hours-days-or-both) |
 | `video` | true/false | `false` shows a drawn sky in place of the video |
 | `color_icons` | true/false | `true` draws the weather icons in colour, in the pop-up too. See [Coloured icons](#coloured-icons) |
 | `quips` | true/false | `true` shows a remark about the weather in place of the word for it, such as "Sunny". See [Quips](#quips) |
@@ -82,6 +98,7 @@ It also takes the [options every card shares](shared-options.md).
 - **The card says "Pick a weather entity".** `entity` is missing. Pick one in the card's editor.
 - **The sky doesn't move.** Check "reduce motion" in your system settings and your phone's battery saver. Both stop the video.
 - **The card says "Offline" and a dash.** Home Assistant has no answer from the weather service right now. The card shows the weather again when the service is back. The [Welcome card](welcome.md) leaves the weather out of its summary until then.
+- **The card shows days, and I asked for hours.** Your weather service has no forecast by the hour, or sends an empty one, so the days take their place.
 - **A day has no low.** Some weather services forecast only the high of a day. The card then shows the high alone.
 
 ## Related

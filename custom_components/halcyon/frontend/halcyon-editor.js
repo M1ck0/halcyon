@@ -310,7 +310,7 @@
         // editorSees: fields the card's editorData rewrites (the Favourites card's YAML shorthand), checked as rewritten
         const v = (this.card.editorSees || []).includes(f.name) ? data[f.name] : c[f.name], sel = f.selector || {};
         // a choice that stands for another value (tabs: "never" is false), and a switch that is on when left out
-        if (f.values) { data[f.name] = Object.keys(f.values).find((k) => f.values[k] === v) ?? (v == null ? Object.keys(f.values)[0] : undefined); return f; }
+        if (f.values) { data[f.name] = Object.keys(f.values).find((k) => f.values[k] === v) ?? (v == null || v === true ? Object.keys(f.values)[0] : Object.hasOwn(f.values, v) ? v : undefined); return f; }
         if (v == null && f.default !== undefined) { data[f.name] = f.default; return f; }
         if (v == null || v === "") return f;
         if (!fits(sel, v)) return { name: f.name, selector: { object: {} }, yaml: true };

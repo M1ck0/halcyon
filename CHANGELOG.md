@@ -6,6 +6,7 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 ### Added
 
+- **Weather card: the next hours.** `forecast: hours` shows the next hours in place of the next five days, with the chance of rain, and `forecast: both` shows the two. The Weather backdrop card has it too. See [Hours, days or both](docs/cards/weather.md#hours-days-or-both).
 - **To-do card: change an item.** A pencil beside each open item opens its name, due date and note on the card, with a button to delete it. `edit: false` leaves the pencils out. See [Change an item](docs/cards/todo.md#change-an-item).
 
 ### Fixed

@@ -52,7 +52,7 @@ SAFE = {
     "halcyon-card-energy-tips.js": {"COL[t.kind]", "t.icon", "t.id", "t.kind"},
     "halcyon-card-network.js": {"ch.svg"},
     "halcyon-card-todo.js": {"x.done"},
-    "halcyon-cards.js": {"AL[1]", "AL[2]", "E_COLORS[i % E_COLORS.length]", "MI[m]", "S.buttons", "S.open", "WX_ICON[f.condition]", "WX_ICON[w.state]", "area from path", "cls from sky", "col from lamp?.col", "d.col", "f.brand.color", "f.i", "g.v.col", "g.v.icon", "l.col", "l.ink", "r.icon", "r.list", "r.tone", "tip[1]", "tip[2]", "title from greet", "v.ep.e", "v.ep.s", "v.i", "v.liveState", "x.cls", "x.fx", "x.i", "x.icon", "x.label", "x.liveState", "x.p", "x.pick", "x.sel", "x.tabs", "x.value"},
+    "halcyon-cards.js": {"AL[1]", "AL[2]", "E_COLORS[i % E_COLORS.length]", "MI[m]", "S.buttons", "S.open", "WX_ICON[w.state]", "area from path", "cls from sky", "col from lamp?.col", "d.col", "f.brand.color", "f.i", "g.v.col", "g.v.icon", "l.col", "l.ink", "r.icon", "r.list", "r.tone", "tip[1]", "tip[2]", "title from greet", "v.ep.e", "v.ep.s", "v.i", "v.liveState", "x.cls", "x.fx", "x.i", "x.icon", "x.label", "x.liveState", "x.p", "x.pick", "x.sel", "x.tabs", "x.value"},
     "halcyon-dial.js": {"MI[m]"},
     "halcyon-editor.js": {"CV_KIND[kind].i", "g.n", "k from l[(l.indexOf(b.dataset.tab) + s + l.length) % l.length]"},
     "halcyon-light.js": {"next from can[(can.indexOf(at) + 1) % can.length]"},
