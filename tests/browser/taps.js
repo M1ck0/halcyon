@@ -1123,6 +1123,9 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
   a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
+  // one compact line: the plain icon has the colour of the words, not the white it has in a box; a drawn one has none
+  const ink = (o) => { b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", forecast: false, ...o }); return wait(60).then(() => ["ha-icon.big", ".big ha-icon", ".big"].map((q) => b.shadowRoot.querySelector(q)).find(Boolean)).then((i) => [getComputedStyle(i).color, getComputedStyle(find(b, ".t")).color]); };
+  const plain = await ink({}), boxed = await ink({ video: false }); if (plain[0] !== plain[1]) fail(`the plain icon is ${plain[0]}, the words are ${plain[1]}`); if (boxed[0] !== "rgb(233, 237, 245)") fail(`in the box the plain icon is ${boxed[0]}`);
   // coloured icons are darker on a light page than on a dark one, and than in the card's own box
   const cloud = async (dark) => { b.hass = { ...hass, themes: { ...hass.themes, darkMode: dark } }; await wait(20); return getComputedStyle(find(b, ".big")).backgroundImage; };
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", color_icons: true }); for (let i = 0; i < 40 && !getComputedStyle(find(b, ".big")).backgroundImage.startsWith("url("); i++) await wait(25);

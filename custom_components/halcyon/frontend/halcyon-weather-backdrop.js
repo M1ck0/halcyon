@@ -18,6 +18,7 @@ SHEET.replaceSync(/* css */ `
     :host([backdrop]) .wrap .muted, :host([backdrop]) .days small { color:color-mix(in srgb, var(--bd-text) 88%, #888); font-weight:calc(550 + var(--halcyon-weight-shift, 0)); }
     :host([backdrop]) .days { background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:4px 6px; }
     :host([backdrop]) .wrap > div:not(.bg) { text-shadow:${[3, 10].map((r) => `0 0 ${r}px ${mix("var(--bd-glow)", 80)}`).join(", ")}; }
+    :host([backdrop]) .compact .big:not(.sun) { color:var(--bd-text); } /* the plain icon, as dark as the words on a light page */
     :host([backdrop]) ha-icon { filter:drop-shadow(0 1px 2px rgba(0,0,0,.28)) drop-shadow(0 2px 8px rgba(0,0,0,.22)); }
     /* with the next five days: everything fits a card of four rows */
     :host([backdrop]) .wrap:has(.days) { padding-top:18px; padding-bottom:12px; gap:4px; }
