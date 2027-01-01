@@ -1122,6 +1122,9 @@ test("Weather backdrop card: the film goes behind the page, one card has it, and
   if (films()[0].offsetHeight !== 450) fail(`the film is ${films()[0].offsetHeight}px high on a page of 800px`);
   if (getComputedStyle(find(a, ".bg")).display !== "none") fail("the card still has its own film");
   a.remove(); await wait(20); if (films().length !== 1 || !b.hasAttribute("backdrop")) fail("the second card didn't take over");
+  // the weather changes: the new film alone, not under the old one
+  const clips = () => [...films()[0].querySelectorAll("video")].map((v) => v.src.split("/").pop()), is = (state) => { b.hass = { ...hass, states: { ...hass.states, "weather.home": { ...hass.states["weather.home"], state, last_updated: state } } }; return wait(60); };
+  const rain = clips(); await is("snowy"); const snow = clips(); if (rain.length !== 1 || snow.length !== 1 || snow[0] === rain[0]) fail(`rain: ${show(rain)}, then snow: ${show(snow)}`);
   b.setConfig({ type: "custom:halcyon-weather-backdrop-card", entity: "weather.home", video: false }); await wait(20); if (films().length || b.hasAttribute("backdrop")) fail("a drawn sky stays in the card");
   // coloured icons are darker on a light page than on a dark one, and than in the card's own box
   const cloud = async (dark) => { b.hass = { ...hass, themes: { ...hass.themes, darkMode: dark } }; await wait(20); return getComputedStyle(find(b, ".big")).backgroundImage; };
