@@ -8,6 +8,10 @@ What changed in each release. Halcyon needs Home Assistant 2026.6 or newer.
 
 - **Weather card: the next hours.** `forecast: hours` shows the next hours in place of the next five days, with the chance of rain, and `forecast: both` shows the two. The Weather backdrop card has it too. See [Hours, days or both](docs/cards/weather.md#hours-days-or-both).
 
+### Fixed
+
+- **The page scrolls again when your finger is on the Devices card.** On a phone, a swipe that started on the large tiles, as in **All devices**, did nothing in Chrome and the Home Assistant app for Android. The panel on the right of the Page card held the page still in the same way on a wide screen, also for a mouse wheel. ([#275](https://github.com/M1ck0/halcyon/issues/275))
+
 ## 1.16.0 (2026-12-31)
 
 ### Security

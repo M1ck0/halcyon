@@ -128,6 +128,23 @@ test("Devices card: the room tabs stay where they were scrolled to, and a tab pi
   if (!whole()) fail("a tab picked at the edge is still cut off");
 });
 
+// ---------- A finger or a wheel on a card scrolls the page
+// Since Chrome 144 overscroll-behavior also holds the page still over a box with nothing in it to scroll, so no card may set it.
+// (A scroll made by a script isn't stopped by it, so this reads the styles.) Pop-ups may: the page behind them should stay still
+test("No card stops the page's scroll, on a phone or a wide screen", async () => {
+  const bad = new Set(), boxes = new Set();
+  const look = (root, name) => { for (const x of root.querySelectorAll("*")) {
+    if (x.closest("dialog, [popover]")) continue; if (x.shadowRoot) look(x.shadowRoot, name);
+    const s = getComputedStyle(x), at = `${name} .${x.className}`; if (s.overflowY === "visible" || s.overflowY === "clip") continue;
+    if (s.overflowY === "auto") boxes.add(at); if (s.overscrollBehaviorY !== "auto") bad.add(at); } };
+  const page = { title: "Page", card: { type: "custom:halcyon-light-card", entity: "light.desk" }, side: { entity: "light.desk" } };
+  for (const [name, configs] of Object.entries({ ...SWEEP, devices: [...SWEEP.devices, { style: "large", entities: ["light.desk", "switch.kettle"] }], page: [page] })) for (const config of configs) for (const width of [370, 1180]) {
+    const el = card(name, { ...config, css: "ha-card { display:block; }" }); el.style.cssText = `display:block; width:${width}px`; await wait(name === "page" ? 40 : 0); look(el.shadowRoot, `${name}, ${width} px:`);
+  }
+  for (const want of ["devices, 370 px: .wrap large", "page, 1180 px: .side"]) if (![...boxes].some((b) => b.startsWith(want))) fail(`${want} doesn't scroll inside itself here, so this tests nothing: ${show([...boxes])}`);
+  if (bad.size) fail(`these stop the page's scroll: ${[...bad].join("; ")}`);
+});
+
 // ---------- Only what's on
 test("Devices card: the Active button leaves what is on, in every tab, and gives all of them back", () => {
   const list = [{ entity: "light.desk", room: "Office" }, { entity: "switch.kettle", room: "Kitchen" }, { entity: "fan.bedroom", room: "Bedroom" }, { entity: "light.shelf", room: "Office" }].filter((x) => ha.hass.states[x.entity]);

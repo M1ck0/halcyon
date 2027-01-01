@@ -5827,7 +5827,7 @@
       .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } .sb { width:100%; }
       /* a phone: two readings per tile, as on a wide screen, in tiles at least 118px tall. The grid keeps its own height,
          so a card given a fixed height (rows in its layout, or the editor's preview) scrolls instead of squeezing the tiles together */
-      .large { padding:calc(18px * var(--halcyon-pad, 1)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+      .large { padding:calc(18px * var(--halcyon-pad, 1)); overflow-y:auto; scrollbar-width:thin; }
       .large .grid { flex:none; grid-auto-rows:minmax(118px, auto); gap:calc(10px * var(--halcyon-gap, 1)); }
       .dev { min-height:118px; padding:calc(14px * var(--halcyon-pad, 1)); border-radius:calc(20px * var(--halcyon-round, 1)); } .dn { font-size:15px; margin-top:14px; } .ds { font-size:13px; }
       .dd { gap:12px; margin-top:12px; } .dd > span:nth-child(n+3) { display:none; } .dd b { font-size:17px; max-width:9ch; }
