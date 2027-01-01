@@ -3280,9 +3280,9 @@
     .d small { font-size:12px; color:rgba(255,255,255,.78); } .d b { font-size:15px; }
     /* one line of hours: the ones that don't fit go to a second line, which has no height */
     .hours { grid-template-columns:repeat(auto-fit, minmax(50px, 1fr)); grid-template-rows:auto; grid-auto-rows:0; row-gap:0; } .hours .d { overflow:hidden; } .hours small { white-space:nowrap; }
-    /* a quip takes two lines: with the next five days it still fits four rows on a phone. So do the hours, and both fit six */
-    .wrap:has(.quip):has(.days), .wrap:has(.hours) { padding-block:14px; gap:8px; } .wrap:has(.quip, .hours) .days { padding-block:5px; } .wrap:has(.quip, .hours) .d { gap:2px; }
-    .wrap:has(.days) .quip ~ .small, .wrap:has(.hours) .now .small { line-height:1.2; } .wrap:has(.quip, .hours):has(.days) .t { font-size:44px; margin:2px 0; } .wrap:has(.quip, .hours):has(.days) .big { --mdc-icon-size:52px; }
+    /* the next five days or the hours fit four rows on a phone, and both fit six. A quip takes two lines, and the hours come on top: a smaller number then */
+    .wrap:has(.days) { padding-block:14px; gap:8px; } .wrap .days { padding-block:5px; } .d { gap:2px; }
+    .wrap:has(.days) .now .small { line-height:1.2; } .wrap:has(.days) .t { font-size:48px; margin:2px 0; } .wrap:has(.quip, .hours):has(.days) .t { font-size:44px; } .wrap:has(.quip, .hours):has(.days) .big { --mdc-icon-size:52px; }
   `;
 
   // ---------- Room: temperature and humidity, and a toggle for each device
